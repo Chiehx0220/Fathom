@@ -1,0 +1,129 @@
+name: Fathom nightly
+
+# Rolling pre-release under the tag "nightly"; the in-app updater of nightly builds reads it by tag.
+# Asset name fathom-nightly-<run>.apk carries the run number (GitHubRelease.toNightlyReleaseIfNewer).
+# Signed with the Fathom key; the nightly build type has its own application id, so it installs beside stable.
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - '**.md'
+      - '.github/ISSUE_TEMPLATE/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fathom-nightly
+  cancel-in-progress: false
+
+env:
+  EXPECTED_SIGNER_SHA256: 2e3571c4f521f71c655042d9d96fbd11c295b74e288e2f317266cd61932174ea
+  KEPT_RUNS: 10
+
+jobs:
+  nightly:
+    name: Build and publish nightly
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Use CI Gradle properties
+        run: mkdir -p ~/.gradle && cp .github/ci-gradle.properties ~/.gradle/gradle.properties
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Decode the signing key
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "::error::RELEASE_KEYSTORE_BASE64 is not set; a debug-signed nightly cannot update an installed one."
+            exit 1
+          fi
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > nightly.keystore
+
+      - name: Build the nightly
+        run: |
+          chmod +x gradlew
+          base=$(grep -m1 -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          ./gradlew :app:assembleGithubNightly "-Pflow.nightlyBaseVersion=$base" --build-cache --stacktrace
+        env:
+          NIGHTLY_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          NIGHTLY_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          NIGHTLY_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+      - name: Verify the signature and name the APK
+        run: |
+          set -euo pipefail
+          src=app/build/outputs/apk/github/nightly/app-github-universal-nightly.apk
+          test -f "$src"
+          apksigner=$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -1)
+          actual=$("$apksigner" verify --print-certs "$src" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
+          if [ "$actual" != "$EXPECTED_SIGNER_SHA256" ]; then
+            echo "::error::The nightly is signed with '$actual', expected '$EXPECTED_SIGNER_SHA256'"
+            exit 1
+          fi
+          mkdir dist
+          cp "$src" "dist/fathom-nightly-${GITHUB_RUN_NUMBER}.apk"
+          (cd dist && sha256sum fathom-nightly-*.apk | tee checksums.txt)
+
+      # Body: intro, then one "# Run N" group per nightly with that run's commit subjects under "## Improved".
+      - name: Write the release notes
+        run: |
+          set -euo pipefail
+          short="${GITHUB_SHA::7}"
+          intro="Built from $short by run $GITHUB_RUN_NUMBER. Installs next to the stable app as Fathom Nightly and updates itself from here."
+          previous_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/nightly" --jq .object.sha 2>/dev/null || true)
+          if [ -n "$previous_sha" ] && git cat-file -e "$previous_sha^{commit}" 2>/dev/null; then
+            range="$previous_sha..$GITHUB_SHA"
+          else
+            range="-n 10 $GITHUB_SHA"
+          fi
+          {
+            echo "# Run $GITHUB_RUN_NUMBER"
+            echo "## Improved"
+            git log --no-merges --pretty='- %s' $range | head -n 30
+          } > run-block.md
+          [ "$(wc -l < run-block.md)" -gt 2 ] || echo "- Rebuilt from $short" >> run-block.md
+          gh release view nightly --json body --jq .body > old-body.md 2>/dev/null || : > old-body.md
+          # Earlier run groups, newest KEPT_RUNS - 1 kept.
+          awk '/^# Run /{n++} n>0{print}' old-body.md | awk -v keep="$((KEPT_RUNS - 1))" '/^# Run /{n++} n<=keep{print}' > old-runs.md
+          { echo "$intro"; echo; cat run-block.md; echo; cat old-runs.md; } > body.md
+
+      - name: Move the nightly tag and replace its assets
+        run: |
+          set -euo pipefail
+          apk="fathom-nightly-${GITHUB_RUN_NUMBER}.apk"
+          # Tag first: letting the release create it is refused with a 403 on this repository.
+          if gh release view nightly >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/nightly" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/nightly" -f sha="$GITHUB_SHA" >/dev/null
+            gh release create nightly --verify-tag --prerelease --latest=false --title "Fathom nightly" --notes "Rolling nightly build."
+          fi
+          gh release upload nightly "dist/$apk" dist/checksums.txt --clobber
+          for old in $(gh release view nightly --json assets --jq '.assets[].name'); do
+            if [ "$old" != "$apk" ] && [ "$old" != "checksums.txt" ]; then
+              gh release delete-asset nightly "$old" --yes
+            fi
+          done
+          gh release edit nightly --prerelease --latest=false \
+            --title "Fathom nightly" --notes-file body.md
