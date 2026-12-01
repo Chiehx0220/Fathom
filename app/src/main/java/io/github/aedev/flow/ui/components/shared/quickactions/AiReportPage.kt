@@ -35,7 +35,7 @@ private val LoadingHeight = 96.dp
 internal fun AiReportPage(
     video: Video,
     viewModel: QuickActionsViewModel,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onClose: () -> Unit,
 ) {
     var check by remember(video.id) { mutableStateOf<AiReportCheck?>(null) }
@@ -80,6 +80,22 @@ internal fun AiReportPage(
             AiReportCheck.NoHandle -> {
                 Text(stringResource(R.string.ai_report_no_handle), style = MaterialTheme.typography.bodyLarge)
             }
+
+            AiReportCheck.LookupFailed -> {
+                Text(stringResource(R.string.ai_report_lookup_failed), style = MaterialTheme.typography.bodyLarge)
+            }
         }
+    }
+}
+
+/** The report page on its own, for the watch page's Report AI button. */
+@Composable
+internal fun AiReportSheet(
+    video: Video,
+    onDismiss: () -> Unit,
+    viewModel: QuickActionsViewModel = sharedQuickActionsViewModel(),
+) {
+    QuickActionsSheet(onDismiss = onDismiss) { sheet ->
+        AiReportPage(video = video, viewModel = viewModel, onBack = null, onClose = sheet::close)
     }
 }

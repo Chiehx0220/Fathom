@@ -4,6 +4,7 @@ import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.video.downloader.resolve.RecentExtractions
 import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.innertube.models.response.PlayerResponse
 import io.github.aedev.flow.player.state.SubtitleOption
@@ -38,6 +39,7 @@ class VideoDownloadOptionsLoader
     @Inject
     constructor(
         @ApplicationContext private val context: Context,
+        private val recent: RecentExtractions,
     ) {
         suspend fun load(video: Video): VideoDownloadOptions? =
             withContext(PerformanceDispatcher.networkIO) {
@@ -47,6 +49,7 @@ class VideoDownloadOptionsLoader
                     withTimeoutOrNull(EXTRACT_TIMEOUT_MS) {
                         runCatching { InnerTubeVideoStreamExtractor.extract(video.id) }.getOrNull()
                     } ?: return@withContext null
+                recent.remember(video.id, result)
                 val videoFormats = result.playableVideoFormats()
                 if (videoFormats.isEmpty()) return@withContext null
                 val audioFormats = result.playableAudioFormats()

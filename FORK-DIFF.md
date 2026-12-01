@@ -42,32 +42,33 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **114** (1144 changed lines). New files: **288**.
+- Modified upstream files: **117** (1188 changed lines). New files: **289**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
 | ui/screens/home/chips/HomeChipFeeds.kt | 32 | 34 |
-| ui/screens/categories/CategoriesScreen.kt | 36 | 6 |
-| data/local/BackupRepository.kt | 20 | 17 |
+| ui/screens/categories/CategoriesScreen.kt | 35 | 7 |
+| data/paging/SearchPagingSource.kt | 25 | 13 |
 | data/local/SubscriptionRecordCodec.kt | 22 | 15 |
+| data/video/downloader/resolve/DownloadStreamResolver.kt | 30 | 5 |
 | ui/screens/onboarding/ImportStep.kt | 25 | 6 |
-| data/paging/SearchPagingSource.kt | 17 | 12 |
-| ui/screens/channel/ChannelViewModel.kt | 22 | 7 |
 | ui/screens/search/SearchViewModel.kt | 22 | 7 |
 | data/backup/NewPipeSubscriptionCodec.kt | 23 | 5 |
+| data/local/BackupRepository.kt | 18 | 10 |
 | ui/screens/home/HomeViewModel.kt | 26 | 2 |
-| data/video/VideoDownloadOptionsLoader.kt | 24 | 1 |
+| ui/screens/channel/ChannelViewModel.kt | 21 | 6 |
 | data/repository/YouTubeRepository.kt | 16 | 7 |
 | data/update/UpdateRepository.kt | 14 | 9 |
 | player/resolver/VideoPlaybackResolver.kt | 21 | 2 |
 | data/innertube/RssSubscriptionService.kt | 19 | 3 |
 | data/video/VideoDownloadManager.kt | 20 | 2 |
+| data/video/VideoDownloadOptionsLoader.kt | 22 | 0 |
 | data/local/ViewHistory.kt | 21 | 0 |
 | ui/components/videoplayer/settings/PlayerSettingsMainPage.kt | 18 | 3 |
 | ui/screens/player/PlaybackSessionApplier.kt | 21 | 0 |
-| data/video/downloader/resolve/DownloadStreamResolver.kt | 16 | 4 |
 | ui/screens/home/HomeFeedSources.kt | 17 | 3 |
 | ui/screens/home/HomeScreen.kt | 16 | 4 |
+| ui/screens/playlists/PlaylistDetailViewModel.kt | 15 | 5 |
 | utils/ShareVideo.kt | 13 | 7 |
 | data/local/dao/WatchHistoryDao.kt | 17 | 0 |
 | data/subscriptions/SubscriptionFeedRepository.kt | 17 | 0 |
@@ -79,17 +80,18 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | ui/FlowNavigation.kt | 7 | 7 |
 | ui/screens/home/HomeFeedLoader.kt | 9 | 5 |
 | ui/screens/player/PlayerSecondaryMetadataLoader.kt | 10 | 4 |
-| player/stream/PlaybackLoadResolver.kt | 11 | 1 |
+| data/comments/CommentsPager.kt | 8 | 4 |
 | ui/FlowApp.kt | 2 | 9 |
+| ui/screens/channel/ChannelContent.kt | 7 | 4 |
 | ui/screens/player/WatchSessionTracker.kt | 8 | 3 |
-| data/comments/CommentsPager.kt | 7 | 3 |
 | data/local/LikedVideosRepository.kt | 9 | 1 |
 | data/local/entity/VideoEntity.kt | 7 | 3 |
 | ui/screens/player/content/PlayerErrorPanel.kt | 7 | 3 |
 | ui/screens/player/dialogs/PlayerDialogsContainer.kt | 7 | 3 |
 | utils/ThumbnailUrlResolver.kt | 6 | 4 |
+| data/local/WatchHistoryJson.kt | 2 | 7 |
 | ui/screens/player/content/RelatedVideosList.kt | 6 | 3 |
-| ui/screens/playlists/PlaylistDetailViewModel.kt | 8 | 1 |
+| player/stream/PlaybackLoadResolver.kt | 8 | 0 |
 | sync/merge/CollectionMergers.kt | 4 | 4 |
 | ui/PlayerNavigation.kt | 5 | 3 |
 | ui/screens/player/PlaybackPreparer.kt | 6 | 2 |
@@ -97,16 +99,14 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | data/video/downloader/work/DownloadTransfer.kt | 7 | 0 |
 | player/stream/InnerTubeVideoStreamExtractor.kt | 7 | 0 |
 | ui/screens/player/PlaybackLoadController.kt | 6 | 1 |
+| data/local/migrations/Migrations.kt | 6 | 0 |
 | sync/mapping/SimpleMappers.kt | 6 | 0 |
 | ui/AppHooks.kt | 2 | 4 |
 | ui/components/videoplayer/settings/PlayerSettingsSheet.kt | 6 | 0 |
 | ui/screens/channel/ChannelCommunityController.kt | 5 | 1 |
 | ui/screens/player/dialogs/PlayerSettingsSheetHost.kt | 6 | 0 |
 | ui/screens/subscriptions/SubscriptionsFeedContent.kt | 4 | 2 |
-| data/local/migrations/Migrations.kt | 5 | 0 |
-| data/model/Models.kt | 5 | 0 |
-| player/datasource/YouTubeHttpDataSource.kt | 3 | 2 |
-| ... 54 more, each small | | |
+| ... 57 more, each small | | |
 
 ## FlowNeuro (Chinese text handling)
 
@@ -139,7 +139,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Tests
 
-- Modified upstream files: **18** (140 changed lines). New files: **92**.
+- Modified upstream files: **18** (140 changed lines). New files: **93**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|

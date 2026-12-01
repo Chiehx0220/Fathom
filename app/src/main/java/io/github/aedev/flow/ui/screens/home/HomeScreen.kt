@@ -42,7 +42,6 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.HomeFeedColumns
 import io.github.aedev.flow.data.local.HomeViewMode
 import io.github.aedev.flow.data.local.PlayerPreferences
-import io.github.aedev.flow.data.local.VideoCardStyle
 import io.github.aedev.flow.data.local.VideoHistoryEntry
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueSource
@@ -76,9 +75,11 @@ fun HomeScreen(
     onOpenPreview: (Video, positionMs: Long) -> Unit,
     onShortClick: (ShortsQueueSource) -> Unit,
     onSearchClick: () -> Unit,
+    showSearchAction: Boolean = true,
     onNavigateToHistory: () -> Unit = {},
     onOpenShortsFeed: () -> Unit = {},
     onPlayMix: (videos: List<Video>, title: String) -> Unit = { _, _ -> },
+    onOpenDownloads: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -86,7 +87,6 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val preferences = remember(context) { PlayerPreferences(context) }
     val topBarHideOnScroll by preferences.topBarHideOnScroll.collectAsStateWithLifecycle(initialValue = true)
-    val videoCardStyle by preferences.videoCardStyle.collectAsStateWithLifecycle(initialValue = VideoCardStyle.ROUNDED)
     val homeViewMode by preferences.homeViewMode.collectAsStateWithLifecycle(initialValue = HomeViewMode.GRID)
     val homeFeedColumns by preferences.homeFeedColumns.collectAsStateWithLifecycle(initialValue = HomeFeedColumns.AUTO)
     val homeFeedEnabled by preferences.homeFeedEnabled.collectAsStateWithLifecycle(initialValue = true)
@@ -183,11 +183,13 @@ fun HomeScreen(
                             null
                         },
                     actions = {
-                        IconButton(onClick = onSearchClick) {
-                            Icon(
-                                Icons.Outlined.Search,
-                                contentDescription = stringResource(R.string.search),
-                            )
+                        if (showSearchAction) {
+                            IconButton(onClick = onSearchClick) {
+                                Icon(
+                                    Icons.Outlined.Search,
+                                    contentDescription = stringResource(R.string.search),
+                                )
+                            }
                         }
                     },
                 )
@@ -224,7 +226,7 @@ fun HomeScreen(
                             uiState = uiState,
                             chips = chips,
                             gridStates = gridStates,
-                            feedLayout = rememberFeedGridLayout(maxWidth, homeFeedColumns, cardStyle = videoCardStyle),
+                            feedLayout = rememberFeedGridLayout(maxWidth, homeFeedColumns),
                             isListView = homeViewMode == HomeViewMode.LIST,
                             homeFeedEnabled = homeFeedEnabled,
                             onVideoClick = openVideo,
@@ -232,6 +234,7 @@ fun HomeScreen(
                             onShortClick = onShortClick,
                             onNavigateToHistory = onNavigateToHistory,
                             onOpenShortsFeed = onOpenShortsFeed,
+                            onOpenDownloads = onOpenDownloads,
                             topPadding = topPadding,
                             headerOffsetPx = { headerState.headerOffsetPx },
                         )

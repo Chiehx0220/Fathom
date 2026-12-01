@@ -22,6 +22,8 @@ private val NotAskedReason = Regex("""demoted|no visitorData|PoToken unavailable
 // A client that never answered cannot contradict a wall the others reported.
 private val NoAnswerReason = Regex("""timeout or null response|exception=""")
 
+private val LabelServingClients = listOf("WEB", "MWEB", "TV_TIZEN")
+
 /** Why YouTube refused a video to this viewer, when the refusal is about the viewer and not the video. */
 enum class PlaybackBlock {
     /** "Sign in to confirm you're not a bot" on every client: this visitor is flagged. */
@@ -91,6 +93,14 @@ private val RefusalPatterns: List<Pair<RefusalKind, Regex>> =
         RefusalKind.RECORDING_UNAVAILABLE to Regex("""live stream recording is not available""", RegexOption.IGNORE_CASE),
         RefusalKind.UNAVAILABLE to Regex("""video (is )?unavailable""", RegexOption.IGNORE_CASE),
     )
+
+// YouTube's own status names the gate in every language; the reason text is the fallback.
+private val RefusalStatuses =
+    mapOf(
+        "AGE_CHECK_REQUIRED" to RefusalKind.AGE_RESTRICTED,
+        "AGE_VERIFICATION_REQUIRED" to RefusalKind.AGE_RESTRICTED,
+        "CONTENT_CHECK_REQUIRED" to RefusalKind.AGE_RESTRICTED,
+    )
 private val CopyrightClaimant = Regex("""copyright removal request by (.+?)(?:, (?:subreason|messages)=|, details=yes|$)""")
 
 /**
@@ -126,6 +136,31 @@ internal object PlayabilityVerdict {
             if (hasVideoDetails) append(", $HAS_DETAILS")
         }
     }
+
+    /**
+     * Whether the video may have been re-released under another id (#2306): every client that
+     * answered refused it as plainly unplayable, at least one still describing it, and none named a
+     * wall, a country, a membership, a sign-in or a specific removal. YouTube Music then knows the
+     * new id; youtube.com never says.
+     */
+    fun mayHaveMoved(failureReasons: List<String>): Boolean {
+        if (failureReasons.any { "BOT_WALL" in it || NoAnswerReason.containsMatchIn(it) }) return false
+        val answered = failureReasons.filterNot { NotAskedReason.containsMatchIn(it) }
+        if (answered.isEmpty() || !answered.all(StatusPattern::containsMatchIn)) return false
+        if (block(failureReasons) != null) return false
+        val kind = refusalOf(failureReasons)?.kind
+        if (kind != null && kind != RefusalKind.UNAVAILABLE) return false
+        return answered.any { StatusPattern.find(it)?.groupValues?.get(1) == "UNPLAYABLE" && HAS_DETAILS in it }
+    }
+
+    /**
+     * Whether a web or TV client, which serves the label and kids videos the app clients refuse,
+     * answered too. Without one a plain UNPLAYABLE may still be one of those, so it cannot be skipped.
+     */
+    fun labelSafeRefusal(failureReasons: List<String>): Boolean =
+        failureReasons.any { reason ->
+            !NotAskedReason.containsMatchIn(reason) && LabelServingClients.any { reason.startsWith("$it:") }
+        }
 
     private fun saysGone(reason: String): Boolean =
         when (StatusPattern.find(reason)?.groupValues?.get(1)) {
@@ -221,7 +256,8 @@ internal object PlayabilityVerdict {
                 StatusPattern.containsMatchIn(it) && !NotAskedReason.containsMatchIn(it) && !NoAnswerReason.containsMatchIn(it)
             }
         val kind =
-            RefusalPatterns.firstOrNull { (_, pattern) -> answered.any(pattern::containsMatchIn) }?.first
+            answered.firstNotNullOfOrNull { RefusalStatuses[StatusPattern.find(it)?.groupValues?.get(1)] }
+                ?: RefusalPatterns.firstOrNull { (_, pattern) -> answered.any(pattern::containsMatchIn) }?.first
                 ?: return null
         val claimant =
             if (kind == RefusalKind.COPYRIGHT_REMOVED) {

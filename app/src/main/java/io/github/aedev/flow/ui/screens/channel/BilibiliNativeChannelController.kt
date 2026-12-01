@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.update
 internal class BilibiliNativeChannelController(
     private val scope: CoroutineScope,
     apiProvider: () -> BilibiliApi,
-) : ChannelTabSource {
+) : ChannelTabLoader {
     private val api by lazy(apiProvider)
 
     private val _states = MutableStateFlow<Map<ChannelTabKind, ChannelTabState>>(emptyMap())

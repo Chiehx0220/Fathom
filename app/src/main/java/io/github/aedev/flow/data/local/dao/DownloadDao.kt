@@ -92,6 +92,14 @@ interface DownloadDao {
         status: DownloadItemStatus,
     )
 
+    /** A running download's progress, leaving its status alone so a pause written meanwhile stands. */
+    @Query("UPDATE download_items SET downloadedBytes = :downloadedBytes, totalBytes = :totalBytes WHERE id = :itemId")
+    suspend fun updateBytes(
+        itemId: Int,
+        downloadedBytes: Long,
+        totalBytes: Long,
+    )
+
     @Query("UPDATE download_items SET downloadedBytes = :downloadedBytes, totalBytes = :totalBytes, status = :status WHERE id = :itemId")
     suspend fun updateItemFull(
         itemId: Int,
@@ -187,6 +195,16 @@ interface DownloadDao {
     )
     fun completedAudioPathBlocking(videoId: String): String?
 
+    /** The gain saved with [videoId]'s finished song download. */
+    @Query(
+        """
+        SELECT loudnessGainDb FROM download_items
+        WHERE videoId = :videoId AND fileType = 'AUDIO' AND status = 'COMPLETED'
+        LIMIT 1
+    """,
+    )
+    suspend fun completedAudioLoudnessGain(videoId: String): Float?
+
     /** Check if a completed download exists for a video */
     @Query(
         """
@@ -202,7 +220,8 @@ interface DownloadDao {
     @Query(
         """
         UPDATE download_items SET filePath = :filePath, fileName = :fileName, format = :format, mimeType = :mimeType,
-            quality = :quality, downloadedBytes = :size, totalBytes = :size, status = 'COMPLETED'
+            quality = :quality, downloadedBytes = :size, totalBytes = :size, status = 'COMPLETED',
+            loudnessGainDb = :loudnessGainDb
         WHERE id = :itemId
         """,
     )
@@ -214,6 +233,7 @@ interface DownloadDao {
         mimeType: String,
         quality: String,
         size: Long,
+        loudnessGainDb: Float?,
     )
 
     @Query("UPDATE downloads SET thumbnailPath = :path WHERE videoId = :videoId")

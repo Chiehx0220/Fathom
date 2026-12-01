@@ -1,16 +1,9 @@
 package io.github.aedev.flow.ui.components.musicplayer.lyrics
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.items
-import kotlinx.coroutines.flow.first
-
 /** Row heights to assume until a row has been measured, and the gap between main lines. */
 internal class LyricsRowMetrics(
     val lineHeightPx: Float,
     val indicatorHeightPx: Float,
-    val constraintLineHeightPx: Float,
     val gapPx: Float,
 )
 
@@ -50,42 +43,60 @@ internal fun lyricsRowOffsets(
     return map
 }
 
-/** How far the user may drag the list: the last row stays [bottomMarginPx] from the top edge. */
-internal fun lyricsMinScrollOffset(
-    items: List<LyricsListItem>,
-    heights: Map<Int, Int>,
-    activeIndex: Int,
-    anchorY: Float,
-    bottomMarginPx: Float,
-    metrics: LyricsRowMetrics,
-): Float {
-    if (items.isEmpty() || activeIndex == -1) return 0f
-    val totalBelow =
-        (activeIndex until items.size - 1)
-            .sumOf { i ->
-                val height = heights[i]?.toFloat() ?: items[i].fallbackHeight(metrics.constraintLineHeightPx, metrics)
-                (height + if (items[i + 1].hugsPrevious()) 0f else metrics.gapPx).toDouble()
-            }.toFloat()
-    val lastHeight = heights[items.size - 1]?.toFloat() ?: items.last().fallbackHeight(metrics.constraintLineHeightPx, metrics)
-    return bottomMarginPx - anchorY - totalBelow - lastHeight
-}
+/** How a row moves to a new target offset. */
+internal enum class LyricsRowMove { SNAP, CASCADE, FOLLOW }
 
-/** How far the user may drag the list down: the first row stays [topMarginPx] above the bottom. */
-internal fun lyricsMaxScrollOffset(
-    items: List<LyricsListItem>,
-    heights: Map<Int, Int>,
+/**
+ * While the user has scrolled away, the active row is held, so a new target can only come from a
+ * row measured late; the rows still follow it, or a row that wraps lands on the one below (#2422).
+ */
+internal fun lyricsRowMove(
+    isInitialLayout: Boolean,
+    motionEnabled: Boolean,
+    autoScroll: Boolean,
+): LyricsRowMove =
+    when {
+        isInitialLayout || !motionEnabled -> LyricsRowMove.SNAP
+        autoScroll -> LyricsRowMove.CASCADE
+        else -> LyricsRowMove.FOLLOW
+    }
+
+/**
+ * How far the user may drag the list up, from the row offsets the panel places rows with: the last
+ * row stops at the anchor, where a sung line sits, so the panel never scrolls into empty space (#2449).
+ */
+internal fun lyricsMinScrollOffset(
+    offsets: Map<Int, Float>,
+    itemCount: Int,
+): Float = if (itemCount == 0) 0f else minOf(0f, 0f - (offsets[itemCount - 1] ?: 0f))
+
+/** How far the user may drag the list down: the first row stops at the anchor. */
+internal fun lyricsMaxScrollOffset(offsets: Map<Int, Float>): Float = maxOf(0f, 0f - (offsets[0] ?: 0f))
+
+/**
+ * The rows whose top falls within [paddingPx] of the panel at [scrollOffset]. Rows sit in index order,
+ * so the rows in range are one run; an unmeasured row is assumed [fallbackLineHeightPx] per step.
+ */
+internal fun lyricsVisibleRows(
+    itemCount: Int,
     activeIndex: Int,
+    offsets: Map<Int, Float>,
+    fallbackLineHeightPx: Float,
+    scrollOffset: Float,
     anchorY: Float,
     viewportHeightPx: Float,
-    topMarginPx: Float,
-    metrics: LyricsRowMetrics,
-): Float {
-    if (items.isEmpty() || activeIndex == -1) return 0f
-    val totalAbove =
-        (0 until activeIndex)
-            .sumOf { i ->
-                val height = heights[i]?.toFloat() ?: items[i].fallbackHeight(metrics.constraintLineHeightPx, metrics)
-                (height + if (items[i].hugsPrevious()) 0f else metrics.gapPx).toDouble()
-            }.toFloat()
-    return viewportHeightPx - topMarginPx - anchorY + totalAbove
+    paddingPx: Float,
+): IntRange {
+    var first = -1
+    var last = -1
+    for (index in 0 until itemCount) {
+        val top = anchorY + (offsets[index] ?: ((index - activeIndex) * fallbackLineHeightPx)) + scrollOffset
+        if (top > -paddingPx && top < viewportHeightPx + paddingPx) {
+            if (first == -1) first = index
+            last = index
+        } else if (first != -1) {
+            break
+        }
+    }
+    return if (first == -1) IntRange.EMPTY else first..last
 }

@@ -123,6 +123,25 @@ class FeedItemParsersTest {
     }
 
     @Test
+    fun `a stream on now in another language is live by its badge style, not upcoming`() {
+        val video =
+            (
+                item(
+                    lockup(
+                        "lofi",
+                        "LOCKUP_CONTENT_TYPE_VIDEO",
+                        "lofi hip hop radio",
+                        rows = row("3,9 K usuarios"),
+                        overlays = bottomBadgeOverlay("EN DIRECTO", "THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE"),
+                    ),
+                ) as FeedItem.VideoItem
+            ).video
+
+        assertTrue(video.isLive)
+        assertFalse(video.isUpcoming)
+    }
+
+    @Test
     fun `a scheduled stream is upcoming and keeps its scheduled start as the date`() {
         val video =
             (
@@ -223,6 +242,24 @@ class FeedItemParsersTest {
     }
 
     @Test
+    fun `a show lockup is a playlist with its episodes, not an upcoming video`() {
+        val parsed =
+            item(
+                lockup(
+                    "PLants",
+                    "LOCKUP_CONTENT_TYPE_SHOW",
+                    "Ants",
+                    overlays = durationOverlay("28 episodes"),
+                ),
+            )
+
+        val playlist = (parsed as FeedItem.PlaylistItem).playlist
+        assertEquals("PLants", playlist.id)
+        assertEquals("Ants", playlist.name)
+        assertEquals(28, playlist.videoCount)
+    }
+
+    @Test
     fun `a course lockup is a playlist with its lessons, not an upcoming video (#1299)`() {
         val lessonsBadge =
             """[ { "thumbnailOverlayBadgeViewModel": { "thumbnailBadges": [ { "thumbnailBadgeViewModel": {
@@ -301,8 +338,14 @@ class FeedItemParsersTest {
 
     @Test
     fun `a live lockup is marked live from its watching count`() {
+        val previous = YouTube.locale
+        YouTube.locale = YouTubeLocale(gl = "US", hl = "en")
         val parsed =
-            item(lockup("live1", "LOCKUP_CONTENT_TYPE_VIDEO", "The WAN Show", rows = row("32K watching")))
+            try {
+                item(lockup("live1", "LOCKUP_CONTENT_TYPE_VIDEO", "The WAN Show", rows = row("32K watching")))
+            } finally {
+                YouTube.locale = previous
+            }
 
         assertTrue((parsed as FeedItem.VideoItem).video.isLive)
     }
@@ -392,5 +435,86 @@ class FeedItemParsersTest {
         assertNull(parseDurationText("12 videos"))
         assertNull(parseDurationText("LIVE"))
         assertEquals(84, parseDurationText("1:24"))
+    }
+
+    @Test
+    fun `a playlist from a channel search takes its cover from the thumbnail renderer (2476)`() {
+        val playlist =
+            item(
+                """
+                { "playlistRenderer": {
+                  "playlistId": "PLspace",
+                  "title": { "simpleText": "The Universe and Space stuff" },
+                  "thumbnails": [
+                    { "thumbnails": [ { "url": "https://i.ytimg.com/vi/first/hqdefault.jpg", "width": 480, "height": 270 } ] },
+                    { "thumbnails": [ { "url": "https://i.ytimg.com/vi/second/default.jpg", "width": 43, "height": 20 } ] }
+                  ],
+                  "thumbnailRenderer": { "playlistVideoThumbnailRenderer": { "thumbnail": { "thumbnails": [
+                    { "url": "https://i.ytimg.com/vi/cover/hqdefault.jpg", "width": 480, "height": 270 }
+                  ] } } },
+                  "videoCount": "54"
+                } }
+                """.trimIndent(),
+            ) as FeedItem.PlaylistItem
+
+        assertTrue(playlist.playlist.thumbnailUrl.contains("/vi/cover/"))
+        assertEquals(54, playlist.playlist.videoCount)
+    }
+
+    @Test
+    fun `a playlist with only the per-video thumbnails uses the first`() {
+        val playlist =
+            item(
+                """
+                { "playlistRenderer": {
+                  "playlistId": "PLspace",
+                  "title": { "simpleText": "Space" },
+                  "thumbnails": [
+                    { "thumbnails": [ { "url": "https://i.ytimg.com/vi/first/hqdefault.jpg", "width": 480, "height": 270 } ] }
+                  ]
+                } }
+                """.trimIndent(),
+            ) as FeedItem.PlaylistItem
+
+        assertTrue(playlist.playlist.thumbnailUrl.contains("/vi/first/"))
+    }
+
+    @Test
+    fun `a show from a channel search is a playlist keyed by its watch endpoint (2476)`() {
+        val show =
+            item(
+                """
+                { "showRenderer": {
+                  "title": { "simpleText": "Immune System" },
+                  "thumbnailRenderer": { "showCustomThumbnailRenderer": { "thumbnail": { "thumbnails": [
+                    { "url": "https://i.ytimg.com/vi/episode1/hqdefault.jpg", "width": 480, "height": 270 }
+                  ] } } },
+                  "navigationEndpoint": { "watchEndpoint": { "videoId": "episode1", "playlistId": "PLimmune" } },
+                  "thumbnailOverlays": [ { "thumbnailOverlayBottomPanelRenderer": {
+                    "text": { "runs": [ { "text": "18" }, { "text": " episodes" } ] }
+                  } } ]
+                } }
+                """.trimIndent(),
+            ) as FeedItem.PlaylistItem
+
+        assertEquals("PLimmune", show.playlist.id)
+        assertEquals("Immune System", show.playlist.name)
+        assertEquals(18, show.playlist.videoCount)
+        assertTrue(show.playlist.thumbnailUrl.contains("/vi/episode1/"))
+    }
+
+    @Test
+    fun `a show on a Shows tab keeps its browse id without the VL prefix`() {
+        val show =
+            item(
+                """
+                { "showRenderer": {
+                  "title": { "simpleText": "Ants" },
+                  "navigationEndpoint": { "browseEndpoint": { "browseId": "VLPLants" } }
+                } }
+                """.trimIndent(),
+            ) as FeedItem.PlaylistItem
+
+        assertEquals("PLants", show.playlist.id)
     }
 }

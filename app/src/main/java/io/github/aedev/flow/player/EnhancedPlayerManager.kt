@@ -10,6 +10,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
+import android.view.KeyEvent
 import android.view.SurfaceHolder
 import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
@@ -26,6 +27,7 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.media3.session.MediaSession
 import dagger.hilt.android.EntryPointAccessors
+import io.github.aedev.flow.data.local.DEFAULT_VIDEO_STABLE_VOLUME
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SponsorBlockAction
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
@@ -54,15 +56,25 @@ import io.github.aedev.flow.player.error.PlayerDiagnostics
 import io.github.aedev.flow.player.error.PlayerErrorHandler
 import io.github.aedev.flow.player.factory.BandwidthSeedRecorder
 import io.github.aedev.flow.player.factory.PlayerFactory
+import io.github.aedev.flow.player.live.LiveEdgePolicy
+import io.github.aedev.flow.player.live.LivePegPolicy
+import io.github.aedev.flow.player.live.LiveSegmentSessions
+import io.github.aedev.flow.player.live.LiveSessionLog
+import io.github.aedev.flow.player.live.LiveTrafficMeter
 import io.github.aedev.flow.player.media.MediaLoader
 import io.github.aedev.flow.player.preload.GaplessPreloadController
 import io.github.aedev.flow.player.preload.PreloadTarget
 import io.github.aedev.flow.player.quality.AdaptiveLadder
+import io.github.aedev.flow.player.quality.FrameRateLimit
 import io.github.aedev.flow.player.quality.LiveQualityPick
 import io.github.aedev.flow.player.quality.LiveQualitySelection
 import io.github.aedev.flow.player.quality.PlayerViewport
 import io.github.aedev.flow.player.quality.QualityManager
 import io.github.aedev.flow.player.quality.VideoDecoderSupport
+import io.github.aedev.flow.player.queue.QueuePage
+import io.github.aedev.flow.player.queue.QueuePageLoader
+import io.github.aedev.flow.player.queue.QueuePageSource
+import io.github.aedev.flow.player.queue.QueueSourceSpec
 import io.github.aedev.flow.player.recovery.ClearedMediaRecoveryState
 import io.github.aedev.flow.player.recovery.StreamDenialReloader
 import io.github.aedev.flow.player.resolver.AdaptiveDashManifest
@@ -80,9 +92,11 @@ import io.github.aedev.flow.player.stream.BilibiliPreloadResolver
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.player.stream.InnerTubeVideoMapper
 import io.github.aedev.flow.player.stream.InnerTubeVideoStreamExtractor
+import io.github.aedev.flow.player.stream.LiveSegmentPosition
 import io.github.aedev.flow.player.stream.ResolvedCaption
 import io.github.aedev.flow.player.stream.ResolvedStreamData
 import io.github.aedev.flow.player.stream.ServicePlaybackStreamSelector
+import io.github.aedev.flow.player.stream.StableVolumeVariants
 import io.github.aedev.flow.player.stream.StreamProcessor
 import io.github.aedev.flow.player.stream.VideoCodecUtils
 import io.github.aedev.flow.player.stream.model.AudioStream
@@ -125,7 +139,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 class EnhancedPlayerManager private constructor() {
     companion object {
         private const val TAG = PlayerConfig.TAG
-        private const val LIVE_EDGE_THRESHOLD_MS = 700L
         private const val SABR_QUALITY_KEY_PREFIX = "sabr:"
         private const val LIVE_QUALITY_KEY_PREFIX = "live:"
         private const val AUTO_NEXT_TAG = "FlowVideoAutoNext"
@@ -173,6 +186,16 @@ class EnhancedPlayerManager private constructor() {
     private val _subtitleLoadFailedEvent = MutableSharedFlow<SubtitleLoadFailure>(extraBufferCapacity = 1)
     private var currentVideoStream: VideoStream? = null
     private var currentAudioStream: AudioStream? = null
+        set(value) {
+            field = value
+            _playerState.value =
+                _playerState.value.copy(isStableVolumeAvailable = StableVolumeVariants.isAvailable(innerTubeAudioFormats, value))
+            // YouTube lists captions per audio track, so a dub can bring its own list and default.
+            if (subtitleTracks.setAudioTrack(value?.audioTrackId)) {
+                publishSubtitles()
+                applySubtitleTrackSelection()
+            }
+        }
     private var innerTubeVideoFormats: List<PlayerResponse.StreamingData.Format> = emptyList()
     private var innerTubeAudioFormats: List<PlayerResponse.StreamingData.Format> = emptyList()
 
@@ -203,6 +226,10 @@ class EnhancedPlayerManager private constructor() {
     private var pendingLiveDisplaySeekPositionMs: Long? = null
     private var pendingLiveDisplaySeekAtMs: Long = 0L
     private var pendingInitialLiveEdgeSeek = false
+    private val liveSessionLog = LiveSessionLog(LiveTrafficMeter::snapshot)
+    private var livePegRule: LivePegPolicy.Rule? = null
+    private var liveHasPlayed = false
+    private var liveRebuffering = false
 
     private var currentSabrInfo: SabrStreamInfo? = null
     private var sabrPreferred = false
@@ -220,6 +247,7 @@ class EnhancedPlayerManager private constructor() {
     private var globalLoopEnabled: Boolean = false
 
     @Volatile private var autoplayEnabled: Boolean = true
+    private var stableVolume = DEFAULT_VIDEO_STABLE_VOLUME
 
     @Volatile private var queueAutoplayEnabled: Boolean = true
     private var autoplayCandidates: List<Video> = emptyList()
@@ -249,6 +277,11 @@ class EnhancedPlayerManager private constructor() {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val buildScope = PlayerBuildScope(scope)
 
+    private val queuePages = QueuePageLoader(scope, ::onQueuePage)
+
+    /** A skip or auto-advance that reached the end of what had loaded, waiting for the next page. */
+    private var advanceAfterPage: (() -> Unit)? = null
+
     private val autoplayCountdownController =
         AutoplayCountdownController(
             scope = scope,
@@ -268,6 +301,9 @@ class EnhancedPlayerManager private constructor() {
             isLiveStream = { currentIsLiveStream },
             resolveStreams = { video, ctx -> resolveStreamsForVideo(video, ctx) },
             hasLocalCopy = { video -> localCopySource?.localCopyPath(video.id) != null },
+            isForegroundVideo = { !audioOnlyMode.isActive },
+            isDataSaverOn = NetworkState::isDataSaverOn,
+            nextVideoPreload = { ctx -> playerFactory.nextVideoPreloadConfiguration(ctx) },
             buildMediaSource = { resolved, ctx ->
                 val videoStreams = StreamProcessor.processVideoStreams(resolved.videoStreams)
                 mediaLoader?.buildPreloadMediaSource(
@@ -300,7 +336,10 @@ class EnhancedPlayerManager private constructor() {
             currentVideoId = { currentVideoId },
             positionMs = { player?.currentPosition ?: 0L },
             playDownload = ::playDownloadAfterDenial,
-            extract = { videoId -> withTimeoutOrNull(DENIAL_RELOAD_TIMEOUT_MS) { InnerTubeVideoStreamExtractor.extract(videoId) } },
+            extract = { videoId ->
+                InnerTubeVideoStreamExtractor.forgetReusable(videoId)
+                withTimeoutOrNull(DENIAL_RELOAD_TIMEOUT_MS) { InnerTubeVideoStreamExtractor.extract(videoId) }
+            },
             prepare = { videoId, extraction, startPositionMs ->
                 val resume = player?.playWhenReady ?: true
                 prepareExtractedStreams(videoId, extraction, startPositionMs, keepAudioOnly = audioOnlyMode.isActive)
@@ -478,6 +517,7 @@ class EnhancedPlayerManager private constructor() {
                         if (queue.loopEnabled != target.queueLoop) toggleQueueLoop(target.queueLoop)
                     },
                     onShuffle = ::toggleQueueShuffle,
+                    onMediaKey = ::handOffMediaKeyToMusic,
                 )
             val builder =
                 MediaSession
@@ -499,6 +539,30 @@ class EnhancedPlayerManager private constructor() {
         } catch (e: Exception) {
             Log.e(TAG, "Failed to create video MediaSession", e)
         }
+    }
+
+    /** A media key Android gave the video session while music is the one in use goes to music instead. */
+    private fun handOffMediaKeyToMusic(key: KeyEvent): Boolean {
+        val action = mediaKeyAction(key.keyCode) ?: return false
+        val loaded = (player?.mediaItemCount ?: 0) > 0
+        val video = SessionLoad(hasMedia = loaded, wantsToPlay = loaded && player?.playWhenReady == true)
+        val music =
+            SessionLoad(
+                hasMedia = EnhancedMusicPlayerManager.currentTrack.value != null,
+                wantsToPlay = EnhancedMusicPlayerManager.playerState.value.playWhenReady,
+            )
+        if (!keyBelongsToOther(receiver = video, other = music)) return false
+        if (key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0) {
+            autoNextLog("media key ${KeyEvent.keyCodeToString(key.keyCode)} handed to music")
+            when (action) {
+                MediaKeyAction.PLAY -> EnhancedMusicPlayerManager.play()
+                MediaKeyAction.PAUSE -> EnhancedMusicPlayerManager.pause()
+                MediaKeyAction.PLAY_PAUSE -> EnhancedMusicPlayerManager.togglePlayPause()
+                MediaKeyAction.NEXT -> EnhancedMusicPlayerManager.playNext()
+                MediaKeyAction.PREVIOUS -> EnhancedMusicPlayerManager.playPrevious()
+            }
+        }
+        return true
     }
 
     private fun releaseVideoMediaSession() {
@@ -651,9 +715,13 @@ class EnhancedPlayerManager private constructor() {
         trackSelector = playerFactory.createTrackSelector(context, videoSizeCap)
         VideoDecoderSupport.attach(context)
         viewportJob =
-            combine(GlobalPlayerState.miniPlayerExpansionState, GlobalPlayerState.isInPipMode, PlayerViewport::isSmall)
-                .distinctUntilChanged()
-                .onEach { small -> trackSelector?.let { PlayerViewport.apply(it, small) } }
+            combine(
+                GlobalPlayerState.miniPlayerExpansionState,
+                GlobalPlayerState.isInPipMode,
+                PlayerPreferences(context).lowerQualityWhenSmall,
+                PlayerViewport::isSmall,
+            ).distinctUntilChanged()
+                .onEach(PlayerViewport::apply)
                 .launchIn(scope)
 
         // Initialize media loader
@@ -670,7 +738,7 @@ class EnhancedPlayerManager private constructor() {
                         player?.clearMediaItems()
                     }
                 }
-                loader.onSubtitleLoadFailed = { index, label ->
+                loader.onSubtitleLoadFailed = { index, label, status ->
                     val failed = subtitleTracks.captions.getOrNull(index)
                     scope.launch {
                         _subtitleLoadFailedEvent.emit(
@@ -679,6 +747,7 @@ class EnhancedPlayerManager private constructor() {
                                 label = label,
                                 language = failed?.languageTag,
                                 isTranslated = failed?.isTranslated == true,
+                                httpStatus = status,
                             ),
                         )
                     }
@@ -729,6 +798,7 @@ class EnhancedPlayerManager private constructor() {
                 getAllAudioStreams = { castAudioStreams },
                 setCurrentAudioStream = { audio ->
                     currentAudioStream = audio
+                    audioFeaturesManager?.onAudioStreamChanged(currentVideoId, audio)
                     _playerState.value =
                         _playerState.value.copy(
                             currentAudioTrack = StreamProcessor.indexOfAudioTrack(availableAudioStreams, audio),
@@ -771,6 +841,8 @@ class EnhancedPlayerManager private constructor() {
                 onLivePlaybackTick = { exoPlayer ->
                     mediaLoader?.getActiveSabrOrchestrator()?.updatePlayhead(exoPlayer.currentPosition)
                     updateLiveEdgeState(exoPlayer)
+                    val liveWindowMs = exoPlayer.duration.takeIf { it != C.TIME_UNSET }?.coerceAtLeast(0L) ?: 0L
+                    liveSessionLog.tick(liveWindowMs, LiveEdgePolicy.behindLiveMs(liveWindowMs, exoPlayer.currentPosition))
                     if (currentIsLiveStream &&
                         _playerState.value.playbackSpeed > 1.0f &&
                         isPlayerAtLiveEdge(exoPlayer)
@@ -858,12 +930,21 @@ class EnhancedPlayerManager private constructor() {
         audioFeaturesManager?.setVolumeBoost(player, volume)
     }
 
-    /** YouTube's loudness for [videoId], in dB; null when the stream carries none. */
+    /** YouTube's loudness for [videoId] played from [audio]. */
     fun setLoudness(
+        videoId: String,
+        audioConfig: PlayerResponse.PlayerConfig.AudioConfig?,
+        audio: AudioStream?,
+    ) {
+        audioFeaturesManager?.setLoudness(videoId, audioConfig, audio)
+    }
+
+    /** The gain saved with [videoId]'s download, for its offline copy. */
+    fun setStoredLoudness(
         videoId: String,
         gainDb: Float?,
     ) {
-        audioFeaturesManager?.setLoudness(videoId, gainDb)
+        audioFeaturesManager?.setStoredLoudness(videoId, gainDb)
     }
 
     private fun observePreferences(
@@ -874,6 +955,7 @@ class EnhancedPlayerManager private constructor() {
         audioFeaturesManager?.observeVolumeNormalizationPreference(context, built)
 
         val prefs = PlayerPreferences(context)
+        built.launch { prefs.videoStableVolume.collect(::applyStableVolume) }
         player?.let { VideoMutePause.attach(it, prefs.pauseVideoWhenMuted, built) }
         built.launch {
             prefs.sponsorBlockEnabled.collect { isEnabled ->
@@ -895,8 +977,12 @@ class EnhancedPlayerManager private constructor() {
         }
 
         built.launch {
-            combine(prefs.autoEnableSubtitles, prefs.preferredSubtitleLanguage) { enabled, language ->
-                SubtitleAutoPolicy(enabled, language)
+            combine(
+                prefs.autoEnableSubtitles,
+                prefs.preferredSubtitleLanguage,
+                prefs.autoSubtitlesTurnedOff,
+            ) { enabled, language, turnedOff ->
+                SubtitleAutoPolicy(enabled, language, turnedOff)
             }.collect { policy ->
                 if (subtitleTracks.setPolicy(policy)) {
                     publishSubtitles()
@@ -973,6 +1059,14 @@ class EnhancedPlayerManager private constructor() {
                         )
                     }
 
+                    if (playbackState == Player.STATE_ENDED && !isRecoveringFromBackground && currentIsLiveStream &&
+                        LiveSegmentSessions.hasEnded(currentVideoId)
+                    ) {
+                        autoNextLog("STATE_ENDED on a live stream whose broadcast ended")
+                        _playerState.value = _playerState.value.copy(hasEnded = true)
+                        return
+                    }
+
                     if (playbackState == Player.STATE_ENDED && !isRecoveringFromBackground && exoLive) {
                         val now = System.currentTimeMillis()
                         if (now - lastLiveEdgeRecoveryMs < 2500L) {
@@ -1002,9 +1096,17 @@ class EnhancedPlayerManager private constructor() {
 
                     if (playbackState == Player.STATE_BUFFERING) {
                         logBandwidthInfo()
+                        liveSessionLog.onBuffering()
+                        if (currentIsLiveStream && liveHasPlayed) liveRebuffering = true
                     }
 
                     if (playbackState == Player.STATE_READY) {
+                        liveSessionLog.onReady()
+                        liveHasPlayed = true
+                        if (liveRebuffering) {
+                            liveRebuffering = false
+                            player?.let(::pegToLiveAfterStall)
+                        }
                         releaseAdvanceWakeLock()
                         autoNextLog("STATE_READY scheduling preload")
                         preload.schedule()
@@ -1059,7 +1161,10 @@ class EnhancedPlayerManager private constructor() {
                     newPosition: Player.PositionInfo,
                     reason: Int,
                 ) {
-                    if (reason == Player.DISCONTINUITY_REASON_SEEK) _seekEvent.tryEmit(Unit)
+                    if (reason == Player.DISCONTINUITY_REASON_SEEK) {
+                        _seekEvent.tryEmit(Unit)
+                        preload.onSeek()
+                    }
                     if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) emitCompletionOnAdvance(oldPosition)
                 }
 
@@ -1198,6 +1303,8 @@ class EnhancedPlayerManager private constructor() {
         keepAudioOnly: Boolean = false,
         preferSabr: Boolean = false,
         preferredLiveQualityHeight: Int = 0,
+        liveDvrEnabled: Boolean = true,
+        livePegRule: LivePegPolicy.Rule? = null,
     ) {
         if (!isOnMainThread()) {
             autoNextLog("setStreams switching to main id=$videoId from=${Thread.currentThread().name}")
@@ -1222,6 +1329,8 @@ class EnhancedPlayerManager private constructor() {
                     keepAudioOnly = keepAudioOnly,
                     preferSabr = preferSabr,
                     preferredLiveQualityHeight = preferredLiveQualityHeight,
+                    liveDvrEnabled = liveDvrEnabled,
+                    livePegRule = livePegRule,
                 )
             }
             return
@@ -1241,7 +1350,7 @@ class EnhancedPlayerManager private constructor() {
         preferredVideoCodecKey = preferredVideoCodec
         currentLocalFilePath = localFilePath
         if (localFilePath != null) configureTrackSelectorForLocalFile()
-        currentSabrInfo = sabrInfo
+        currentSabrInfo = StableVolumeVariants.sabr(sabrInfo, itAudioFormats, stableVolume)
         sabrPreferred = preferSabr
         innerTubeVideoFormats = itVideoFormats
         innerTubeAudioFormats = itAudioFormats
@@ -1272,13 +1381,29 @@ class EnhancedPlayerManager private constructor() {
             if (isLiveStream) LiveQualitySelection.targetHeight(videoId, liveQualityPick, preferredLiveQualityHeight) else 0
         if (isLiveStream) applyLiveCodecPreference()
         updateLivePlaybackMode(isLive = isLiveStream, forceLiveSpeedReset = true)
+        _playerState.value = _playerState.value.copy(isLiveDvrEnabled = !isLiveStream || liveDvrEnabled)
+        this.livePegRule = livePegRule.takeIf { isLiveStream }
+        liveHasPlayed = false
+        liveRebuffering = false
         pendingInitialLiveEdgeSeek = streamType == StreamType.LIVE_STREAM
+        if (isLiveStream) {
+            val source =
+                when {
+                    LiveSegmentSessions.isSessionUri(currentDashManifestUrl) -> "segments"
+                    !currentHlsUrl.isNullOrEmpty() -> "hls"
+                    else -> "dash"
+                }
+            liveSessionLog.start(videoId, source)
+        } else {
+            liveSessionLog.stop()
+        }
         currentVideoId = videoId
 
         // Process streams using StreamProcessor
         availableVideoStreams = StreamProcessor.processVideoStreams(videoStreams)
-        availableAudioStreams = StreamProcessor.processAudioStreams(audioStreams)
-        castAudioStreams = audioStreams
+        val playableAudioStreams = StableVolumeVariants.streams(audioStreams, itAudioFormats, stableVolume)
+        availableAudioStreams = StreamProcessor.processAudioStreams(playableAudioStreams)
+        castAudioStreams = playableAudioStreams
         subtitleTracks.load(videoId, StreamProcessor.processCaptions(subtitles), acceptsEmbedded = localFilePath != null)
         if (audioStream == null && availableAudioStreams.isEmpty()) {
             Log.w(TAG, "setStreams: no separate audio stream for $videoId; attempting video-only/muxed playback")
@@ -1302,7 +1427,8 @@ class EnhancedPlayerManager private constructor() {
             currentVideoStream = smartStream ?: availableVideoStreams.firstOrNull()
             qualityManager?.setCurrentStream(currentVideoStream)
         }
-        currentAudioStream = audioStream
+        currentAudioStream = StableVolumeVariants.stream(audioStream, itAudioFormats, stableVolume)
+        if (currentAudioStream !== audioStream) audioFeaturesManager?.onAudioStreamChanged(videoId, currentAudioStream)
 
         val isAutoMode = (videoStream == null)
 
@@ -1402,6 +1528,7 @@ class EnhancedPlayerManager private constructor() {
                 playWhenReady = player?.playWhenReady ?: true,
                 isAtLiveEdge = false,
                 liveDurationMs = 0L,
+                isLiveDvrEnabled = true,
                 availableSubtitles = emptyList(),
                 selectedSubtitleUrl = null,
                 sphericalOverride = null,
@@ -1625,14 +1752,18 @@ class EnhancedPlayerManager private constructor() {
         title: String? = null,
         shuffle: Boolean? = null,
         startPlayback: Boolean = true,
+        more: QueuePageSource? = null,
     ) {
         if (!isOnMainThread()) {
             autoNextLog("setQueue posted to main size=${videos.size} start=$startIndex from=${Thread.currentThread().name}")
-            mainHandler.post { setQueue(videos, startIndex, title, shuffle, startPlayback) }
+            mainHandler.post { setQueue(videos, startIndex, title, shuffle, startPlayback, more) }
             return
         }
         val startVideo = queue.setQueue(videos, startIndex, title, shuffle)
-        autoNextLog("setQueue size=${videos.size} start=${queue.currentIndex} title=$title")
+        advanceAfterPage = null
+        queuePages.attach(more, queue.generation)
+        queue.morePending = more != null && videos.isNotEmpty()
+        autoNextLog("setQueue size=${videos.size} start=${queue.currentIndex} title=$title more=${more != null}")
 
         updateQueueState()
 
@@ -1645,6 +1776,11 @@ class EnhancedPlayerManager private constructor() {
     fun playNext(loadStreamsInPlayer: Boolean = true): Boolean {
         val nextIndex =
             queue.nextIndex() ?: run {
+                if (queue.morePending && queuePages.load()) {
+                    autoNextLog("playNext waiting for the next queue page")
+                    advanceAfterPage = { playNext(loadStreamsInPlayer) }
+                    return true
+                }
                 autoNextLog("playNext queue unavailable")
                 return false
             }
@@ -1665,6 +1801,7 @@ class EnhancedPlayerManager private constructor() {
     }
 
     fun playPrevious(loadStreamsInPlayer: Boolean = true): Boolean {
+        advanceAfterPage = null
         val previousVideo = queue.movePrevious() ?: return false
         startPlaybackFromQueue(previousVideo, loadStreamsInPlayer)
         updateQueueState()
@@ -1782,6 +1919,7 @@ class EnhancedPlayerManager private constructor() {
         loadStreamsInPlayer: Boolean = true,
     ) {
         if (index == queue.currentIndex) return
+        advanceAfterPage = null
         val video = queue.moveTo(index) ?: return
         startPlaybackFromQueue(video, loadStreamsInPlayer)
         updateQueueState()
@@ -1857,7 +1995,36 @@ class EnhancedPlayerManager private constructor() {
         }
     }
 
+    /** Where the queue's later pages will come from, saved with the queue so a restore carries on. */
+    val queueSourceSpec: QueueSourceSpec? get() = queuePages.spec
+
+    private fun onQueuePage(
+        generation: Int,
+        page: QueuePage?,
+    ) {
+        if (generation != queue.generation) return
+        val waiting = advanceAfterPage
+        advanceAfterPage = null
+        if (page != null) {
+            val added = queue.appendPage(generation, page.videos)
+            queue.morePending = queuePages.hasMore
+            autoNextLog("queue page added=$added more=${queuePages.hasMore}")
+            onQueueMutated("queue-page")
+            waiting?.invoke()
+            return
+        }
+        autoNextLog("queue page failed waiting=${waiting != null}")
+        if (waiting == null) return
+        // The advance can't wait for a page that didn't come; it goes on as if the queue ended here,
+        // and the next position change asks for the page again.
+        queue.morePending = false
+        waiting()
+        queue.morePending = queuePages.hasMore
+        updateQueueState()
+    }
+
     private fun updateQueueState() {
+        if (!queue.isEmpty) queuePages.onPosition(queue.remainingAfterCurrent)
         _playerState.value =
             _playerState.value.copy(
                 hasNext = hasNext(),
@@ -2009,6 +2176,11 @@ class EnhancedPlayerManager private constructor() {
             // Queue autoplay can be disabled independently; manual next still works.
             if (!queueAutoplayEnabled) {
                 autoNextLog("auto-advance queue disabled")
+                return
+            }
+            if (queue.nextIndex() == null && queue.morePending && queuePages.load()) {
+                autoNextLog("auto-advance waiting for the next queue page")
+                advanceAfterPage = ::performAutoAdvance
                 return
             }
             autoNextLog("auto-advance queue playNext")
@@ -2169,7 +2341,7 @@ class EnhancedPlayerManager private constructor() {
                     val committed =
                         prepareExtractedStreams(
                             videoId = enrichedVideo.id,
-                            extraction = extraction,
+                            extracted = extraction,
                             startPositionMs = 0L,
                             keepAudioOnly = resumeInAudioOnly,
                             beforeCommit = { !shouldAbortServicePlaybackLoad(video.id, reason, checkpoint = "before-commit") },
@@ -2208,7 +2380,7 @@ class EnhancedPlayerManager private constructor() {
      */
     private suspend fun prepareExtractedStreams(
         videoId: String,
-        extraction: InnerTubeVideoStreamExtractor.VideoExtractionResult,
+        extracted: InnerTubeVideoStreamExtractor.VideoExtractionResult,
         startPositionMs: Long,
         keepAudioOnly: Boolean,
         beforeCommit: () -> Boolean = { true },
@@ -2224,12 +2396,13 @@ class EnhancedPlayerManager private constructor() {
         val preferredAudioLanguage = prefs.preferredAudioLanguage.first()
         val preferredSubtitleLanguage = prefs.preferredSubtitleLanguage.first()
         val preferredCodecKey = prefs.videoCodecPriority.first()
+        val extraction = FrameRateLimit.extraction(extracted, prefs.limitFrameRate30.first(), preferredCodecKey)
         val mergedVideoStreams =
             io.github.aedev.flow.player.stream.InnerTubeStreamBridge
                 .convertVideoFormats(extraction.videoFormats)
         val mergedAudioStreams =
             io.github.aedev.flow.player.stream.InnerTubeStreamBridge
-                .convertAudioFormats(extraction.audioFormats)
+                .convertAudioFormats(extraction.audioFormats, stable = stableVolume)
         Log.d(
             TAG,
             "Extracted streams for $videoId: ${mergedVideoStreams.size} video, " +
@@ -2258,7 +2431,9 @@ class EnhancedPlayerManager private constructor() {
                         translateTo = preferredSubtitleLanguage,
                     ),
             durationSeconds = InnerTubeVideoMapper.durationSeconds(extraction),
-            dashManifestUrl = extraction.liveDashUrl,
+            dashManifestUrl =
+                extraction.takeIf { it.isLive }?.let { LiveSegmentSessions.open(videoId, it.playerResponse) }
+                    ?: extraction.liveDashUrl,
             hlsUrl = extraction.liveHlsUrl,
             streamType = InnerTubeVideoMapper.streamType(extraction),
             startPosition = startPositionMs,
@@ -2267,6 +2442,8 @@ class EnhancedPlayerManager private constructor() {
             itAudioFormats = extraction.audioFormats,
             preferredVideoCodec = preferredCodecKey,
             keepAudioOnly = keepAudioOnly,
+            liveDvrEnabled = extraction.playerResponse.videoDetails?.isLiveDvrEnabled != false,
+            livePegRule = LivePegPolicy.ruleFor(extraction.playerResponse),
         )
         return true
     }
@@ -2353,9 +2530,10 @@ class EnhancedPlayerManager private constructor() {
                         null
                     }
                 }
-            val extraction = extractionDeferred.await() ?: return@coroutineScope null
-            val enrichedVideo = InnerTubeVideoMapper.videoFromResult(video.id, extraction, fallback = video)
             val prefs = PlayerPreferences(context)
+            val extraction =
+                FrameRateLimit.extraction(extractionDeferred.await() ?: return@coroutineScope null, prefs.limitFrameRate30.first())
+            val enrichedVideo = InnerTubeVideoMapper.videoFromResult(video.id, extraction, fallback = video)
             val preferredQuality =
                 if (NetworkState.isOnWifi(
                         context,
@@ -2373,7 +2551,7 @@ class EnhancedPlayerManager private constructor() {
                     .convertVideoFormats(extraction.videoFormats)
             val mergedAudioStreams =
                 io.github.aedev.flow.player.stream.InnerTubeStreamBridge
-                    .convertAudioFormats(extraction.audioFormats)
+                    .convertAudioFormats(extraction.audioFormats, stable = stableVolume)
             val selected =
                 ServicePlaybackStreamSelector.selectStreams(
                     videoCandidates = mergedVideoStreams,
@@ -2682,6 +2860,7 @@ class EnhancedPlayerManager private constructor() {
 
     fun seekToLiveTimeline(position: Long) {
         val p = player ?: return
+        if (_playerState.value.isSeekLocked) return
         val isLive = currentIsLiveStream || p.isCurrentMediaItemLive
         val target = resolveSeekTarget(p, position)
         if (isLive) {
@@ -2724,7 +2903,15 @@ class EnhancedPlayerManager private constructor() {
         updateLiveEdgeState(p)
     }
 
+    private fun pegToLiveAfterStall(exoPlayer: ExoPlayer) {
+        val behindLiveMs = LiveEdgePolicy.behindLiveMs(exoPlayer.duration, exoPlayer.currentPosition)
+        if (!LivePegPolicy.shouldPeg(livePegRule, behindLiveMs)) return
+        autoNextLog("live stall left playback ${behindLiveMs}ms behind on a stream without DVR -> seekToLiveEdge")
+        seekToLiveEdge(resetSpeed = false)
+    }
+
     private fun markLiveDisplaySeek(positionMs: Long) {
+        liveSessionLog.onSeek()
         pendingLiveDisplaySeekPositionMs = positionMs.coerceAtLeast(0L)
         pendingLiveDisplaySeekAtMs = SystemClock.elapsedRealtime()
     }
@@ -2834,6 +3021,17 @@ class EnhancedPlayerManager private constructor() {
 
     fun getCurrentPosition(): Long = player?.currentPosition ?: 0L
 
+    /** The live segment under a seek bar [positionMs], while a live stream plays from its segments. */
+    fun liveSegmentAt(positionMs: Long): LiveSegmentPosition? {
+        if (!LiveSegmentSessions.isSessionUri(currentDashManifestUrl)) return null
+        val session = LiveSegmentSessions.forVideo(currentVideoId) ?: return null
+        val p = player ?: return null
+        val timeline = p.currentTimeline
+        if (timeline.isEmpty) return null
+        val window = timeline.getWindow(p.currentMediaItemIndex, Timeline.Window())
+        return session.clock.segmentAt(window.positionInFirstPeriodUs, positionMs)
+    }
+
     fun getDuration(): Long = player?.duration ?: 0L
 
     fun isPlaying(): Boolean = player?.isPlaying ?: false
@@ -2879,6 +3077,7 @@ class EnhancedPlayerManager private constructor() {
             if (currentSabrInfo != null) {
                 innerTubeVideoFormats
                     .filter { !it.isAudio && it.itag > 0 }
+                    .filter { VideoDecoderSupport.offers(VideoCodecUtils.codecKeyFromMimeType(it.mimeType)) }
                     .groupBy {
                         VideoCodecUtils.streamSizeKey(
                             qualityHeightFromFormat(it),
@@ -3062,6 +3261,7 @@ class EnhancedPlayerManager private constructor() {
     fun switchAudioTrack(index: Int) {
         if (index in availableAudioStreams.indices) {
             currentAudioStream = availableAudioStreams[index]
+            audioFeaturesManager?.onAudioStreamChanged(currentVideoId, currentAudioStream)
             val position = player?.currentPosition ?: 0L
             val wasPlaying = player?.isPlaying ?: false
             if (audioOnlyMode.isActive) {
@@ -3073,6 +3273,36 @@ class EnhancedPlayerManager private constructor() {
             if (wasPlaying) player?.play()
             _playerState.value = _playerState.value.copy(currentAudioTrack = index)
         }
+    }
+
+    /**
+     * Moves what is playing to the normal or DRC copy of the same track, from the formats this
+     * video's response already listed: the SABR session asks GVS for the other copy's FormatId and a
+     * direct stream reloads the other copy's URL, both at the current position.
+     */
+    private fun applyStableVolume(enabled: Boolean) {
+        _playerState.value = _playerState.value.copy(isStableVolumeEnabled = enabled)
+        if (stableVolume == enabled) return
+        stableVolume = enabled
+        if (currentIsLiveStream || currentLocalFilePath != null) return
+        val audio = StableVolumeVariants.stream(currentAudioStream, innerTubeAudioFormats, enabled)
+        val sabr = StableVolumeVariants.sabr(currentSabrInfo, innerTubeAudioFormats, enabled)
+        if (audio === currentAudioStream && sabr == currentSabrInfo) return
+        availableAudioStreams = StableVolumeVariants.streams(availableAudioStreams, innerTubeAudioFormats, enabled)
+        castAudioStreams = StableVolumeVariants.streams(castAudioStreams, innerTubeAudioFormats, enabled)
+        currentSabrInfo = sabr
+        currentAudioStream = audio
+        audioFeaturesManager?.onAudioStreamChanged(currentVideoId, audio)
+        val p = player ?: return
+        if (p.currentMediaItem == null) return
+        val audioOnly = audioOnlyMode.isActive
+        loadMediaInternal(
+            videoStream = if (audioOnly) null else currentVideoStream,
+            audioStream = audio,
+            preservePosition = p.currentPosition,
+            audioOnly = audioOnly,
+            playWhenReady = p.playWhenReady,
+        )
     }
 
     /** Shows the track whose option has [url], or turns captions off for null. */
@@ -3530,6 +3760,8 @@ class EnhancedPlayerManager private constructor() {
         manualLoopEnabled = false
         autoplayCandidates = emptyList()
         autoplaySourceVideoId = null
+        advanceAfterPage = null
+        queuePages.clear()
         queue.clear()
         _playerState.value =
             _playerState.value.copy(
@@ -3557,26 +3789,7 @@ class EnhancedPlayerManager private constructor() {
 
     private fun isPlayerAtLiveEdge(player: ExoPlayer): Boolean {
         if (!currentIsLiveStream && !player.isCurrentMediaItemLive) return false
-
-        val liveOffset = player.currentLiveOffset
-        if (liveOffset != C.TIME_UNSET && liveOffset > 0L) {
-            return liveOffset <= PlayerConfig.LIVE_EDGE_GAP_MS + LIVE_EDGE_THRESHOLD_MS
-        }
-
-        val timeline = player.currentTimeline
-        val windowIndex = player.currentMediaItemIndex
-        if (!timeline.isEmpty && windowIndex >= 0 && windowIndex < timeline.windowCount) {
-            val window = Timeline.Window()
-            timeline.getWindow(windowIndex, window)
-            val defaultPosition = window.defaultPositionMs
-            if (defaultPosition != C.TIME_UNSET) {
-                return player.currentPosition + LIVE_EDGE_THRESHOLD_MS >= defaultPosition
-            }
-        }
-
-        val duration = player.duration
-        return duration > 0L && duration != C.TIME_UNSET &&
-            duration - player.currentPosition <= LIVE_EDGE_THRESHOLD_MS
+        return LiveEdgePolicy.isAtEdge(player.duration, player.currentPosition)
     }
 
     fun release() {

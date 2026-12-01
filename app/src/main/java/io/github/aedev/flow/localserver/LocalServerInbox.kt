@@ -46,7 +46,7 @@ internal fun RequestContext.handleApiNotifications(params: Query): InboxDto {
             repository.allNotifications
                 .first()
                 .firstOrNull { it.id == id }
-                ?.let { repository.deleteNotification(it) }
+                ?.let { repository.deleteNotifications(listOf(it)) }
         }
     }
     if (params.bool("clear") == true) runBlocking { repository.clearAll() }

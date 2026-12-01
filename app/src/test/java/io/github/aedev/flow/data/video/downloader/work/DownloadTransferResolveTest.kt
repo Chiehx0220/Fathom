@@ -15,9 +15,12 @@ import org.junit.Test
 class DownloadTransferResolveTest {
     private val request = DownloadRequest(tags = DownloadTags(kind = DownloadKind.VIDEO, videoId = "v", title = "t"))
     private val resolver = mockk<DownloadStreamResolver>()
-    private val transfer = DownloadTransfer(resolver, mockk(), mockk(), mockk())
+    private val transfer = DownloadTransfer(resolver, mockk(), mockk(), mockk(), mockk(), mockk())
 
-    private fun fetch() = runBlocking { transfer.fetch(request, mockk(relaxed = true), itemId = 1, threads = 1) }
+    private fun fetch() =
+        runBlocking {
+            transfer.fetch(request, mockk(relaxed = true), itemId = 1, threads = 1, trace = mockk(relaxed = true))
+        }
 
     @Test
     fun `an answer without a compatible audio track is resolved again before it is given up`() {

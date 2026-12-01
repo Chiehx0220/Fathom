@@ -28,6 +28,7 @@ internal class ChannelCommunityController(
         val id: String,
         val name: String,
         val avatarUrl: String,
+        val postsParams: String?,
         val serviceId: Int,
     )
 
@@ -36,13 +37,15 @@ internal class ChannelCommunityController(
 
     private var channel: ChannelContext? = null
 
+    /** [postsParams] is the posts tab's own token from the channel's tab list, when it has one. */
     fun reset(
         channelId: String,
         channelName: String,
         avatarUrl: String,
+        postsParams: String?,
         serviceId: Int = 0,
     ) {
-        channel = ChannelContext(channelId, channelName, avatarUrl, serviceId)
+        channel = ChannelContext(channelId, channelName, avatarUrl, postsParams, serviceId)
         _state.value = ChannelCommunityUiState()
     }
 
@@ -59,6 +62,7 @@ internal class ChannelCommunityController(
                     channelSnapshot.id,
                     channelSnapshot.name,
                     channelSnapshot.avatarUrl,
+                    channelSnapshot.postsParams,
                 ).fold(
                     onSuccess = { page ->
                         if (channel?.id != channelSnapshot.id) return@fold

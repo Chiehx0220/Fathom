@@ -14,6 +14,7 @@ import io.github.aedev.flow.player.state.EnhancedPlayerState
 import io.github.aedev.flow.player.state.QualityOption
 import io.github.aedev.flow.player.state.SubtitleOption
 import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionsViewModel
+import io.github.aedev.flow.ui.components.videoplayer.info.WatchActionOrder
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
 import io.mockk.every
 import io.mockk.mockk
@@ -153,11 +154,14 @@ internal fun relaxedVideoPlayerViewModel(
     every { viewModel.commentSortOptions } returns MutableStateFlow(emptyList())
     every { viewModel.commentTotalText } returns MutableStateFlow(null)
     every { viewModel.commentsDisabled } returns MutableStateFlow(false)
+    every { viewModel.oldestCommentsCapped } returns MutableStateFlow(false)
     every { viewModel.descriptionState } returns MutableStateFlow(null)
     every { viewModel.downloadedVideoIds } returns MutableStateFlow(emptySet())
     every { viewModel.videoNote } returns MutableStateFlow(null)
     every { viewModel.videoNotesEnabled } returns MutableStateFlow(false)
+    every { viewModel.aiReportEnabled } returns MutableStateFlow(false)
     every { viewModel.videoTitleMaxLines } returns MutableStateFlow(1)
+    every { viewModel.watchActions } returns MutableStateFlow(WatchActionOrder.DEFAULT)
     every { viewModel.isVideoSavedToAnyPlaylist(any()) } returns flowOf(false)
     return viewModel
 }

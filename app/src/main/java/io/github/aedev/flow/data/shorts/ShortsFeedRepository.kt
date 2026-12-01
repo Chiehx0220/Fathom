@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
-import io.github.aedev.flow.data.contentfilter.aislist.AiVerdict
 import io.github.aedev.flow.data.local.CachedHomeVideo
 import io.github.aedev.flow.data.local.HomeFeedCacheFilters
 import io.github.aedev.flow.data.local.HomeFeedCacheRepository
@@ -77,7 +76,13 @@ class ShortsFeedRepository
                         val page = existing.nextPage()
                         if (page.isNotEmpty()) return@withLock page
                     }
-                    val fresh = ShortsFeedPager(sources, engine, feedContext)
+                    val fresh =
+                        ShortsFeedPager(
+                            sources = sources,
+                            engine = engine,
+                            context = feedContext,
+                            roundScope = CoroutineScope(scope.coroutineContext + PerformanceDispatcher.networkIO),
+                        )
                     fresh.restoreReserve(loadReserve())
                     pager = fresh
                     openedAtMillis = System.currentTimeMillis()
@@ -131,7 +136,7 @@ class ShortsFeedRepository
             channelName: String,
         ): Boolean {
             if (channelId.isNotBlank() && channelId in excludedChannelIds()) return true
-            if (aiList.currentMatcher().verdict(channelId, null) == AiVerdict.BLOCK) return true
+            if (aiList.currentMatcher().blocksChannel(channelId, channelName)) return true
             return blockedTextMatcher()(title, channelName)
         }
 
@@ -214,36 +219,29 @@ class ShortsFeedRepository
                         suppressedIds = brain?.suppressedVideoIds?.keys.orEmpty(),
                         excludedChannelIds = excludedChannelIds(),
                         isBlockedText = blockedTextMatcher(),
-                        isAiBlocked = { channelId -> aiMatcher.verdict(channelId, null) == AiVerdict.BLOCK },
+                        isAiBlocked = aiMatcher::blocksChannel,
                     )
                 }
 
                 override suspend fun seedInputs(): List<ShortsSeedInput> {
-                    val history = runCatching { viewHistory.getVideoHistoryFlow().first() }.getOrDefault(emptyList()).filter { it.isShort }
-                    val reelIds = history.mapTo(HashSet()) { it.videoId }
-                    val liked =
-                        runCatching { likedVideosRepository.getLikedVideosFlow().first() }
+                    val likedVideos = runCatching { likedVideosRepository.getLikedVideosFlow().first() }.getOrDefault(emptyList())
+                    val likedShorts =
+                        runCatching { viewHistory.getShortEntries(likedVideos.map { it.videoId }) }
                             .getOrDefault(emptyList())
-                            .filter { it.videoId in reelIds }
-                            .map {
-                                ShortsSeedInput(
-                                    it.videoId,
-                                    history
-                                        .first { h ->
-                                            h.videoId == it.videoId
-                                        }.channelId,
-                                    ShortsSeedSource.LIKED,
-                                    it.likedAt,
-                                )
+                            .associateBy { it.videoId }
+                    val liked =
+                        likedVideos.mapNotNull { video ->
+                            likedShorts[video.videoId]?.let { row ->
+                                ShortsSeedInput(video.videoId, row.channelId, ShortsSeedSource.LIKED, video.likedAt)
                             }
+                        }
                     val saved =
                         runCatching { playlistRepository.getSavedShortsFlow().first() }
                             .getOrDefault(emptyList())
                             .map { ShortsSeedInput(it.id, it.channelId, ShortsSeedSource.SAVED, it.timestamp) }
                     val watched =
-                        history
-                            .sortedByDescending { it.timestamp }
-                            .take(SEED_HISTORY_MAX)
+                        runCatching { viewHistory.getRecentShorts(SEED_HISTORY_MAX) }
+                            .getOrDefault(emptyList())
                             .map {
                                 ShortsSeedInput(
                                     it.videoId,

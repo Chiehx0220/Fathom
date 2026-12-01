@@ -50,6 +50,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.AutoDownloadMode
 import io.github.aedev.flow.data.local.DownloadDialogStyle
 import io.github.aedev.flow.data.local.MAX_CONCURRENT_DOWNLOADS
+import io.github.aedev.flow.data.local.MAX_DOWNLOAD_THREADS
 import io.github.aedev.flow.data.local.MusicAudioQuality
 import io.github.aedev.flow.data.local.VideoCodec
 import io.github.aedev.flow.data.repository.MediaCacheType
@@ -76,10 +77,10 @@ import io.github.aedev.flow.ui.screens.settings.quality.VideoQualities
 import io.github.aedev.flow.ui.screens.settings.quality.codecLabel
 import io.github.aedev.flow.ui.screens.settings.quality.musicQualityLabel
 import io.github.aedev.flow.ui.screens.settings.quality.videoQualityLabel
+import io.github.aedev.flow.ui.utils.rememberDocumentPickerAvailable
 
 private enum class DownloadPicker { QUALITY, CODEC, MUSIC_QUALITY, AUTO_DOWNLOAD }
 
-private const val MAX_THREADS = 8
 private val UsageSpacing = 8.dp
 
 /** Where downloads are saved, how they are made, and the storage access that lists them. */
@@ -104,6 +105,7 @@ internal fun DownloadSettingsScreen(
     val threads by viewModel.threads.collectAsStateWithLifecycle()
     val concurrentDownloads by viewModel.concurrentDownloads.collectAsStateWithLifecycle()
     val autoDownloadOpened by viewModel.autoDownloadOpened.collectAsStateWithLifecycle()
+    val channelAutoDownloadCount by viewModel.channelAutoDownloadCount.collectAsStateWithLifecycle()
 
     var picker by rememberSaveable { mutableStateOf<DownloadPicker?>(null) }
     var locationTarget by rememberSaveable { mutableStateOf<DownloadTarget?>(null) }
@@ -188,9 +190,19 @@ internal fun DownloadSettingsScreen(
             toggleGroup(DownloadsIndex.menuStyle, menuStyles, menuStyle, viewModel::setMenuStyle)
             switch(DownloadsIndex.askEveryTime, viewModel.askEveryTime, viewModel::setAskEveryTime)
             switch(DownloadsIndex.autoDownloadLikes, viewModel.autoDownloadLikes, viewModel::setAutoDownloadLikes)
+            switch(
+                DownloadsIndex.autoDownloadPlaylistAdditions,
+                viewModel.autoDownloadPlaylistAdditions,
+                viewModel::setAutoDownloadPlaylistAdditions,
+            )
             choice(DownloadsIndex.autoDownloadOpened, onClick = { picker = DownloadPicker.AUTO_DOWNLOAD }) {
                 stringResource(autoDownloadLabel(autoDownloadOpened))
             }
+            nav(
+                DestinationIndex.entry(SettingsDestination.CHANNEL_AUTO_DOWNLOAD),
+                valueText = { channelAutoDownloadValue(channelAutoDownloadCount) },
+                onClick = { onNavigate(SettingsTarget(SettingsDestination.CHANNEL_AUTO_DOWNLOAD)) },
+            )
             switch(DownloadsIndex.wifiOnly, viewModel.wifiOnly, viewModel::setWifiOnly)
             switch(DownloadsIndex.subtitleFile, viewModel.subtitleFile, viewModel::setSubtitleFile)
         }
@@ -224,8 +236,8 @@ internal fun DownloadSettingsScreen(
                 DownloadsIndex.threads,
                 value = threads.toFloat(),
                 onValueCommitted = { viewModel.setThreads(it.toInt()) },
-                valueRange = 1f..MAX_THREADS.toFloat(),
-                steps = MAX_THREADS - 2,
+                valueRange = 1f..MAX_DOWNLOAD_THREADS.toFloat(),
+                steps = MAX_DOWNLOAD_THREADS - 2,
                 valueLabel = { it.toInt().toString() },
             )
         }
@@ -274,6 +286,7 @@ internal fun DownloadSettingsScreen(
         }
     cacheLimit?.let { type -> DownloadCacheLimitDialog(type, cacheViewModel, onDismiss = { cacheLimit = null }) }
     if (dialogTarget != null && dialogLocation != null) {
+        val canPickFolder = rememberDocumentPickerAvailable()
         DownloadLocationDialog(
             target = dialogTarget,
             current = dialogLocation.chosen,
@@ -281,7 +294,7 @@ internal fun DownloadSettingsScreen(
             downloadsPath = viewModel.downloadsPath(),
             internalPath = viewModel.internalPath(),
             onSelect = { path -> viewModel.setLocation(dialogTarget, path?.let { DownloadLocation(path = it) }) },
-            onBrowse = { folderPicker.launch(null) },
+            onBrowse = { folderPicker.launch(null) }.takeIf { canPickFolder },
             onDismiss = { locationTarget = null },
         )
     }

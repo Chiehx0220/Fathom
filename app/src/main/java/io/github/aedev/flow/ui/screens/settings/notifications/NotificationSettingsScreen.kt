@@ -7,6 +7,7 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.BatteryAlert
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Schedule
@@ -27,24 +28,11 @@ import io.github.aedev.flow.BuildConfig
 import io.github.aedev.flow.R
 import io.github.aedev.flow.notification.BackgroundWorkPolicy
 import io.github.aedev.flow.ui.components.settings.SettingsPage
+import io.github.aedev.flow.ui.components.settings.choice
 import io.github.aedev.flow.ui.components.settings.nav
 import io.github.aedev.flow.ui.components.settings.switch
-import io.github.aedev.flow.ui.components.shared.FlowChoice
-import io.github.aedev.flow.ui.components.shared.FlowChoiceDialog
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
 import io.github.aedev.flow.ui.screens.settings.index.NotificationsIndex
-
-private val IntervalOptions =
-    listOf(
-        15 to R.string.notif_interval_15m,
-        30 to R.string.notif_interval_30m,
-        60 to R.string.notif_interval_1h,
-        120 to R.string.notif_interval_2h,
-        180 to R.string.notif_interval_3h,
-        360 to R.string.notif_interval_6h,
-        720 to R.string.notif_interval_12h,
-        1440 to R.string.notif_interval_24h,
-    )
 
 /** The background feed check, which kinds of alert Flow may post, and the system channel settings. */
 @Composable
@@ -59,14 +47,13 @@ internal fun NotificationSettingsScreen(
     val interval by viewModel.intervalMinutes.collectAsStateWithLifecycle()
     val backgroundAllowed by viewModel.backgroundAllowed.collectAsStateWithLifecycle()
     var showIntervalDialog by rememberSaveable { mutableStateOf(false) }
+    var showInboxDialog by rememberSaveable { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         viewModel.refreshBackgroundWork()
         onPauseOrDispose { }
     }
 
-    val intervalLabel =
-        IntervalOptions.firstOrNull { it.first == interval }?.let { stringResource(it.second) }
-            ?: stringResource(R.string.duration_minutes_short, interval)
+    val intervalLabel = subscriptionCheckIntervalLabel(interval)
     val intervalSummary =
         when {
             !enabled -> stringResource(R.string.notif_check_interval_disabled)
@@ -120,6 +107,10 @@ internal fun NotificationSettingsScreen(
                 enabled = enabled,
                 icon = Icons.Outlined.Subscriptions,
             )
+            choice(NotificationsIndex.inbox, onClick = { showInboxDialog = true }, icon = Icons.Outlined.Inbox) {
+                val source by viewModel.inboxSource.collectAsStateWithLifecycle()
+                inboxSourceLabel(source)
+            }
             switch(
                 NotificationsIndex.shorts,
                 viewModel.shorts,
@@ -173,13 +164,18 @@ internal fun NotificationSettingsScreen(
     }
 
     if (showIntervalDialog) {
-        FlowChoiceDialog(
-            title = stringResource(R.string.notif_check_interval_dialog_title),
-            description = stringResource(R.string.notif_check_interval_dialog_body),
-            options = IntervalOptions.map { (minutes, label) -> FlowChoice(minutes, stringResource(label)) },
+        SubscriptionCheckIntervalDialog(
             selected = interval,
             onSelect = viewModel::setInterval,
             onDismiss = { showIntervalDialog = false },
+        )
+    }
+    if (showInboxDialog) {
+        val source by viewModel.inboxSource.collectAsStateWithLifecycle()
+        InboxSourceDialog(
+            selected = source,
+            onSelect = viewModel::setInboxSource,
+            onDismiss = { showInboxDialog = false },
         )
     }
 }

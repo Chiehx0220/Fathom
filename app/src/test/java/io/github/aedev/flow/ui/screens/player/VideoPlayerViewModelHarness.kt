@@ -98,6 +98,7 @@ internal class VideoPlayerViewModelHarness(
     val playbackAbandonedEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val queueVideos = MutableStateFlow<List<Video>>(emptyList())
     val videoQueueStore = mockk<io.github.aedev.flow.data.video.VideoQueueStore>(relaxed = true)
+    val queueSources = mockk<io.github.aedev.flow.data.repository.PlaylistQueueSources>(relaxed = true)
     val musicCurrentTrack = MutableStateFlow<MusicTrack?>(null)
     val autoplayEnabled = MutableStateFlow(true)
     val continueWatchingEnabled = MutableStateFlow(true)
@@ -163,6 +164,7 @@ internal class VideoPlayerViewModelHarness(
         every { playerPreferences.preferredAudioLanguage } returns flowOf("original")
         every { playerPreferences.preferredSubtitleLanguage } returns flowOf(CaptionTrackResolver.NO_PREFERRED_LANGUAGE)
         every { playerPreferences.videoCodecPriority } returns flowOf("auto")
+        every { playerPreferences.limitFrameRate30 } returns flowOf(false)
         every { playerPreferences.rememberPlaybackSpeed } returns flowOf(false)
         every { playerPreferences.playbackSpeed } returns flowOf(1f)
         every { playerPreferences.musicAtNormalSpeed } returns flowOf(false)
@@ -199,6 +201,7 @@ internal class VideoPlayerViewModelHarness(
             playerPreferences = playerPreferences,
             videoDownloadManager = videoDownloadManager,
             videoQueueStore = videoQueueStore,
+            queueSources = queueSources,
             watchLaterCleanup = mockk(relaxed = true),
             offlineSubtitleStore = offlineSubtitleStore,
             localSubtitles = localSubtitles,

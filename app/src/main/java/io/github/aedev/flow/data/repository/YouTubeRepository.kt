@@ -21,11 +21,14 @@ import io.github.aedev.flow.innertube.pages.LiveMetadataUpdate
 import io.github.aedev.flow.innertube.pages.VideoCommentsSection
 import io.github.aedev.flow.innertube.pages.VideoDescriptionPage
 import io.github.aedev.flow.innertube.pages.WatchPageHeader
+import io.github.aedev.flow.innertube.pages.WatchPlaylistWindow
 import io.github.aedev.flow.innertube.pages.YouTubeCountParser
 import io.github.aedev.flow.innertube.pages.channel.ChannelHeader
 import io.github.aedev.flow.innertube.pages.parseYouTubeViewCount
 import io.github.aedev.flow.innertube.pages.search.resultVideos
 import io.github.aedev.flow.innertube.pages.toWatchPageHeader
+import io.github.aedev.flow.innertube.pages.toWatchPlaylistWindow
+import io.github.aedev.flow.platform.memory.DeviceTier
 import io.github.aedev.flow.player.stream.InFlightRequestCoalescer
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
@@ -47,7 +50,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.decodeFromJsonElement
-import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -82,16 +84,31 @@ class YouTubeRepository
         // response, so it is fetched once per video and held for the few videos in play.
         private val watchResponses =
             WatchResponseCache<JsonElement>(
-                capacity = WATCH_NEXT_CACHE_SIZE,
+                capacity = DeviceTier.WATCH_CACHE_ENTRIES,
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-                fetch = { videoId -> YouTube.watchNextJson(videoId).getOrNull() },
+                identity = { YouTube.locale },
+                fetch = { videoId -> YouTube.watchNextJson(videoId, watchPlaylistFor.remove(videoId)).getOrNull() },
             )
+
+        fun watchCacheEntries(): Int = watchResponses.size()
+
+        fun limitWatchCache(entries: Int) = watchResponses.resize(entries)
+
+        fun trimWatchCache(keepVideoId: String?) = watchResponses.retainOnly(keepVideoId)
+
+        // The playlist a video is about to play from, so its one watch request also brings the queue window.
+        private val watchPlaylistFor = java.util.concurrent.ConcurrentHashMap<String, String>()
 
         // Cache for channel avatar URLs to avoid redundant network calls
         private val channelAvatarCache = LruCache<String, String>(300)
         private val videoAvatarStackCache = LruCache<String, List<String>>(300)
         private val videoCollaboratorCache = LruCache<String, List<VideoCollaborator>>(300)
         private val videoChannelMetadataCache = LruCache<String, VideoChannelMetadata>(300)
+
+        fun trimMetadataCaches() {
+            listOf(channelAvatarCache, videoAvatarStackCache, videoCollaboratorCache, videoChannelMetadataCache)
+                .forEach { it.trimToSize(it.size() / 2) }
+        }
 
         private data class VideoChannelMetadata(
             val channelId: String,
@@ -448,6 +465,29 @@ class YouTubeRepository
             if (videoId.isYouTubeVideoId) watchResponses.forPlayer(videoId) else null
 
         /**
+         * The part of [playlistId] around [videoId], read from the watch request the player makes for
+         * that video anyway. A watch response already cached without the playlist costs one request more.
+         */
+        suspend fun watchPlaylistWindow(
+            videoId: String,
+            playlistId: String,
+        ): WatchPlaylistWindow? {
+            fun JsonElement.window() = toWatchPlaylistWindow()?.takeIf { it.playlistId == null || it.playlistId == playlistId }
+            watchResponses.cached(videoId)?.window()?.let { return it }
+            if (watchResponses.cached(videoId) == null) {
+                watchPlaylistFor[videoId] = playlistId
+                val response = watchResponses.forPlayer(videoId)
+                watchPlaylistFor.remove(videoId)
+                response?.window()?.let { return it }
+            }
+            return YouTube.watchNextJson(videoId, playlistId).getOrNull()?.window()
+        }
+
+        /** The playlist panel's videos after continuation [token], and the token after them. */
+        suspend fun watchPlaylistContinuation(token: String): Pair<List<Video>, String?>? =
+            withContext(PerformanceDispatcher.networkIO) { YouTube.watchPlaylistContinuation(token).getOrNull() }
+
+        /**
          * The typed watch response, off the one request the player already makes. Every watch
          * request goes through that cache: a second `/next` for the same video, or one to the
          * music host, returns the same page. A [forFeed] read never stores what it fetched.
@@ -749,7 +789,6 @@ class YouTubeRepository
 
         companion object {
             private const val TAG = "YouTubeRepository"
-            private const val WATCH_NEXT_CACHE_SIZE = 3
             private const val VIDEO_CATEGORY_CACHE_SIZE = 500
             private const val PAID_PROMOTION_CACHE_SIZE = 100
             private val CHANNEL_ID_IN_URL = Regex("""/channel/(UC[\w-]{22})""")
@@ -804,10 +843,12 @@ internal fun mergeWatchMetadata(
             ?: parseToTimestamp(uploadDate)
             ?: video.timestamp
     val avatarUrl = response.channelAvatarUrl().orEmpty().ifBlank { video.channelThumbnailUrl }
+    val channelId = response.channelId().orEmpty().ifBlank { video.channelId }
     return video.copy(
         title = response.title().orEmpty().ifBlank { video.title },
         channelName = response.channelName().orEmpty().ifBlank { video.channelName },
-        channelId = response.channelId().orEmpty().ifBlank { video.channelId },
+        channelId = channelId,
+        channelHandle = response.channelHandle() ?: video.channelHandle.takeIf { channelId == video.channelId },
         viewCount = YouTubeCountParser.parse(response.viewCountText(), YouTube.locale.hl) ?: video.viewCount,
         likeCount = YouTubeCountParser.parse(response.likeCountText(), YouTube.locale.hl) ?: video.likeCount,
         uploadDate = uploadDate,
@@ -848,12 +889,6 @@ internal fun parseDurationTextToSeconds(text: String?): Int {
         1 -> parts[0]
         else -> 0
     }
-}
-
-internal fun String?.isLiveViewCountText(): Boolean {
-    if (isNullOrBlank()) return false
-    val lower = lowercase(Locale.US)
-    return lower.contains("watching") || lower.contains("viewer")
 }
 
 /**
@@ -898,7 +933,6 @@ internal object WatchMetadataVideoMapper {
         resp.relatedVideos(YouTube.locale.hl).mapNotNull { cv ->
             val id = cv.videoId ?: return@mapNotNull null
             val viewText = cv.viewCountText?.text()
-            val isLive = cv.isLive || viewText.isLiveViewCountText()
             val uploadDateText = cv.publishedTimeText?.text() ?: ""
             Video(
                 id = id,
@@ -912,14 +946,16 @@ internal object WatchMetadataVideoMapper {
                     cv.channelAvatarUrl?.let(ThumbnailUrlResolver::resolveChannelAvatar).orEmpty(),
                 channelThumbnailUrls = cv.collaborators.map { it.thumbnailUrl }.filter { it.isNotBlank() },
                 collaborators = cv.collaborators,
-                duration = if (isLive) 0 else parseDurationTextToSeconds(cv.lengthText?.text()),
+                duration = if (cv.isLive) 0 else parseDurationTextToSeconds(cv.lengthText?.text()),
                 viewCount = parseYouTubeViewCount(viewText),
                 uploadDate = uploadDateText,
                 // Video.timestamp defaults to now(), which made every related item
                 // look brand new — defeating the age filter and shorts-shelf sort.
                 // Parse the real age; 0 means unknown (callers fall back to text).
                 timestamp = RelativeUploadDateParser.parse(uploadDateText, YouTube.locale.hl) ?: 0L,
-                isLive = isLive,
+                isLive = cv.isLive,
+                isShort = cv.isShort,
+                membersOnlyText = cv.membersOnlyText,
                 channelHandle = cv.channelHandle,
             )
         }

@@ -13,6 +13,7 @@ import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.model.Comment
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.profile.BeforeProfileSwitch
+import io.github.aedev.flow.data.repository.PlaylistQueueSources
 import io.github.aedev.flow.data.repository.SponsorBlockRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.transcript.TranscriptRepository
@@ -25,9 +26,13 @@ import io.github.aedev.flow.innertube.pages.VideoCommentSort
 import io.github.aedev.flow.innertube.pages.VideoDescriptionPage
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.LifecyclePlaybackPreferences
+import io.github.aedev.flow.player.queue.QueuePageSource
 import io.github.aedev.flow.player.stream.PlaybackLoadResolver
 import io.github.aedev.flow.player.stream.ResetYouTubeSession
+import io.github.aedev.flow.player.stream.UpcomingPoll
 import io.github.aedev.flow.player.stream.UpcomingPremiereProbe
+import io.github.aedev.flow.ui.components.videoplayer.info.WatchAction
+import io.github.aedev.flow.ui.components.videoplayer.info.WatchActionOrder
 import io.github.aedev.flow.ui.screens.player.state.*
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.FlowPreview
@@ -62,6 +67,7 @@ class VideoPlayerViewModel
         private val playerPreferences: PlayerPreferences,
         private val videoDownloadManager: VideoDownloadManager,
         private val videoQueueStore: VideoQueueStore,
+        private val queueSources: PlaylistQueueSources,
         private val watchLaterCleanup: WatchLaterCleanup,
         private val offlineSubtitleStore: io.github.aedev.flow.data.video.OfflineSubtitleStore,
         private val localSubtitles: io.github.aedev.flow.data.localmedia.LocalSubtitles,
@@ -87,6 +93,9 @@ class VideoPlayerViewModel
 
         val videoNote: StateFlow<String?> = notes.note
         val videoNotesEnabled: StateFlow<Boolean> = notes.enabled
+
+        val aiReportEnabled: StateFlow<Boolean> =
+            playerPreferences.aiListReportEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
         fun saveVideoNote(
             videoId: String,
@@ -120,7 +129,9 @@ class VideoPlayerViewModel
                 autoDownload = autoDownload,
                 resumePlayback = ::playVideo,
                 savedQueue = videoQueueStore::load,
-                resumeQueue = { videos, index, title -> playPlaylist(videos, index, title) },
+                resumeQueue = { saved ->
+                    playPlaylist(saved.videos, saved.index, saved.title, more = saved.source?.let(queueSources::from))
+                },
             )
 
         private val comments = collaborators.comments
@@ -144,6 +155,8 @@ class VideoPlayerViewModel
         val commentSortOptions: StateFlow<List<VideoCommentSort>> = comments.sortOptions
         val commentTotalText: StateFlow<String?> = comments.totalText
         val commentsDisabled: StateFlow<Boolean> = comments.isDisabled
+
+        val oldestCommentsCapped: StateFlow<Boolean> = comments.oldestCapped
         val descriptionState: StateFlow<VideoDescriptionPage?> = descriptions.description
         val transcriptState: StateFlow<TranscriptState> = transcripts.state
 
@@ -199,6 +212,10 @@ class VideoPlayerViewModel
         val videoTitleMaxLines: StateFlow<Int> =
             playerPreferences.videoTitleMaxLines.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 1)
 
+        internal val watchActions: StateFlow<List<WatchAction>> =
+            combine(playerPreferences.watchActionOrder, playerPreferences.hiddenWatchActions, WatchActionOrder::resolve)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), WatchActionOrder.DEFAULT)
+
         fun isVideoSavedToAnyPlaylist(videoId: String): Flow<Boolean> = playlistRepository.isVideoSavedToAnyPlaylistFlow(videoId)
 
         init {
@@ -208,8 +225,9 @@ class VideoPlayerViewModel
             combine(playerManager.queueVideos, playerManager.currentQueueIndexState, ::Pair)
                 .drop(1)
                 .debounce(QUEUE_SAVE_DEBOUNCE_MS)
-                .onEach { (videos, index) -> videoQueueStore.save(videos, index, playerManager.playerState.value.queueTitle) }
-                .launchIn(viewModelScope)
+                .onEach { (videos, index) ->
+                    videoQueueStore.save(videos, index, playerManager.playerState.value.queueTitle, playerManager.queueSourceSpec)
+                }.launchIn(viewModelScope)
 
             playerPreferences.liveChatEnabled.onEach(liveChat::setEnabled).launchIn(viewModelScope)
 
@@ -289,7 +307,8 @@ class VideoPlayerViewModel
             startIndex: Int,
             title: String? = null,
             shuffle: Boolean? = null,
-        ) = requests.playPlaylist(videos, startIndex, title, shuffle)
+            more: QueuePageSource? = null,
+        ) = requests.playPlaylist(videos, startIndex, title, shuffle, more)
 
         fun playNext() = requests.playNext()
 
@@ -303,6 +322,9 @@ class VideoPlayerViewModel
             escalateToSabr: Boolean = false,
             resumePositionOverrideMs: Long? = null,
         ) = loads.load(videoId, isWifi, forceRefresh, escalateToSabr, resumePositionOverrideMs)
+
+        /** One light look at a video counting down; see [UpcomingPremiereProbe.poll]. */
+        suspend fun pollUpcoming(videoId: String): UpcomingPoll? = upcomingPremiereProbe.poll(videoId)
 
         fun switchQuality(quality: VideoQuality) = settings.switchQuality(quality)
 
@@ -416,8 +438,12 @@ class VideoPlayerViewModel
         fun selectCommentSort(
             videoId: String,
             sort: VideoCommentSort,
-            readAhead: Boolean,
-        ) = comments.selectSort(videoId, sort, readAhead)
+        ) = comments.selectSort(videoId, sort)
+
+        fun selectOldestComments(
+            videoId: String,
+            newest: VideoCommentSort,
+        ) = comments.selectOldest(videoId, newest)
 
         val timedCommentsFollow: StateFlow<Boolean> =
             playerPreferences.timedCommentsFollow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)

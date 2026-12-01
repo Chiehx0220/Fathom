@@ -30,7 +30,7 @@ internal class BilibiliChannelLoader(
     private val native = BilibiliNativeChannelController(scope) { bilibiliApi(appContext) }
 
     /** Bilibili tab source while the open channel is Bilibili; else [youTube]. */
-    fun tabSource(youTube: ChannelTabSource): ChannelTabSource = if (uiState.value.serviceId == BILIBILI_SERVICE_ID) native else youTube
+    fun tabLoader(youTube: ChannelTabLoader): ChannelTabLoader = if (uiState.value.serviceId == BILIBILI_SERVICE_ID) native else youTube
 
     /** Sort chip tapped: Bilibili's Videos tab sorts itself, any other channel goes to [youTube]. */
     fun selectFilter(
@@ -106,7 +106,7 @@ internal class BilibiliChannelLoader(
                 isLoading = false,
             )
         }
-        community.reset(channelId, info.name, header.avatarUrl, BILIBILI_SERVICE_ID)
+        community.reset(channelId, info.name, header.avatarUrl, postsParams = null, serviceId = BILIBILI_SERVICE_ID)
         onLoaded(channelId, tabs.firstOrNull()?.kind)
     }
 

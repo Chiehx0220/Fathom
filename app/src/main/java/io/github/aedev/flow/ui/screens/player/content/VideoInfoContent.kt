@@ -21,6 +21,7 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.ui.components.shared.FlowNoteEditorDialog
 import io.github.aedev.flow.ui.components.shared.SaveVideoSheet
+import io.github.aedev.flow.ui.components.shared.quickactions.AiReportSheet
 import io.github.aedev.flow.ui.components.shared.rememberVideoShareAction
 import io.github.aedev.flow.ui.components.shared.shareMediaFiles
 import io.github.aedev.flow.ui.components.shared.subscribedCollaboratorIds
@@ -80,7 +81,10 @@ internal fun VideoInfoContent(
     val videoNote by viewModel.videoNote.collectAsStateWithLifecycle()
     val videoNotesEnabled by viewModel.videoNotesEnabled.collectAsStateWithLifecycle()
     val titleMaxLines by viewModel.videoTitleMaxLines.collectAsStateWithLifecycle()
+    val watchActions by viewModel.watchActions.collectAsStateWithLifecycle()
     var showNoteEditor by rememberSaveable(video.id) { mutableStateOf(false) }
+    val aiReportEnabled by viewModel.aiReportEnabled.collectAsStateWithLifecycle()
+    var showAiReport by rememberSaveable(video.id) { mutableStateOf(false) }
     val isVideoDownloaded = remember(downloadedVideoIds, video.id) { downloadedVideoIds.contains(video.id) }
     val isVideoSaved by remember(video.id) { viewModel.isVideoSavedToAnyPlaylist(video.id) }
         .collectAsStateWithLifecycle(initialValue = false)
@@ -188,11 +192,13 @@ internal fun VideoInfoContent(
             }
         },
         isDeviceFile = LocalMediaIds.isLocal(video.id),
+        actions = watchActions,
         onDownloadClick = { screenState.open(PlayerSheet.Download) },
         isSaved = isVideoSaved,
         isDownloaded = isVideoDownloaded,
         onNoteClick = { showNoteEditor = true }.takeIf { videoNotesEnabled },
         hasNote = !videoNote.isNullOrBlank(),
+        onReportAiClick = { showAiReport = true }.takeIf { aiReportEnabled && video.channelId.isNotBlank() },
         onBackgroundPlayClick = { viewModel.startBackgroundPlayback() },
         onCopyLinkClick = {
             val url = youtubeWatchUrl(video.id)
@@ -226,6 +232,10 @@ internal fun VideoInfoContent(
             isDisabled = commentsUiState.isDisabled,
             onClick = { screenState.open(PlayerSheet.Comments()) },
         )
+    }
+
+    if (showAiReport && aiReportEnabled) {
+        AiReportSheet(video = video, onDismiss = { showAiReport = false })
     }
 
     if (showNoteEditor && videoNotesEnabled) {

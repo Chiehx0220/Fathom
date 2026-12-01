@@ -49,6 +49,7 @@ fun SettingsMenuDialog(
     onAutoplayToggle: (Boolean) -> Unit,
     onSkipSilenceToggle: (Boolean) -> Unit,
     onVolumeNormalizationToggle: (Boolean) -> Unit,
+    onStableVolumeToggle: (Boolean) -> Unit = {},
     subtitleStyle: SubtitleStyle,
     onSubtitleStyleChange: (SubtitleStyle) -> Unit,
     onLoopToggle: (Boolean) -> Unit,
@@ -75,6 +76,7 @@ fun SettingsMenuDialog(
     collapsedHeight: Dp = 0.dp,
     enableVerticalDismiss: Boolean = true,
     useGroupedQualitySelector: Boolean = false,
+    highFrameRateHidden: Boolean = false,
     onSheetProgressChange: (Float) -> Unit = {},
     showDanmakuOption: Boolean = false,
     danmakuEnabled: Boolean = false,
@@ -170,6 +172,7 @@ fun SettingsMenuDialog(
                         danmakuEnabled = danmakuEnabled,
                         onDanmakuToggle = onDanmakuToggle,
                         onVolumeNormalizationToggle = onVolumeNormalizationToggle,
+                        onStableVolumeToggle = onStableVolumeToggle,
                         onAmbientModeToggle = onAmbientModeToggle,
                         ambientGlowEnabled = ambientGlowEnabled,
                         onAmbientGlowToggle = onAmbientGlowToggle,
@@ -192,6 +195,7 @@ fun SettingsMenuDialog(
                         currentQuality = playerState.currentQuality,
                         currentQualityKey = playerState.currentQualityKey,
                         useGroupedQualitySelector = useGroupedQualitySelector,
+                        highFrameRateHidden = highFrameRateHidden,
                         onQualitySelected = {
                             onQualitySelected(it)
                             sheetState.dismiss()

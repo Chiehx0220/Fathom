@@ -291,15 +291,17 @@ class RssSubscriptionServiceTest {
                     ChannelUploads(
                         owner = FeedItemOwner("UCa", "Channel"),
                         videos = listOf(upload("v1", "UCa")),
-                        live = listOf(upload("past-stream", "UCa")),
+                        live = listOf(upload("past-stream", "UCa"), upload("on-air", "UCa").copy(isLive = true, duration = 0)),
                     ),
                 )
 
             val chunk = sweep("UCa")
 
             assertThat(chunk.failedChannelIds).isEmpty()
-            assertThat(chunk.videos.map { it.id }).containsExactly("v1", "past-stream")
-            assertThat(chunk.videos.single { it.id == "past-stream" }.isLive).isTrue()
+            assertThat(chunk.videos.map { it.id }).containsExactly("v1", "past-stream", "on-air")
+            assertThat(chunk.videos.single { it.id == "past-stream" }.isLive).isFalse()
+            assertThat(chunk.videos.single { it.id == "past-stream" }.duration).isEqualTo(600)
+            assertThat(chunk.videos.single { it.id == "on-air" }.isLive).isTrue()
             assertThat(chunk.videos.single { it.id == "v1" }.channelName).isEqualTo("Channel")
         }
 
@@ -390,6 +392,26 @@ class RssSubscriptionServiceTest {
             coVerify(exactly = 1) { uploads.fetch("UCa", any(), any()) }
             coVerify(exactly = 0) { reelIndex.markReels(any(), any(), any()) }
             assertThat(chunk.videos.map { it.id }).containsExactly("v1", "older")
+        }
+
+    @Test
+    fun `a past stream from the Live tab is stored as streamed, in any language (2437)`() =
+        runTest {
+            rss("UCa", entry("v1"), entry("past"))
+            coEvery { uploads.fetch("UCa", any(), any()) } returns
+                Result.success(
+                    ChannelUploads(
+                        owner = FeedItemOwner("UCa", "Channel"),
+                        videos = listOf(upload("v1", "UCa"), upload("past", "UCa").copy(uploadDate = "hace 2 días")),
+                        live = listOf(upload("past", "UCa"), upload("onair", "UCa").copy(isLive = true)),
+                    ),
+                )
+
+            val videos = service.fetchSubscriptionVideos(listOf("UCa"), readAllTabs = true).last().videos
+
+            assertThat(videos.single { it.id == "past" }.uploadDate).isEqualTo("Streamed recently")
+            assertThat(videos.single { it.id == "v1" }.uploadDate).isEqualTo("recently")
+            assertThat(videos.single { it.id == "onair" }.uploadDate).isEqualTo("recently")
         }
 
     private companion object {

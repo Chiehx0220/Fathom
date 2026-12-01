@@ -34,7 +34,7 @@ internal object NonYouTubeChannelCheck {
         context: Context,
         subscription: ChannelSubscription,
         repository: SubscriptionRepository,
-    ): List<SubscriptionNotifications.NewVideoEntry>? {
+    ): List<CheckedEntry>? {
         if (subscription.serviceId.isYouTubeServiceId) return null
         return check(EntryPointAccessors.fromApplication(context, Dependencies::class.java), subscription, repository)
     }
@@ -43,7 +43,7 @@ internal object NonYouTubeChannelCheck {
         dependencies: Dependencies,
         subscription: ChannelSubscription,
         repository: SubscriptionRepository,
-    ): List<SubscriptionNotifications.NewVideoEntry> {
+    ): List<CheckedEntry> {
         val now = System.currentTimeMillis()
         if (now - subscription.lastCheckTime < MIN_CHECK_INTERVAL_MS) {
             return emptyList()
@@ -69,11 +69,17 @@ internal object NonYouTubeChannelCheck {
         }
 
         return newVideos.map { video ->
-            SubscriptionNotifications.NewVideoEntry(
-                channelName = subscription.channelName,
-                videoTitle = video.title,
-                videoId = video.id,
-                thumbnailUrl = video.thumbnailUrl,
+            CheckedEntry(
+                channelId = subscription.channelId,
+                belled = subscription.isNotificationEnabled,
+                isShort = false,
+                video =
+                    SubscriptionNotifications.NewVideoEntry(
+                        channelName = subscription.channelName,
+                        videoTitle = video.title,
+                        videoId = video.id,
+                        thumbnailUrl = video.thumbnailUrl,
+                    ),
             )
         }
     }

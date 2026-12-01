@@ -5,7 +5,11 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import io.github.aedev.flow.data.engagement.HiddenContent
+import io.github.aedev.flow.data.local.WatchState
 import io.github.aedev.flow.data.paging.FeedTabPagingSource
+import io.github.aedev.flow.data.paging.WatchedIds
+import io.github.aedev.flow.data.paging.WatchedVideoLookup
+import io.github.aedev.flow.data.paging.withWatchState
 import io.github.aedev.flow.data.paging.withoutHiddenVideos
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.pages.channel.ChannelFilterGroup
@@ -21,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -32,9 +37,11 @@ internal data class ChannelTabState(
     val selected: List<Int> = emptyList(),
     val isLoading: Boolean = false,
     val loaded: Boolean = false,
+    /** What the pager was built from, so a watched filter change can rebuild it with the sort kept. */
+    val source: ChannelTabSource? = null,
 )
 
-internal interface ChannelTabSource {
+internal interface ChannelTabLoader {
     val states: StateFlow<Map<ChannelTabKind, ChannelTabState>>
 
     fun ensureLoaded(
@@ -42,6 +49,15 @@ internal interface ChannelTabSource {
         params: String?,
     )
 }
+
+internal data class ChannelTabSource(
+    val params: String,
+    val continuation: String?,
+)
+
+/** The tabs of videos, where a watched filter means something; playlists and posts have no watched state. */
+internal fun ChannelTabKind.supportsWatchFilter(): Boolean =
+    this == ChannelTabKind.Videos || this == ChannelTabKind.Shorts || this == ChannelTabKind.Live
 
 /**
  * Holds one lazily built pager per channel tab.
@@ -54,9 +70,20 @@ internal interface ChannelTabSource {
 internal class ChannelTabController(
     private val scope: CoroutineScope,
     private val hidden: Flow<HiddenContent>,
-) : ChannelTabSource {
+    private val watched: Flow<WatchedIds>,
+) : ChannelTabLoader {
     private val _states = MutableStateFlow<Map<ChannelTabKind, ChannelTabState>>(emptyMap())
     override val states: StateFlow<Map<ChannelTabKind, ChannelTabState>> = _states.asStateFlow()
+
+    /** Kept apart from the server filters: choosing a sort resets every other group, never this. */
+    private val _watchState = MutableStateFlow(WatchState.ANY)
+    val watchState: StateFlow<WatchState> = _watchState.asStateFlow()
+
+    private val watchedLookup =
+        WatchedVideoLookup { videos ->
+            val ids = watched.first()
+            videos.filter(ids::isWatched).mapTo(HashSet()) { it.id }
+        }
 
     private var browseId: String = ""
     private var owner: FeedItemOwner = FeedItemOwner()
@@ -64,10 +91,22 @@ internal class ChannelTabController(
     fun reset(
         browseId: String,
         owner: FeedItemOwner,
+        watchState: WatchState = _watchState.value,
     ) {
         this.browseId = browseId
         this.owner = owner
+        _watchState.value = watchState
         _states.value = emptyMap()
+    }
+
+    /** Rebuilds the video tabs already open, each with the sort it had, like choosing a sort does. */
+    fun setWatchState(state: WatchState) {
+        if (_watchState.value == state) return
+        _watchState.value = state
+        _states.value.forEach { (kind, tab) ->
+            val source = tab.source ?: return@forEach
+            if (kind.supportsWatchFilter()) build(kind, source.params, source.continuation, tab.selected)
+        }
     }
 
     override fun ensureLoaded(
@@ -174,6 +213,7 @@ internal class ChannelTabController(
         continuation: String?,
         selected: List<Int>,
     ) {
+        val watchState = if (kind.supportsWatchFilter()) _watchState.value else WatchState.ANY
         val pager =
             Pager(
                 config = PagingConfig(pageSize = PAGE_SIZE, prefetchDistance = PREFETCH_DISTANCE, enablePlaceholders = false),
@@ -185,15 +225,25 @@ internal class ChannelTabController(
                         sortToken = continuation,
                         owner = owner,
                         onPageLoaded = { page -> publish(kind, page.filters, page.sections) },
+                        watchState = watchState,
+                        watchedVideos = watchedLookup,
                     )
                 },
             ).flow
                 .cachedIn(scope)
-                .combine(hidden) { items, hidden -> items.withoutHiddenVideos(hidden) }
+        // A video finished and then returned from leaves an Unwatched list without another request.
+        val items =
+            if (watchState == WatchState.ANY) {
+                pager.combine(hidden) { items, hidden -> items.withoutHiddenVideos(hidden) }
+            } else {
+                combine(pager, hidden, watched) { items, hidden, watched ->
+                    items.withoutHiddenVideos(hidden).withWatchState(watchState, watched)
+                }
+            }
 
         _states.update { states ->
             val current = states[kind] ?: ChannelTabState()
-            states + (kind to current.copy(items = pager, selected = selected))
+            states + (kind to current.copy(items = items, selected = selected, source = ChannelTabSource(params, continuation)))
         }
     }
 

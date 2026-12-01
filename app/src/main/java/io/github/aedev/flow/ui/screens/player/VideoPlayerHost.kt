@@ -18,6 +18,7 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.dlna.DlnaCastManager
+import io.github.aedev.flow.player.pipStopOf
 import io.github.aedev.flow.ui.components.layout.flowWindowAdaptiveInfo
 import io.github.aedev.flow.ui.components.videoplayer.DraggablePlayerLayout
 import io.github.aedev.flow.ui.components.videoplayer.MiniPlayerDock
@@ -94,7 +95,7 @@ fun VideoPlayerHost(
     val rememberSubtitleLanguage: (String) -> Unit = { language ->
         scope.launch { prefs.preferences.setPreferredSubtitleLanguage(language) }
     }
-    val isCommentsAvailable = prefs.commentsEnabled && playerUiState.hlsUrl.isNullOrEmpty()
+    val isCommentsAvailable = prefs.commentsEnabled && !playerUiState.isLive
 
     PlayerVolumeEffects(
         videoId = video.id,
@@ -136,7 +137,8 @@ fun VideoPlayerHost(
             coversPlayer = playerSheetState.isScrolledAway,
         )
     val effectiveVideoAspectRatio = mediaSheetGeometry.effectiveVideoAspectRatio
-    var expandedPlayerBottom by remember { mutableStateOf(0.dp) }
+    val videoBand = belowVideoBand(prefs.idleProgressBar, isTwoPaneWindow)
+    var expandedPlayerBottomPx by remember { mutableStateOf<() -> Float>({ 0f }) }
     val pipForcedFullscreen = remember { mutableStateOf(false) }
 
     PlayerZoomEffects(
@@ -266,6 +268,7 @@ fun VideoPlayerHost(
         videoAspectRatio = videoAspectRatio,
         pipPreferences = pipPreferences,
         hasNext = playerState.hasNext || playerUiState.relatedVideos.isNotEmpty(),
+        stop = pipStopOf(ended = playerState.hasEnded, failed = playerUiState.error != null && !playerUiState.isUpcoming),
         playerViewModel = playerViewModel,
     )
 
@@ -334,7 +337,9 @@ fun VideoPlayerHost(
                 isFullscreen = screenState.isFullscreen,
                 fullScreenHeightPx = constraints.maxHeight.toFloat(),
                 playerWidthPx = constraints.maxWidth.toFloat(),
-                expandedPlayerBottom = expandedPlayerBottom,
+                expandedPlayerBottomPx = expandedPlayerBottomPx,
+                sheetShown = screenState.activeSheet != PlayerSheet.None,
+                belowVideoBand = videoBand,
                 fallbackScreenHeight = config.screenHeightDp.dp,
                 maxWidth = maxWidth,
                 maxHeight = maxHeight,
@@ -352,6 +357,7 @@ fun VideoPlayerHost(
                 scope = scope,
             )
 
+        FullscreenSidePanelGround(sidePanelState)
         DraggablePlayerLayout(
             state = playerSheetState,
             progress = progressProvider,
@@ -365,6 +371,7 @@ fun VideoPlayerHost(
                 },
             videoAspectRatio = effectiveVideoAspectRatio,
             expandedPlayerHeightFractionOverride = mediaSheetGeometry.playerHeightFractionOverride,
+            belowVideoBand = videoBand,
             scrollAwayEnabled = prefs.playerScrollAwayEnabled,
             contentKey = video.id,
             bottomPadding = bottomPadding,
@@ -393,9 +400,7 @@ fun VideoPlayerHost(
                 screenState.isFullscreenPortrait = true
                 screenState.isFullscreen = true
             },
-            onExpandedPlayerBottomChanged = { bottom ->
-                expandedPlayerBottom = bottom
-            },
+            onExpandedPlayerBottomChanged = { bottom -> expandedPlayerBottomPx = bottom },
             modifier =
                 Modifier
                     .align(Alignment.CenterStart)
@@ -411,6 +416,7 @@ fun VideoPlayerHost(
                     expandedSurfacesMounted = expandedSurfacesMounted,
                     expandedSurfacesPlaced = expandedSurfacesPlaced,
                     videoAspectRatio = videoAspectRatio,
+                    croppedByPanel = mediaSheetGeometry.cropsVideo,
                     canGoPrevious = canGoPrevious,
                     isCommentsAvailable = isCommentsAvailable,
                     canUseFullscreenSidePanel = canUseFullscreenSidePanel,
@@ -456,7 +462,7 @@ fun VideoPlayerHost(
             SponsorSkipLayer(
                 session = stageSession,
                 sponsorSegments = sponsorSegments,
-                expandedPlayerBottom = expandedPlayerBottom,
+                expandedPlayerBottomPx = expandedPlayerBottomPx,
                 playerWidth = sidePanelState.playerWidth,
                 expandedSurfacesPlaced = expandedSurfacesPlaced,
                 style = prefs.sbSkipButtonStyle,

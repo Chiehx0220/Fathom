@@ -46,6 +46,7 @@ internal fun HandleIncomingVideo(
     isShared: Boolean,
     navController: NavController,
     preferences: PlayerPreferences,
+    shortsExitRoute: () -> String,
     onConsumed: () -> Unit,
 ) {
     var sharedVideoId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -55,6 +56,7 @@ internal fun HandleIncomingVideo(
         isShort = isShort,
         navController = navController,
         onDeeplinkConsumed = onConsumed,
+        shortsExitRoute = shortsExitRoute,
         asksFirst = { isShared && sharedLinkAsks(preferences.sharedLinkAction.first(), mediaLoaded()) },
         onAsk = { sharedVideoId = it },
     )
@@ -64,7 +66,8 @@ internal fun HandleIncomingVideo(
             onPlayNow = {
                 scope.launch {
                     navController.awaitGraph()
-                    navController.navigate("player/$id") { launchSingleTop = true }
+                    navController.leaveShortsForPlayer(shortsExitRoute())
+                    navController.navigateToPlayer(id)
                 }
             },
             onDismiss = { sharedVideoId = null },

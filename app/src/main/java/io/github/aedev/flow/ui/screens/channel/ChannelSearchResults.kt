@@ -22,11 +22,12 @@ import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.HomeFeedColumns
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.ui.components.PlaylistCard
+import io.github.aedev.flow.ui.components.PlaylistCardLayout
 import io.github.aedev.flow.ui.components.rememberFeedGridLayout
 import io.github.aedev.flow.ui.components.shared.FlowEmptyState
 import io.github.aedev.flow.ui.components.shared.FlowLoadingIndicator
 import io.github.aedev.flow.ui.components.shared.card.MediaVideoCard
-import io.github.aedev.flow.ui.components.shared.card.VideoCardLayout
 import io.github.aedev.flow.ui.components.shared.rememberFeedGridPlan
 
 @Composable
@@ -38,6 +39,7 @@ internal fun ChannelSearchResults(
     isGridView: Boolean,
     columnPreference: HomeFeedColumns,
     onVideoClick: (Video) -> Unit,
+    onPlaylistClick: (String) -> Unit,
     onRetry: () -> Unit,
 ) {
     when {
@@ -67,7 +69,7 @@ internal fun ChannelSearchResults(
             }
         }
 
-        uiState.searchResults.isEmpty() -> {
+        uiState.searchResults.isEmpty() && uiState.searchPlaylists.isEmpty() -> {
             Box(
                 modifier =
                     Modifier
@@ -82,14 +84,16 @@ internal fun ChannelSearchResults(
         else -> {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val feedLayout = rememberFeedGridLayout(maxWidth, columnPreference)
+                val playlists = uiState.searchPlaylists
+                val videos = uiState.searchResults
                 val plan =
                     rememberFeedGridPlan(
                         layout = feedLayout,
                         listMode = !isGridView,
-                        itemCount = uiState.searchResults.size,
+                        itemCount = playlists.size + videos.size,
                         spansOwnRow = { false },
                         includeLastRun = true,
-                        itemsKey = uiState.searchResults,
+                        itemsKey = playlists to videos,
                     )
                 val padding =
                     remember(contentPadding, plan.horizontalPadding) {
@@ -106,18 +110,30 @@ internal fun ChannelSearchResults(
                     verticalArrangement = Arrangement.spacedBy(plan.rowSpacing),
                 ) {
                     itemsIndexed(
-                        items = uiState.searchResults,
+                        items = playlists,
+                        key = { _, item -> "pl:${item.playlist.id}" },
+                        contentType = { _, _ -> "playlist" },
+                        span = { index, _ -> plan.span(index, spansOwnRow = false, maxLineSpan = maxLineSpan) },
+                    ) { index, item ->
+                        val asRow = plan.isListCard(index) || feedLayout.isCompact
+                        PlaylistCard(
+                            playlist = item.playlist,
+                            onClick = { onPlaylistClick(item.playlist.id) },
+                            layout = if (asRow) PlaylistCardLayout.LIST else PlaylistCardLayout.SHELF,
+                            modifier = if (asRow) Modifier else Modifier.padding(horizontal = plan.cardInset),
+                        )
+                    }
+                    itemsIndexed(
+                        items = videos,
                         key = { _, video -> "search_${video.id}" },
                         contentType = { _, _ -> "video" },
-                        span = { index, _ -> plan.span(index, spansOwnRow = false, maxLineSpan = maxLineSpan) },
+                        span = { index, _ -> plan.span(playlists.size + index, spansOwnRow = false, maxLineSpan = maxLineSpan) },
                     ) { index, video ->
                         MediaVideoCard(
                             video = video,
-                            layout = if (plan.isListCard(index)) VideoCardLayout.Row else VideoCardLayout.Stacked,
+                            spec = plan.videoCard(playlists.size + index),
                             showChannel = false,
                             onClick = { onVideoClick(video) },
-                            thumbnailWidth = plan.listThumbnailWidth,
-                            density = plan.cardDensity,
                         )
                     }
                     item(key = "bottom_gap", span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(16.dp)) }

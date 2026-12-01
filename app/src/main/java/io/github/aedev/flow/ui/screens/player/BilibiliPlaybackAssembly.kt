@@ -42,6 +42,8 @@ internal fun PlaybackStreamPreparer.assembleVod(
         subtitles = emptyList(),
         isAdaptiveMode = step.preferredQuality == VideoQuality.AUTO,
         streamSizes = emptyMap(),
+        ratingsAllowed = true,
+        isArchivedLivestream = false,
     )
 }
 
@@ -58,6 +60,9 @@ internal fun PlaybackStreamPreparer.assembleLive(
         hlsUrl = streams.hlsMasterUrl,
         dashManifestUrl = null,
         subtitles = emptyList(),
+        isDvrEnabled = true,
+        pegRule = null,
+        ratingsAllowed = true,
         progressiveStream = streams.flvUrl.takeIf { streams.hlsMasterUrl == null }?.let(BilibiliStreamBridge::liveFlvStream),
     )
 }

@@ -23,4 +23,5 @@ val MIGRATIONS: Array<Migration> =
         Migration10002To10003(),
         Migration10003To10004(),
         Migration10004To10005(),
+        Migration10005To10006(),
     )

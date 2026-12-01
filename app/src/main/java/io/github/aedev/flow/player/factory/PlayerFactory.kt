@@ -20,10 +20,12 @@ import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.media3.exoplayer.util.EventLogger
 import io.github.aedev.flow.BuildConfig
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.player.PlaybackPriority
 import io.github.aedev.flow.player.analytics.PlaybackSessionStats
 import io.github.aedev.flow.player.audio.shouldHandleAudioFocus
 import io.github.aedev.flow.player.config.PlayerConfig
 import io.github.aedev.flow.player.config.VideoSizeCap
+import io.github.aedev.flow.player.quality.ViewportTrackSelection
 import io.github.aedev.flow.player.renderer.CustomRenderersFactory
 import io.github.aedev.flow.player.subtitle.SubtitleDelay
 import io.github.aedev.flow.utils.NetworkState
@@ -55,6 +57,12 @@ class PlayerFactory {
     /** Drops the preferences read for the released player, so the next one is built with today's settings. */
     fun clearPreferences() {
         cachedPrefs = null
+    }
+
+    /** How much of the next queued video to buffer, read each time one is queued so a Data Saver change applies. */
+    fun nextVideoPreloadConfiguration(context: Context): ExoPlayer.PreloadConfiguration {
+        val preloadUs = LoadControlFactory.nextVideoPreloadUs(ensurePrefs(context).bufferForPlaybackMs, NetworkState.isDataSaverOn(context))
+        return if (preloadUs > 0) ExoPlayer.PreloadConfiguration(preloadUs) else ExoPlayer.PreloadConfiguration.DEFAULT
     }
 
     suspend fun preloadPreferences(context: Context) {
@@ -90,7 +98,7 @@ class PlayerFactory {
         videoSizeCap: VideoSizeCap,
     ): DefaultTrackSelector {
         val trackSelectionFactory =
-            AdaptiveTrackSelection.Factory(
+            ViewportTrackSelection.Factory(
                 PlayerConfig.ABR_MIN_BUFFER_FOR_QUALITY_INCREASE_MS,
                 PlayerConfig.ABR_MAX_BUFFER_FOR_QUALITY_DECREASE_MS,
                 AdaptiveTrackSelection.DEFAULT_MIN_DURATION_TO_RETAIN_AFTER_DISCARD_MS,
@@ -167,13 +175,13 @@ class PlayerFactory {
             ).setHandleAudioBecomingNoisy(true)
             .setDeviceVolumeControlEnabled(true)
             .setLoadControl(loadControl)
+            .setPriorityTaskManager(PlaybackPriority.tasks)
             .setMediaSourceFactory(DefaultMediaSourceFactory(factory))
             .build()
             .also {
                 it.setSeekParameters(SeekParameters.CLOSEST_SYNC)
                 it.setWakeMode(C.WAKE_MODE_LOCAL)
-                val preloadUs = LoadControlFactory.nextVideoPreloadUs(prefs.bufferForPlaybackMs, NetworkState.isDataSaverOn(context))
-                if (preloadUs > 0) it.preloadConfiguration = ExoPlayer.PreloadConfiguration(preloadUs)
+                it.preloadConfiguration = nextVideoPreloadConfiguration(context)
                 // Renderer, decoder, surface and stall events under one tag, so a stall can be
                 // timed from logcat instead of argued about (#1298).
                 if (BuildConfig.DEBUG) {
