@@ -12,7 +12,7 @@ internal fun RequestContext.handleHlsVod(
     params: Query,
 ) {
     val serviceId = getServiceId(params)
-    val mediaUrl = params["id"] ?: throw BadRequestException("Missing 'id' parameter")
+    val mediaUrl = params.required("id")
     val extractor = LocalServerSource.streams(dbHelper.appContext, serviceId, mediaUrl, fresh = false)
     val repId = params["rep"]
 

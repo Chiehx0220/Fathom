@@ -29,7 +29,7 @@ data class BilibiliChannelVideosPage(
     val lastAid: Long,
 )
 
-/** Uploader video-list order; [order] is the API's `order` value. */
+/** Uploader video-list order; [order]: API `order` value. */
 enum class BilibiliChannelSort(
     val order: String,
 ) {

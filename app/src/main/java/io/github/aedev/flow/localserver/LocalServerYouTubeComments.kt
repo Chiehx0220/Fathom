@@ -16,7 +16,7 @@ internal object LocalServerYouTubeComments {
     /** Own continuation. */
     fun owns(page: Page?): Boolean = page?.url?.startsWith("yt:") == true
 
-    /** Single page; [CommentsResult.disabled] when off; continuation failure ends, first-page failure throws. */
+    /** Single page; [CommentsResult.disabled] when off; continuation failure: end, first-page failure: throw. */
     fun comments(
         context: Context,
         videoUrl: String,

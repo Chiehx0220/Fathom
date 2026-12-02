@@ -8,7 +8,7 @@ const visible = (el) => {
     return r.width > 0 && r.height > 0;
 };
 
-// Scope: open menu/dialog, else top bar and screen (paired: no top bar).
+// Scope: open menu/dialog, else top bar + screen (paired: no top bar).
 const stops = () => {
     const scope = state.trap ? [state.trap] : FT.remote.active ? [FT.$('#screen')] : [FT.$('#top'), FT.$('#screen')];
     return scope.flatMap((root) => FT.$$('[data-f]', root)).filter(visible);
@@ -34,7 +34,7 @@ const neighbour = (from, all, dir) => {
         const across = Math.abs(horizontal ? r.cy - c.cy : r.cx - c.cx);
         // Sideways: same row only.
         if (horizontal && across > Math.max(c.h, r.h) * 0.6) continue;
-        // Vertical: overlap preferred, else lateral nearest.
+        // Vertical: overlap, then lateral distance.
         const lined = Math.min(r.r, c.r) - Math.max(r.l, c.l) > 8;
         const score = horizontal ? along + across * 3 : lined ? along : along + across * 2 + 100000;
         if (score < bestScore) { bestScore = score; best = el; }
@@ -70,7 +70,7 @@ FT.focus = {
         // Initial focus: first control; search: first result.
         const content = all.filter((el) => !inTop(el));
         const lead = content[0];
-        // pill row: focus the active tab
+        // Pill row: active tab focus
         const current = lead && lead.matches('.pill') ? content.find((el) => el.matches('.pill.on')) : null;
         const pick = current || (lead && lead.matches('.field') ? content.find((el) => el.matches('.row-item, .card')) || lead : lead || all[0]);
         if (pick) FT.focus.select(pick);
@@ -82,7 +82,7 @@ FT.focus = {
         if (state.routeKey && state.el && state.el.dataset.key && !inTop(state.el)) state.memory.set(state.routeKey, state.el.dataset.key);
     },
 
-    // Post-draw: restore selection, else first control.
+    // Post-draw selection: restored, else first control.
     restore(routeKey) {
         state.routeKey = routeKey;
         FT.focus.clear();

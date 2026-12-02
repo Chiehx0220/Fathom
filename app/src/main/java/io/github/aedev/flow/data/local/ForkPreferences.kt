@@ -5,7 +5,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-// Fork preferences on the player store; separate from upstream class (merge isolation).
+// Fork preferences on player store (separate from upstream class, merge isolation).
 private object ForkKeys {
     val HOME_CONTENT_SOURCE_FILTER = stringPreferencesKey("home_content_source_filter")
     val EXPLORE_SOURCE = stringPreferencesKey("explore_source")

@@ -10,7 +10,7 @@ import io.github.aedev.flow.data.local.SearchFilter
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.ui.components.search.SearchServiceSwitcher
 
-/** Pasted Bilibili / b23.tv video id, else null (YouTube: [parseYouTubeLink]). */
+/** Pasted Bilibili/b23.tv video id, else null (YouTube: [parseYouTubeLink]). */
 internal fun resolvePastedBilibiliVideoLink(url: String): String? {
     if (!url.startsWith("http")) return null
     return BilibiliRef.Video.ofUrl(url)?.id
@@ -31,7 +31,7 @@ internal fun sharedBilibiliVideo(
     serviceId = BILIBILI_SERVICE_ID,
 )
 
-/** Pasted Bilibili link to [onVideoClick], else [submit]. */
+/** Pasted Bilibili link: [onVideoClick], else [submit]. */
 @Composable
 internal fun rememberBilibiliLinkSubmitter(
     submit: (String, SearchFilter) -> Unit,
@@ -50,7 +50,7 @@ internal fun rememberBilibiliLinkSubmitter(
     }
 }
 
-/** YouTube/Bilibili switch under the search bar. */
+/** Search bar YouTube/Bilibili switch. */
 @Composable
 internal fun SearchServiceRow(
     viewModel: SearchViewModel,

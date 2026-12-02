@@ -52,36 +52,48 @@ fun HistoryDbHelper.isWatchLater(videoUrl: String): Boolean {
     return runBlocking { playlistRepository().isInWatchLater(videoId) }
 }
 
+/** Client-supplied card metadata (video unseen by server). */
+internal data class ClientVideoMeta(
+    val title: String,
+    val uploader: String,
+    val thumbnail: String?,
+    val uploaderUrl: String?,
+) {
+    companion object {
+        fun of(params: Query) =
+            ClientVideoMeta(
+                title = params["title"].takeUnless { it.isNullOrEmpty() } ?: "Shared Item",
+                uploader = params["uploader"].orEmpty(),
+                thumbnail = params["thumbnail"],
+                uploaderUrl = params["uploaderUrl"],
+            )
+    }
+}
+
 /** Absent action params (duration, views, date): `-1`/empty. */
 internal fun buildFlowVideoFromParams(
     videoId: String,
-    title: String,
-    uploader: String,
-    thumbnailUrl: String?,
-    uploaderUrl: String?,
+    meta: ClientVideoMeta,
     durationSeconds: Int = 0,
 ) = FlowVideo(
     id = videoId,
-    title = title,
-    channelName = uploader,
-    channelId = channelUrlToId(uploaderUrl) ?: "",
-    thumbnailUrl = thumbnailUrl ?: "",
+    title = meta.title,
+    channelName = meta.uploader,
+    channelId = channelUrlToId(meta.uploaderUrl) ?: "",
+    thumbnailUrl = meta.thumbnail ?: "",
     duration = durationSeconds,
     viewCount = -1,
     uploadDate = "",
 )
 
 /** @mirrors VideoFeedbackUseCase.toggleWatchLater: also reports SAVED to FlowNeuroEngine, best-effort. */
-fun HistoryDbHelper.addWatchLater(
+internal fun HistoryDbHelper.addWatchLater(
     url: String,
-    title: String,
-    uploader: String,
-    thumbnailUrl: String?,
-    uploaderUrl: String?,
+    meta: ClientVideoMeta,
 ) {
     val videoId = LocalServerMedia.getVideoId(url)
     if (videoId.isEmpty()) return
-    val video = buildFlowVideoFromParams(videoId, title, uploader, thumbnailUrl, uploaderUrl)
+    val video = buildFlowVideoFromParams(videoId, meta)
     runBlocking {
         playlistRepository().addToWatchLater(video)
         ensureFlowNeuroInitialized()
@@ -114,36 +126,36 @@ fun HistoryDbHelper.likeState(videoUrl: String): String? {
     return runBlocking { likedVideosRepository().getLikeState(videoId).first() }
 }
 
-fun HistoryDbHelper.likeVideo(
+internal fun HistoryDbHelper.likeVideo(
     url: String,
-    title: String,
-    uploader: String,
-    thumbnailUrl: String?,
-    uploaderUrl: String?,
+    meta: ClientVideoMeta,
     serviceId: Int,
 ) {
     val videoId = LocalServerMedia.getVideoId(url)
     if (videoId.isEmpty()) return
     runBlocking {
         likedVideosRepository().likeVideo(
-            LikedVideoInfo(videoId = videoId, title = title, thumbnail = thumbnailUrl ?: "", channelName = uploader, serviceId = serviceId),
+            LikedVideoInfo(
+                videoId = videoId,
+                title = meta.title,
+                thumbnail = meta.thumbnail ?: "",
+                channelName = meta.uploader,
+                serviceId = serviceId,
+            ),
         )
-        reportRatingSignal(videoId, title, uploader, thumbnailUrl, uploaderUrl, InteractionType.LIKED)
+        reportRatingSignal(videoId, meta, InteractionType.LIKED)
     }
 }
 
-fun HistoryDbHelper.dislikeVideo(
+internal fun HistoryDbHelper.dislikeVideo(
     url: String,
-    title: String,
-    uploader: String,
-    thumbnailUrl: String?,
-    uploaderUrl: String?,
+    meta: ClientVideoMeta,
 ) {
     val videoId = LocalServerMedia.getVideoId(url)
     if (videoId.isEmpty()) return
     runBlocking {
         likedVideosRepository().dislikeVideo(videoId)
-        reportRatingSignal(videoId, title, uploader, thumbnailUrl, uploaderUrl, InteractionType.DISLIKED)
+        reportRatingSignal(videoId, meta, InteractionType.DISLIKED)
     }
 }
 
@@ -155,15 +167,12 @@ fun HistoryDbHelper.removeLikeState(url: String) {
 
 private suspend fun HistoryDbHelper.reportRatingSignal(
     videoId: String,
-    title: String,
-    uploader: String,
-    thumbnailUrl: String?,
-    uploaderUrl: String?,
+    meta: ClientVideoMeta,
     type: InteractionType,
 ) {
     ensureFlowNeuroInitialized()
     try {
-        val video = buildFlowVideoFromParams(videoId, title, uploader, thumbnailUrl, uploaderUrl)
+        val video = buildFlowVideoFromParams(videoId, meta)
         FlowNeuroEngine.onVideoInteraction(video, type)
     } catch (e: Exception) {
         serverLog("FlowNeuro $type signal error: " + e.message)

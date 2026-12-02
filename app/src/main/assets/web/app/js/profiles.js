@@ -58,7 +58,7 @@ const lost = () => {
     FT.focus.select(retry, { scroll: false });
 };
 
-// Drop state of the old profile.
+// Old-profile state drop.
 const arrived = () => {
     FT.api.forget();
     FT.profiles.reopen();

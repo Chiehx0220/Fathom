@@ -33,7 +33,7 @@ body[data-input="keys"] .card.sel .opt { display: flex; }
 .shelf-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
 .shelf-head h2 { font-size: 20px; font-weight: 500; }
 .shelf-head span { color: var(--mute); font-size: 13px; }
-/* Title link to full list (home.js `expand`): whole-title hit area, hover/selection tint, "See all" subtitle swap; negative-margin padding compensation. */
+/* Title link to full list (home.js `expand`): whole-title hit area, hover/selection tint, "See all" swap; negative-margin padding offset. */
 a.shelf-head.expand { width: fit-content; max-width: 100%; padding: 6px 12px 6px 10px; margin: -6px 0 6px -10px; border-radius: 16px; outline: none; color: inherit; transition: background 0.15s; }
 a.shelf-head.expand .shelf-chev { align-self: center; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: -4px; border-radius: 50%; background: var(--s2); font-size: 20px; color: var(--mute); transition: transform 0.15s, color 0.15s, background 0.15s; }
 a.shelf-head.expand h2, a.shelf-head.expand .shelf-sub { transition: color 0.15s; }

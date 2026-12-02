@@ -44,7 +44,7 @@ class BilibiliLiveChatFeed internal constructor(
             ?.roomId
             ?.let { "$TOKEN_PREFIX$it" }
 
-    /** Null when [continuation] is not a [seed] token. */
+    /** Null: [continuation] not a [seed] token. */
     fun poll(continuation: String): LiveChatRepository.LiveChatPage? {
         val room = continuation.takeIf { it.startsWith(TOKEN_PREFIX) }?.removePrefix(TOKEN_PREFIX)?.toLongOrNull() ?: return null
         val inbox =

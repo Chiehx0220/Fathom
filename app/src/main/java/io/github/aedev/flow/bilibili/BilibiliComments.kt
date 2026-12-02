@@ -37,7 +37,7 @@ internal class BilibiliComments(
         return BilibiliCommentsPage(comments, next.takeIf { !data.cursor.isEnd && it.isNotBlank() && comments.isNotEmpty() })
     }
 
-    /** 1-based [page]; shorter than [REPLIES_PAGE_SIZE] = last. */
+    /** 1-based [page]; short page: last. */
     suspend fun replies(
         bvid: String,
         rpid: String,

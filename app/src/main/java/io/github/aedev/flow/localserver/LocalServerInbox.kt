@@ -38,7 +38,7 @@ internal class InboxDto(
     val items: List<InboxItem>,
 )
 
-/** `count`: unread count; else list (unread flagged) and mark read; `delete`, `clear` applied first. */
+/** `count`: unread count, else list (unread flagged) + mark read; `delete`, `clear` first. */
 internal fun RequestContext.handleApiNotifications(params: Query): InboxDto {
     val repository = dbHelper.appContext.inbox().notificationRepository()
     params["delete"]?.toIntOrNull()?.let { id ->

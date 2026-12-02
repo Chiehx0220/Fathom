@@ -7,7 +7,7 @@ import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
 
-/** Bilibili CDN URLs → [BilibiliHttpDataSource], else [youTube]; chosen per [open]. */
+/** Per-[open] routing: Bilibili CDN to [BilibiliHttpDataSource], else [youTube]. */
 @UnstableApi
 internal class BilibiliRoutingDataSource(
     private val youTube: HttpDataSource,

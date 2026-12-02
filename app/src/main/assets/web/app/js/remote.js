@@ -1,4 +1,4 @@
-// Phone-remote endpoint: pairing, WebSocket commands, HTTP state reports; per-tab code (sessionStorage), newest tab takes over.
+// Phone-remote endpoint: pairing, WebSocket commands, HTTP state reports; per-tab code (sessionStorage), takeover by newest tab.
 (() => {
 const KEY = 'server_play_release_code';
 // Explicit disconnect; suppresses auto-pair until a manual connect.
@@ -63,7 +63,7 @@ const clickPointer = () => {
     if (target && target !== p) target.click();
 };
 
-// ---- Commands from the phone ----
+// Phone commands
 
 const KEYS = { up: 'up', down: 'down', left: 'left', right: 'right', ok: 'ok', menu: 'menu' };
 const PAGES = { home: '#/home', subscriptions: '#/subscriptions', library: '#/library', history: '#/library?tab=history' };
@@ -146,7 +146,7 @@ const handle = (cmd) => {
     if (!cmd.startsWith('pointer_')) setTimeout(report, 100);
 };
 
-// ---- Reporting back to the phone ----
+// Phone reporting
 
 const report = () => {
     const lock = code();

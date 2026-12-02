@@ -61,7 +61,7 @@ internal class BilibiliPlaybackSource(
         private const val TAG = "BilibiliPlaybackSource"
         private const val RELATED_TIMEOUT_MS = 6_000L
 
-        /** Related lane as screen [Video]s, minus the video, deduplicated. */
+        /** Related lane as screen [Video]s (self excluded, deduplicated). */
         internal suspend fun relatedVideos(
             api: BilibiliApi,
             bvid: String,

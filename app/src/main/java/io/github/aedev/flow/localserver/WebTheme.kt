@@ -1,6 +1,6 @@
 package io.github.aedev.flow.localserver
 
-/** Material You to web `--md-*` roles; accent presets in themes.css. */
+/** Material You to web `--md-*` roles; accent presets: themes.css. */
 object WebTheme {
     /** Role scheme maps (from ServerService). */
     @Volatile var lightColors: Map<String, String> = emptyMap()

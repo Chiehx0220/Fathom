@@ -25,7 +25,7 @@ const shuffled = (list) => {
 
 const at = (pos) => (state && pos >= 0 && pos < state.order.length ? state.items[state.order[pos]] : null);
 
-// Shuffle: `first` then random; else ordered from `first`.
+// Shuffle: `first`, then random; else list order from `first`.
 const arrange = (count, first, shuffle) => {
     const all = [...Array(count).keys()];
     return shuffle ? { order: [first, ...shuffled(all.filter((i) => i !== first))], pos: 0 } : { order: all, pos: first };

@@ -18,7 +18,7 @@ import java.io.IOException
 import java.io.InputStream
 
 // GET /api/v1/downloads: finished, newest first
-// GET /downloadfile?serviceId&id: saved file with Range; path from download row only
+// GET /downloadfile?serviceId&id: saved file, Range support, path from download row only
 
 internal class DownloadQuality(
     val height: Int,
@@ -39,7 +39,7 @@ internal fun downloadQualities(streams: List<VideoStream>): List<DownloadQuality
     }
 }
 
-/** Video item, else audio item, of a finished download. */
+/** Finished download item: video, else audio. */
 private fun DownloadWithItems.playableItem(): DownloadItemEntity? =
     items.firstOrNull { it.fileType == DownloadFileType.VIDEO && it.status == DownloadItemStatus.COMPLETED }
         ?: items.firstOrNull { it.fileType == DownloadFileType.AUDIO && it.status == DownloadItemStatus.COMPLETED }
@@ -127,7 +127,7 @@ private fun contentTypeOf(path: String): String =
         else -> "application/octet-stream"
     }
 
-/** Single range (`a-b`, `a-`, `-n`) as inclusive bounds; null if unsatisfiable. */
+/** Single range (`a-b`, `a-`, `-n`) to inclusive bounds; null if unsatisfiable. */
 internal fun parseByteRange(
     header: String?,
     length: Long,

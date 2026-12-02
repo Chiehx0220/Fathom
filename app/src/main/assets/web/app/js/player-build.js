@@ -71,7 +71,7 @@ const skinReady = (skin) => new Promise((resolve) => {
     check();
 });
 
-// Replace previous player; null if superseded.
+// Player replacement; null if superseded.
 const build = async (info, way, owner) => {
     teardown();
     const playerTag = 'video-player';

@@ -13,7 +13,7 @@ internal data class RoomBaseInfoResponse(
 ) {
     @Serializable
     data class Data(
-        /** Keyed by long room id even when asked by short id. */
+        /** Long room id key (short-id requests included). */
         @SerialName("by_room_ids") val byRoomIds: Map<String, Room> = emptyMap(),
     )
 

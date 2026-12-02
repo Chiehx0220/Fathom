@@ -34,7 +34,7 @@ internal fun AiVerdict.wireName(): String? =
         AiVerdict.NONE -> null
     }
 
-/** `block`/`warn`: list switches (download on enable); `allow`+`name`/`disallow`: allowlist edit; `channels`: verdict query. */
+/** Params: `block`/`warn` list switches (download on enable), `allow`+`name`/`disallow` allowlist edit, `channels` verdict query. */
 internal fun RequestContext.handleApiAiList(params: Query): AiListDto {
     val repository = localServerEntryPoint(dbHelper.appContext).aiList()
     runBlocking {

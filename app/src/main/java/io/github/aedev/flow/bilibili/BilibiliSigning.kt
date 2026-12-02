@@ -34,7 +34,7 @@ object BilibiliSigning {
         return String(bytes)
     }
 
-    /** bvid of a row that may carry only av (as PipePipe); null if neither. */
+    /** bvid from bvid or av (PipePipe); null if neither. */
     fun bvidOf(
         bvid: String,
         aid: Long,
@@ -121,7 +121,7 @@ object BilibiliSigning {
             52,
         )
 
-    /** 32-char mixin key from the two file-name stems of the nav API's wbi_img. */
+    /** 32-char mixin key from nav API wbi_img file-name stems. */
     fun mixinKey(
         imgValue: String,
         subValue: String,

@@ -3,7 +3,7 @@ package io.github.aedev.flow.localserver
 import io.github.aedev.flow.content.Page
 import java.util.Locale
 
-// Header checks: cross-site writes, DNS rebinding, foreign WebSocket origin. Spoofable headers covered by [Pairing].
+// Header checks: cross-site writes, DNS rebinding, foreign WebSocket origin; spoofable headers backed by [Pairing].
 
 /** Missing parameter: 400. */
 internal class BadRequestException(
@@ -69,7 +69,7 @@ internal fun isLocalHostHeader(hostHeader: String?): Boolean {
         LOCAL_SUFFIXES.any { host.endsWith(it) }
 }
 
-/** Same-origin check: `Sec-Fetch-Site`, else `Origin`; `none`: typed; no headers: program. */
+/** Same-origin: `Sec-Fetch-Site`, else `Origin` (`none`: typed address); no headers: program. */
 internal fun isSameOriginRequest(headers: Map<String, String>): Boolean {
     val site = headers["sec-fetch-site"]
     if (site != null) return site == "same-origin" || site == "none"

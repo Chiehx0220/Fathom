@@ -21,7 +21,7 @@ data class BilibiliPage(
 data class BilibiliVideoInfo(
     val bvid: String,
     val aid: Long,
-    /** cid of the part; keys playback and danmaku. */
+    /** Part cid: playback and danmaku key. */
     val cid: Long,
     val title: String,
     val description: String,

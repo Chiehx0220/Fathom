@@ -1,5 +1,4 @@
-/* Bundled fonts (offline). Generated: icon font = used icons only (Material Symbols Rounded subset),
- * Roboto = latin subset of @fontsource/roboto. */
+/* Bundled offline fonts; generated: used-icons Material Symbols Rounded subset, Roboto latin subset (@fontsource/roboto). */
 @font-face { font-family: 'Material Symbols Rounded'; font-style: normal; font-weight: 100 700; font-display: block; src: url(/fonts/material-symbols-rounded.c87b1d7e.woff2) format('woff2'); }
 @font-face { font-family: 'Roboto'; font-style: normal; font-weight: 400; font-display: block; src: url(/fonts/roboto-400.425c0713.woff2) format('woff2'); }
 @font-face { font-family: 'Roboto'; font-style: normal; font-weight: 500; font-display: block; src: url(/fonts/roboto-500.5bcc3aa1.woff2) format('woff2'); }

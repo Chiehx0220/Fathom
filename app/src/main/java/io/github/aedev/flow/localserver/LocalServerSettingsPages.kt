@@ -90,7 +90,7 @@ internal fun RequestContext.handleApiSponsorBlock(params: Query): SponsorBlockDt
     )
 }
 
-/** Per-category `/api/v1/sponsor` action; `button` when off. */
+/** `/api/v1/sponsor` per-category action; `button` when off. */
 internal fun RequestContext.sponsorActions(): Map<String, SponsorBlockAction?> {
     val preferences = dbHelper.playerPreferences()
     val enabled = runBlocking { preferences.sponsorBlockEnabled.first() }

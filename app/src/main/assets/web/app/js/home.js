@@ -8,10 +8,10 @@ const STALE_MS = 5 * 60 * 1000;
 // Cards per chunk on scroll-in.
 const SHELF_CHUNK = 14;
 
-// options.loadMore: () => Promise<{items, hasMore}>; server round after local items, same row.
-// options.expand: full-list hash link.
-// options.rows: grid preview rows (shelf without loadMore).
-// Grid layout: viewport sentinel.
+// options.loadMore: () => Promise<{items, hasMore}>, server round after local items (same row)
+// options.expand: full-list hash link
+// options.rows: grid preview rows (shelf without loadMore)
+// Grid layout: viewport sentinel
 const shelfOf = (scope, title, sub, items, options = {}) => {
     const wide = FT.layout.current() === 'grid';
     const preview = wide && !options.loadMore;

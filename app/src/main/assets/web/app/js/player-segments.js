@@ -105,7 +105,7 @@ FT.playerCore.segments = {
         else if (i > 0 && p.currentTime - list[i].s <= 3) p.currentTime = list[i - 1].s;
         else p.currentTime = list[i].s;
     },
-    // By index (remote picker); step is ±1.
+    // Index step ±1 (remote picker).
     jump(i) {
         const target = P.current ? P.current.chapters[i] : null;
         if (target) P.media().currentTime = target.s;

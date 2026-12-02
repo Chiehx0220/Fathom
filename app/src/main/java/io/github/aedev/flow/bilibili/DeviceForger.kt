@@ -9,10 +9,7 @@ import java.util.Base64
 import java.util.Locale
 import kotlin.random.Random
 
-/**
- * Browser fingerprint seen by risk control: frozen-UA Chrome on Windows, WebGL vendor/renderer, window size.
- * One per process, reused across requests.
- */
+/** Risk-control browser fingerprint: frozen-UA Chrome (Windows), WebGL vendor/renderer, window size; per-process singleton. */
 object DeviceForger {
     class Device(
         val userAgent: String,

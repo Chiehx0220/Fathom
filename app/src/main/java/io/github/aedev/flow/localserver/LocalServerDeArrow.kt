@@ -15,7 +15,7 @@ internal class DeArrowItemDto(
     val thumbnailUrl: String? = null,
 )
 
-/** `items` by video id, replaced entries only; empty when off. */
+/** `items` by video id (replaced entries only); empty when off. */
 @Serializable
 internal class DeArrowDto(
     val enabled: Boolean,
