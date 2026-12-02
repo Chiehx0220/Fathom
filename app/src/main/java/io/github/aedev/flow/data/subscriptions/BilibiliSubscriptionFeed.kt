@@ -18,7 +18,7 @@ internal data class BilibiliFeedChunk(
     val failureReasons: Map<String, String>,
 )
 
-/** Bilibili half of subscription refresh: no RSS/channel tabs, latest uploads via native API. */
+/** Bilibili subscription refresh: native latest uploads (no RSS/channel tabs). */
 @Singleton
 class BilibiliSubscriptionFeed
     @Inject
@@ -35,7 +35,7 @@ class BilibiliSubscriptionFeed
             return bilibiliApi.latestVideos(mid, limit, channelName = label?.name.orEmpty(), channelAvatarUrl = label?.avatarUrl.orEmpty())
         }
 
-        /** Reads [channelIds] in chunks, each chunk to [onChunk]. Uploads older than [minimumDateMillis] dropped. */
+        /** Chunked read of [channelIds], per-chunk [onChunk]; cutoff [minimumDateMillis]. */
         internal suspend fun readInChunks(
             channelIds: List<String>,
             labelByChannel: Map<String, ChannelLabel>,
@@ -76,7 +76,7 @@ class BilibiliSubscriptionFeed
         private companion object {
             const val TAG = "BilibiliSubscriptionFeed"
 
-            /** Bilibili rate-limits bursts: chunked reads. */
+            /** Burst rate limit: chunked reads. */
             const val CHUNK_SIZE = 3
             const val MAX_VIDEOS_PER_CHANNEL = 60
         }

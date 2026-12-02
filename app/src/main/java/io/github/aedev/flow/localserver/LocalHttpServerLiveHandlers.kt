@@ -6,15 +6,15 @@ import java.io.IOException
 import java.net.URI
 import java.net.URLEncoder
 
-// Bilibili live for web page: HLS relay (CDN needs Referer) + chat poll.
+// Web live: HLS relay (CDN Referer), chat poll.
 
 private const val PLAYLIST_TYPE = "application/vnd.apple.mpegurl"
 private val URI_ATTRIBUTE = Regex("""URI="([^"]*)"""")
 
-/** Relay path for [url] (playlist/segment fetched through this server). */
+/** Relay path for [url]. */
 internal fun hlsRelayPath(url: String): String = "/hls?u=" + URLEncoder.encode(url, "UTF-8")
 
-/** Playlist addresses → relay, absolutized against [base]. Content-steering tag dropped (steering server reached without Referer). */
+/** Playlist URI relay rewrite against [base]; content-steering tag dropped (Referer-less steering server). */
 internal fun rewriteHlsPlaylist(
     playlist: String,
     base: String,
@@ -32,13 +32,13 @@ internal fun rewriteHlsPlaylist(
         }
 }
 
-/** Live master-playlist origin; allowed besides stream CDN hosts. */
+/** Live master-playlist origin, allowed alongside stream CDN hosts. */
 internal fun isLiveGateway(url: String): Boolean {
     val parsed = url.toHttpUrlOrNull() ?: return false
     return parsed.scheme == "https" && parsed.host == "api.live.bilibili.com" && parsed.encodedPath.startsWith("/xlive/play-gateway/")
 }
 
-/** HLS playlist/segment relay for Bilibili CDN/live gateway only (not an open proxy). */
+/** HLS relay restricted to Bilibili CDN/live gateway (no open proxy). */
 internal fun RequestContext.handleHlsProxy(
     reply: Reply,
     params: Query,
@@ -80,14 +80,14 @@ internal fun RequestContext.handleHlsProxy(
                 try {
                     body.byteStream().copyTo(out)
                 } catch (e: IOException) {
-                    // Player closed the connection (moved to newer segment).
+                    // Player abort (newer segment).
                 }
             }
         }
     }
 }
 
-/** Room chat since last poll's position; first poll (no position) only learns it. */
+/** Room chat since last position; first poll: position only. */
 internal fun RequestContext.handleLiveChat(params: Query): LiveChat {
     val roomId = params.long("room") ?: throw BadRequestException("Missing 'room' parameter")
     val (seq, items) = source.liveChat(roomId, params.long("since"))

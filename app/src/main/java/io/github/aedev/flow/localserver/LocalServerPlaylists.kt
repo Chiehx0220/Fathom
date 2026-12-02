@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import io.github.aedev.flow.data.model.Video as FlowVideo
 
-/** User-created video playlists; Watch Later, saved and music playlists are excluded. */
+/** User video playlists (Watch Later, saved and music excluded). */
 fun HistoryDbHelper.userPlaylists(): List<PlaylistInfo> =
     runBlocking {
         playlistRepository().getUserCreatedVideoPlaylistsFlow().first()
@@ -26,7 +26,7 @@ fun HistoryDbHelper.userPlaylistItems(playlistId: String): List<InfoItem> =
         playlistRepository().getPlaylistVideosFlow(playlistId).first().map { it.toStreamInfoItem(serviceIdOfVideo(it.id, it.serviceId)) }
     }
 
-/** Id scheme of the app's save-video sheet. */
+/** App save-sheet id scheme. */
 fun HistoryDbHelper.createPlaylist(name: String): String {
     val id = System.currentTimeMillis().toString()
     runBlocking { playlistRepository().createPlaylist(id, name, "", isPrivate = true) }
@@ -72,10 +72,10 @@ fun HistoryDbHelper.likedItems(): List<InfoItem> =
 
 internal fun PlaylistInfo.ref() = PlaylistRef(id, name, videoCount)
 
-/** Library card; `isLocal` routes to the in-app playlist screen. */
+/** Library card; `isLocal`: in-app playlist route. */
 internal fun PlaylistInfo.toCard() = PlaylistCard(id, LocalServerMedia.SERVICE_YOUTUBE, name, thumbnailUrl, videoCount, isLocal = true)
 
-/** Picker rows; `contains` marks playlists holding the video. */
+/** Picker rows; `contains`: holds the video. */
 internal fun playlistChoices(
     playlists: List<PlaylistInfo>,
     containing: Set<String>,

@@ -44,7 +44,7 @@ internal class ProfileDto(
     val emoji: String?,
 )
 
-/** [refused]: lower-case `SwitchRefusal` when `switch` did not start. */
+/** [refused]: lower-case `SwitchRefusal`. */
 @Serializable
 internal class ProfilesDto(
     val running: String,
@@ -67,7 +67,7 @@ internal fun RequestContext.handleApiProfiles(params: Query): ProfilesDto {
     return ProfilesDto(repository.running().id, profiles, ProfileSwitchGate.isSwitching, refused, showInTopBar)
 }
 
-/** Starts the switch; refusal name if rejected. */
+/** Switch start; refusal name on rejection. */
 private fun startSwitch(
     context: Context,
     entry: LocalServerProfilesEntryPoint,

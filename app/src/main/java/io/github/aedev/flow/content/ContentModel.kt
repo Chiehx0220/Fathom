@@ -7,14 +7,14 @@ import java.time.Instant
 import java.time.OffsetDateTime
 import java.util.Locale
 
-// Service-neutral item, page and stream-info types; data only, no network or parsing.
+// Service-neutral item, page and stream-info models; data only.
 
-/** Service ids in saved data; Bilibili: [io.github.aedev.flow.bilibili.BILIBILI_SERVICE_ID]. */
+/** Persisted service ids; Bilibili: [io.github.aedev.flow.bilibili.BILIBILI_SERVICE_ID]. */
 object ServiceIds {
     const val YOUTUBE = 0
 }
 
-/** Paging cursor; fields set by the owning source. */
+/** Paging cursor; source-defined fields. */
 class Page(
     val url: String? = null,
     val id: String? = null,
@@ -163,7 +163,7 @@ class SubtitlesStream(
     val displayLanguageName: String get() = locale.getDisplayName(locale).ifBlank { languageTag }
 }
 
-/** Full video details for watch page, downloads, subtitles. */
+/** Full video details: watch page, downloads, subtitles. */
 class StreamInfo(
     val serviceId: Int,
     val url: String,

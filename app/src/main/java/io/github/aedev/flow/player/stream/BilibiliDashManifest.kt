@@ -14,7 +14,7 @@ import io.github.aedev.flow.player.stream.model.AudioStream
 import io.github.aedev.flow.player.stream.model.Stream
 import io.github.aedev.flow.player.stream.model.VideoStream
 
-/** One-representation DASH manifest per stream from init/index ranges (plain file is CDN-throttled, short ranges fast). */
+/** Single-representation DASH manifest from init/index ranges (progressive: CDN throttling). */
 object BilibiliDashManifest {
     private const val TAG = "BilibiliDashManifest"
 

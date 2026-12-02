@@ -14,12 +14,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Next Bilibili video for gapless preload, same data as YouTube side. */
+/** Gapless preload resolution, YouTube-parity data. */
 internal object BilibiliPreloadResolver {
     private const val TAG = "BilibiliPreload"
     private const val RESOLVE_TIMEOUT_MS = 25_000L
 
-    /** Null: [video] not Bilibili, live room (never preloaded) or unresolved. */
+    /** Null: non-Bilibili, live room or unresolved. */
     suspend fun resolveOrNull(
         video: Video,
         context: Context,
@@ -56,7 +56,7 @@ internal object BilibiliPreloadResolver {
                 resumePositionOverrideMs = null,
                 allowShorts = false,
             )
-        // Same source as player screen: preloaded = what playback would build.
+        // Player-screen resolution path (preload parity).
         val step =
             withTimeoutOrNull(RESOLVE_TIMEOUT_MS) { BilibiliPlaybackSource(bilibiliApi(context)).resolve(request, preferences) }
                 ?: return null

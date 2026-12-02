@@ -1,6 +1,6 @@
 /*
- * Live chat over Bilibili WebSocket, after PipePipeExtractor (GPL-3.0) BilibiliWebSocketClient.java.
- * OkHttp WebSocket + coroutines; heartbeat coroutine bound to the flow; reconnect with growing delay.
+ * Bilibili live chat over WebSocket, after PipePipeExtractor (GPL-3.0) BilibiliWebSocketClient.java.
+ * OkHttp WebSocket + coroutines; flow-bound heartbeat; backoff reconnect.
  */
 package io.github.aedev.flow.bilibili
 
@@ -38,7 +38,7 @@ internal class BilibiliLiveChat(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val rooms = ConcurrentHashMap<Long, Flow<BilibiliLiveMessage>>()
 
-    /** Reconnecting room chat, one shared socket per room; closes [SHARE_LINGER_MS] after the last collector. */
+    /** Reconnecting room chat; one shared socket per room, [SHARE_LINGER_MS] linger. */
     fun messages(roomId: Long): Flow<BilibiliLiveMessage> =
         rooms.getOrPut(roomId) { connectRoom(roomId).shareIn(scope, SharingStarted.WhileSubscribed(SHARE_LINGER_MS)) }
 
@@ -49,7 +49,7 @@ internal class BilibiliLiveChat(
             while (currentCoroutineContext().isActive) {
                 try {
                     val access = live.chatAccess(roomId)
-                    // Retry rotates host.
+                    // Endpoint rotation per attempt.
                     connect(access, access.endpoints[attempt++ % access.endpoints.size]).collect {
                         failures = 0
                         emit(it)
@@ -64,7 +64,7 @@ internal class BilibiliLiveChat(
             }
         }
 
-    /** One connection; ends on close/failure. */
+    /** Single connection lifetime. */
     private fun connect(
         access: BilibiliLiveChatAccess,
         endpoint: String,
@@ -113,7 +113,7 @@ internal class BilibiliLiveChat(
                         close(t)
                     }
                 }
-            val headers = LinkedHashMap(session.userAgentHeaders(LIVE_HOME))
+            val headers = LinkedHashMap(session.userAgentHeaders(BilibiliSession.LIVE_REFERER))
             headers["Origin"] = "https://live.bilibili.com"
             val socket = session.openWebSocket(endpoint, headers, listener)
             awaitClose {
@@ -124,7 +124,6 @@ internal class BilibiliLiveChat(
 
     private companion object {
         const val TAG = "BilibiliLiveChat"
-        const val LIVE_HOME = "https://live.bilibili.com/"
         const val HEARTBEAT_MS = 30_000L
         const val RECONNECT_BASE_MS = 2_000L
         const val RECONNECT_MAX_MS = 30_000L

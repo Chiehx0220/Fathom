@@ -19,11 +19,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Service of the open channel, told by its id: a Bilibili uploader id is all digits. */
+/** Open channel service by id shape (uploader id: all digits). */
 internal val ChannelUiState.serviceId: Int
     get() = if (channelId?.let(BilibiliRef.Uploader::ofId) != null) BILIBILI_SERVICE_ID else 0
 
-/** Uploader channel page for [ChannelViewModel]: header/tabs from native client as [ChannelTabState]. */
+/** [ChannelViewModel] uploader page: native header/tabs as [ChannelTabState]. */
 internal class BilibiliChannelLoader(
     private val scope: CoroutineScope,
     private val appContext: Context,
@@ -32,24 +32,25 @@ internal class BilibiliChannelLoader(
     private val onLoaded: (channelId: String, firstTab: ChannelTabKind?) -> Unit,
 ) {
     private val native = BilibiliNativeChannelController(scope) { bilibiliApi(appContext) }
+    private val isBilibiliOpen get() = uiState.value.serviceId == BILIBILI_SERVICE_ID
 
-    /** Bilibili tab source while the open channel is Bilibili; else [youTube]. */
-    fun tabLoader(youTube: ChannelTabLoader): ChannelTabLoader = if (uiState.value.serviceId == BILIBILI_SERVICE_ID) native else youTube
+    /** Active tab loader: Bilibili or [youTube]. */
+    fun tabLoader(youTube: ChannelTabLoader): ChannelTabLoader = if (isBilibiliOpen) native else youTube
 
-    /** Sort chip tapped: Bilibili's Videos tab sorts itself, any other channel goes to [youTube]. */
+    /** Sort chip routing: Bilibili Videos tab or [youTube]. */
     fun selectFilter(
         youTube: ChannelTabController,
         kind: ChannelTabKind,
         tabParams: String?,
         groupIndex: Int,
         optionIndex: Int,
-    ) = if (uiState.value.serviceId == BILIBILI_SERVICE_ID) {
+    ) = if (isBilibiliOpen) {
         native.selectFilter(kind, tabParams, groupIndex, optionIndex)
     } else {
         youTube.selectFilter(kind, tabParams, groupIndex, optionIndex)
     }
 
-    /** [youTube] tab states (Shorts dropped while [shortsEnabled] is off), or Bilibili's while the open channel is Bilibili. */
+    /** Active tab states; YouTube Shorts gated by [shortsEnabled]. */
     fun tabStates(
         youTube: Flow<Map<ChannelTabKind, ChannelTabState>>,
         shortsEnabled: Flow<Boolean>,
@@ -63,9 +64,7 @@ internal class BilibiliChannelLoader(
         }
     }
 
-    /**
-     * Loads [channelUrl] if a Bilibili uploader; true when handled. Runs before service lookup: never falls through to YouTube.
-     */
+    /** Bilibili uploader URL load; true when handled (precedes service lookup, no YouTube fallthrough). */
     fun load(channelUrl: String): Boolean {
         val mid = BilibiliRef.Uploader.ofLink(channelUrl)?.mid ?: return false
         scope.launch(PerformanceDispatcher.networkIO) { loadChannel(mid) }

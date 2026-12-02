@@ -128,7 +128,7 @@ internal data class RecommendedLivesResponse(
 @Serializable
 internal data class LiveStatusByUidsResponse(
     val code: Int = 0,
-    /** Keyed by uid; no room → empty array (does not decode). */
+    /** Keyed by uid; roomless: empty array (undecodable). */
     val data: Map<String, Room>? = null,
 ) {
     @Serializable

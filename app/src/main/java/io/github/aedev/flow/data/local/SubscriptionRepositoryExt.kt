@@ -2,7 +2,7 @@ package io.github.aedev.flow.data.local
 
 import kotlinx.coroutines.flow.first
 
-/** Subscribe or refresh display info, keeping subscribedAt, lastVideoId, notification state. */
+/** Subscribe or refresh display info; subscribedAt, lastVideoId, notification state preserved. */
 suspend fun SubscriptionRepository.subscribeOrUpdateInfo(
     channelId: String,
     channelName: String,

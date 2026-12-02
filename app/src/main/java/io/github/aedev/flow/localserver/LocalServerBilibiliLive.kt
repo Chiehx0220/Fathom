@@ -24,7 +24,7 @@ import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.concurrent.ConcurrentHashMap
 
-/** Local server Bilibili live: room page as [StreamInfo], chat for web-player polling. */
+/** Local server Bilibili live: room as [StreamInfo], chat polling for web player. */
 internal object LocalServerBilibiliLive {
     private const val RECOMMENDED_LIMIT = 6
     private const val CHAT_KEPT = 200
@@ -34,7 +34,7 @@ internal object LocalServerBilibiliLive {
     /** Room number of a live room link; null if [mediaUrl] is not one. */
     fun roomIdOf(mediaUrl: String): Long? = BilibiliRef.Live.ofUrl(mediaUrl)?.roomId
 
-    /** Room metadata + HLS playlist. FLV-only room: not browser-playable → fails. */
+    /** Room metadata + HLS playlist; FLV-only room unsupported in browser. */
     fun streamInfo(
         context: Context,
         roomId: Long,
@@ -62,14 +62,14 @@ internal object LocalServerBilibiliLive {
         return info
     }
 
-    /** Rooms live now, list front. */
+    /** Currently live rooms, list head. */
     fun recommended(context: Context): List<StreamInfoItem> =
         runCatching { runBlocking { bilibiliApi(context).recommendedLives() } }
             .getOrDefault(emptyList())
             .take(RECOMMENDED_LIMIT)
             .map(::bilibiliLiveItem)
 
-    /** Room [mid] is live in now, as row; null if offline. */
+    /** Current live room of [mid] as row; null if offline. */
     fun roomOf(
         context: Context,
         mid: Long,
@@ -91,7 +91,7 @@ internal object LocalServerBilibiliLive {
                 if (items.size > CHAT_KEPT) items.removeFirst()
             }
 
-        /** Everything after [since]; null [since] = first look, learns position only. */
+        /** Messages after [since]; null: position sync only. */
         fun after(since: Long?): Pair<Long, List<Bullet>> =
             synchronized(lock) {
                 seq to if (since == null) emptyList() else items.filter { it.first > since }.map { it.second }
@@ -101,7 +101,7 @@ internal object LocalServerBilibiliLive {
     private val chats = ConcurrentHashMap<Long, Chat>()
     private val chatScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    /** Chat of [roomId] since [since]; socket opens on first poll, closes when idle. */
+    /** Chat of [roomId] since [since]; lazy socket, idle close. */
     fun chatSince(
         context: Context,
         roomId: Long,

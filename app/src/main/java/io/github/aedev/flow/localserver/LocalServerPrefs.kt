@@ -8,7 +8,7 @@ import kotlinx.coroutines.runBlocking
 
 private fun HistoryDbHelper.searchHistoryRepository() = SearchHistoryRepository(appContext)
 
-/** `SearchHistoryRepository` (DataStore). Plain query-string list; [deleteSearchQuery] resolves id by text. */
+/** `SearchHistoryRepository` query strings; [deleteSearchQuery] by text. */
 fun HistoryDbHelper.addSearchQuery(query: String?) {
     if (query.isNullOrBlank()) return
     runBlocking { searchHistoryRepository().saveSearchQuery(query.trim()) }
@@ -30,7 +30,7 @@ fun HistoryDbHelper.deleteSearchQuery(query: String?) {
 
 internal fun HistoryDbHelper.playerPreferences() = PlayerPreferences(appContext)
 
-/** `PlayerPreferences` (DataStore); `hideWatched` → home-feed toggle, `videoQuality` → Wi-Fi slot. */
+/** `PlayerPreferences`: `hideWatched` home toggle, `videoQuality` Wi-Fi slot. */
 fun HistoryDbHelper.hideWatched(): Boolean = runBlocking { playerPreferences().hideWatchedVideosFromHome.first() }
 
 fun HistoryDbHelper.setHideWatched(enabled: Boolean) {
@@ -63,7 +63,7 @@ fun HistoryDbHelper.setReturnYouTubeDislike(enabled: Boolean) {
 
 fun HistoryDbHelper.videoQuality(): String = runBlocking { playerPreferences().defaultQualityWifi.first().label }
 
-/** [endsAt]: epoch ms of timer expiry; 0 = no timer or inactive. */
+/** [endsAt]: timer expiry epoch ms; 0: inactive. */
 data class DeepFlowStatus(
     val active: Boolean,
     val endsAt: Long,

@@ -1,4 +1,4 @@
-// Single player instance per visit; screens only open/dock/control. Parts: player-*.js; state: FT.playerCore.
+// Single per-visit player; screens open/dock/control. Parts: player-*.js; state: FT.playerCore.
 (() => {
 const P = FT.playerCore;
 let audioOnly = false;
@@ -16,7 +16,7 @@ FT.player = {
     dock: P.dock.set,
     dismissMini: P.dock.dismiss,
 
-    // Open from /api/v1/video; no-op if already loaded.
+    // /api/v1/video open; idempotent.
     async open(service, info) {
         if (P.current && P.current.url === info.url) return;
         P.upNext.cancel();
@@ -72,7 +72,7 @@ FT.player = {
         P.dock.set('off');
     },
 
-    // Hides video behind artwork; stream continues.
+    // Artwork over video; stream continues.
     toggleAudioOnly() {
         if (!P.current) return false;
         audioOnly = !audioOnly;

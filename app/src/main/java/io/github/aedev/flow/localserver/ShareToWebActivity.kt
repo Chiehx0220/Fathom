@@ -18,7 +18,7 @@ import io.github.aedev.flow.ui.startup.FlowTheme
 import io.github.aedev.flow.ui.startup.themeSettings
 import javax.inject.Inject
 
-/** Share target: paired → send; server on → hold; server off → confirm. */
+/** Share target: paired send, running hold, stopped confirm. */
 @AndroidEntryPoint
 class ShareToWebActivity : ComponentActivity() {
     @Inject

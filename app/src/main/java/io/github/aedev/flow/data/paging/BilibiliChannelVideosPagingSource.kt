@@ -29,7 +29,7 @@ class BilibiliChannelVideosPagingSource(
         val key = params.key ?: BilibiliChannelPageKey(page = 1, lastAid = 0L, sort = sort)
         return try {
             val result = withContext(Dispatchers.IO) { api.channelVideos(mid, key) }
-            // Live room leads first page.
+            // Live room first on page 1.
             val liveRoom =
                 if (params.key == null) {
                     withContext(Dispatchers.IO) { api.channelLiveRoom(mid) }

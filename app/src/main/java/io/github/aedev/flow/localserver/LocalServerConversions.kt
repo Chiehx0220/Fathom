@@ -11,15 +11,15 @@ import io.github.aedev.flow.ui.screens.home.HomeFeedSources
 import kotlinx.coroutines.flow.first
 import io.github.aedev.flow.data.model.Video as FlowVideo
 
-// Native `YouTubeRepository`/`FlowNeuroEngine` access; [InfoItem] ↔ [FlowVideo].
+// Native `YouTubeRepository`/`FlowNeuroEngine` access; [InfoItem] / [FlowVideo] conversion.
 
-// Singleton shared with native (Hilt provider instance).
+// Native-shared singleton (Hilt instance).
 internal fun HistoryDbHelper.youTubeRepository(): YouTubeRepository = YouTubeRepository.getInstance(PlayerPreferences(appContext))
 
-// Singleton via LocalServerEntryPoint (runs outside Hilt).
+// Singleton via LocalServerEntryPoint (non-Hilt caller).
 internal fun HistoryDbHelper.homeFeedSources(): HomeFeedSources = localServerEntryPoint(appContext).homeFeedSources()
 
-// Local subscription store: no network.
+// Local subscription store (offline).
 internal suspend fun HistoryDbHelper.storedSubscriptionFeed(): List<FlowVideo> =
     runCatching { localServerEntryPoint(appContext).subscriptionFeedRepository().observeFeed().first() }.getOrDefault(emptyList())
 
@@ -32,7 +32,7 @@ internal suspend fun HistoryDbHelper.ensureFlowNeuroInitialized() {
     flowNeuroInitialized = true
 }
 
-/** Listing candidates (StreamInfoItem): no tags/description (only the watch-page StreamInfo overload). */
+/** Listing candidates (StreamInfoItem): no tags or description. */
 fun StreamInfoItem.toFlowVideo(): FlowVideo {
     val durationSeconds = this.duration.coerceAtLeast(0).toInt()
     return FlowVideo(
@@ -54,7 +54,7 @@ fun StreamInfoItem.toFlowVideo(): FlowVideo {
     )
 }
 
-/** Watch-page detail (StreamInfo): description/tags, unlike StreamInfoItem. */
+/** Watch-page detail (StreamInfo): description and tags. */
 fun StreamInfo.toFlowVideo(): FlowVideo {
     val durationSeconds = this.duration.coerceAtLeast(0).toInt()
     return FlowVideo(

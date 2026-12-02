@@ -2,10 +2,7 @@ package io.github.aedev.flow.data.local.migrations
 
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-/**
- * [table] already has [column]: earlier fork migrations may have added it; blind ALTER TABLE → "duplicate column name", database
- * unopenable.
- */
+/** Column presence guard: duplicate ALTER TABLE ("duplicate column name") blocks database open. */
 internal fun SupportSQLiteDatabase.hasColumn(
     table: String,
     column: String,
@@ -20,7 +17,7 @@ internal fun SupportSQLiteDatabase.hasColumn(
         found
     }
 
-/** Adds [column] to [table] via [columnDef] if absent. */
+/** Idempotent column addition. */
 internal fun SupportSQLiteDatabase.addColumnIfMissing(
     table: String,
     column: String,
@@ -31,7 +28,7 @@ internal fun SupportSQLiteDatabase.addColumnIfMissing(
     }
 }
 
-/** Creates `notes` if missing (upstream AutoMigration(26, 27) never runs past fork's v27). */
+/** `notes` creation (upstream AutoMigration(26, 27) skipped past fork v27). */
 internal fun SupportSQLiteDatabase.ensureNotesTable() {
     execSQL(
         "CREATE TABLE IF NOT EXISTS `notes` (`id` TEXT NOT NULL, `targetId` TEXT NOT NULL, " +

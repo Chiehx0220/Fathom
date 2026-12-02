@@ -1,4 +1,4 @@
-// Shared video-list view: rows left, selection large right, auto load-more near the end.
+// Video list: rows with selection detail pane, auto load-more.
 (() => {
 const h = FT.h;
 
@@ -17,7 +17,7 @@ const paneFor = (el) => {
 };
 
 // options: { fetch(cursor) -> { items, next }, decorate(el), empty: { icon, title, text }, before: [elements], lead: [header placeholders until `extra`], queue: Play all / Shuffle }
-// Grid layout: card grid without the detail pane; the next page loads when `more` nears the viewport.
+// Grid layout: no detail pane; load near `more`.
 FT.listView = async (root, options, scope) => {
     const wide = FT.layout.current() === 'grid';
     const itemSelector = wide ? '.card' : '.row-item';
@@ -60,7 +60,7 @@ FT.listView = async (root, options, scope) => {
         return rows;
     };
 
-    // Stopped page: reason and retry shown in place of the quiet trigger.
+    // Stopped page: reason and retry.
     function retry(on) {
         more.classList.toggle('manual', on);
         note.hidden = !on;

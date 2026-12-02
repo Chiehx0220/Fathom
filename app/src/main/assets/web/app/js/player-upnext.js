@@ -37,7 +37,7 @@ const schedule = () => {
         return;
     }
     const next = queued ? FT.queue.next() : FT.related(P.current ? P.current.info : {})[0];
-    // Skip unless full dock (ended in mini: no navigation).
+    // Full dock only (no mini navigation).
     if (!next || upNext || !P.tree || P.dockMode !== 'full') return;
     const counting = P.prefs.autoplay();
     const fill = h('span', { class: 'upnext-fill' });
@@ -49,7 +49,7 @@ const schedule = () => {
         fill, FT.icon('play_arrow'), text, count);
     const cancelBtn = h('button', { type: 'button', class: 'upnext-btn upnext-cancel', 'aria-label': FT.t('cancel'), data: { f: '', key: 'upnext-cancel' }, onclick: cancel },
         FT.icon('close'), h('span', { class: 'upnext-cancel-text' }, FT.t('cancel')));
-    // switch: on restarts the countdown, off stops it
+    // switch: restart or stop countdown.
     const auto = h('button', { type: 'button', class: 'upnext-auto' + (counting ? ' on' : ''), role: 'switch', 'aria-checked': String(counting), data: { f: '', key: 'upnext-auto' } },
         h('span', {}, FT.t('autoplay')), h('span', { class: 'upnext-switch' }));
     auto.addEventListener('click', () => {
@@ -83,7 +83,7 @@ const schedule = () => {
     P.tree.skin.append(el);
     upNext = { el, fill, secs, endAt: performance.now() + UP_NEXT_SECONDS * 1000, timer: 0 };
     if (counting) upNext.timer = setInterval(() => tick(next), 200);
-    // Focus trapped: OK play, left/right buttons, Back cancels.
+    // Focus trap: OK, left/right, Back.
     FT.focus.trap(el);
     FT.focus.select(play, { scroll: false });
 };
@@ -92,7 +92,7 @@ FT.playerCore.upNext = {
     schedule,
     cancel,
     active: () => !!upNext,
-    // Back/Escape cancels card in place; true if consumed.
+    // Back/Escape: in-place cancel; true if consumed.
     back(name) {
         if (!upNext || name !== 'back') return false;
         cancel();

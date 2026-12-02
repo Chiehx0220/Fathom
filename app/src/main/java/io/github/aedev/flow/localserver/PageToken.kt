@@ -17,7 +17,7 @@ private class PageFields(
     val body: String? = null,
 )
 
-/** Next-page cursor: base64url JSON of [Page] fields; anything else decodes to null. */
+/** Page cursor: base64url JSON of [Page]; invalid: null. */
 internal object PageToken {
     private val json = Json { explicitNulls = false }
     private val encoder = Base64.getUrlEncoder().withoutPadding()

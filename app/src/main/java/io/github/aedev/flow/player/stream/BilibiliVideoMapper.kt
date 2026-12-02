@@ -13,31 +13,27 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
-/** Bilibili counterpart of [InnerTubeVideoMapper]: native metadata → [Video]. */
+/** Native metadata to [Video] ([InnerTubeVideoMapper] counterpart). */
 object BilibiliVideoMapper {
     private val DATE = DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneOffset.UTC)
 
-    /** Related-lane entry; ids carry "?p=1" like all Bilibili screen ids. */
+    /** Related-lane entry. */
     fun videoFromRelated(item: BilibiliRelated): Video =
         Video(
-            id = "${item.bvid}?p=1",
+            id = screenId(item.bvid),
             title = item.title,
             channelName = item.uploader.name,
-            channelId =
-                item.uploader.mid
-                    .takeIf { it > 0 }
-                    ?.toString()
-                    .orEmpty(),
+            channelId = channelIdOf(item.uploader.mid).orEmpty(),
             thumbnailUrl = item.thumbnailUrl,
             duration = item.durationSec,
             viewCount = item.viewCount,
-            uploadDate = item.uploadTimeSec.takeIf { it > 0 }?.let { DATE.format(Instant.ofEpochSecond(it)) } ?: "Unknown",
+            uploadDate = uploadDateOf(item.uploadTimeSec) ?: "Unknown",
             channelThumbnailUrl = item.uploader.avatarUrl,
             tags = tagsOf(item.category),
             serviceId = BILIBILI_SERVICE_ID,
         )
 
-    /** Uploader video-list row; list lacks uploader identity. */
+    /** Uploader list row (no uploader fields). */
     fun videoFromChannel(
         video: BilibiliChannelVideo,
         mid: Long,
@@ -45,7 +41,7 @@ object BilibiliVideoMapper {
         channelAvatarUrl: String,
     ): Video =
         Video(
-            id = "${video.bvid}?p=1",
+            id = screenId(video.bvid),
             title = video.title,
             thumbnailUrl = video.thumbnailUrl,
             channelName = video.authorName.ifBlank { channelName },
@@ -53,25 +49,21 @@ object BilibiliVideoMapper {
             channelThumbnailUrl = channelAvatarUrl,
             viewCount = video.viewCount,
             duration = video.durationSec,
-            uploadDate = video.uploadTimeSec.takeIf { it > 0 }?.let { DATE.format(Instant.ofEpochSecond(it)) } ?: "",
+            uploadDate = uploadDateOf(video.uploadTimeSec) ?: "",
             timestamp = video.uploadTimeSec * 1000,
             serviceId = BILIBILI_SERVICE_ID,
         )
 
     fun videoFromSearch(item: BilibiliSearchItem.Video): Video =
         Video(
-            id = "${item.bvid}?p=1",
+            id = screenId(item.bvid),
             title = item.title,
             channelName = item.uploader.name,
-            channelId =
-                item.uploader.mid
-                    .takeIf { it > 0 }
-                    ?.toString()
-                    .orEmpty(),
+            channelId = channelIdOf(item.uploader.mid).orEmpty(),
             thumbnailUrl = item.thumbnailUrl,
             duration = item.durationSec,
             viewCount = item.viewCount,
-            uploadDate = item.uploadTimeSec.takeIf { it > 0 }?.let { DATE.format(Instant.ofEpochSecond(it)) } ?: "",
+            uploadDate = uploadDateOf(item.uploadTimeSec) ?: "",
             timestamp = System.currentTimeMillis(),
             channelThumbnailUrl = item.uploader.avatarUrl,
             channelThumbnailUrls = listOfNotNull(item.uploader.avatarUrl.takeIf { it.isNotBlank() }),
@@ -79,9 +71,7 @@ object BilibiliVideoMapper {
             serviceId = BILIBILI_SERVICE_ID,
         )
 
-    /**
-     * [videoId]: screen id ("BV...?p=N"), kept for queue/history/preload matching; [fallback]: prior screen data when Bilibili has none.
-     */
+    /** [videoId]: screen id ("BV...?p=N"), preserved for queue/history/preload; [fallback]: prior screen data. */
     fun videoFromInfo(
         videoId: String,
         info: BilibiliVideoInfo,
@@ -91,16 +81,13 @@ object BilibiliVideoMapper {
             id = videoId,
             title = info.title.ifBlank { fallback?.title.orEmpty() },
             channelName = info.uploader.name.ifBlank { fallback?.channelName.orEmpty() },
-            channelId =
-                info.uploader.mid
-                    .takeIf { it > 0 }
-                    ?.toString() ?: fallback?.channelId.orEmpty(),
+            channelId = channelIdOf(info.uploader.mid) ?: fallback?.channelId.orEmpty(),
             thumbnailUrl = info.thumbnailUrl.ifBlank { fallback?.thumbnailUrl.orEmpty() },
             duration = info.durationSec,
             viewCount = info.viewCount,
             likeCount = info.likeCount,
             uploadDate =
-                info.uploadTimeSec.takeIf { it > 0 }?.let { DATE.format(Instant.ofEpochSecond(it)) }
+                uploadDateOf(info.uploadTimeSec)
                     ?: fallback?.uploadDate
                     ?: "Unknown",
             description = info.description,
@@ -109,7 +96,7 @@ object BilibiliVideoMapper {
             serviceId = BILIBILI_SERVICE_ID,
         )
 
-    /** Live room as [Video]; [videoId] = screen id ("live:<roomId>"), kept. */
+    /** Live room as [Video]; screen id "live:<roomId>" preserved. */
     fun videoFromLive(
         videoId: String,
         room: BilibiliLiveRoom,
@@ -119,10 +106,7 @@ object BilibiliVideoMapper {
             id = videoId,
             title = room.title.ifBlank { fallback?.title.orEmpty() },
             channelName = room.uploader.name.ifBlank { fallback?.channelName.orEmpty() },
-            channelId =
-                room.uploader.mid
-                    .takeIf { it > 0 }
-                    ?.toString() ?: fallback?.channelId.orEmpty(),
+            channelId = channelIdOf(room.uploader.mid) ?: fallback?.channelId.orEmpty(),
             thumbnailUrl = room.coverUrl.ifBlank { fallback?.thumbnailUrl.orEmpty() },
             duration = 0,
             viewCount = room.viewerCount,
@@ -133,7 +117,7 @@ object BilibiliVideoMapper {
             serviceId = BILIBILI_SERVICE_ID,
         )
 
-    /** Live room from a list (recommendations, search); playing now: no duration. */
+    /** Live list entry; no duration. */
     fun videoFromLiveItem(item: BilibiliLiveItem): Video =
         Video(
             id = BilibiliRef.Live(item.roomId).id,
@@ -149,7 +133,13 @@ object BilibiliVideoMapper {
             serviceId = BILIBILI_SERVICE_ID,
         )
 
-    /** Subject tags for the recommender: partition + uploader tags. */
+    /** Recommender tags: partition + uploader tags. */
+    private fun screenId(bvid: String) = BilibiliRef.Video.of(bvid).id
+
+    private fun uploadDateOf(epochSec: Long): String? = epochSec.takeIf { it > 0 }?.let { DATE.format(Instant.ofEpochSecond(it)) }
+
+    private fun channelIdOf(mid: Long): String? = mid.takeIf { it > 0 }?.toString()
+
     private fun tagsOf(
         category: String,
         tags: List<String> = emptyList(),

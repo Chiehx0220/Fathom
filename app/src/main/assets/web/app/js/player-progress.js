@@ -3,7 +3,7 @@
 const P = FT.playerCore;
 let lastReported = -1;
 
-// Timer silent; pause/close/switch notify history.
+// History notify: pause, close, switch.
 const report = (quiet) => {
     const p = P.media();
     if (!P.current || !p.duration || !isFinite(p.duration)) return;
@@ -17,7 +17,7 @@ addEventListener('pagehide', report);
 
 const sameVideo = (a, b) => a === b || (new URL(a, location.href).searchParams.get('v') || a) === (new URL(b, location.href).searchParams.get('v') || b);
 
-// play_video_at start position; precedes history.
+// play_video_at start (overrides history).
 const startFromPhone = (owner, media, info) => {
     const at = FT.startAt;
     FT.startAt = null;
@@ -27,14 +27,14 @@ const startFromPhone = (owner, media, info) => {
     return true;
 };
 
-// Resume from history; no report before playback (no 0% overwrite).
+// History resume; no pre-playback report (0% overwrite).
 const resume = (owner, media, info, service) => {
     if (info.isLive || info.playback.liveRoom) return;
     if (startFromPhone(owner, media, info)) return;
     FT.api.history().then((hist) => {
         const saved = (hist.videos || []).find((v) => v.url === info.url && (v.serviceId ?? 0) === service);
         if (!saved || !(saved.progress > 2 && saved.progress < 95)) return;
-        // Timeline may start >0: 'unplayed' = relative to buffer start.
+        // Non-zero timeline start: relative 'unplayed'.
         const seek = (fresh) => {
             if (P.current !== owner || !isFinite(media.duration)) return;
             const start = media.buffered.length ? media.buffered.start(0) : 0;

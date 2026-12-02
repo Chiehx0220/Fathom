@@ -1,8 +1,6 @@
 package io.github.aedev.flow.player.datasource
 
-/**
- * Mirror URLs per stream (own CDN, Akamai); fastest host first ([recordSpeed]), last first-answerer breaks ties.
- */
+/** Per-stream mirror URLs (own CDN, Akamai); fastest host first ([recordSpeed]), last winner on ties. */
 object BilibiliMirrors {
     /** Mirrors of one stream in listed order + last winner. */
     class Group internal constructor(
@@ -11,7 +9,7 @@ object BilibiliMirrors {
         @Volatile
         private var preferred = 0
 
-        /** Try order: fastest measured first; unmeasured before measured; last winner first on ties. */
+        /** Try order: measured by speed, then unmeasured; last winner on ties. */
         fun order(nowMs: Long = System.currentTimeMillis()): List<String> {
             val start = preferred
             return urls.indices
@@ -27,12 +25,12 @@ object BilibiliMirrors {
 
     private const val MAX_GROUPS = 1024
 
-    // Sample = bytes / time waiting in reads (network rate, not consumption); short transfers ignored.
+    // Sample: bytes / read wait (network rate); short transfers ignored.
     private const val MIN_SAMPLE_BYTES = 128L * 1024
     private const val MIN_SAMPLE_NANOS = 100_000_000L
     private const val SMOOTHING = 0.5
 
-    // Older: host speed stale, remeasured on next try.
+    // Speed freshness TTL.
     private const val SPEED_TTL_MS = 90_000L
 
     private class Speed(
@@ -44,7 +42,7 @@ object BilibiliMirrors {
 
     private fun hostOf(url: String): String? = runCatching { java.net.URI(url).host }.getOrNull()
 
-    /** Folds a finished transfer ([bytes] over [readNanos]) into [url] host speed. */
+    /** Host speed update from a finished transfer. */
     fun recordSpeed(
         url: String,
         bytes: Long,
@@ -72,13 +70,13 @@ object BilibiliMirrors {
         return speed.bytesPerSecond.takeIf { nowMs - speed.updatedMs <= SPEED_TTL_MS }
     }
 
-    // Access-ordered: streams being read stay, old videos age out.
+    // Access-ordered LRU.
     private val groups =
         object : LinkedHashMap<String, Group>(64, 0.75f, true) {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Group>?): Boolean = size > MAX_GROUPS
         }
 
-    /** Registers a stream's [primary] URL + [backups]; no backup, no group. */
+    /** Stream registration; single URL: no group. */
     fun register(
         primary: String,
         backups: List<String>,

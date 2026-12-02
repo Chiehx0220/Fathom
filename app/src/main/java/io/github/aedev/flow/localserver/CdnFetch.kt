@@ -42,7 +42,7 @@ internal fun fetchFromCdn(
     return LocalServerCaches.httpClient.newCall(request.build()).execute()
 }
 
-/** GVS refusal, no replacement: web client → TV_TIZEN, video caches dropped; retry re-extracts. */
+/** GVS refusal without replacement: web client demoted to TV_TIZEN, video caches dropped, re-extraction on retry. */
 internal fun dropAfterDenial(
     directUrl: String,
     cacheKey: String,
@@ -61,7 +61,7 @@ internal fun dropAfterDenial(
     LocalServerCaches.streamUaCache.remove(cacheKey)
 }
 
-/** User-Agent for [directUrl]: minting client, exact match. */
+/** [directUrl] User-Agent: exact minting client. */
 private fun cdnUserAgent(
     directUrl: String,
     cacheKey: String,
@@ -78,7 +78,7 @@ private fun cachedOrGuessedUserAgent(
     cacheKey: String,
 ): String {
     LocalServerCaches.streamUaCache.get(cacheKey)?.let { return it }
-    // No cached InnerTube User-Agent (older entry): guess from URL's client marker.
+    // Uncached User-Agent (legacy entry): inferred from URL client marker.
     return try {
         when {
             "c=IOS" in directUrl || "c=ios" in directUrl -> YouTubeClient.IOS.userAgent

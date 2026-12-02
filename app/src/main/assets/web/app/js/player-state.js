@@ -1,5 +1,5 @@
-// FT.playerCore: cross-module state + helpers.
-// Only multi-module state here; rest private to owner.
+// FT.playerCore: shared player state and helpers.
+// Module-private state excluded.
 // Order: WebAssets APP_JS_FILES.
 (() => {
 // Placeholder media while idle.

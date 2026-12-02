@@ -4,14 +4,14 @@ import io.github.aedev.flow.bilibili.BILIBILI_SERVICE_ID
 import io.github.aedev.flow.content.ServiceIds
 import io.github.aedev.flow.data.model.Video
 
-/** Service whose uploads Home's fresh-subs/recommendation lanes show. Subscriptions, search unaffected. */
+/** Home subscription/recommendation lane source; Subscriptions and Search unaffected. */
 enum class HomeContentSourceFilter {
     MIX,
     YOUTUBE,
     BILIBILI,
     ;
 
-    /** Null = MIX, no filtering. */
+    /** Null: MIX (unfiltered). */
     val serviceId: Int?
         get() =
             when (this) {

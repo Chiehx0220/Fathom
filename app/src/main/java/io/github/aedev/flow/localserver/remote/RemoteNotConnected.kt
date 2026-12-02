@@ -46,7 +46,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.localserver.Pairing
 import io.github.aedev.flow.localserver.ServerService
 
-/** Nothing paired: instruction + address to open. */
+/** Unpaired state: instruction and address. */
 @Composable
 internal fun NotConnected() {
     val serverRunning by ServerService.runningState.collectAsState()
@@ -116,7 +116,7 @@ internal fun NotConnected() {
     }
 }
 
-/** Placeholder replaced by the phone icon. */
+/** Phone icon placeholder. */
 private const val ICON_MARK = "\u0001"
 private const val ICON_ID = "phone"
 

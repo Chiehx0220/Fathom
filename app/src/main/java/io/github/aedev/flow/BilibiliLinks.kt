@@ -9,7 +9,7 @@ import kotlinx.coroutines.launch
 
 /** [MainActivity] hook. */
 internal object BilibiliLinks {
-    /** Bilibili video/uploader link handler: shared text, b23.tv short links. */
+    /** Bilibili link routing: shared text, b23.tv short links. */
     fun open(
         text: String,
         scope: CoroutineScope,
@@ -25,7 +25,7 @@ internal object BilibiliLinks {
                     links.openRoute(youtubeChannelRoute(target.id))
                 }
 
-                // no link form
+                // Series: no link form.
                 is BilibiliRef.Series -> {}
             }
         }

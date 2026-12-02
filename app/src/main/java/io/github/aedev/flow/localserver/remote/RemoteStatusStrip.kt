@@ -29,7 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.localserver.RemoteState
 
-/** Session controls above the mode pages: source menu (paired, 2+ sources), Deep Flow; outside page transition. */
+/** Session controls: source menu (2+ sources), Deep Flow; outside page transition. */
 @Composable
 internal fun RemoteStatusStrip(
     state: RemoteState,
@@ -50,7 +50,7 @@ internal fun RemoteStatusStrip(
     }
 }
 
-// Source selector; mirrors the web page's source chip.
+// Source selector (web source chip parity).
 @Composable
 private fun SourceChip(
     services: List<Pair<Int, String>>,

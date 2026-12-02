@@ -1,12 +1,12 @@
-// Screen router (no reload): screen = { render(root, params, scope), skeleton?(params, scope) → nodes, keepFor?(params) → ms, ready? }.
+// No-reload router: screen = { render(root, params, scope), skeleton?(params, scope), keepFor?(params), ready? }.
 (() => {
 const h = FT.h;
 const screens = {};
 const scrolls = new Map();
-// Finished screens that opt in (keepFor) stay detached here; back restores them as left.
+// keepFor screens retained detached; back restores.
 const kept = new Map();
 const KEPT_MAX = 4;
-// How long a kept page may be restored after leaving it.
+// Kept-page lifetime.
 FT.KEEP_MS = 30 * 60 * 1000;
 let current = null;
 let fresh = false;
@@ -60,7 +60,7 @@ FT.renderTop = renderTop;
 
 // ---- Showing a screen ----
 
-// Per drawn screen: teardown (dispose), external feeds (subscribe: stopped while kept), selection and resume hooks.
+// Per-screen: dispose, subscribe (paused while kept), selection and resume hooks.
 const lifeOf = () => {
     const life = { alive: true, disposers: [], subs: [], resumes: [], select: null };
     life.scope = {
@@ -148,13 +148,13 @@ const show = async () => {
     scrollTo({ top: scrolls.get(key) || 0, behavior: 'instant' });
     if (screen.ready) screen.ready(root, params);
 };
-// Redraw the current screen from scratch (scroll and selection kept); refresh also returns to the top.
+// Full redraw (scroll, selection kept); refresh: top.
 FT.reload = () => { fresh = true; return show(); };
 FT.refresh = () => { scrolls.delete(FT.route.key); return FT.reload(); };
-// Data behind kept screens changed (source switch): none may be restored.
+// Source data change: discard kept screens.
 FT.forgetScreens = () => [...kept.keys()].forEach(dropKept);
 
-// All selections pass here: watch screen leaves player mode; screens may listen.
+// Selection funnel: watch screen exits player mode.
 FT.onSelect = (el) => {
     if (FT.route.name === 'watch' && FT.watchMode && FT.watchMode.onPlayer && el) {
         FT.watchMode.onPlayer = false;
@@ -169,13 +169,13 @@ FT.setService = (id) => {
     FT.forgetScreens();
     FT.toast(FT.t('source_changed', { name: FT.store.serviceName(id) }));
     const name = FT.route.name;
-    // Channel/playlist is per source: switching leaves it; source-following screens restart; rest redraw top bar.
+    // Source switch: channel/playlist exit, source-bound restart, others top-bar redraw.
     if (name === 'channel' || name === 'playlist') location.hash = '#/home';
     else if (['home', 'subscriptions', 'library', 'search'].includes(name)) FT.reload();
     else renderTop();
 };
 
-// Back: close menu, leave fullscreen, else previous screen.
+// Back: menu, fullscreen, history.
 FT.back = () => {
     if (FT.menu.isOpen()) { FT.menu.close(); return; }
     if (FT.player && FT.player.isFullscreen()) { FT.player.fullscreen(false); return; }

@@ -24,13 +24,13 @@ internal class BilibiliCommentSource(
         videoId: String,
         continuation: String,
     ): CommentsPageResult {
-        // Live room: no comment section (danmaku layer is chat).
+        // Live room: no comments (chat via danmaku layer).
         if (BilibiliRef.Live.ofId(videoId) != null) return CommentsPageResult(comments = emptyList(), continuation = null)
         val page = api.comments(bvidOf(videoId), continuation)
         return CommentsPageResult(comments = page.comments.map { it.toComment() }, continuation = page.nextOffset)
     }
 
-    /** [continuation] = "<comment id>:<page>"; reply API needs the parent id. */
+    /** [continuation] "<comment id>:<page>" (reply API keyed by parent). */
     override suspend fun replies(
         videoId: String,
         continuation: String,
@@ -59,7 +59,7 @@ internal class BilibiliCommentSource(
             likeCount = likeCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
             publishedTime = formatTime(postedSec),
             replyCount = replyCount,
-            // Replies page 1; pager swaps in next pages.
+            // First reply page token.
             continuationToken = if (hasReplies && replyCount > 0) "$id:1" else null,
             isPinned = isPinned,
             authorChannelId = authorMid.takeIf { it > 0 }?.toString().orEmpty(),

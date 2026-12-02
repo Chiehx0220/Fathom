@@ -10,9 +10,7 @@ import android.util.Log
 import kotlinx.serialization.json.Json
 import java.util.concurrent.atomic.AtomicInteger
 
-/**
- * Uploader space: profile, videos, series/seasons. Three interchangeable video-list APIs (web, keyword, app): blocked → next, choice kept.
- */
+/** Uploader space: profile, videos, series/seasons. Video-list API failover (web, keyword, app) with sticky choice. */
 internal class BilibiliUserSpace(
     private val session: BilibiliSession,
     private val json: Json,
@@ -165,7 +163,7 @@ internal class BilibiliUserSpace(
         return session.signedUrl(SEARCH_VIDEOS_URL, params)
     }
 
-    /** App API pages by last video's aid. */
+    /** App API cursor: last video aid. */
     private fun appUrl(
         mid: Long,
         lastAid: Long,
@@ -194,7 +192,7 @@ internal class BilibiliUserSpace(
         const val MODE_APP = 2
         private const val VIDEO_API_MODES = 3
 
-        /** Search API ignores `order=click`; popular via app API for that call only. */
+        /** Keyword API lacks `order=click`: app API for popular sort. */
         fun apiFor(
             mode: Int,
             sort: BilibiliChannelSort,

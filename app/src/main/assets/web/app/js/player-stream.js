@@ -2,10 +2,10 @@
 (() => {
 const P = FT.playerCore;
 
-// hls.js: 60 s buffer; first rung 6 Mbit/s (ABR corrects).
+// hls.js: 60 s buffer, 6 Mbit/s start rung.
 const HLS_SETTINGS = { maxBufferLength: 60, maxMaxBufferLength: 120, backBufferLength: 30, abrEwmaDefaultEstimate: 6000000 };
 
-// 1440p/4K = AV1: smooth decode → &prefer=hd, else H.264 ≤1080p. Cached.
+// 1440p/4K AV1: smooth decode gives &prefer=hd, else H.264 up to 1080p; cached.
 // decodingInfo() advisory; isTypeSupported() enforced.
 let highestQuality = null;
 const canPlayHighest = () => highestQuality || (highestQuality = (async () => {
@@ -19,7 +19,7 @@ const canPlayHighest = () => highestQuality || (highestQuality = (async () => {
     } catch (e) { return false; }
 })());
 
-// Plan per /api/v1/video playback: HLS (live, adaptive) or single stream; local=1 saved file, caller falls back on error.
+// /api/v1/video playback plan: HLS or single stream; local=1 saved file with caller fallback.
 const plan = async (info, service, allowLocal = FT.route.params.local === '1') => {
     const pb = info.playback;
     if (allowLocal && !pb.liveRoom && !info.isLive) return { live: false, tag: 'video', src: `/downloadfile?serviceId=${service}&id=${FT.enc(info.url)}`, local: true };
@@ -33,7 +33,7 @@ let chosenQuality = 'auto';
 
 const qualityLabel = (r) => (r.height ? r.height + 'p' + (r.frameRate > 30 ? Math.round(r.frameRate) : '') : '');
 
-// Remote choices: one per label, tallest first; <2 → none.
+// Remote quality choices: per label, descending; under 2: none.
 const snapshot = () => {
     const store = P.tree && P.tree.host.store;
     const list = (store && store.videoRenditionList) || [];

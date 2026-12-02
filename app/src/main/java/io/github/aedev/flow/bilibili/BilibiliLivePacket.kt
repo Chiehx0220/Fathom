@@ -1,5 +1,5 @@
 /*
- * The live chat wire format, as PipePipeExtractor (GPL-3.0) reads it in BilibiliWebSocketClient.java and
+ * Live chat wire format after PipePipeExtractor (GPL-3.0): BilibiliWebSocketClient.java,
  * BilibiliLive*InfoItemExtractor.java. Copyright the PipePipeExtractor / NewPipeExtractor contributors.
  */
 package io.github.aedev.flow.bilibili
@@ -20,7 +20,7 @@ import java.util.zip.InflaterInputStream
 
 /**
  * Chat packet: 16-byte header (length, header length, version, operation, sequence) + body.
- * Batches arrive as one zlib packet containing packets.
+ * Batch form: zlib packet wrapping packets.
  */
 internal object BilibiliLivePacket {
     const val OP_HEARTBEAT = 2

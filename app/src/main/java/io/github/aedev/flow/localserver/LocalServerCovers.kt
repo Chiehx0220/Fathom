@@ -2,7 +2,7 @@ package io.github.aedev.flow.localserver
 
 import java.io.File
 
-// GET /download-cover?f=<name>.jpg: download's saved cover; app storage unreachable from other devices
+// GET /download-cover?f=<name>.jpg: saved cover (app-private storage).
 
 /** `DownloadCovers` directory under the app's files. */
 internal const val COVER_DIRECTORY = "download_covers"
@@ -15,7 +15,7 @@ private val SAVED_COVER_PATH = Regex("""^(?:file://)?/(?:.*/)?$COVER_DIRECTORY/(
 /** Same-origin URL for a saved-cover path or `file:` URI; [url] otherwise. */
 internal fun coverRoute(url: String): String = SAVED_COVER_PATH.matchEntire(url)?.let { COVER_ROUTE + it.groupValues[1] } ?: url
 
-/** Only a plain `name.jpg` resolves, so no path leaves [COVER_DIRECTORY]. */
+/** Plain `name.jpg` only (no traversal outside [COVER_DIRECTORY]). */
 internal fun savedCover(
     storage: File,
     name: String?,

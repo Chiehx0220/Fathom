@@ -23,7 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.platform.LauncherIconArt
 
-/** Active launcher alias, redrawn when the picker stores a new choice. */
+/** Active launcher alias; redraw on picker change. */
 @Composable
 private fun rememberLauncherIcon(): ImageBitmap? {
     val context = LocalContext.current.applicationContext
@@ -43,7 +43,7 @@ object LauncherIconShape : Shape {
     ) = Outline.Generic(LauncherIconArt.mask(size.minDimension).asComposePath())
 }
 
-/** The active launcher icon in the device mask; a plain tile until the first draw. */
+/** Masked active launcher icon; plain tile placeholder. */
 @Composable
 fun LauncherIconImage(
     modifier: Modifier = Modifier,

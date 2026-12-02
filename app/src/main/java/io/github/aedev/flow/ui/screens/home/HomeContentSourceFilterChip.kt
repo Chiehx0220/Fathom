@@ -25,17 +25,11 @@ import androidx.compose.ui.semantics.semantics
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.HomeContentSourceFilter
 import io.github.aedev.flow.ui.components.shared.FlowDropdownFilterChip
+import io.github.aedev.flow.ui.components.shared.serviceDisplayName
 
-private fun HomeContentSourceFilter.label(mixLabel: String): String =
-    when (this) {
-        HomeContentSourceFilter.MIX -> mixLabel
-        HomeContentSourceFilter.YOUTUBE -> "YouTube"
-        HomeContentSourceFilter.BILIBILI -> "Bilibili"
-    }
+private fun HomeContentSourceFilter.label(mixLabel: String): String = serviceId?.let(::serviceDisplayName) ?: mixLabel
 
-/**
- * Dropdown chip: service a feed shows. Home applies it to fresh-subs + recommendation lanes; Subscriptions, Search unaffected (HomeContentSourceFilter).
- */
+/** Feed service dropdown chip ([HomeContentSourceFilter]). */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomeContentSourceFilterChip(

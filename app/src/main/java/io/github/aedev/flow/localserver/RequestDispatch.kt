@@ -38,7 +38,7 @@ private val PREFLIGHT_HEADERS =
 
 private val CONTEXT = AttributeKey<RequestContext>("RequestContext")
 
-/** Per request: network gate → header guard → pairing gate → [LOCAL_ROUTES]; blocking handlers on [executor]. */
+/** Request pipeline: network gate, header guard, pairing gate, [LOCAL_ROUTES]; blocking on [executor]. */
 internal fun Application.installLocalServer(
     dbHelper: HistoryDbHelper,
     executor: ExecutorService,
@@ -83,7 +83,7 @@ private fun ApplicationCall.headerMap() = request.headers.entries().associate { 
 
 private fun ApplicationCall.query() = Query(request.queryParameters.entries().associate { (name, values) -> name to values.last() })
 
-/** True = continue to routing; false = answered here. */
+/** True: route; false: answered. */
 private fun admit(
     call: ApplicationCall,
     context: RequestContext,
@@ -120,7 +120,7 @@ private fun admit(
     return true
 }
 
-/** Caller of a route: any local page, the server's own page, or also other origins (media fetched by players). */
+/** Route caller scope: local page, own page, or cross-origin media. */
 internal enum class Access { ANY, OWN_PAGE, CROSS_ORIGIN }
 
 internal class RouteSpec(
@@ -130,11 +130,11 @@ internal class RouteSpec(
     val handler: Handler,
 )
 
-/** Route declarations; the guard's path sets derive from [specs]. */
+/** Route declarations; guard path sets from [specs]. */
 internal class RouteTable {
     val specs = mutableListOf<RouteSpec>()
 
-    /** Own reply (text, bytes, stream); failures as text. */
+    /** Raw reply; text failures. */
     fun page(
         path: String,
         access: Access = Access.ANY,
@@ -143,7 +143,7 @@ internal class RouteTable {
         specs += RouteSpec(path, json = false, access, handler)
     }
 
-    /** [handler] result as JSON; failures as JSON. */
+    /** [handler] JSON result and failures. */
     inline fun <reified T> api(
         path: String,
         access: Access = Access.ANY,
@@ -153,7 +153,7 @@ internal class RouteTable {
     }
 }
 
-/** Mounts [specs]; handlers run on [blocking]. */
+/** Route mounting; handlers on [blocking]. */
 internal fun Route.mount(
     specs: List<RouteSpec>,
     blocking: CoroutineDispatcher,

@@ -2,9 +2,9 @@ package io.github.aedev.flow.localserver
 
 import android.content.Context
 
-/** App stylesheet + script from `assets/web/app` in fixed order (`/app.css`, `/app.js`); `strings/<language>.json` embedded. */
+/** Ordered `assets/web/app` CSS/JS bundle (`/app.css`, `/app.js`) with embedded `strings/<language>.json`. */
 object WebAssets {
-    // Single-page app at /app: own stylesheet, script, HTML shell.
+    // SPA assets: stylesheet, script, HTML shell.
     private val APP_CSS_FILES =
         listOf(
             "app/css/fonts.css",
@@ -76,7 +76,7 @@ object WebAssets {
     @Volatile
     private var bundle: Bundle? = null
 
-    /** Reads files once; at server creation. */
+    /** One-time load at server creation. */
     fun init(context: Context) {
         if (bundle != null) return
         synchronized(this) {
@@ -86,7 +86,7 @@ object WebAssets {
             val appJs = join(app, APP_JS_FILES)
             val appShell = join(app, listOf("app/index.html"))
             val appStrings = stringsObject(app)
-            // Vendored player is part of the version (entry files requested with it): new player refetched.
+            // Player vendor files in version hash.
             val vendorVersion = join(app, listOf("vendor/videojs/VERSION"))
             bundle =
                 Bundle(
@@ -94,7 +94,7 @@ object WebAssets {
                     appJs,
                     appShell,
                     appStrings,
-                    // Content hash: any change to files, strings, vendored player busts `?v=`.
+                    // Content hash for `?v=` busting.
                     Integer.toHexString(
                         ((appCss.hashCode() * 31 + appJs.hashCode()) * 31 + vendorVersion.hashCode()) * 31 + appStrings.hashCode(),
                     ),
@@ -107,10 +107,10 @@ object WebAssets {
     val appJs: String get() = requireBundle().appJs
     val appShell: String get() = requireBundle().appShell
 
-    /** Pairing page for an unpaired browser. */
+    /** Unpaired pairing page. */
     val pairPage: String get() = requireBundle().pairPage
 
-    /** All language files as one JSON object, safe in a script element. */
+    /** Script-safe combined language JSON. */
     val appStrings: String get() = requireBundle().appStrings
 
     /** Cache-busting tag for /app.css, /app.js. */

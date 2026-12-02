@@ -21,9 +21,9 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 
-// Cover not derivable from id: fetched on display, visible cards only, once each.
+// On-display cover lookup (visible cards, once each).
 
-/** Thumbnail candidates: [this], else Bilibili's cover (placeholder until then). */
+/** Thumbnail candidates: [this], else Bilibili cover. */
 @Composable
 internal fun List<Any>.orBilibiliCover(
     videoId: String,
@@ -43,7 +43,7 @@ internal fun List<Any>.orBilibiliCover(
     return ThumbnailUrlResolver.resolveVideoThumbnailModels(videoId, resolved, quality, portrait)
 }
 
-/** One request per video, max [MAX_PARALLEL] concurrent, failures skipped [RETRY_MS]; runs on [scope]. */
+/** Deduplicated lookup: [MAX_PARALLEL] concurrency, [RETRY_MS] failure backoff, [scope]-bound. */
 internal class BilibiliCoverCache(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     private val now: () -> Long = System::currentTimeMillis,
@@ -55,7 +55,7 @@ internal class BilibiliCoverCache(
     private val inFlight = ConcurrentHashMap<String, Deferred<String?>>()
     private val gate = Semaphore(MAX_PARALLEL)
 
-    /** Cover of [bvid]; null if none available now. */
+    /** Cover of [bvid]; null if unavailable. */
     suspend fun coverOf(
         context: Context,
         bvid: String,

@@ -1,4 +1,4 @@
-// Danmaku overlay: CSS animation per item (pause follows media).
+// Danmaku overlay: per-item CSS animation, media-synced pause.
 (() => {
 const P = FT.playerCore;
 const h = FT.h;
@@ -67,7 +67,7 @@ const start = (url, live = false) => {
     p.addEventListener('pause', state.pause);
     p.addEventListener('play', state.play);
     if (live) {
-        // Live: no timeline, poll chat.
+        // Live: chat polling.
         let since = null;
         let timer = 0;
         const poll = async () => {

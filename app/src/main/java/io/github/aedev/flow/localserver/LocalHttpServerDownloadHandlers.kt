@@ -7,9 +7,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import io.github.aedev.flow.data.model.Video as FlowVideo
 
-// Web download button → DownloadController (shared queue); worker re-extracts. YouTube only.
+// Web download: DownloadController shared queue, worker re-extraction; YouTube only.
 
-// Web button state names. "none" also covers CANCELLED.
+// Web button states; "none" includes CANCELLED.
 private fun DownloadItemStatus.webState(): String =
     when (this) {
         DownloadItemStatus.PENDING -> "pending"
@@ -24,13 +24,13 @@ private fun HistoryDbHelper.downloadStateFor(videoId: String): DownloadState {
     val manager = localServerEntryPoint(appContext).videoDownloadManager()
     val download = runBlocking { manager.getDownloadWithItems(videoId) } ?: return DownloadState("none", 0)
     val state = download.overallStatus.webState()
-    // Room byte counts stale mid-download: live cache (VideoDownloadManager.latestProgress) while active, else persisted.
+    // Active progress from live cache (VideoDownloadManager.latestProgress), else persisted (Room lags).
     val live = if (state == "downloading" || state == "pending") manager.latestProgress(videoId) else null
     val progress = ((live?.progress ?: download.progress) * 100).toInt().coerceIn(0, 100)
     return DownloadState(state, progress)
 }
 
-/** `height`: tallest wanted (0 = best); `codec`: vp9/h264/av1/...; absent: default policy. `audio=1`: audio only. */
+/** `height`: max height (0: best); `codec`: vp9/h264/av1/...; absent: default policy; `audio=1`: audio only. */
 internal class DownloadChoice(
     val height: Int?,
     val codec: String?,
@@ -48,7 +48,7 @@ private val DOWNLOAD_CODECS = setOf("vp9", "h264", "av1", "hevc", "vp8")
 
 private const val MAX_DOWNLOAD_HEIGHT = 4320
 
-// Enqueue at [choice] or default download quality. Null on success, else user-facing error.
+// Enqueue at [choice] or default quality; null on success, else user-facing error.
 private fun RequestContext.startNativeDownload(
     serviceId: Int,
     mediaUrl: String,
@@ -85,7 +85,7 @@ private fun RequestContext.startNativeDownload(
 }
 
 // GET /api/v1/download?action=status|start|cancel|delete&id=<video url>&serviceId=<n>
-// Every action answers current {"state","progress"}.
+// Response: current {"state","progress"}.
 internal fun RequestContext.handleApiDownload(params: Query): DownloadState {
     val mediaUrl = params.required("id")
     val serviceId = getServiceId(params)
@@ -102,7 +102,7 @@ internal fun RequestContext.handleApiDownload(params: Query): DownloadState {
                     "Could not start download: " + (e.message ?: "unknown error")
                 }
             if (error != null) fail(500, ErrorBody(error = error))
-            // Service creates DB rows async: report "pending", not "none" (button flips before first poll).
+            // Async DB row creation: "pending" until first poll.
             DownloadState("pending", 0)
         }
 

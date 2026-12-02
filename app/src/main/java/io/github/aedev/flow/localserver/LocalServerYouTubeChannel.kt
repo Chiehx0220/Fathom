@@ -10,15 +10,15 @@ import io.github.aedev.flow.innertube.pages.renderer.FeedItemOwner
 import io.github.aedev.flow.ui.youtubeChannelBrowseId
 import io.github.aedev.flow.ui.youtubeChannelUrl
 
-/** YouTube Videos tab via app InnerTube. Continuation `yt:u:<token>` with owner in id/ids; unprefixed pages: extractor. */
+/** InnerTube Videos tab; continuation `yt:u:<token>` (owner in id/ids); unprefixed: extractor. */
 internal object LocalServerYouTubeChannel {
     private const val MORE = "yt:u:"
     private const val YOUTUBE = 0
 
-    /** Continuation made by this object; [LocalServerSource] does not hand it to the extractor. */
+    /** Own continuation (not forwarded to extractor). */
     fun owns(page: Page?): Boolean = page?.url?.startsWith(MORE) == true
 
-    /** Videos tab page; null → extractor answers (other tab/sort, or InnerTube empty). */
+    /** Videos page; null: extractor fallback. */
     fun videos(
         channelUrl: String,
         tab: String,
@@ -28,14 +28,14 @@ internal object LocalServerYouTubeChannel {
     ): ChannelPage? {
         if (tab != "videos" || sort != null) return null
         if (nextPage != null && !owns(nextPage)) return null
-        // Failed continuation ends the list; failed first page → extractor.
+        // Continuation failure: end; first-page failure: extractor.
         return blockingOrElse(
             "InnerTube channel",
             { nextPage?.takeIf { owns(it) }?.let { ChannelPage(header(ownerOf(it), channelUrl), emptyList(), null) } },
         ) { load(channelUrl, nextPage, withAbout) }
     }
 
-    /** Uploads of [channelUrl], newest first; null if InnerTube gave none. About request omitted. */
+    /** Uploads, newest first; null on InnerTube miss; About omitted. */
     fun uploads(channelUrl: String): List<InfoItem>? =
         videos(channelUrl, "videos", null, null, withAbout = false)?.items?.takeIf { it.isNotEmpty() }
 
@@ -120,7 +120,7 @@ internal object LocalServerYouTubeChannel {
             avatarUrl = page.ids?.getOrNull(1).orEmpty(),
         )
 
-    /** Continuation has no header: handed owner + count stand in. */
+    /** Headerless continuation: carried owner and count. */
     private fun header(
         owner: FeedItemOwner,
         channelUrl: String,

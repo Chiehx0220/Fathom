@@ -7,7 +7,7 @@ internal fun serverLog(message: String) {
     android.util.Log.d("LocalServer", message)
 }
 
-/** Blocking [block]; failure logged as "[what] failed", then [fallback]. Cancellation propagates. */
+/** Blocking [block]; failure log "[what] failed" and [fallback]; cancellation propagates. */
 internal inline fun <T> blockingOrElse(
     what: String,
     fallback: (Exception) -> T,

@@ -36,7 +36,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | data/paging/BilibiliSearchPagingSource.kt | `SearchPagingSource.loadPages` | hidden and watched filters, de-duplication, paging limits. |
 | localserver/LocalServerHomeFeed.kt | `HomeFeedLoader.loadFlowFeed` | concurrent FlowNeuro discovery round; [resetDepth] fresh session vs load-more; wave-1 query count. |
 | localserver/LocalServerHomeFeed.kt | `HomeFeedLoader.loadFlowFeed` | wave-1 lanes, YouTube-only, no wave-2 / persistent cache / neighbours; HomeLanesMirrorTest guards the arguments. |
-| localserver/LocalServerHomeFeed.kt | `HomeLoadMorePages` | deeper discovery round, ranked, uncached; discovery depth shared. |
+| localserver/LocalServerHomeFeed.kt | `HomeLoadMorePages` | deeper ranked discovery round, uncached, shared depth. |
 | localserver/LocalServerLibrary.kt | `VideoFeedbackUseCase.toggleWatchLater` | also reports SAVED to FlowNeuroEngine, best-effort. |
 | localserver/LocalServerLibrary.kt | `VideoPlayerViewModel.likeVideo, VideoPlayerViewModel.dislikeVideo` | via `LikedVideosRepository` (DataStore). `-1`/empty as [addWatchLater]. |
 | localserver/LocalServerSubscriptions.kt | `ChannelViewModel.setChannelNotifications` | channel bell, same switch. |
@@ -119,7 +119,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Bilibili (native client, mappers, player/paging glue)
 
-- Modified upstream files: **0** (0 changed lines). New files: **149**.
+- Modified upstream files: **0** (0 changed lines). New files: **150**.
 
 ## Local server (fork-only feature)
 

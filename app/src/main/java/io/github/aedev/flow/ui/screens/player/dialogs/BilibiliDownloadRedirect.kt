@@ -5,7 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.ui.components.shared.quickactions.sharedQuickActionsViewModel
 
-// PlayerDialogsContainer hook: Bilibili streams not in player InnerTube state; card menu loader offers them.
+// PlayerDialogsContainer hook: download via card-menu loader (no InnerTube state).
 @Composable
 internal fun BilibiliDownloadRedirect(
     video: Video,

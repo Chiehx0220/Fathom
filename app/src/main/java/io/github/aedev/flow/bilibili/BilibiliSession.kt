@@ -18,6 +18,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import java.io.IOException
@@ -32,7 +33,7 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import kotlin.random.Random
 
-/** Logged-out fingerprint: forged device headers, anonymous cookies, daily WBI key; cached, refreshed on expiry. */
+/** Anonymous fingerprint: forged device headers, cookies, daily WBI key; cached until expiry. */
 class BilibiliSession(
     private val http: OkHttpClient,
     private val json: Json = Json { ignoreUnknownKeys = true },
@@ -74,7 +75,7 @@ class BilibiliSession(
             fetchDefaultCookies().also { cookies = it }
         }
 
-    /** Next call fetches fresh cookies + device (e.g. after risk-control block). */
+    /** Cookie, key and device invalidation (risk-control recovery). */
     suspend fun reset() {
         cookieLock.withLock { cookies = null }
         keyLock.withLock {
@@ -139,7 +140,7 @@ class BilibiliSession(
         fresh["_uuid"] = fpUuid()
         fresh["buvid4"] = data["b_4"]?.jsonPrimitive?.contentOrNull ?: throw IOException("b_4 missing")
 
-        val (ticket, expires) = biliTicket(csrf = "", cookies = fresh)
+        val (ticket, expires) = biliTicket(cookies = fresh)
         fresh["bili_ticket"] = ticket
         fresh["bili_ticket_expires"] = expires.toString()
         fresh["buvid_fp"] = Random.Default.nextBytes(16).toHexLower()
@@ -147,13 +148,10 @@ class BilibiliSession(
     }
 
     /** See https://github.com/SocialSisterYi/bilibili-API-collect/blob/master/docs/misc/sign/bili_ticket.md */
-    private suspend fun biliTicket(
-        csrf: String,
-        cookies: LinkedHashMap<String, String>,
-    ): Pair<String, Long> {
+    private suspend fun biliTicket(cookies: LinkedHashMap<String, String>): Pair<String, Long> {
         val ts = Instant.now().epochSecond
         val hexSign = hmacSha256("XgwSnGZ1p", "ts$ts")
-        val url = "$FETCH_TICKET_URL?key_id=ec02&hexsign=$hexSign&context[ts]=$ts&csrf=$csrf"
+        val url = "$FETCH_TICKET_URL?key_id=ec02&hexsign=$hexSign&context[ts]=$ts&csrf="
         val builder = Request.Builder().url(url).post(ByteArray(0).toRequestBody())
         userAgentHeaders(WWW_REFERER).forEach { (k, v) -> builder.header(k, v) }
         builder.header("Cookie", cookieHeader(cookies))
@@ -200,13 +198,18 @@ class BilibiliSession(
         val date: String?,
     )
 
-    private suspend fun execute(request: Request): Result =
+    private suspend fun <T> execute(
+        request: Request,
+        read: (Response) -> T,
+    ): T =
         withContext(Dispatchers.IO) {
             http.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) throw IOException("HTTP ${response.code} for ${request.url.host}")
-                Result(response.body.string(), response.header("date"))
+                read(response)
             }
         }
+
+    private suspend fun execute(request: Request): Result = execute(request) { Result(it.body.string(), it.header("date")) }
 
     internal suspend fun get(
         url: String,
@@ -217,14 +220,7 @@ class BilibiliSession(
     internal suspend fun getBytes(
         url: String,
         headers: Map<String, String>,
-    ): ByteArray =
-        withContext(Dispatchers.IO) {
-            val request = request(url, headers)
-            http.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) throw IOException("HTTP ${response.code} for ${request.url.host}")
-                response.body.bytes()
-            }
-        }
+    ): ByteArray = execute(request(url, headers)) { it.body.bytes() }
 
     /** Body regardless of HTTP status (risk control: 412 + page). */
     internal suspend fun getLenient(

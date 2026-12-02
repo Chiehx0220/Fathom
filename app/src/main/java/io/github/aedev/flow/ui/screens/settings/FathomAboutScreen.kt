@@ -62,7 +62,7 @@ private val LogoSize = 72.dp
 private val HeaderPadding = 24.dp
 private val HeaderSpacing = 8.dp
 
-/** Fathom About page; layout as upstream, Fathom project + credits. */
+/** Fathom About page: upstream layout, Fathom project and credits. */
 @Composable
 internal fun FathomAboutScreen(onBack: (() -> Unit)?) {
     val uriHandler = LocalUriHandler.current
@@ -173,7 +173,7 @@ internal fun FathomAboutScreen(onBack: (() -> Unit)?) {
     }
 }
 
-/** Page row: title, subline, leading icon, no chevron. */
+/** Link row: title, subtitle, leading icon. */
 private fun SettingsGroupScope.link(
     key: String,
     title: @Composable () -> String,
@@ -222,7 +222,7 @@ private fun FathomAboutHeader() {
     }
 }
 
-/** Person card: avatar, project role, name, role. */
+/** Creator card: avatar, project role, name. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CreatorRow(

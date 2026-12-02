@@ -20,7 +20,7 @@ const ownPlaylistHead = (id, meta) => {
     return h('div', { class: 'head' }, title, h('span', { class: 'card-meta' }, FT.tn('count_videos', meta.videoCount)), h('span', { class: 'grow' }), rename, remove);
 };
 
-// Header placeholder with the real buttons, so wrapping and height match the loaded header.
+// Header placeholder with real buttons (layout parity).
 const ghostHead = (...buttons) => FT.ghost.quiet(h('div', { class: 'head' },
     h('h1', { style: 'min-width:200px' }, FT.ghost.line()), h('span', { class: 'card-meta', style: 'min-width:120px' }, FT.ghost.line('short')), h('span', { class: 'grow' }), ...buttons));
 

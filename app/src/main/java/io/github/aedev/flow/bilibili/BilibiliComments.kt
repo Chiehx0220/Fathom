@@ -62,7 +62,7 @@ internal class BilibiliComments(
             authorMid = mid,
             authorName = member.uname,
             authorAvatarUrl = member.avatar.toHttps(),
-            text = unescapeHtml(content.message),
+            text = content.message.unescapeHtml(),
             likeCount = like,
             postedSec = ctime,
             replyCount = rcount,
@@ -75,14 +75,6 @@ internal class BilibiliComments(
     private fun videoUrl(bvid: String) = BilibiliRef.Video(bvid).url
 
     private fun escapeJson(value: String) = value.replace("\\", "\\\\").replace("\"", "\\\"")
-
-    private fun unescapeHtml(text: String) =
-        text
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
-            .replace("&quot;", "\"")
-            .replace("&#39;", "'")
-            .replace("&amp;", "&")
 
     private companion object {
         const val COMMENTS_URL = "https://api.bilibili.com/x/v2/reply/wbi/main"

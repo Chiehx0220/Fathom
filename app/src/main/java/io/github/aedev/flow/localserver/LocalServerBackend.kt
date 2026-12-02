@@ -5,9 +5,9 @@ import io.github.aedev.flow.content.Page
 import io.github.aedev.flow.content.StreamInfo
 import io.github.aedev.flow.utils.youtubeVideoIdFromUrl
 
-/** Per-service lists, comments, streams; picked by [LocalServerSource]. */
+/** Per-service lists, comments, streams; selected by [LocalServerSource]. */
 internal interface LocalServerBackend {
-    /** Watch-page related list from the service itself (else history-ranked). */
+    /** Service-native related list (else history-ranked). */
     val ownsRelated: Boolean get() = false
 
     fun home(
@@ -113,7 +113,7 @@ private object BilibiliBackend : LocalServerBackend {
     ) = LocalServerBilibiliStreams.streamInfo(context, mediaUrl)
 }
 
-/** YouTube via InnerTube; unsupported requests throw, no fabricated empty page. */
+/** InnerTube YouTube; unsupported requests throw. */
 private object YouTubeBackend : LocalServerBackend {
     override fun home(
         context: Context,

@@ -3,7 +3,7 @@ package io.github.aedev.flow.data.local.migrations
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-/** Adds `serviceId` (0 = YouTube): upstream v28 → fork's 10001+ block. Idempotent; ensures `notes`. */
+/** `serviceId` (0 = YouTube): upstream v28 into fork 10001+ block; idempotent, ensures `notes`. */
 class Migration28To10001 : Migration(28, 10001) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.ensureNotesTable()

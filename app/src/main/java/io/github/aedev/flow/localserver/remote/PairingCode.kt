@@ -35,7 +35,7 @@ import io.github.aedev.flow.R
 
 private const val GROUP = 3
 
-/** One cell per digit in two groups; mirrors the web pairing page. */
+/** Two digit groups (web pairing page parity). */
 @Composable
 internal fun PairingCodeCells(
     code: String,
@@ -65,7 +65,7 @@ internal fun PairingCodeCells(
     }
 }
 
-/** Code cells with a confirmed reset (unpairs every browser). */
+/** Code cells with confirmed global reset. */
 @Composable
 internal fun PairingCodeSection(
     code: String,
@@ -81,7 +81,7 @@ internal fun PairingCodeSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            // Offset cancels the text button's 12 dp inset.
+            // Cancels 12 dp text-button inset.
             TextButton(
                 onClick = { confirming = true },
                 modifier = Modifier.offset(x = 12.dp),

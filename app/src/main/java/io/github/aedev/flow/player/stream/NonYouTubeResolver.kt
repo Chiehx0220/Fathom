@@ -9,7 +9,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import javax.inject.Inject
 
-/** Non-YouTube leg of [PlaybackLoadResolver]: native client, own step type; caller checks offline copy. */
+/** [PlaybackLoadResolver] non-YouTube branch: native client, own step type; offline check by caller. */
 class NonYouTubeResolver
     @Inject
     constructor(
@@ -33,7 +33,7 @@ class NonYouTubeResolver
                     Log.e(TAG, "Native extraction failed for $videoId", e)
                     currentCoroutineContext().ensureActive()
                     if (!isCurrent()) return
-                    // No premiere lookup (YouTube call).
+                    // No premiere lookup (YouTube-only).
                     onStep(ResolvedPlayback.Failed(PlaybackFailure.EXTRACTION, e, relatedVideos = null))
                     return
                 }

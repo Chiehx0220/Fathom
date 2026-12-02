@@ -11,10 +11,10 @@ import java.util.concurrent.ConcurrentHashMap
 
 internal const val REMOTE_PATH = "/remote"
 
-/** Close reason marking a takeover. */
+/** Takeover close reason. */
 internal const val TAKEN_OVER_REASON = "taken_over"
 
-/** Phone-remote sockets: pages receive commands, send none. */
+/** Remote sockets: server-to-page commands only. */
 internal class RemoteSockets(
     private val scope: CoroutineScope,
 ) {

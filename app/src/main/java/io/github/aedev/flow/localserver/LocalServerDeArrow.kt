@@ -15,7 +15,7 @@ internal class DeArrowItemDto(
     val thumbnailUrl: String? = null,
 )
 
-/** `items` by video id, only where DeArrow replaces something; empty while off. */
+/** `items` by video id, replaced entries only; empty when off. */
 @Serializable
 internal class DeArrowDto(
     val enabled: Boolean,
@@ -26,7 +26,7 @@ private const val MAX_VIDEOS = 60
 private const val LOOKUP_TIMEOUT_MS = 4_000L
 private val YOUTUBE_ID = Regex("[A-Za-z0-9_-]{11}")
 
-/** `<id>:<seconds>,…` → YouTube ids, each once, capped; the duration places the random frame. */
+/** `<id>:<seconds>,…`: deduplicated, capped YouTube ids; duration seeds random frame. */
 internal fun parseDeArrowVideos(raw: String?): List<Pair<String, Int>> =
     raw
         .orEmpty()
@@ -39,7 +39,7 @@ internal fun parseDeArrowVideos(raw: String?): List<Pair<String, Int>> =
         }.distinctBy { it.first }
         .take(MAX_VIDEOS)
 
-/** `ids` asks for branding; `enabled` switches DeArrow. */
+/** `ids`: branding query; `enabled`: toggle. */
 internal fun RequestContext.handleApiDeArrow(params: Query): DeArrowDto {
     params.bool("enabled")?.let(dbHelper::setDeArrow)
     if (!dbHelper.deArrow()) return DeArrowDto(enabled = false, items = emptyMap())

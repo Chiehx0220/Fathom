@@ -5,7 +5,7 @@ import io.github.aedev.flow.content.StreamInfoItem
 
 private const val SHORTS_MAX_SECONDS = 120L
 
-/** [items] without watched / short / blocked-channel entries, per the user's settings. */
+/** [items] minus watched, shorts and blocked channels per settings. */
 internal fun HistoryDbHelper.withoutHidden(items: List<InfoItem>): List<InfoItem> {
     val hideWatched = hideWatched()
     val hideShorts = hideShorts()

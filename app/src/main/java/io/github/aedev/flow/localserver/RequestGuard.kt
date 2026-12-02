@@ -3,28 +3,26 @@ package io.github.aedev.flow.localserver
 import io.github.aedev.flow.content.Page
 import java.util.Locale
 
-/*
- * Header checks: cross-site state change, DNS rebinding, foreign WebSocket origin. Headers are forgeable; [Pairing] covers that.
- */
+// Header checks: cross-site writes, DNS rebinding, foreign WebSocket origin. Spoofable headers covered by [Pairing].
 
-/** Missing required part → 400. */
+/** Missing parameter: 400. */
 internal class BadRequestException(
     message: String,
 ) : IllegalArgumentException(message)
 
-/** Non-200 JSON answer, thrown from an API handler. */
+/** Non-200 JSON response exception. */
 internal class ApiFailure(
     val code: Int,
     val body: String,
 ) : RuntimeException(body)
 
-/** Query string, last value wins; unparsable number = absent. */
+/** Query string: last value wins; unparsable number: absent. */
 internal class Query(
     private val values: Map<String, String>,
 ) {
     operator fun get(name: String): String? = values[name]
 
-    /** Non-empty param [name], else 400. */
+    /** Required non-empty [name], else 400. */
     fun required(name: String): String = values[name]?.takeIf { it.isNotEmpty() } ?: throw BadRequestException("Missing '$name' parameter")
 
     fun page(name: String): Page? = PageToken.decode(values[name])
@@ -40,22 +38,22 @@ internal class Query(
     /** `name=1`. */
     fun flag(name: String): Boolean = values[name] == "1"
 
-    /** `name=true` / any other value → false; absent → null. */
+    /** `name=true` boolean; absent: null. */
     fun bool(name: String): Boolean? = values[name]?.let { it == "true" }
 }
 
 private fun pathsWith(access: Access): Set<String> = LOCAL_ROUTES.filter { it.access == access }.mapTo(HashSet()) { it.path }
 
-/** Routes changing device state or serving saved files: the server's own page only. */
+/** State-changing and file routes: own page only. */
 internal val OWN_PAGE_PATHS: Set<String> = pathsWith(Access.OWN_PAGE)
 
-/** Read-only media routes fetched by other devices/players. */
+/** Cross-device read-only media routes. */
 internal val CROSS_ORIGIN_PATHS: Set<String> = pathsWith(Access.CROSS_ORIGIN)
 
 private val IPV4 = Regex("""\d{1,3}(\.\d{1,3}){3}""")
 private val LOCAL_SUFFIXES = listOf(".local", ".lan", ".home.arpa", ".internal")
 
-/** [hostHeader] = device address or local name; re-pointed public domain (DNS rebinding) refused; no header = program. */
+/** [hostHeader]: device address or local name (DNS rebinding refusal); absent: program. */
 internal fun isLocalHostHeader(hostHeader: String?): Boolean {
     val value = hostHeader?.trim().orEmpty()
     if (value.isEmpty()) return hostHeader == null
@@ -71,7 +69,7 @@ internal fun isLocalHostHeader(hostHeader: String?): Boolean {
         LOCAL_SUFFIXES.any { host.endsWith(it) }
 }
 
-/** Same-origin via `Sec-Fetch-Site`, else `Origin`; `none` = typed address; neither header = program. */
+/** Same-origin check: `Sec-Fetch-Site`, else `Origin`; `none`: typed; no headers: program. */
 internal fun isSameOriginRequest(headers: Map<String, String>): Boolean {
     val site = headers["sec-fetch-site"]
     if (site != null) return site == "same-origin" || site == "none"
@@ -80,7 +78,7 @@ internal fun isSameOriginRequest(headers: Map<String, String>): Boolean {
     return origin.removePrefix("http://") == host && origin.startsWith("http://")
 }
 
-/** Why [path] must not be served to this request; null if allowed. */
+/** Refusal reason for [path]; null: allowed. */
 internal fun refusalFor(
     method: String,
     path: String,
@@ -102,7 +100,7 @@ internal fun refusalFor(
 private fun hostOf(authority: String): String =
     (if (authority.startsWith("[")) authority.substringBefore(']') + "]" else authority.substringBefore(':')).lowercase(Locale.US)
 
-/** WebSocket origin must be this server's own; no `Origin` = program. */
+/** Own-origin WebSocket; no `Origin`: program. */
 internal fun isAllowedWebSocketOrigin(
     origin: String?,
     hostHeader: String?,

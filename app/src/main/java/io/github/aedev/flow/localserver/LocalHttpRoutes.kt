@@ -5,7 +5,7 @@ import kotlinx.serialization.encodeToString
 /** Handler on [RequestContext] (headers: [RequestContext.headers]). */
 internal typealias Handler = RequestContext.(reply: Reply, params: Query) -> Unit
 
-/** Served paths: `api` = JSON result, `page` = own reply. Whatever changes device state is [Access.OWN_PAGE]. */
+/** Routes: `api` JSON, `page` raw reply; state-changing routes [Access.OWN_PAGE]. */
 internal val LOCAL_ROUTES: List<RouteSpec> =
     with(RouteTable()) {
         page("/") { reply, _ -> handleAppShell(reply) }
@@ -77,7 +77,7 @@ internal val LOCAL_ROUTES: List<RouteSpec> =
         specs
     }
 
-/** Failure body + content type: JSON on JSON routes, else text; 500 hides the message. */
+/** Failure body and content type: JSON on JSON routes, else text; 500 message hidden. */
 internal fun failureBody(
     json: Boolean,
     code: Int,

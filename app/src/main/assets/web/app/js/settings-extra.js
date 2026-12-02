@@ -1,8 +1,8 @@
-// Phone-backed settings sections (SponsorBlock, wellbeing, blocked channels, DeArrow, dislike counts, AiSList); dropped on endpoint failure.
+// Phone-backed settings sections; hidden on endpoint failure.
 (() => {
 const h = FT.h;
 
-// Folded choice row; `choose(id)` saves, returns selected id; `active(id)`: emphasise value; `row.sync(id, since)` applies a phone read.
+// Collapsible choice row; `choose(id)` saves; `active(id)` emphasis; `row.sync(id, since)` phone read.
 const choice = (title, hint, options, current, choose, key, active) => {
     const guard = FT.editGuard();
     let selected = current;
@@ -40,7 +40,7 @@ const actionLabel = (name) => {
     return FT.t('sb_off');
 };
 
-// `refresh()` re-reads in place; `pushed`: covered by the settings topic.
+// `refresh()`: in-place reread; `pushed`: settings topic.
 const sponsorBlock = async () => {
     const body = await FT.api.sponsorBlock();
     const master = FT.toggleRow(FT.t('sb_auto'), FT.t('settings_sponsorblock_hint'), body.enabled, (on) => FT.api.sponsorBlock({ enabled: on }), 'sponsorblock');
@@ -101,7 +101,7 @@ const blocked = async () => {
     return el;
 };
 
-// One phone-side switch under `heading`; `call({ enabled })` saves, `call()` reads `{ enabled }`.
+// Phone-side switch under `heading`; `call({ enabled })` write, `call()` read.
 const phoneSwitch = (heading, title, key, enabled, call, after) => {
     const row = FT.toggleRow(title, null, enabled, (on) => call({ enabled: on }).then(() => after && after(on)), key);
     const el = FT.settingsGroup(heading, null, row);
@@ -117,7 +117,7 @@ const deArrow = async () => phoneSwitch('DeArrow', FT.t('settings_dearrow_title'
 
 const dislikes = async () => phoneSwitch('Return YouTube Dislike', FT.t('settings_rytd_title'), 'rytd', (await FT.api.dislikes()).enabled, FT.api.dislikes);
 
-// AiSList: hide and label switches, list size, allowed channels (with the way back).
+// AiSList: switches, size, allowlist.
 const aiList = async () => {
     const state = await FT.api.aiList();
     const guard = FT.editGuard();

@@ -7,7 +7,7 @@ import io.github.aedev.flow.data.repository.RemotePlaylistPage
 import io.github.aedev.flow.di.bilibiliApi
 import kotlinx.coroutines.CancellationException
 
-/** Bilibili series/season in YouTube-playlist page shape; loaded whole, no continuation. */
+/** Series/season as playlist page; no continuation. */
 internal suspend fun bilibiliPlaylistPage(
     context: Context,
     playlistId: String,

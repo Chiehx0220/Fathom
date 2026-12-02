@@ -4,6 +4,7 @@ import io.github.aedev.flow.bilibili.BilibiliChannelVideo
 import io.github.aedev.flow.bilibili.BilibiliComment
 import io.github.aedev.flow.bilibili.BilibiliLiveItem
 import io.github.aedev.flow.bilibili.BilibiliRef
+import io.github.aedev.flow.bilibili.BilibiliRelated
 import io.github.aedev.flow.content.CommentsInfoItem
 import io.github.aedev.flow.content.DateWrapper
 import io.github.aedev.flow.content.Description
@@ -20,7 +21,7 @@ import java.util.TimeZone
 
 // Bilibili rows as content-model item types.
 
-/** List video row, from fields every Bilibili list carries. */
+/** List video row from common list fields. */
 internal fun bilibiliVideoItem(
     id: String,
     title: String,
@@ -40,7 +41,10 @@ internal fun bilibiliVideoItem(
         viewCount = views
     }
 
-/** Live room row: opens the room, shown live. */
+internal fun BilibiliRelated.toVideoItem(): StreamInfoItem =
+    bilibiliVideoItem("$bvid?p=1", title, thumbnailUrl, durationSec, viewCount, uploader.name, uploader.mid, uploader.avatarUrl)
+
+/** Live room row. */
 internal fun bilibiliLiveItem(room: BilibiliLiveItem): StreamInfoItem =
     StreamInfoItem(
         LocalServerBilibili.serviceId,
@@ -54,13 +58,13 @@ internal fun bilibiliLiveItem(room: BilibiliLiveItem): StreamInfoItem =
         viewCount = room.viewerCount
     }
 
-/** Uploader video-list row; name/avatar from caller (list has neither). */
+/** Uploader video-list row; caller-supplied name/avatar. */
 internal fun BilibiliChannelVideo.toStreamItem(
     uploaderName: String,
     uploaderAvatarUrl: String,
     uploaderUrl: String,
 ): StreamInfoItem {
-    // Read up front: inside apply, the item's own same-named properties win.
+    // Pre-read: item properties shadow inside apply.
     val video = this
     return StreamInfoItem(LocalServerBilibili.serviceId, LocalServerBilibili.videoUrl("$bvid?p=1"), title, StreamType.VIDEO_STREAM).apply {
         thumbnailUrl = video.thumbnailUrl
@@ -76,7 +80,7 @@ internal fun BilibiliChannelVideo.toStreamItem(
     }
 }
 
-/** Comment; [hasReplies] false for a reply (none of its own). */
+/** Comment row; [hasReplies] false for replies. */
 internal fun BilibiliComment.toCommentItem(
     videoUrl: String,
     hasReplies: Boolean,

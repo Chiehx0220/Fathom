@@ -11,7 +11,7 @@ const connect = () => {
     if (socket || document.hidden) return;
     const ws = new WebSocket('ws://' + location.host + '/events');
     socket = ws;
-    // Re-read after reconnect, not on first connect.
+    // Re-read on reconnect only.
     ws.onopen = () => {
         up = true;
         attempt = 0;

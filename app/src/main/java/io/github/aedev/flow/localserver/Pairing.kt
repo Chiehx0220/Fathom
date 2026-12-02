@@ -26,7 +26,7 @@ internal sealed interface PairResult {
     ) : PairResult
 }
 
-/** Six-digit code → session cookie, once; guesses bounded per peer ([PeerLockout]) and per code. Plain HTTP. */
+/** One-time six-digit code to session cookie; attempts bounded per peer ([PeerLockout]) and code. Plain HTTP. */
 internal class Pairing(
     private val storage: PairingStorage,
     private val random: SecureRandom = SecureRandom(),
@@ -67,7 +67,7 @@ internal class Pairing(
     @Synchronized
     fun isPaired(cookieHeader: String?): Boolean = SessionCookie.tokenIn(cookieHeader)?.let { hash(it) in sessions } ?: false
 
-    /** Unpairs every browser. */
+    /** Global unpair. */
     @Synchronized
     fun reset() {
         sessions.clear()

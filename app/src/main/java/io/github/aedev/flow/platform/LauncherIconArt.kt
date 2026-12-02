@@ -31,7 +31,7 @@ interface LauncherIconEntryPoint {
     fun playerPreferences(): PlayerPreferences
 }
 
-/** Renders a launcher alias clipped to the device icon mask, as the launcher draws it. */
+/** Launcher alias rendering under device icon mask. */
 object LauncherIconArt {
     const val TILE_PX = 192
     private const val MASK_UNITS = 100
@@ -42,7 +42,7 @@ object LauncherIconArt {
 
     private const val CACHE_NAME = "launcher_icon_mask"
 
-    /** Last bitmap from [renderActive]; seeds composables so they skip the empty first frame. */
+    /** Last [renderActive] bitmap; first-frame seed. */
     @Volatile
     var lastActive: Bitmap? = null
         private set
@@ -55,7 +55,7 @@ object LauncherIconArt {
         extension: String,
     ) = File(context.applicationContext.cacheDir, "$CACHE_NAME.$extension")
 
-    /** [lastActive], else the persisted tile; null on first run. */
+    /** [lastActive] or persisted tile; null on first run. */
     fun cached(context: Context): Bitmap? {
         lastActive?.let { return it }
         val bitmap = runCatching { BitmapFactory.decodeFile(cacheFile(context, "png").path) }.getOrNull() ?: return null
@@ -108,7 +108,7 @@ object LauncherIconArt {
             layer.setBounds(offset, offset, offset + full, offset + full)
             layer.draw(canvas)
         }
-        // CLEAR over the inverse fill; a DST_IN mask leaves the pixels outside its shape untouched.
+        // Inverse-fill CLEAR (DST_IN leaves outer pixels).
         val outside = mask(sizePx.toFloat()).apply { fillType = Path.FillType.INVERSE_WINDING }
         canvas.drawPath(outside, Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) })
         return bitmap

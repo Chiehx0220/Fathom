@@ -8,7 +8,7 @@ internal data class Credit(
     val url: String,
 )
 
-// Libraries behind fork features. NewPipe Extractor (YouTube) listed by About screen itself.
+// Fork-feature libraries (NewPipe Extractor listed by About screen).
 internal val CREDITS =
     listOf(
         Credit("PipePipeExtractor", R.string.about_credit_pipepipe, "https://github.com/InfinityLoop1308/PipePipeExtractor"),

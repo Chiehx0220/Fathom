@@ -37,12 +37,12 @@ import kotlinx.coroutines.launch
 private val Context.remoteHints by safePreferencesDataStore(name = "remote_hints", scope = StoreScope.DEVICE)
 private val VolumeKeysSeen = booleanPreferencesKey("volume_keys_seen")
 
-/** One-time card: hardware volume keys control page volume. */
+/** One-time volume-key hint. */
 @Composable
 internal fun VolumeKeysHint(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    // Default seen: no flash before DataStore loads.
+    // Default seen (no pre-load flash).
     val seen by remember(context) { context.remoteHints.data.map { it[VolumeKeysSeen] ?: false } }.collectAsState(initial = true)
     if (seen) return
     Surface(

@@ -1,4 +1,4 @@
-// Boot after all modules are defined.
+// Boot after module definitions.
 (() => {
 // Static markup strings: data-t-label -> aria-label.
 FT.$$('[data-t-label]').forEach((el) => el.setAttribute('aria-label', FT.t(el.dataset.tLabel)));

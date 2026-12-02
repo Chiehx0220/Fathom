@@ -25,7 +25,7 @@ const shuffled = (list) => {
 
 const at = (pos) => (state && pos >= 0 && pos < state.order.length ? state.items[state.order[pos]] : null);
 
-// Shuffle: `first`, rest random; else list order from `first`.
+// Shuffle: `first` then random; else ordered from `first`.
 const arrange = (count, first, shuffle) => {
     const all = [...Array(count).keys()];
     return shuffle ? { order: [first, ...shuffled(all.filter((i) => i !== first))], pos: 0 } : { order: all, pos: first };
@@ -50,7 +50,7 @@ FT.queue = {
         location.hash = FT.link.watch(items[first]);
     },
 
-    // Watch page opened `url`: advance position if queued.
+    // Position sync on watch open.
     visit(url) {
         if (!state) return;
         const pos = state.order.findIndex((i) => state.items[i].url === url);
@@ -59,7 +59,7 @@ FT.queue = {
         save();
     },
 
-    // Next video; null at end unless looping.
+    // Next video; null at unlooped end.
     next() {
         if (!state) return null;
         if (state.pos + 1 < state.order.length) return at(state.pos + 1);

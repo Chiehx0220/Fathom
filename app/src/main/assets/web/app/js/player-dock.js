@@ -1,4 +1,4 @@
-// Dock state: off | full | mini. P.dock.set is sole writer of P.dockMode.
+// Dock state off | full | mini; P.dock.set: sole P.dockMode writer.
 (() => {
 const P = FT.playerCore;
 // Shared selector: drag suppression, click dispatch.
@@ -31,7 +31,7 @@ const paintPlay = () => {
     btn.setAttribute('aria-label', FT.t(paused ? 'play' : 'pause'));
 };
 
-// Same-video watch route: hash unchanged, scroll to top.
+// Same-video route: scroll to top.
 const expand = () => {
     if (!P.current) return;
     if (FT.route.name === 'watch' && FT.route.params.u === P.current.url) scrollTo({ top: 0, behavior: 'smooth' });
@@ -61,7 +61,7 @@ const onPointerUp = (e) => {
     stage.classList.remove('dragging');
     if (!drag.moved) drag = null; // kept: onClick swallows trailing click
 };
-// Mini tap dispatch: drag swallowed; #mini-play toggle; #mini-close dismiss; else expand.
+// Mini tap: drag swallowed; #mini-play, #mini-close, else expand.
 const onClick = (e) => {
     if (drag && drag.moved) { drag = null; return; }
     if (!P.stage().classList.contains('mini')) return;
@@ -101,7 +101,7 @@ FT.playerCore.dock = {
         if (P.dockMode === 'mini') paintPlay();
         place();
     },
-    // Watch route: stage stays in place; mini corner emptied, media paused.
+    // Watch route: stage in place, mini emptied, media paused.
     dismiss() {
         if (FT.route.name !== 'watch') return FT.player.close();
         P.media().pause();

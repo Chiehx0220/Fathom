@@ -50,7 +50,7 @@ private suspend fun CoroutineScope.fetchDiscoveryVideos(
             .flatten()
     }.getOrDefault(emptyList())
 
-/** Home-feed builder inputs: watched, exclusions, brain, taste, subscribed avatars. */
+/** Feed builder inputs: watched, exclusions, brain, taste, subscribed avatars. */
 private data class HomeFeedContext(
     val watched: Set<String>,
     val exclusions: FeedExclusions,
@@ -76,13 +76,13 @@ private suspend fun HistoryDbHelper.buildHomeFeedContext(): HomeFeedContext {
     return HomeFeedContext(watched, exclusions, brain, taste, subAvatarMap)
 }
 
-/** Dedup by id, rank via FlowNeuroEngine (unranked on failure), convert. For [continueDiscoveryFeed]. */
+/** Dedup, FlowNeuro ranking (unranked on failure), conversion; for [continueDiscoveryFeed]. */
 private suspend fun HistoryDbHelper.rankAndConvert(
     videos: List<FlowVideo>,
     serviceId: Int,
 ): List<StreamInfoItem> {
     val deduped = LinkedHashMap<String, FlowVideo>()
-    // This page's serviceId only: watch/channel links built for one service.
+    // Single-service page (watch/channel links per service).
     for (v in videos) if (v.id.isNotBlank() && v.serviceId == serviceId) deduped.putIfAbsent(v.id, v)
     if (deduped.isEmpty()) return emptyList()
 
@@ -135,7 +135,7 @@ fun HistoryDbHelper.buildAndRankHomeFeed(serviceId: Int): Pair<List<InfoItem>, B
             rssFeed = rssDeferred.await()
         }
 
-        // No separate trending lane: trending joins discovery.
+        // Trending merged into discovery.
         val rawSubs = if (subIds.isNotEmpty()) rssFeed.storedSubscriptionVideos(now) else emptyList()
         val lanes =
             buildHomeFeedLanes(
@@ -166,7 +166,7 @@ fun HistoryDbHelper.buildAndRankHomeFeed(serviceId: Int): Pair<List<InfoItem>, B
                 totalInteractions = context.brain.totalInteractions,
             )
 
-        // Subscriptions/history span services; filter to this page's serviceId first (ServiceIdHelpers.kt).
+        // Cross-service stores: serviceId filter first (ServiceIdHelpers.kt).
         val result = mix.videos.filter { it.serviceId == serviceId }.map { it.toStreamInfoItem(serviceId) }
         if (result.isEmpty()) return@runBlocking emptyList<InfoItem>() to false
 
@@ -174,7 +174,7 @@ fun HistoryDbHelper.buildAndRankHomeFeed(serviceId: Int): Pair<List<InfoItem>, B
         result to true
     }
 
-/** @mirrors HomeLoadMorePages: deeper discovery round, ranked, uncached; discovery depth shared. */
+/** @mirrors HomeLoadMorePages: deeper ranked discovery round, uncached, shared depth. */
 fun HistoryDbHelper.continueDiscoveryFeed(serviceId: Int): Pair<List<InfoItem>, Boolean> =
     runBlocking {
         ensureFlowNeuroInitialized()
@@ -185,13 +185,13 @@ fun HistoryDbHelper.continueDiscoveryFeed(serviceId: Int): Pair<List<InfoItem>, 
         result to result.isNotEmpty()
     }
 
-/** Trending kiosk, unranked, no pagination; ranked pool: [buildAndRankHomeFeed]. */
+/** Unranked, unpaginated trending kiosk (ranked pool: [buildAndRankHomeFeed]). */
 fun HistoryDbHelper.fetchTrendingItems(serviceId: Int): List<StreamInfoItem> =
     runBlocking {
         trendingVideos().map { it.toStreamInfoItem(serviceId) }
     }
 
-/** YouTube Music trending video chart for the user's trending region. */
+/** YouTube Music trending chart for user region. */
 private suspend fun HistoryDbHelper.trendingVideos(): List<FlowVideo> {
     val region = playerPreferences().trendingRegion.first()
     return YouTube

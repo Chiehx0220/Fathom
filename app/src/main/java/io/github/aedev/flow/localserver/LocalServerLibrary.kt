@@ -14,7 +14,7 @@ import io.github.aedev.flow.data.model.Video as FlowVideo
 
 internal fun HistoryDbHelper.playlistRepository() = PlaylistRepository(appContext)
 
-/** Playlist bookmarks, Watch Later: native PlaylistRepository (Room); Watch Later = internal playlist, same table as Flow UI. */
+/** Bookmarks and Watch Later via native PlaylistRepository (internal playlist). */
 fun HistoryDbHelper.isPlaylistBookmarked(playlistUrl: String?): Boolean {
     val playlistId = playlistUrlToId(playlistUrl) ?: return false
     return runBlocking { playlistRepository().isExternalPlaylistSaved(playlistId) }
@@ -34,7 +34,7 @@ fun HistoryDbHelper.unbookmarkPlaylist(playlistUrl: String) {
     runBlocking { playlistRepository().unsaveExternalPlaylist(playlistId) }
 }
 
-/** Bookmarked playlists as [InfoItem]s. No uploader field (`PlaylistEntity` has none): SPA card subtitle omits it. */
+/** Bookmarks as [InfoItem]s; no uploader column. */
 fun HistoryDbHelper.bookmarkedPlaylists(): List<InfoItem> =
     runBlocking {
         playlistRepository().getSavedVideoPlaylistsFlow().first().map { info ->
@@ -52,7 +52,7 @@ fun HistoryDbHelper.isWatchLater(videoUrl: String): Boolean {
     return runBlocking { playlistRepository().isInWatchLater(videoId) }
 }
 
-/** HTTP action params carry no duration/viewCount/uploadDate (button markup only); `-1`/empty as [StreamInfoItem.toFlowVideo]. */
+/** Absent action params (duration, views, date): `-1`/empty. */
 internal fun buildFlowVideoFromParams(
     videoId: String,
     title: String,
@@ -99,7 +99,7 @@ fun HistoryDbHelper.removeWatchLater(url: String) {
     runBlocking { playlistRepository().removeFromWatchLater(videoId) }
 }
 
-/** Watch Later items as [InfoItem]s; video-only (`renderWatchLaterButton()` call sites). */
+/** Watch Later [InfoItem]s; videos only. */
 fun HistoryDbHelper.watchLaterItems(): List<InfoItem> =
     runBlocking {
         playlistRepository().getVideoOnlyWatchLaterFlow().first().map { it.toStreamInfoItem(0) }

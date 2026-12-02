@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.LinkedBlockingQueue
 
-/** Web page → app hand-off request. */
+/** Page-to-app handoff request. */
 data class Handoff(
     val url: String,
     val title: String,
@@ -17,26 +17,26 @@ data class Handoff(
     val positionMs: Long?,
 )
 
-/** Page paired for remote control, if any. */
+/** Paired remote page. */
 data class RemoteLock(
     val locked: Boolean,
     val clientIp: String?,
     val title: String?,
 )
 
-/** Switchable picture quality: player id + label. */
+/** Quality option: player id, label. */
 data class RemoteQuality(
     val id: String,
     val label: String,
 )
 
-/** Local like state; recommendation ranking only. */
+/** Local like state (ranking only). */
 enum class RemoteRating { NONE, LIKED, DISLIKED }
 
-/** Paired page's last report: video open, playback state. */
+/** Last page report: open video, playback state. */
 data class RemoteState(
     val watching: Boolean = false,
-    /** Video open, shrunk to mini player. */
+    /** Mini-player state. */
     val minimized: Boolean = false,
     val title: String? = null,
     val positionSec: Double = 0.0,
@@ -45,34 +45,34 @@ data class RemoteState(
     val volume: Float = 1f,
     val muted: Boolean = false,
     val fullscreen: Boolean = false,
-    /** Chapter titles in order; chapterIndex = playing, -1 none. */
+    /** Ordered chapter titles; chapterIndex: current, -1 none. */
     val chapters: List<String> = emptyList(),
     val chapterIndex: Int = -1,
-    /** Active SponsorBlock category (e.g. "sponsor"); null between segments. */
+    /** Active SponsorBlock category; null outside segments. */
     val skipLabel: String? = null,
-    /** Switchable sources (id → name) + current. */
+    /** Sources (id to name) and current. */
     val services: List<Pair<Int, String>> = emptyList(),
     val activeService: Int? = null,
-    /** Picture qualities, tallest first; empty if no choice. */
+    /** Qualities, tallest first; empty: fixed. */
     val qualities: List<RemoteQuality> = emptyList(),
-    /** Playing quality label + chosen id ("auto" = player decides). */
+    /** Current quality label and chosen id ("auto": adaptive). */
     val quality: String? = null,
     val chosenQuality: String = "auto",
     val rate: Float = 1f,
-    /** Danmaku overlay on/off; null if source has none. */
+    /** Danmaku toggle; null: unsupported. */
     val danmaku: Boolean? = null,
-    /** Null: not reported. */
+    /** Null: unreported. */
     val rating: RemoteRating? = null,
 ) {
-    /** Video to control: own page or mini player. */
+    /** Controllable video: watch page or mini player. */
     val hasVideo: Boolean get() = watching || minimized
 }
 
-/** Paired page, last report, commands to the page. */
+/** Paired page, last report, command channel. */
 object RemoteSession {
     const val HELD_TTL_MS = 300_000L
 
-    /** Max silence of a page without an open socket. */
+    /** Socketless page silence limit. */
     const val PAGE_ALIVE_MS = 10_000L
 
     private val remoteLockState = MutableStateFlow(RemoteLock(false, null, null))
@@ -104,11 +104,11 @@ object RemoteSession {
     @Volatile
     private var activeVideoTitle: String? = null
 
-    /** Delivers commands to connected remote pages; set by running server. */
+    /** Command delivery to remote pages (server-provided). */
     @Volatile
     var commandBroadcaster: ((String) -> Unit)? = null
 
-    /** Open socket count; set by the running server. */
+    /** Open socket count (server-provided). */
     @Volatile
     var listenerCount: () -> Int = { 0 }
 
@@ -151,7 +151,7 @@ object RemoteSession {
         commandBroadcaster?.invoke(cmd)
     }
 
-    /** Broadcasts [cmd] if a socket is open, else holds for next page; true if broadcast. */
+    /** Broadcast [cmd] or hold for next page; true if broadcast. */
     fun sendOrHold(
         cmd: String,
         now: Long = System.currentTimeMillis(),
@@ -176,7 +176,7 @@ object RemoteSession {
         lastSeenAt = now
     }
 
-    /** False when unpaired; releases a lock whose page is gone. */
+    /** False when unpaired; stale lock release. */
     fun isPageAlive(now: Long = System.currentTimeMillis()): Boolean =
         synchronized(this) {
             when {
@@ -195,7 +195,7 @@ object RemoteSession {
             }
         }
 
-    /** Replaces the lock holder: closes its sockets and drops its state; held commands stay. */
+    /** Lock takeover: old sockets closed, state dropped, held commands kept. */
     fun takeOver(
         code: String,
         clientIp: String,

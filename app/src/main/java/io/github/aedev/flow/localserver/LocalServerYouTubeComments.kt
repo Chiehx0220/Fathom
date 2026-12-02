@@ -8,15 +8,15 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.model.Comment
 import io.github.aedev.flow.data.repository.YouTubeRepository
 
-/** YouTube comments via app InnerTube. Continuation `yt:c:<token>`, replies `yt:r:<token>`. */
+/** InnerTube comments; continuation `yt:c:<token>`, replies `yt:r:<token>`. */
 internal object LocalServerYouTubeComments {
     private const val MORE = "yt:c:"
     private const val REPLIES = "yt:r:"
 
-    /** Continuation made by this object. */
+    /** Own continuation. */
     fun owns(page: Page?): Boolean = page?.url?.startsWith("yt:") == true
 
-    /** One page; [CommentsResult.disabled] when off. Failed continuation ends list; failed first page throws. */
+    /** Single page; [CommentsResult.disabled] when off; continuation failure ends, first-page failure throws. */
     fun comments(
         context: Context,
         videoUrl: String,
@@ -48,7 +48,7 @@ internal object LocalServerYouTubeComments {
                     }
                 }
 
-                // A cursor this object did not make: nothing to continue.
+                // Foreign cursor: no continuation.
                 nextPage != null -> {
                     CommentsResult(emptyList(), null)
                 }

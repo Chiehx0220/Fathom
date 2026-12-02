@@ -5,7 +5,7 @@ import io.github.aedev.flow.player.stream.model.MediaFormat
 import io.github.aedev.flow.player.stream.model.VideoStream
 import java.net.URLEncoder
 
-/** Web-player offer: qualities + audio tracks by short id; `/stream?rep=` (Bilibili has no unique itag). */
+/** Web offer: qualities and audio tracks by short id (`/stream?rep=`; itag non-unique). */
 internal class StreamCatalog(
     val videos: List<Video>,
     val audioTracks: List<AudioTrack>,
@@ -40,7 +40,7 @@ internal class StreamCatalog(
         val index: ByteRange,
     )
 
-    /** One language/dub: own AdaptationSet (player audio track). */
+    /** Per-dub AdaptationSet. */
     class AudioTrack(
         val trackId: String,
         val language: String?,
@@ -55,10 +55,10 @@ internal class StreamCatalog(
             ?: audioTracks.firstNotNullOfOrNull { track -> track.audios.firstOrNull { it.id == repId }?.url }
 
     companion object {
-        // Ladder shorter than this: codec switch not worth it.
+        // Minimum ladder for codec switch.
         private const val MIN_LADDER = 3
 
-        /** Catalog from [streams]; [preferredTrack] first. One codec family: H.264, [highest] = tallest (AV1 for 1440p/4K). */
+        /** Catalog from [streams], [preferredTrack] first; single codec family: H.264, [highest]: tallest (AV1 1440p/4K). */
         fun of(
             streams: StreamLists,
             preferredTrack: String? = null,
@@ -68,7 +68,7 @@ internal class StreamCatalog(
             return StreamCatalog(pickFamily(playableVideos(rawVideo), highest), audioTracks(rawAudio, preferredTrack))
         }
 
-        /** Address of representation [repId], any quality (may be outside default offer). */
+        /** Representation [repId] address (any quality). */
         fun urlOf(
             streams: StreamLists,
             repId: String,
@@ -100,7 +100,7 @@ internal class StreamCatalog(
             return families.getValue(family)
         }
 
-        /** Every indexed MP4 video quality, any codec, with ids. */
+        /** All indexed MP4 video qualities. */
         private fun playableVideos(streams: List<VideoStream>): List<Video> {
             val seen = HashSet<Int>()
             val ids = HashSet<String>()
@@ -110,7 +110,7 @@ internal class StreamCatalog(
                 .mapNotNull { vs ->
                     val url = vs.content.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
                     val bandwidth = bandwidthBps(vs.bitrate.toLong(), fallbackBps = 1_000_000L)
-                    // YouTube itag unique per quality; Bilibili none: qualities told apart by attributes.
+                    // Bilibili: no unique itag, attribute-based identity.
                     val id = if (vs.itag > 0) "v${vs.itag}" else "v${vs.height}p${vs.fps}_$bandwidth"
                     if (!ids.add(id)) return@mapNotNull null
                     Video(
@@ -147,7 +147,7 @@ internal class StreamCatalog(
                     members.mapNotNull { stream ->
                         val url = stream.content.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
                         val bandwidth = bandwidthBps(stream.bitrateOf().toLong(), fallbackBps = 128_000L)
-                        // Same itag once per language: track in id.
+                        // Shared itag across languages: track in id.
                         val id =
                             (if (stream.itag > 0) "a${stream.itag}" else "a_$bandwidth") + (if (trackId.isNotEmpty()) "_$trackId" else "")
                         if (!ids.add(id)) return@mapNotNull null
@@ -178,7 +178,7 @@ internal class StreamCatalog(
 
         private fun AudioStream.bitrateOf() = if (averageBitrate > 0) averageBitrate else bitrate
 
-        /** Representation bandwidth, bps; raw < 5000 read as kbps. */
+        /** Bandwidth bps (raw < 5000: kbps). */
         private fun bandwidthBps(
             raw: Long,
             fallbackBps: Long,

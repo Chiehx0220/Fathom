@@ -10,7 +10,7 @@ const vttTime = (sec) => {
     return `${pad(Math.floor(ms / 3600000), 2)}:${pad(Math.floor(ms / 60000) % 60, 2)}:${pad(Math.floor(ms / 1000) % 60, 2)}.${pad(ms % 1000, 3)}`;
 };
 
-// Chapters WebVTT track: seek-bar gaps + names.
+// Chapter VTT track: gaps and names.
 const addTrack = () => {
     const p = P.media();
     const current = P.current;

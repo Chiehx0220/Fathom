@@ -1,7 +1,7 @@
-/* Stage (the one player, kept for the whole visit) and the watch screen around it. */
+/* Persistent player stage and watch screen. */
 .stage { position: absolute; z-index: 5; top: var(--bar-h); left: 0; right: 0; height: var(--stage-h, 56vw); background: #000; overflow: hidden; }
 .stage-player { width: 100%; height: 100%; }
-/* Video.js skin and media component fill the stage; skin look follows the app accent. */
+/* Video.js skin and media fill stage; accent theming. */
 .stage-player video-skin, .stage-player live-video-skin {
     display: block; width: 100%; height: 100%;
     --media-accent-color: var(--acc); --media-accent-text-color: var(--on-acc);
@@ -10,20 +10,18 @@
     container: player / size;
 }
 
-/* Audio-only mode: the same stream keeps playing behind this, just not rendered. */
+/* Audio-only mode: stream continues, video hidden. */
 .audio-art { position: absolute; inset: 0; z-index: 2; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #000; color: #fff; text-align: center; padding: 0 32px; }
 .audio-art .i { font-size: 64px; opacity: 0.8; }
 .audio-art strong { font-size: 15px; font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stage.audio-only .audio-art { display: flex; }
 .stage.audio-only.mini .audio-art { display: none; }
 
-/* Mini player docked in a corner while another screen is open (or the picture scrolled away).
- * player.js drags it by switching to left/top pixels, so undock resets right/bottom. */
+/* Corner mini player (off-screen or scrolled); drag sets left/top, undock resets right/bottom. */
 .stage.mini { position: fixed; top: auto; left: auto; right: 24px; bottom: 24px; width: clamp(280px, 24vw, 420px); height: auto; aspect-ratio: 16 / 9; border-radius: 16px; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.5); cursor: grab; touch-action: none; user-select: none; }
 .stage.mini.dragging { cursor: grabbing; transition: none; }
-/* Mini player has no controls of its own, only the .mini-ctrl buttons: player.js sets data-mini on the skin and hides its controls (SKIN_STYLE). */
-/* Shared chrome of the mini controls (close/expand/play, player.js MINI_CTRL); subclasses override position and icon size.
- * Hidden until hover, like YouTube's mini player. */
+/* Mini controls: .mini-ctrl only (SKIN_STYLE hides skin controls via data-mini). */
+/* Shared mini-control chrome (close, expand, play; MINI_CTRL); subclass position and icon size; hover reveal. */
 .mini-ctrl { position: absolute; width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.65); color: #fff; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 .mini-ctrl .i { font-size: 20px; }
 .stage:not(.mini) .mini-ctrl { display: none; }
@@ -34,7 +32,7 @@
 .mini-play { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 44px; height: 44px; }
 .mini-play .i { font-size: 24px; }
 
-/* Fullscreen refused by the browser (needs a tap on the page): stage fills the window instead. */
+/* Fullscreen fallback (gesture requirement): window-filling stage. */
 body.remote-fs { overflow: hidden; }
 body.remote-fs .stage { position: fixed; inset: 0; z-index: 2000; width: auto; height: auto; border-radius: 0; box-shadow: none; }
 body.remote-fs .stage.mini { inset: 0; width: auto; aspect-ratio: auto; }
@@ -47,9 +45,9 @@ body.remote-fs .stage.mini { inset: 0; width: auto; aspect-ratio: auto; }
 .stage.mini .dm-hint { display: none; }
 .hud { position: absolute; top: 24px; left: 50%; z-index: 12; display: flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 22px; background: rgba(0, 0, 0, 0.8); color: #fff; transform: translateX(-50%); font-weight: 500; }
 
-/* SponsorBlock marks on the seek bar are drawn inside the skin: rules in player.js (SKIN_STYLE). */
+/* SponsorBlock seek-bar marks: SKIN_STYLE (player.js). */
 
-/* The watch screen: room for the stage, then the details. */
+/* Watch screen: stage slot, details. */
 .watch-slot { height: var(--stage-h, 56vw); }
 .watch-slot.ghost { background: #000; }
 .watch-info h1 .gh::before { width: 55%; }
@@ -61,7 +59,7 @@ body.remote-fs .stage.mini { inset: 0; width: auto; aspect-ratio: auto; }
 .who-row .who-link { flex: 0 1 auto; min-width: 0; }
 .who-row .btn.quiet { background: transparent; color: var(--mute); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 20%, transparent); }
 .who-row .btn.quiet:hover { background: var(--s1); color: var(--fg); }
-/* Subscribed: bell + label; like/dislike: connected groups, 2px gap, outer ends round. */
+/* Subscribe bell and label; connected rating groups. */
 .subscribe { display: inline-flex; flex: none; }
 .who-row .btn { flex: none; }
 .subscribe .btn:not(.round) { padding: 0 22px; }
@@ -75,13 +73,13 @@ body.remote-fs .stage.mini { inset: 0; width: auto; aspect-ratio: auto; }
 .subscribe.joined .notify-bell + .btn { padding: 0 20px 0 14px; }
 .subscribe.joined .notify-bell.on { background: color-mix(in srgb, var(--acc) 20%, var(--bg)); color: var(--acc); }
 .subscribe.joined .notify-bell.on:hover { background: color-mix(in srgb, var(--acc) 28%, var(--bg)); }
-/* Actions: like pair, tools; wide = labels, narrow = icons + More. */
+/* Actions: labels when wide; icons and More when narrow. */
 .watch-actions { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 8px; }
 .rate { display: inline-flex; flex: none; }
 .rate .btn.round { width: auto; padding: 0 16px; }
 .watch-actions .btn.on { background: color-mix(in srgb, var(--acc) 20%, var(--bg)); color: var(--acc); }
 .watch-actions .btn.on:hover { background: color-mix(in srgb, var(--acc) 28%, var(--bg)); }
-/* Frequent actions labelled; others icon-only until busy. */
+/* Frequent actions labelled; others icon-only unless busy. */
 .watch-actions .tool.compact:not(.busy) { width: 46px; padding: 0; justify-content: center; }
 .watch-actions .tool.compact:not(.busy) .lbl { display: none; }
 .watch-actions .rule { align-self: center; width: 1px; height: 24px; margin: 0 2px; background: color-mix(in srgb, var(--fg) 20%, transparent); }
@@ -130,7 +128,7 @@ body[data-input="keys"] .comment.sel { background: var(--s2); box-shadow: 0 0 0 
   .stage.mini { right: 12px; bottom: 80px; width: 60vw; }
 }
 
-/* Comments flying over the picture (Bilibili). */
+/* Danmaku overlay (Bilibili). */
 .danmaku-layer { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; }
 .danmaku-item { position: absolute; white-space: nowrap; font-weight: 600; line-height: 1; text-shadow: 0 0 3px rgba(0, 0, 0, 0.9), 0 0 6px rgba(0, 0, 0, 0.6); will-change: transform; }
 .danmaku-item.scroll { left: 0; animation: danmaku-scroll var(--dur, 8s) linear forwards; }
@@ -145,7 +143,7 @@ body[data-input="keys"] .comment.sel { background: var(--s2); box-shadow: 0 0 0 
 body[data-input="keys"] .who-link.sel, body[data-input="keys"] .card.sel .thumb { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--acc2); }
 body[data-input="keys"].player-mode .stage:not(.mini) { box-shadow: inset 0 0 0 5px var(--acc2); }
 
-/* Up next: the card shown over the picture when a video ends. */
+/* Up-next overlay card. */
 .upnext { position: absolute; right: 16px; bottom: 64px; z-index: 13; display: flex; flex-direction: column; gap: 10px; width: min(360px, calc(100% - 32px)); max-height: calc(100% - 64px); overflow: hidden; padding: 12px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 16px; background: rgba(14, 17, 24, 0.94); color: #fff; }
 .upnext-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .upnext-kicker { color: #9fb4e8; font-size: 12px; font-weight: 500; }
@@ -178,7 +176,7 @@ body[data-input="keys"] .upnext .sel { box-shadow: 0 0 0 3px rgba(14, 17, 24, 0.
     .upnext { right: 12px; width: calc(100% - 24px); }
     .upnext-thumb { width: 104px; }
 }
-/* Short player: one row (thumbnail, title, play with seconds, close), the switch above it. */
+/* Short player: single row, switch above. */
 @container player (max-height: 300px) {
     .upnext { left: auto; right: 8px; bottom: 64px; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 4px 10px; width: min(480px, calc(100% - 16px)); max-height: calc(100% - 72px); padding: 8px; border-radius: 14px; }
     .upnext-head, .upnext-top, .upnext-actions { display: contents; }

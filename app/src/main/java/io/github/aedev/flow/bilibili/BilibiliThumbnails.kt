@@ -3,16 +3,14 @@ package io.github.aedev.flow.bilibili
 import io.github.aedev.flow.data.local.ThumbnailQuality
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 
-// hdslb.com resizes on request ("<cover>@320w.webp"): thumbnail quality setting applies like YouTube tiers.
+// hdslb.com on-demand resize ("<cover>@320w.webp"): thumbnail quality tiers.
 
-/** No `i.ytimg.com` thumbnail exists: device file, or Bilibili video (cover known only to Bilibili). */
+/** No `i.ytimg.com` thumbnail: device file or Bilibili video. */
 fun hasNoYoutubeThumbnail(id: String): Boolean = LocalMediaIds.isLocal(id) || BilibiliRef.isVideoId(id)
 
 private val RESIZABLE_COVER = Regex("""^https?://[^/@]+\.hdslb\.com/bfs/[^@]+$""", RegexOption.IGNORE_CASE)
 
-/**
- * [url] resized for [quality], best first, ending in [url]; null if not a resizable cover. HIGH = original; OFF = no fetch.
- */
+/** Resize candidates for [quality], original last; null if not resizable. HIGH: original; OFF: none. */
 fun bilibiliThumbnailCandidates(
     url: String,
     quality: ThumbnailQuality,

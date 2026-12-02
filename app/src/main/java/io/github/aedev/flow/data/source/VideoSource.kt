@@ -10,7 +10,7 @@ enum class SearchFilter {
     LIVE,
 }
 
-/** One service's video catalogue. Timeout/failure → no videos. */
+/** Per-service video catalogue; timeout or failure yields empty. */
 interface VideoSource {
     val serviceId: Int
 
@@ -21,7 +21,7 @@ interface VideoSource {
 
     suspend fun related(videoId: String): List<Video>
 
-    /** Queries this service wants for [filter]; a service ignoring the query takes one. */
+    /** Per-filter query selection (query-agnostic services: one). */
     fun queriesFor(
         queries: List<String>,
         filter: SearchFilter,

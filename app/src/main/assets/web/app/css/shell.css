@@ -1,4 +1,4 @@
-/* Frame around every screen: page basics, top bar, focus, shared pieces. */
+/* App shell: page base, top bar, focus, shared pieces. */
 * { box-sizing: border-box; margin: 0; }
 html { background: var(--bg); scroll-behavior: smooth; }
 body { min-height: 100vh; background: var(--bg); color: var(--fg); font: 400 15px/1.4 Roboto, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
@@ -11,7 +11,7 @@ body[data-input="pointer"] { cursor: auto; }
 .row [data-f] { scroll-margin-top: calc(var(--bar-h) + 84px); }
 body[data-input="keys"] { cursor: none; }
 
-/* Icons: bundled Material Symbols font; box clipped to one glyph (ligature text shows without the font). */
+/* Bundled Material Symbols; one-glyph clip (ligature fallback text). */
 .i { display: inline-block; width: 1em; height: 1em; overflow: hidden; font-family: 'Material Symbols Rounded'; font-size: 22px; line-height: 1; font-weight: 400; font-style: normal; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; font-feature-settings: 'liga'; -webkit-font-feature-settings: 'liga'; vertical-align: middle; flex: none; user-select: none; }
 .i.fill { font-variation-settings: 'FILL' 1; }
 
@@ -32,7 +32,7 @@ body[data-input="keys"] { cursor: none; }
 .dfbadge { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 12px; border-radius: 22px; background: color-mix(in srgb, var(--acc) 16%, transparent); color: var(--acc); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .dfbadge:hover { background: color-mix(in srgb, var(--acc) 26%, transparent); }
 
-/* Selection: .sel marks the stop under keys/remote; shown only in key/remote input, the mouse gets hover. */
+/* Selection (.sel): key/remote input only; mouse uses hover. */
 [data-f] { outline: none; scroll-margin: calc(var(--bar-h) + 24px) var(--pad-x) 120px var(--pad-x); }
 body[data-input="keys"] .tab.sel, body[data-input="keys"] .dfbadge.sel, body[data-input="keys"] .chip.sel, body[data-input="keys"] .rbtn.sel, body[data-input="keys"] .btn.sel,
 body[data-input="keys"] .field.sel, body[data-input="keys"] .swatch.sel, body[data-input="keys"] .row-item.sel { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--acc2); }
@@ -57,7 +57,7 @@ body[data-input="keys"] .field.sel, body[data-input="keys"] .swatch.sel, body[da
 .spinner { width: 34px; height: 34px; border: 3px solid var(--s3); border-top-color: var(--acc); border-radius: 50%; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .loading.skel { display: block; place-items: stretch; padding: 0; }
-/* Ghosts: bars in live line boxes (1lh), so height follows the loaded item. */
+/* Ghost bars in 1lh line boxes (height parity). */
 .ghost .thumb::before, .ghost .thumb::after { display: none; }
 .ghost .card-title, .ghost .card-meta { display: block; }
 .gh { display: block; position: relative; height: 1lh; }
@@ -67,18 +67,18 @@ body[data-input="keys"] .field.sel, body[data-input="keys"] .swatch.sel, body[da
 .card-meta .gh::before { width: 42%; height: 0.7em; top: calc(0.5lh - 0.35em); }
 .ghost .thumb, .hero.ghost, .gh::before, [inert] .avatar { background: linear-gradient(100deg, var(--s2) 30%, color-mix(in srgb, var(--fg) 7%, var(--s2)) 50%, var(--s2) 70%) 0 0 / 300% 100%; animation: ghost-sweep 1.4s linear infinite; }
 @keyframes ghost-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
-/* Placeholder over its loaded item (sk-out) or surplus (sk-gone). */
+/* Placeholder exit: sk-out over item, sk-gone surplus. */
 .ghost.sk-gone, .ghost.sk-out { pointer-events: none; animation: fade-out 0.2s var(--ease) forwards; }
 .ghost.sk-out { position: absolute; inset: 0; }
 @keyframes fade-out { to { opacity: 0; } }
 .loading { display: grid; place-items: center; padding: 14vh 0; animation: fade-in 0.2s 0.15s backwards; }
-/* Content eases in; spinner delayed 150 ms. */
+/* Content fade-in; 150 ms spinner delay. */
 #screen > :not(.loading) { animation: fade-in 0.2s var(--ease); }
 @keyframes fade-in { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
-  /* Danmaku is video content: exempt, else it never scrolls or fires animationend (comments pile up on the left). */
+  /* Danmaku exempt (animationend required to clear). */
   .danmaku-item.scroll { animation: danmaku-scroll var(--dur, 8s) linear forwards !important; }
   .danmaku-item.top, .danmaku-item.bottom { animation: danmaku-fade 4s linear forwards !important; }
 }
@@ -88,7 +88,7 @@ body[data-input="keys"] .field.sel, body[data-input="keys"] .swatch.sel, body[da
   .tab { padding: 0 14px; }
 }
 @media (max-width: 720px) {
-  /* Phone width: tabs become a bottom bar; top bar keeps brand and tools. */
+  /* Phone width: bottom tab bar; top bar keeps brand and tools. */
   #top { grid-template-columns: 1fr auto; gap: 10px; padding: 0 16px; }
   #screen { padding-bottom: 120px; }
   .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; justify-content: space-around; gap: 0; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); border-radius: 0; background: var(--s1); }

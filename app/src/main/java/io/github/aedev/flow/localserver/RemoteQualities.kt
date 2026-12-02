@@ -5,7 +5,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 
-/** JSON array of [id, label] pairs; malformed → empty. */
+/** JSON [id, label] pairs; malformed: empty. */
 internal fun parseQualities(raw: String?): List<RemoteQuality> {
     if (raw.isNullOrEmpty()) return emptyList()
     return try {

@@ -47,7 +47,7 @@ object BilibiliStreamBridge {
             }
         }
 
-    /** FLAC dropped (decode failure); Dolby (ec-3) dropped (no opt-in). API order kept; highest bitrate picked. */
+    /** Excluded: FLAC (decode failure), Dolby ec-3 (no opt-in). API order; highest bitrate selected. */
     fun convertAudioFormats(
         bvid: String,
         formats: List<BilibiliStreamFormat>,
@@ -74,10 +74,10 @@ object BilibiliStreamBridge {
                 }
             }
 
-    /** Bilibili quality ids repeat across codecs: unusable as itag; -1 = none. */
+    /** Quality ids non-unique across codecs: no itag. */
     private const val NO_ITAG = -1
 
-    /** Live room FLV address as the one muxed stream (no HLS published). */
+    /** Live FLV as single muxed stream (no HLS). */
     fun liveFlvStream(url: String): VideoStream =
         VideoStream(
             id = "bilibili-live-flv",
@@ -107,10 +107,7 @@ object BilibiliStreamBridge {
         return !codec.startsWith("flac") && !codec.startsWith("ec-3")
     }
 
-    /**
-     * "1080p"/"1080p60" label: read first by [VideoCodecUtils.qualityHeightFromStream]; Bilibili tier name (720x1280 portrait = "720p"),
-     * not pixel height.
-     */
+    /** "1080p"/"1080p60" label for [VideoCodecUtils.qualityHeightFromStream]; tier name, not pixel height (720x1280 = "720p"). */
     private fun resolutionLabel(format: BilibiliStreamFormat): String {
         val tier = tierHeight(format)
         val fps = parseFps(format.frameRate)
@@ -133,7 +130,7 @@ object BilibiliStreamBridge {
 
             6 -> 240
 
-            // Unknown id: shorter side (tier for landscape and portrait).
+            // Unknown id: shorter side.
             else -> minOf(format.width, format.height).takeIf { it > 0 } ?: format.height
         }
 

@@ -30,7 +30,7 @@ internal class BlockedDto(
     val channels: List<BlockedChannelDto>,
 )
 
-/** Blocked channels; `id` = channel URL, name if known. */
+/** Blocked channels; `id`: channel URL. */
 internal fun RequestContext.handleApiBlocked(): BlockedDto {
     val ids = dbHelper.blockedChannelIds()
     val entry = EntryPointAccessors.fromApplication(dbHelper.appContext, LocalServerSettingsEntryPoint::class.java)
@@ -46,11 +46,11 @@ private fun blockedChannelUrl(id: String) = if (id.all(Char::isDigit)) LocalServ
 
 // ---- SponsorBlock ----
 
-/** Web-supported actions; phone-only ones map to nearest. */
+/** Web action subset; phone-only mapped to nearest. */
 private val WEB_ACTIONS =
     listOf(SponsorBlockAction.SKIP, SponsorBlockAction.SKIP_BUTTON, SponsorBlockAction.IGNORE, SponsorBlockAction.DISABLED)
 
-/** Web action for a segment; null = drop. */
+/** Segment web action; null: drop. */
 internal fun SponsorBlockAction.webAction(): String? =
     when (this) {
         SponsorBlockAction.SKIP -> "skip"
@@ -76,7 +76,7 @@ internal class SponsorBlockDto(
     val actions: List<String>,
 )
 
-/** `enabled`, `category` + `action` saved first; off = skip button. */
+/** `enabled`, `category`+`action` persisted first; off: skip button. */
 internal fun RequestContext.handleApiSponsorBlock(params: Query): SponsorBlockDto {
     val preferences = dbHelper.playerPreferences()
     params.bool("enabled")?.let { runBlocking { preferences.setSponsorBlockEnabled(it) } }
@@ -90,7 +90,7 @@ internal fun RequestContext.handleApiSponsorBlock(params: Query): SponsorBlockDt
     )
 }
 
-/** Per-category action for `/api/v1/sponsor`; `button` while off. */
+/** Per-category `/api/v1/sponsor` action; `button` when off. */
 internal fun RequestContext.sponsorActions(): Map<String, SponsorBlockAction?> {
     val preferences = dbHelper.playerPreferences()
     val enabled = runBlocking { preferences.sponsorBlockEnabled.first() }
@@ -110,7 +110,7 @@ internal class WellbeingDto(
 
 private val BREAK_OPTIONS = listOf(5, 10, 15, 20, 30, 45, 60, 90, 120)
 
-/** Break reminder; `breakEnabled`, `breakMinutes` saved first; bedtime/daily limit phone-only. */
+/** Break reminder (`breakEnabled`, `breakMinutes`); bedtime and daily limit phone-only. */
 internal fun RequestContext.handleApiWellbeing(params: Query): WellbeingDto {
     val data = LocalDataManager(dbHelper.appContext)
     params.bool("breakEnabled")?.let { runBlocking { data.setBreakReminder(it) } }

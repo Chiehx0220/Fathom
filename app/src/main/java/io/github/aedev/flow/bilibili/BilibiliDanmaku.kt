@@ -76,7 +76,7 @@ internal object BilibiliDanmakuParser {
         val seconds = attr[0].toDoubleOrNull() ?: return null
         val color = attr[3].toLongOrNull() ?: return null
         return BilibiliDanmaku(
-            text = commentText(unescape(body)),
+            text = commentText(body.unescapeHtml()),
             timeMs = (seconds * 1000).toLong() + SYNC_OFFSET_MS,
             argbColor = (color + 0xFF000000L).toInt(),
             position =
@@ -108,16 +108,4 @@ internal object BilibiliDanmakuParser {
             text
         }
     }
-
-    private fun unescape(s: String): String =
-        if (!s.contains('&')) {
-            s
-        } else {
-            s
-                .replace("&lt;", "<")
-                .replace("&gt;", ">")
-                .replace("&quot;", "\"")
-                .replace("&apos;", "'")
-                .replace("&amp;", "&")
-        }
 }

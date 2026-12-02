@@ -17,8 +17,8 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.io.InputStream
 
-// GET /api/v1/downloads: finished downloads, newest first
-// GET /downloadfile?serviceId&id: saved file, Range supported; path from download row only
+// GET /api/v1/downloads: finished, newest first
+// GET /downloadfile?serviceId&id: saved file with Range; path from download row only
 
 internal class DownloadQuality(
     val height: Int,
@@ -74,7 +74,7 @@ internal fun RequestContext.handleApiDownloads(): Listing {
                 isLive = false,
                 isShort = false,
                 progress = 0,
-                // opened from saved file (watch?...&local=1)
+                // Local file playback (watch?...&local=1).
                 local = true,
                 sizeBytes = entry.totalSize,
             )
@@ -82,7 +82,7 @@ internal fun RequestContext.handleApiDownloads(): Listing {
     return Listing(videos)
 }
 
-/** Length + stream at offset (file or SAF document). */
+/** Length and offset stream (file or SAF). */
 private class DownloadSource(
     val length: Long,
     private val open: (Long) -> InputStream,
@@ -188,7 +188,7 @@ internal fun RequestContext.handleDownloadFile(
                 }
             }
         } catch (e: IOException) {
-            // client closed the connection (seek)
+            // Client abort (seek).
         }
     }
 }

@@ -11,9 +11,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 
-// Home source filter applied to chip feeds; HomeChipFeeds only calls these.
+// Home source filtering for chip feeds.
 
-/** Queries per allowed service, shaped by each source. */
+/** Per-source query fan-out. */
 internal suspend fun VideoSources.searchAll(
     filter: HomeContentSourceFilter,
     queries: List<String>,
@@ -34,6 +34,6 @@ internal suspend fun ChipFeedContext.inSource(videos: List<Video>): List<Video> 
 internal suspend fun ChipFeedContext.idsInSource(videoIds: List<String>): List<String> =
     source().let { filter -> videoIds.filter { filter.allows(serviceIdOfVideo(it)) } }
 
-/** High-quality YouTube cover URL; other services keep theirs. */
+/** High-quality YouTube cover; other services unchanged. */
 internal fun Video.withHighQualityThumbnail(): Video =
     if (serviceId.isYouTubeServiceId) copy(thumbnailUrl = ThumbnailUrlResolver.buildHighQualityYoutubeThumbnail(id)) else this

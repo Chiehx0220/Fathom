@@ -1,8 +1,8 @@
-// Per-video player build: modules, skin, media component, bindings.
+// Per-video player build: modules, skin, media, bindings.
 (() => {
 const P = FT.playerCore;
 
-// Lazy-load player modules on first open (1.8 MB); version tag = /app.js ?v=.
+// Lazy player modules (1.8 MB), versioned by /app.js ?v=.
 const APP_VERSION = new URL(document.currentScript.src).searchParams.get('v') || '';
 const vendor = (path) => `/vendor/videojs/${path}?v=${APP_VERSION}`;
 const loadPlayer = (way) => Promise.all([
@@ -10,7 +10,7 @@ const loadPlayer = (way) => Promise.all([
     way.tag === 'video' ? null : import(vendor(`media/${way.tag}.js`)),
 ]);
 
-// Skin shadow-root CSS (unreachable from page CSS): hide controls in mini, force-enable cast button (FT.cast), SponsorBlock marks.
+// Skin shadow-root CSS: mini controls hidden, cast button enabled, SponsorBlock marks.
 const SKIN_STYLE = `
 :host([data-mini]) media-controls, :host([data-mini]) media-title { display: none !important; }
 media-cast-button[hidden] { display: inline-flex !important; }
@@ -21,7 +21,7 @@ media-cast-button, media-cast-button[data-disabled], media-cast-button[aria-disa
 .sb-mark.selfpromo { background: #FFFF00; }
 .sb-mark.music_offtopic { background: #FF9900; }`;
 
-// Media Session (lock screen, media keys); not set by Video.js.
+// Media Session (absent in Video.js).
 const publishMediaSession = (info) => {
     if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
     try {
@@ -51,7 +51,7 @@ const teardown = () => {
     if (holder) holder.append(FT.$('#skip-btn'), FT.$('#hud'));
     P.menu.stop();
     if (P.tree) {
-        // Stop before remove, else audio continues.
+        // Stop before removal (audio leak).
         try { P.tree.media.pause(); P.tree.media.removeAttribute('src'); } catch (e) {}
         if (P.tree.chapterUrl) URL.revokeObjectURL(P.tree.chapterUrl);
         P.tree.host.remove();
@@ -60,14 +60,14 @@ const teardown = () => {
     FT.$('#player').replaceChildren();
 };
 
-// Shadow root exists after connect; inject rules then.
+// Post-connect shadow-root injection.
 const skinReady = (skin) => new Promise((resolve) => {
     const started = performance.now();
     const check = () => ((skin.shadowRoot && skin.shadowRoot.firstElementChild) || performance.now() - started > 3000 ? resolve() : requestAnimationFrame(check));
     check();
 });
 
-// Replaces previous player; null if superseded while loading.
+// Replace previous player; null if superseded.
 const build = async (info, way, owner) => {
     teardown();
     const [playerTag, skinTag] = way.live ? ['live-video-player', 'live-video-skin'] : ['video-player', 'video-skin'];

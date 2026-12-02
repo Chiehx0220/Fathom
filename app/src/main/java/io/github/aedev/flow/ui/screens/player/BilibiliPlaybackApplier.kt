@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Bilibili steps of [PlaybackSessionApplier]; outside the upstream file (clean merges). */
+/** [PlaybackSessionApplier] Bilibili steps (merge isolation). */
 internal class BilibiliPlaybackApplier(
     private val context: Context,
     private val uiState: MutableStateFlow<VideoPlayerUiState>,
@@ -44,48 +44,24 @@ internal class BilibiliPlaybackApplier(
     suspend fun apply(
         step: BilibiliStep,
         load: LoadContext,
-    ) = when (step) {
-        is VodFromBilibili -> applyVod(load, step)
-        is LiveFromBilibili -> applyLive(load, step)
-    }
-
-    private suspend fun applyVod(
-        load: LoadContext,
-        step: VodFromBilibili,
     ) {
         try {
-            prepareVodStreamFromBilibili(load, step)
+            when (step) {
+                is VodFromBilibili -> prepareVodStreamFromBilibili(load, step)
+                is LiveFromBilibili -> prepareLiveStreamFromBilibili(load, step)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Bilibili VOD failed for ${load.videoId}", e)
+            Log.e(TAG, "Bilibili playback failed for ${load.videoId}", e)
             val videoError = VideoErrorMapper.from(context, e, load.videoId)
+            val related = (step as? VodFromBilibili)?.relatedVideos.orEmpty()
             if (isLoadCurrent(load.token)) {
-                uiState.update { it.applyVodFailure(step.relatedVideos, videoError) }
+                uiState.update { it.applyVodFailure(related, videoError) }
             }
         }
     }
 
-    private suspend fun applyLive(
-        load: LoadContext,
-        step: LiveFromBilibili,
-    ) {
-        try {
-            prepareLiveStreamFromBilibili(load, step)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Bilibili live failed for ${load.videoId}", e)
-            val videoError = VideoErrorMapper.from(context, e, load.videoId)
-            if (isLoadCurrent(load.token)) {
-                uiState.update { it.applyVodFailure(emptyList(), videoError) }
-            }
-        }
-    }
-
-    /**
-     * Bilibili live room: HLS master on the YouTube live path; no related lane; chat socket shared with [liveChat].
-     */
     private suspend fun prepareLiveStreamFromBilibili(
         load: LoadContext,
         step: LiveFromBilibili,
@@ -122,9 +98,7 @@ internal class BilibiliPlaybackApplier(
         liveChat.start(BilibiliRef.Live(roomId).id)
     }
 
-    /**
-     * Counterpart of [prepareVodStreamFromInnerTube]; no watch-response metadata (heatmap, chapters, category): only fillable lanes armed.
-     */
+    /** [prepareVodStreamFromInnerTube] counterpart; no watch-response metadata (heatmap, category). */
     private suspend fun prepareVodStreamFromBilibili(
         load: LoadContext,
         step: VodFromBilibili,
@@ -188,7 +162,7 @@ internal class BilibiliPlaybackApplier(
         playerManager.danmaku.load(bilibiliApi(context), playback.info)
     }
 
-    /** Off playback path: slow/failing chapter request never delays first frame. */
+    /** Off playback path: first frame unblocked. */
     private fun loadChapters(
         load: LoadContext,
         info: BilibiliVideoInfo,

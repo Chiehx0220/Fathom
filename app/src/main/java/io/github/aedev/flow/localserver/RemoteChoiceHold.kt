@@ -4,10 +4,10 @@ import java.util.concurrent.ConcurrentHashMap
 
 internal const val CHOICE_HOLD_MS = 2500L
 
-/** Phone-changed settings, shown optimistically. */
+/** Optimistic phone-side settings. */
 internal enum class RemoteChoice { QUALITY, RATE, DANMAKU, RATING }
 
-/** Optimistic-update guard: page report field ignored for [CHOICE_HOLD_MS] after a command (in-flight report predates it). */
+/** Optimistic guard: report field ignored for [CHOICE_HOLD_MS] after command (in-flight report). */
 internal class RemoteChoiceHold(
     private val now: () -> Long = System::currentTimeMillis,
 ) {
@@ -33,13 +33,13 @@ internal class RemoteChoiceHold(
         shown: Float,
     ): Float = resolve(RemoteChoice.RATE, shown, reported?.toFloatOrNull()?.takeIf { it > 0f && it.isFinite() } ?: 1f)
 
-    /** Null: page reports no danmaku (source has none). */
+    /** Null: no danmaku support. */
     fun danmaku(
         reported: String?,
         shown: Boolean?,
     ): Boolean? = reported?.let { resolve(RemoteChoice.DANMAKU, shown, it == "1") }
 
-    /** Null: page reports no rating. */
+    /** Null: no rating. */
     fun rating(
         reported: String?,
         shown: RemoteRating?,

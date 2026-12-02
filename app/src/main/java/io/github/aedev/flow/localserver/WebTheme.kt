@@ -1,15 +1,13 @@
 package io.github.aedev.flow.localserver
 
-/**
- * Material You palette → web UI: overrides stylesheet `--md-*` role defaults; fixed accent presets live in themes.css.
- */
+/** Material You to web `--md-*` roles; accent presets in themes.css. */
 object WebTheme {
-    /** Scheme maps by role, set by ServerService. */
+    /** Role scheme maps (from ServerService). */
     @Volatile var lightColors: Map<String, String> = emptyMap()
 
     @Volatile var darkColors: Map<String, String> = emptyMap()
 
-    // CSS variable → scheme-map key (from ServerService), per role.
+    // CSS variable to scheme key per role.
     private val ROLES =
         listOf(
             "md-primary" to "primary",
@@ -30,7 +28,7 @@ object WebTheme {
             "md-on-error-container" to "onErrorContainer",
         )
 
-    /** `<style>` body: light scheme on `:root`, dark under `[data-theme="dark"]`. Empty if app gave none. */
+    /** `<style>` body: light `:root`, dark `[data-theme="dark"]`; empty without palette. */
     fun deviceColors(
         lightSelector: String = ":root",
         darkSelector: String = "[data-theme=\"dark\"]",
@@ -49,7 +47,7 @@ object WebTheme {
         for ((variable, key) in ROLES) {
             scheme[key]?.let { sb.append("  --$variable: $it;\n") }
         }
-        // Hover/pressed overlays = text colour at 8%/12%; computed here (TV browser may lack color-mix()).
+        // Precomputed 8%/12% state overlays (no color-mix() on TV browsers).
         scheme["onSurface"]?.let {
             sb.append("  --md-state-hover: ${rgba(it, 0.08)};\n")
             sb.append("  --md-state-press: ${rgba(it, 0.12)};\n")

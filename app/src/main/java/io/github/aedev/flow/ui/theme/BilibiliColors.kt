@@ -2,5 +2,5 @@ package io.github.aedev.flow.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Bilibili Brand Colors
+// Bilibili brand colors
 val BilibiliPink = Color(0xFFFB7299)

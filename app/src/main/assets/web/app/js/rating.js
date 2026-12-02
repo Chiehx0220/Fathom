@@ -1,4 +1,4 @@
-// Return YouTube Dislike counts on the rate buttons; the phone's switch decides.
+// Return YouTube Dislike on rating buttons (phone toggle).
 FT.dislikeCounts = (info, like, dislike) => FT.api.dislikes({ id: info.url }).then((counts) => {
     if (!counts.enabled) return;
     if (counts.dislikes != null) dislike.append(FT.h('span', { class: 'count' }, FT.count(counts.dislikes)));

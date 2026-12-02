@@ -41,5 +41,5 @@ internal fun RequestContext.handleSubtitlesProxy(
     }
 }
 
-/** Drops cue settings ("align:start position:0%"): captions pinned left; without → centred. */
+/** Cue settings stripped ("align:start position:0%" pins left); default centred. */
 private fun String.withoutCueSettings(): String = replace(Regex("""^(\S+ --> \S+)[ \t]+\S.*$""", RegexOption.MULTILINE), "$1")

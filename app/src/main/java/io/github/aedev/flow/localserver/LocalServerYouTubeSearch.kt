@@ -9,23 +9,23 @@ import io.github.aedev.flow.data.paging.SearchResultItem
 import io.github.aedev.flow.data.paging.toResultItems
 import io.github.aedev.flow.innertube.YouTube
 
-/** YouTube search via app InnerTube; continuation `yt:s:<token>`, unprefixed: extractor. No shelves. */
+/** InnerTube search; continuation `yt:s:<token>`, unprefixed: extractor; shelves excluded. */
 internal object LocalServerYouTubeSearch {
     private const val MORE = "yt:s:"
     private const val YOUTUBE = 0
     private val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
     private val PLAYLIST_ID = Regex("(PL|OLAK5uy_|RD|UU|FL)[A-Za-z0-9_-]+")
 
-    /** Continuation made by this object; [LocalServerSource] does not hand it to the extractor. */
+    /** Own continuation (not forwarded to extractor). */
     fun owns(page: Page?): Boolean = page?.url?.startsWith(MORE) == true
 
-    /** One page; null → extractor answers (own page, failure, empty first page). */
+    /** Single page; null: extractor fallback (foreign page, failure, empty first). */
     fun search(
         query: String,
         nextPage: Page?,
     ): ListPage? {
         if (nextPage != null && !owns(nextPage)) return null
-        // Failed continuation ends the list; failed first page → extractor.
+        // Continuation failure: end; first-page failure: extractor.
         return blockingOrElse("InnerTube search", { if (owns(nextPage)) ListPage(emptyList(), null) else null }) {
             val page = YouTube.videoSearch(query, null, nextPage?.url?.removePrefix(MORE)).getOrThrow()
             val items = page.toResultItems(shortsEnabled = true).mapNotNull { it.toInfoItem() }
@@ -37,7 +37,7 @@ internal object LocalServerYouTubeSearch {
         }
     }
 
-    /** "Course": video whose id is a playlist's; unplayable as video. */
+    /** "Course" entry with playlist id: unplayable. */
     private fun Video.asPlaylist(): InfoItem? =
         if (PLAYLIST_ID.matches(id)) {
             PlaylistInfoItem(YOUTUBE, playlistIdToUrl(id), title).also {

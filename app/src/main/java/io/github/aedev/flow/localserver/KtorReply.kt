@@ -14,7 +14,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import java.io.OutputStream
 
-/** [Reply] on a Ktor call; blocks the handler thread. */
+/** Ktor [Reply]; handler thread blocking. */
 internal class KtorReply(
     private val call: ApplicationCall,
 ) : Reply {
@@ -56,7 +56,7 @@ internal class KtorReply(
         try {
             runBlocking { call.respond(content) }
         } catch (e: Exception) {
-            // Head sent: client left mid-body.
+            // Head sent: client abort mid-body.
             if (!call.response.isCommitted) throw e
             serverLog("Stream ended early: $e")
         }

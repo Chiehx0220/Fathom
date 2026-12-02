@@ -1,4 +1,4 @@
-// Channel: header, Subscribe, video list.
+// Channel screen: header, Subscribe, video list.
 (() => {
 const h = FT.h;
 

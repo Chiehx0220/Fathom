@@ -17,7 +17,7 @@ import io.github.aedev.flow.data.video.downloader.work.DownloadController
 import io.github.aedev.flow.ui.screens.home.HomeFeedSources
 import okhttp3.OkHttpClient
 
-/** HTTP handlers run outside Hilt (plain thread pool), like WidgetEntryPoint; reaches the same app-wide singletons. */
+/** Singleton access for non-Hilt HTTP handlers (WidgetEntryPoint pattern). */
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface LocalServerEntryPoint {

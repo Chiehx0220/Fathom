@@ -3,19 +3,16 @@ package io.github.aedev.flow.localserver
 import io.github.aedev.flow.data.repository.SponsorBlockRepository
 import kotlinx.coroutines.runBlocking
 
-/**
- * Bridge to native `SponsorBlockRepository` (inherits proxy handling). 6/8 categories (no preview/filler); POI segments dropped (UI expects
- * ranges).
- */
+/** Native `SponsorBlockRepository` bridge (proxy-aware); preview/filler and POI segments excluded. */
 object SponsorBlockClient {
     data class Segment(
         val startMs: Long,
         val endMs: Long,
-        // SponsorBlock category id ("sponsor", "selfpromo", "interaction"): key of web app marker-color CSS classes + labels.
+        // Category id: web marker CSS class and label key.
         val category: String,
     )
 
-    /** Blocking: background thread only (every LocalHttpServer request is one). */
+    /** Blocking: background thread only. */
     @JvmStatic
     fun fetchSegments(videoId: String): List<Segment> {
         if (videoId.isBlank()) return emptyList()

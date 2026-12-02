@@ -12,7 +12,7 @@ import io.github.aedev.flow.content.PlaylistInfoItem
 import io.github.aedev.flow.di.bilibiliApi
 import kotlinx.coroutines.runBlocking
 
-/** Bilibili lists as content-model item/page types; blocking. Continuation = [Page] url: page number or "<page>:<lastAid>". */
+/** Bilibili lists as content-model items/pages; blocking. Continuation [Page] url: page number or "<page>:<lastAid>". */
 internal object LocalServerBilibili {
     private const val POPULAR_PAGES = 5
     private const val SEARCH_LIVES = 3
@@ -37,18 +37,7 @@ internal object LocalServerBilibili {
         val page = nextPage?.url?.toIntOrNull() ?: 1
         val videos = runBlocking { bilibiliApi(context).popular(page) }
         val items =
-            videos.map {
-                bilibiliVideoItem(
-                    "${it.bvid}?p=1",
-                    it.title,
-                    it.thumbnailUrl,
-                    it.durationSec,
-                    it.viewCount,
-                    it.uploader.name,
-                    it.uploader.mid,
-                    it.uploader.avatarUrl,
-                )
-            }
+            videos.map { it.toVideoItem() }
         val lives = if (page == 1) LocalServerBilibiliLive.recommended(context) else emptyList()
         return ListPage(lives + items, Page((page + 1).toString()).takeIf { videos.isNotEmpty() && page < POPULAR_PAGES })
     }
@@ -90,7 +79,7 @@ internal object LocalServerBilibili {
         return ListPage(items, Page((page + 1).toString()).takeIf { result.hasMore })
     }
 
-    /** Uploader videos, newest first, for the subscription feed. Name/avatar from the subscription: one request. */
+    /** Subscription feed uploads, newest first; subscription name/avatar (single request). */
     fun uploads(
         context: Context,
         channelLink: String,

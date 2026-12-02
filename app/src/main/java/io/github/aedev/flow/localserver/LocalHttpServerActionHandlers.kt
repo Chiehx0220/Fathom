@@ -10,9 +10,9 @@ import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
 import java.util.UUID
 
-// Toggle actions (subscribe/block/bookmark/history/watch-later/rate/feedback) + remote control (send-link/release-lock/remote-state).
+// Toggle actions (subscribe, block, bookmark, history, watch later, rate, feedback); remote control (send-link, release-lock, remote-state).
 
-// Client-supplied video metadata (server has not seen the video).
+// Client-supplied metadata (video unseen by server).
 private data class SharedVideoParams(
     val title: String,
     val uploader: String,
@@ -52,7 +52,7 @@ internal fun RequestContext.handleBlockChannelAction(params: Query): Status {
     return SUCCESS
 }
 
-/** Video menu feedback; the client supplies the card's metadata (server has not seen the video). */
+/** Video-menu feedback with client-supplied card metadata. */
 internal fun RequestContext.handleVideoFeedbackAction(params: Query): Status {
     val url = params.required("url")
     val videoId = LocalServerMedia.getVideoId(url)
@@ -148,7 +148,7 @@ internal fun RequestContext.handleSendLink(
         }
 
         if (hasLock) {
-            // __connect_only__: pair without play_video (non-video page; /watch would 404).
+            // __connect_only__: pairing without play_video (non-video page).
             if ("__connect_only__" != videoUrl) {
                 serverLog("Casting link: $videoUrl from client IP $clientIp")
                 RemoteSession.broadcast("play_video:$videoUrl")
@@ -179,7 +179,7 @@ internal fun RequestContext.handleReleaseLock(params: Query): Status {
     }
 }
 
-// Chapter titles as JSON array (arbitrary text: no safe delimiter).
+// Chapter titles: JSON array (free text, no safe delimiter).
 private fun parseChapterTitles(raw: String?): List<String> {
     if (raw.isNullOrEmpty()) return emptyList()
     return try {
@@ -189,7 +189,7 @@ private fun parseChapterTitles(raw: String?): List<String> {
     }
 }
 
-// Paired page reports playback ~1/s: phone remote progress + mode.
+// ~1/s playback report: phone remote progress and mode.
 internal fun RequestContext.handleRemoteState(params: Query): Status {
     val code = RemoteSession.getActiveLockCode()
     if (code == null || code != params["release_code"]) {
@@ -231,7 +231,7 @@ internal fun RequestContext.handleRemoteState(params: Query): Status {
 
 private const val HANDOFF_TITLE_MAX = 200
 
-/** `/handoff`: saves the position to history, then emits a [Handoff] for the app. */
+/** `/handoff`: history position save, [Handoff] emission. */
 internal fun RequestContext.handleHandoff(params: Query): Status {
     val url = params["id"].orEmpty().trim()
     val link = parseYouTubeLink(url)

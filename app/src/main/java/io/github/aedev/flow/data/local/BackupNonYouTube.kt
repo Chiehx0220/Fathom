@@ -10,16 +10,16 @@ import io.github.aedev.flow.utils.resolveNonYouTubeChannelUrl
 import io.github.aedev.flow.utils.resolveNonYouTubeStreamId
 import kotlinx.coroutines.CancellationException
 
-// Non-YouTube (Bilibili) carriage for BackupRepository; ids/links via service link handler.
+// BackupRepository non-YouTube (Bilibili) support via service link handlers.
 
-/** Video id of imported [url] for [serviceId]: YouTube via [youtube] (upstream parser), else link handler. */
+/** Imported video id: [youtube] parser or service link handler. */
 internal fun importedVideoId(
     url: String,
     serviceId: Int,
     youtube: (String) -> String?,
 ): String? = if (serviceId.isYouTubeServiceId) youtube(url) else nonYouTubeVideoId(url, serviceId)
 
-/** Channel id of imported uploader [url] for [serviceId]; blank if none. */
+/** Imported channel id; blank if unresolved. */
 internal fun importedChannelId(
     url: String?,
     serviceId: Int,
@@ -31,7 +31,7 @@ internal fun importedChannelId(
         else -> resolveNonYouTubeChannelId(url, serviceId) { "" }
     }
 
-/** Takeout history channel link: YouTube from `UC` id in [channelId], else service-specific. */
+/** Takeout channel link: YouTube `UC` id or service-specific. */
 internal fun takeoutChannelUrl(
     channelId: String,
     serviceId: Int,
@@ -53,19 +53,19 @@ internal fun takeoutVideoUrl(
     serviceId: Int,
 ): String = videoIdToUrl(videoId, serviceId)
 
-/** Video id of [url] for non-YouTube [serviceId]; null if not that service's. */
+/** Non-YouTube video id of [url]; null on service mismatch. */
 internal fun nonYouTubeVideoId(
     url: String,
     serviceId: Int,
 ): String? = resolveNonYouTubeStreamId(url, serviceId) { "" }.ifEmpty { null }
 
-/** Non-YouTube channel link; YouTube home if id unknown to the service. */
+/** Non-YouTube channel link; YouTube home fallback. */
 internal fun nonYouTubeChannelUrlOrHome(
     channelId: String,
     serviceId: Int,
 ): String = resolveNonYouTubeChannelUrl(channelId, serviceId) { "" }.ifEmpty { "https://www.youtube.com/" }
 
-/** Bilibili uploader from NewPipe export: name from export, avatar from Bilibili if it answers. */
+/** NewPipe-export uploader: exported name, best-effort Bilibili avatar. */
 internal suspend fun bilibiliSubscriptionFromNewPipe(
     context: Context,
     mid: Long,

@@ -2,7 +2,7 @@ package io.github.aedev.flow.content
 
 import io.github.aedev.flow.player.stream.model.MediaFormat
 
-/** File extension of the container, as the local server's format lists show it. */
+/** Container file extension (local server format lists). */
 val MediaFormat.suffix: String
     get() =
         when (this) {

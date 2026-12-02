@@ -7,8 +7,8 @@ import io.github.aedev.flow.content.ServiceIds
 import io.github.aedev.flow.data.model.Video
 
 /**
- * YouTube playlist via app playlist repository; continuation `yt:l:<token>`, id in [Page.id].
- * Failed first page throws (route errors); failed continuation ends list.
+ * App playlist repository; continuation `yt:l:<token>` (id in [Page.id]).
+ * First-page failure throws; continuation failure ends list.
  */
 internal object LocalServerYouTubePlaylist {
     private const val MORE = "yt:l:"

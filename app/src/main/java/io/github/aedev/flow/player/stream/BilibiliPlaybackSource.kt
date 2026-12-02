@@ -10,7 +10,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Bilibili leg of [PlaybackLoadResolver]: streams + related lane (or live room) → one [ResolvedPlayback] step. */
+/** [PlaybackLoadResolver] Bilibili branch: VOD or live [ResolvedPlayback] step. */
 internal class BilibiliPlaybackSource(
     private val api: BilibiliApi,
 ) {
@@ -26,7 +26,7 @@ internal class BilibiliPlaybackSource(
     ): VodFromBilibili =
         coroutineScope {
             val ref = BilibiliRef.Video.parse(request.videoId)
-            // Started first: requests overlap; failure costs only related lane.
+            // Parallel related fetch; failure isolated.
             val related =
                 async {
                     try {
@@ -51,7 +51,7 @@ internal class BilibiliPlaybackSource(
             )
         }
 
-    /** Live room: no related lane, no parts; plays the room's stream. */
+    /** Live room: stream only. */
     suspend fun resolveLive(request: PlaybackResolutionRequest): LiveFromBilibili {
         val roomId = BilibiliRef.Live.ofId(request.videoId)?.roomId ?: throw BilibiliContentNotAvailableException("Not a live room id")
         return LiveFromBilibili(api.livePlayback(roomId))

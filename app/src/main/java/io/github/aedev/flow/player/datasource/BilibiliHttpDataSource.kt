@@ -13,7 +13,7 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import io.github.aedev.flow.player.error.PlayerDiagnostics
 import io.github.aedev.flow.player.error.StreamDenialClassifier
 
-/** One Bilibili CDN transfer; two mirrors, both tried with fallback ([HedgedOpen]); speed → [BilibiliMirrors]. */
+/** Bilibili CDN transfer: hedged two-mirror open ([HedgedOpen]), throughput to [BilibiliMirrors]. */
 @UnstableApi
 internal class BilibiliHttpDataSource(
     private val defaultRequestProperties: Map<String, String>,
@@ -27,7 +27,7 @@ internal class BilibiliHttpDataSource(
         val length: Long,
     )
 
-    // In-progress transfer: URL + bytes moved (BilibiliMirrors.recordSpeed).
+    // Active transfer: URL, bytes ([BilibiliMirrors.recordSpeed]).
     private var speedUrl: String? = null
     private var readBytes = 0L
     private var readNanos = 0L
@@ -84,7 +84,7 @@ internal class BilibiliHttpDataSource(
             }
             currentUri = openedUri
             speedUrl = openedUri.toString()
-            // Only worth-a-look requests: needed other mirror, or slow to answer; rest is normal.
+            // Log filter: hedged or slow opens.
             val answeredMs = SystemClock.elapsedRealtime() - startedMs
             if (hedged || answeredMs >= BilibiliHttpSupport.SLOW_OPEN_LOG_MS) {
                 Log.w(
@@ -98,7 +98,7 @@ internal class BilibiliHttpDataSource(
             if (e.responseCode == 403) logForbidden(dataSpec)
             throw e
         } catch (e: java.io.IOException) {
-            // Cancelled request (seek away) is not a failure.
+            // Seek cancellation excluded.
             if (e !is java.io.InterruptedIOException && e.cause !is java.io.InterruptedIOException) {
                 Log.w(
                     "BiliCdn",

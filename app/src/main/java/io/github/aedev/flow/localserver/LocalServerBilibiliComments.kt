@@ -31,7 +31,7 @@ internal object LocalServerBilibiliComments {
         return CommentsResult(page.comments.map { it.toCommentItem(videoUrl, hasReplies = true) }, page.nextOffset?.let { Page("c:$it") })
     }
 
-    /** Video danmaku for the client-side overlay; empty if none. */
+    /** Video danmaku for client overlay; empty if none. */
     fun danmaku(
         context: Context,
         mediaUrl: String,

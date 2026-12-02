@@ -3,18 +3,18 @@ package io.github.aedev.flow.localserver
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 
-/** Ports tried in a row from [FIRST_PORT]. */
+/** Sequential port attempts from [FIRST_PORT]. */
 internal const val PORT_SPAN = 10
 
 internal const val FIRST_PORT = 8080
 
-/** Port and server of a successful [startOnFreePort]. */
+/** [startOnFreePort] result: port and server. */
 internal data class Bound<T>(
     val port: Int,
     val value: T,
 )
 
-/** Probe before start: Ktor binds on a worker thread, a taken port is uncatchable there. */
+/** Pre-start probe: Ktor binds on worker thread (bind failure uncatchable). */
 internal fun canBind(port: Int): Boolean =
     runCatching {
         ServerSocket().use {
@@ -23,7 +23,7 @@ internal fun canBind(port: Int): Boolean =
         }
     }.isSuccess
 
-/** First port that [free] and [start] accept; null if none. */
+/** First port accepted by [free] and [start]; null if none. */
 internal fun <T> startOnFreePort(
     first: Int = FIRST_PORT,
     span: Int = PORT_SPAN,

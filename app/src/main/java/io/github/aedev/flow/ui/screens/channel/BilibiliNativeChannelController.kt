@@ -102,7 +102,7 @@ internal class BilibiliNativeChannelController(
         }
     }
 
-    /** The Videos tab's sort chips: [BilibiliChannelSort] in declaration order, latest chosen first. */
+    /** Videos sort chips: [BilibiliChannelSort] order, latest default. */
     fun selectFilter(
         kind: ChannelTabKind,
         tabParams: String?,

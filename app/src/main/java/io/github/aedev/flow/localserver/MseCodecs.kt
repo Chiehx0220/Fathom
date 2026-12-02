@@ -1,6 +1,6 @@
 package io.github.aedev.flow.localserver
 
-/** MSE `codecs`: AV1 tier letter (`M`/`H`) uppercase; lowercase rejected → video AdaptationSet dropped. */
+/** MSE `codecs`: uppercase AV1 tier letter required (`M`/`H`). */
 internal fun String.forMse(): String {
     if (!startsWith("av01.", ignoreCase = true)) return this
     val parts = split('.').toMutableList()

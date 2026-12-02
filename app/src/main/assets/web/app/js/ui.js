@@ -1,10 +1,10 @@
-// Screen building blocks: cards, rows, shelves, buttons; item on `el.item` (options menu, detail pane).
+// Screen builders: cards, rows, shelves, buttons; item on `el.item`.
 (() => {
 const h = FT.h;
 
-// Open target for video/channel/playlist; real anchors (native mouse behaviour).
+// Video/channel/playlist link target (native anchors).
 FT.link = {
-    // `local`: finished download, played from the phone's file
+    // `local`: finished download from phone file.
     watch: (video) => `#/watch?s=${video.serviceId ?? FT.serviceOfUrl(video.url)}&u=${FT.enc(video.url)}${video.local ? '&local=1' : ''}`,
     channel: (url, service) => `#/channel?s=${service ?? FT.serviceOfUrl(url)}&u=${FT.enc(url)}`,
     playlist: (item) => item.isLocal ? `#/mylist?u=${FT.enc(item.id)}` : `#/playlist?s=${item.serviceId ?? FT.store.service}&u=${FT.enc(item.id)}`,
@@ -22,7 +22,7 @@ const thumb = (v, badge) => {
     return box;
 };
 
-// A video as a card, for shelves and grids.
+// Video card.
 FT.videoCard = (v, key) => {
     const el = h('a', { class: 'card', href: FT.link.watch(v), tabindex: '-1', data: { f: '', key: key || v.url } },
         thumb(v), h('div', { class: 'card-title' }, v.title), h('div', { class: 'card-meta' }, meta(v)));
@@ -63,7 +63,7 @@ FT.playlistCard = (p) => {
     return p.ghost ? FT.ghost.card(el) : el;
 };
 
-// Sideways row: edge fade; arrow buttons for pointer only (CSS; swipe/remote scroll natively), not data-f.
+// Horizontal row: edge fade, pointer-only arrows (no data-f).
 FT.scroller = (row) => {
     const wrap = h('div', { class: 'row-wrap' });
     const arrow = (dir) => h('button', { type: 'button', class: 'row-arrow ' + dir, tabindex: '-1', 'aria-label': FT.t(dir === 'left' ? 'scroll_left' : 'scroll_right'),
@@ -97,7 +97,7 @@ FT.loading = (text) => h('div', { class: 'loading' }, h('div', { class: 'spinner
 
 FT.empty = (icon, title, text) => h('div', { class: 'empty' }, FT.icon(icon), h('h2', {}, title), text ? h('p', {}, text) : null);
 
-// fetch network errors carry no useful message
+// Fetch network errors: generic message.
 const UNREACHABLE = /failed to fetch|load failed|networkerror|network request failed/i;
 
 FT.failure = (message, retry) => h('div', { class: 'empty' }, FT.icon('cloud_off'), h('h2', {}, FT.t('load_failed_title')),

@@ -55,11 +55,11 @@ import io.github.aedev.flow.localserver.searchHistory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-// Past searches scanned while typing / shown.
+// Search history scan/display limits.
 private const val HISTORY_LOOKBACK = 50
 private const val MAX_SUGGESTIONS = 8
 
-/** Remote typing workarounds: type here, tap a past search, speak. Page runs the search. */
+/** Remote search: typing, history, voice; page executes. */
 @Composable
 internal fun SearchField(send: (String) -> Unit) {
     val context = LocalContext.current
@@ -68,7 +68,7 @@ internal fun SearchField(send: (String) -> Unit) {
     var focused by remember { mutableStateOf(false) }
     var history by remember { mutableStateOf<List<String>>(emptyList()) }
 
-    // Reloaded on field entry (fresh searches listed).
+    // Reload on focus.
     LaunchedEffect(focused) {
         if (focused) {
             history =
@@ -101,7 +101,7 @@ internal fun SearchField(send: (String) -> Unit) {
                 onSearch = { search(text) },
                 modifier = Modifier.weight(1f),
             )
-            // Field height, separate: pill keeps own shape.
+            // Separate field height (pill shape).
             FilledIconButton(
                 onClick = { search(text) },
                 enabled = text.isNotBlank(),
@@ -169,7 +169,7 @@ private fun SearchInput(
     )
 }
 
-/** Speech recognizer launcher; [onResult] gets the top hypothesis. */
+/** Speech recognizer launcher; top hypothesis to [onResult]. */
 @Composable
 private fun rememberVoiceSearch(onResult: (String) -> Unit): () -> Unit {
     val context = LocalContext.current

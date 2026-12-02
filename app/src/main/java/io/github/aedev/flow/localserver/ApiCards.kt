@@ -11,7 +11,7 @@ import io.github.aedev.flow.content.StreamInfoItem
 import io.github.aedev.flow.player.stream.model.StreamType
 import kotlinx.serialization.json.JsonElement
 
-// Extractor results → wire shapes. `channelId` = full channel URL.
+// Extractor results to wire shapes; `channelId`: full channel URL.
 
 internal const val SHORT_MAX_SECONDS = 120
 
@@ -24,7 +24,7 @@ internal fun BilibiliDanmakuPosition.webName() =
 
 private fun StreamType?.isLive() = this == StreamType.LIVE_STREAM
 
-/** Empty without real avatar (client draws initial). */
+/** Empty without avatar (client initial). */
 private fun realAvatar(
     hasAvatar: Boolean,
     url: () -> String,
@@ -74,7 +74,7 @@ internal fun PlaylistInfoItem.toCard() =
         isLocal = false,
     )
 
-/** One card per item, by kind. */
+/** Per-kind card mapping. */
 internal fun List<InfoItem>.toCards(): List<JsonElement> =
     map {
         when (it) {

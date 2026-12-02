@@ -4,7 +4,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 
-/** Return YouTube Dislike estimate; both counts null while off or unanswered. */
+/** Return YouTube Dislike estimate; null counts when off or unanswered. */
 @Serializable
 internal class DislikesDto(
     val enabled: Boolean,
@@ -14,7 +14,7 @@ internal class DislikesDto(
 
 private const val DISLIKES_TIMEOUT_MS = 5_000L
 
-/** `id` (video url) asks for counts; `enabled` switches the service. */
+/** `id` (video url): count query; `enabled`: toggle. */
 internal fun RequestContext.handleApiDislikes(params: Query): DislikesDto {
     params.bool("enabled")?.let(dbHelper::setReturnYouTubeDislike)
     if (!dbHelper.returnYouTubeDislike()) return DislikesDto(enabled = false)

@@ -1,4 +1,4 @@
-// DeArrow: community titles and thumbnails on YouTube cards; looked up by the phone.
+// DeArrow titles and thumbnails on YouTube cards; phone lookup.
 (() => {
 const YOUTUBE_ID = /^[\w-]{11}$/;
 
@@ -10,7 +10,7 @@ const items = FT.phoneLookup(async (entries) => {
 
 const eligible = (v) => !!v && YOUTUBE_ID.test(v.id || '') && (v.serviceId ?? 0) === 0 && !v.isLive && !v.local;
 
-// Original stays in the tooltip and on the card's item (saves and feedback use it).
+// Original kept: tooltip and card item (saves, feedback).
 const retitle = (el, title) => {
     if (!title || el.textContent === title) return;
     el.title = el.textContent;
@@ -34,7 +34,7 @@ FT.dearrow = {
     title(el, video) {
         if (eligible(video)) items.get(video.id, video.duration || 0).then((item) => item && retitle(el, item.title));
     },
-    // Switched here or on the phone: forget answers; what is on screen stays.
+    // Toggle change (either side): cache reset, on-screen state kept.
     reset: items.reset,
 };
 

@@ -28,7 +28,7 @@ internal object LocalServerBilibiliStreams {
     private const val PREVIEW_RETRY_MS = 30 * 1000L
     private const val PREVIEW_GIVE_UP_MS = 10 * 60 * 1000L
 
-    /** Bilibili answers previews empty at first: [retryPreviews] backfills. */
+    /** Initially empty previews: [retryPreviews] backfill. */
     private class CachedInfo(
         val info: StreamInfo,
         val video: BilibiliVideoInfo,
@@ -40,9 +40,7 @@ internal object LocalServerBilibiliStreams {
 
     private val infoCache = ConcurrentHashMap<String, CachedInfo>()
 
-    /**
-     * Metadata, video-only + audio-only DASH, related list. Short-lived cache shared by watch page, manifest, stream requests.
-     */
+    /** Metadata, DASH video/audio, related list; short-TTL cache (watch page, manifest, stream requests). */
     fun streamInfo(
         context: Context,
         mediaUrl: String,
@@ -76,7 +74,7 @@ internal object LocalServerBilibiliStreams {
         return info
     }
 
-    /** Previews still missing, retry spacing passed, give-up window not over. */
+    /** Preview retry due: missing, spacing elapsed, within window. */
     internal fun previewRetryDue(
         hasFrames: Boolean,
         nowMs: Long,
@@ -113,18 +111,7 @@ internal object LocalServerBilibiliStreams {
         info.audioStreams = BilibiliStreamBridge.convertAudioFormats(video.bvid, playback.audioFormats)
         info.previewFrames = listOfNotNull(previews)
         info.relatedItems =
-            related.map {
-                bilibiliVideoItem(
-                    "${it.bvid}?p=1",
-                    it.title,
-                    it.thumbnailUrl,
-                    it.durationSec,
-                    it.viewCount,
-                    it.uploader.name,
-                    it.uploader.mid,
-                    it.uploader.avatarUrl,
-                )
-            }
+            related.map { it.toVideoItem() }
         return info
     }
 

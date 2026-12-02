@@ -13,7 +13,7 @@ import kotlinx.coroutines.coroutineScope
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** No time/live filter in Bilibili search; both applied to results. */
+/** Client-side live/recency filters (no API equivalent). */
 @Singleton
 class BilibiliVideoSource
     @Inject
@@ -46,7 +46,7 @@ class BilibiliVideoSource
             filter: SearchFilter,
         ): List<String> = if (filter == SearchFilter.LIVE) listOf(queries.firstOrNull().orEmpty()) else queries.take(MAX_QUERIES)
 
-        /** Popular list: [pages] fetched together; a failed page costs only its videos. */
+        /** Popular list, [pages] in parallel; per-page failure isolation. */
         suspend fun popular(pages: Int = POPULAR_PAGES): List<Video> =
             coroutineScope {
                 (1..pages)
@@ -77,7 +77,7 @@ class BilibiliVideoSource
                     .map(::withUploadTime)
             }
 
-        // Mapper stamps "now"; freshness filter needs upload time.
+        // Upload time over mapper default (freshness filter).
         private fun withUploadTime(item: BilibiliSearchItem.Video): Video {
             val video = BilibiliVideoMapper.videoFromSearch(item)
             return if (item.uploadTimeSec > 0) video.copy(timestamp = item.uploadTimeSec * MILLIS_PER_SECOND) else video

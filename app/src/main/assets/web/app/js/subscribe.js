@@ -1,4 +1,4 @@
-// Subscribe button (when subscribed, a bell toggles notifications) and the channel's block menu.
+// Subscribe button, notification bell, channel block menu.
 (() => {
 const h = FT.h;
 const SVG = 'http://www.w3.org/2000/svg';
@@ -64,7 +64,7 @@ FT.subscribeButton = (channel) => {
     };
 };
 
-// Block/unblock; a block offers undo; `done(blocked)` follows each change.
+// Block toggle with undo; `done(blocked)` per change.
 FT.setBlocked = (channel, on, done) => FT.api.block(channel.id, on, channel.name).then(() => {
     if (done) done(on);
     const undo = { label: FT.t('undo'), run: () => FT.api.block(channel.id, false).then(() => { if (done) done(false); }).catch(() => FT.toast(FT.t('could_not_save'))) };

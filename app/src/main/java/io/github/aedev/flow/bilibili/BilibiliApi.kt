@@ -6,10 +6,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.Json
 
 /**
- * Bilibili web API facade (InnerTube counterpart): VOD, live; no bangumi, no paid content.
+ * Bilibili web API facade (InnerTube counterpart): VOD, live; bangumi and paid content excluded.
  *
  * @param session cookies, forged device, WBI key.
- * @param loggedInCookie user cookie; anonymous caps 1080p.
+ * @param loggedInCookie account cookie; anonymous cap 1080p.
  */
 class BilibiliApi(
     private val session: BilibiliSession,

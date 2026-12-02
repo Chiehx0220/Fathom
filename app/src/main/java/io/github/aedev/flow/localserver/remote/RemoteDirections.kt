@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.localserver.RemoteState
 
-/** Directions page: search, subscriptions/library, direction wheel, shortcut keys. */
+/** Directions page: search, library, wheel, shortcuts. */
 @Composable
 internal fun DirectionsMode(
     state: RemoteState,
@@ -50,14 +50,14 @@ internal fun DirectionsMode(
             wideKey(Icons.Default.Subscriptions, R.string.remote_subscriptions) { send("goto:subscriptions") }
             wideKey(Icons.Default.VideoLibrary, R.string.library) { send("goto:library") }
         }
-        // Wheel takes remaining room up to a comfortable size (small phone: keys stay on screen).
+        // Wheel fills remaining height, capped (small screens).
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             DirectionWheel(send, minOf(300.dp, maxHeight, maxWidth))
         }
         ButtonGroup(overflowIndicator = {}, modifier = Modifier.fillMaxWidth()) {
             shortcutKey(Icons.AutoMirrored.Filled.ArrowBack, R.string.remote_back) { send("back") }
             shortcutKey(Icons.Default.Home, R.string.remote_home) { send("goto:home") }
-            // Menu, not MoreVert: web key-hints overlay glyph for "key:menu".
+            // Menu icon: web key-hint parity for "key:menu".
             shortcutKey(Icons.Default.Menu, R.string.remote_options) { send("key:menu") }
         }
     }

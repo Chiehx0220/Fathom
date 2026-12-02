@@ -5,10 +5,10 @@ import io.github.aedev.flow.bilibili.BilibiliPlayback
 import io.github.aedev.flow.data.local.VideoQuality
 import io.github.aedev.flow.data.model.Video
 
-/** Steps resolved by the Bilibili native client. */
+/** Native Bilibili client steps. */
 sealed interface BilibiliStep : ResolvedPlayback
 
-/** Bilibili VOD: no live/SABR/upcoming; one step = metadata + streams ([playback]) + related lane. */
+/** VOD single step: metadata, streams ([playback]), related lane. */
 data class VodFromBilibili(
     val playback: BilibiliPlayback,
     val relatedVideos: List<Video>,
@@ -18,7 +18,7 @@ data class VodFromBilibili(
     val resumePositionOverrideMs: Long?,
 ) : BilibiliStep
 
-/** Bilibili live room via native client: one step (no premiere/SABR variants). */
+/** Live room single step (no premiere/SABR variants). */
 data class LiveFromBilibili(
     val playback: BilibiliLivePlayback,
 ) : BilibiliStep

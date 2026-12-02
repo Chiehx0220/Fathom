@@ -16,7 +16,7 @@ import io.github.aedev.flow.data.subscriptions.ChannelRssParser
 import io.github.aedev.flow.data.subscriptions.SubscriptionFeedRepository
 import java.util.concurrent.TimeUnit
 
-/** Background check of non-YouTube subscription: full channel-tabs fetch, floored to [MIN_CHECK_INTERVAL_MS] (risk control). */
+/** Non-YouTube background check: full channel-tab fetch, [MIN_CHECK_INTERVAL_MS] floor (risk control). */
 internal object NonYouTubeChannelCheck {
     private val MIN_CHECK_INTERVAL_MS = TimeUnit.HOURS.toMillis(2)
     private const val TAG = "NonYouTubeChannelCheck"
@@ -29,7 +29,7 @@ internal object NonYouTubeChannelCheck {
         fun subscriptionFeedRepository(): SubscriptionFeedRepository
     }
 
-    /** Null for a YouTube channel (worker checks via RSS). */
+    /** Null for YouTube (worker RSS path). */
     suspend fun checkOrNull(
         context: Context,
         subscription: ChannelSubscription,
@@ -58,7 +58,7 @@ internal object NonYouTubeChannelCheck {
                 )
         val latestVideo = videos.firstOrNull() ?: return emptyList()
 
-        // No Bilibili shorts: no reel verdict.
+        // No Bilibili shorts.
         dependencies.subscriptionFeedRepository().seedFromNotificationCheck(videos)
 
         val newVideos = newVideosSince(videos, subscription.lastVideoId)
@@ -84,7 +84,7 @@ internal object NonYouTubeChannelCheck {
         }
     }
 
-    /** As [ChannelRssParser.newEntriesSince] for a plain [Video] list from channel-tabs. */
+    /** [ChannelRssParser.newEntriesSince] counterpart for [Video] lists. */
     private fun newVideosSince(
         videos: List<Video>,
         lastVideoId: String?,

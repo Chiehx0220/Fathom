@@ -3,7 +3,7 @@ package io.github.aedev.flow.bilibili
 import java.net.URLDecoder
 import java.net.URLEncoder
 
-/** Typed identity, parsed once per boundary; string [id] only for storage/routes. Id shape decides ownership. */
+/** Typed Bilibili identity, boundary-parsed; string [id] for storage/routes only. Ownership by id shape. */
 sealed interface BilibiliRef {
     /** Storage/route form. */
     val id: String

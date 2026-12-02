@@ -14,7 +14,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.aedev.flow.R
 import kotlinx.coroutines.launch
 
-/** Confirm → enable server → [send] → [WaitingForPageDialog]. */
+/** Confirm, enable server, [send], [WaitingForPageDialog]. */
 @Composable
 internal fun EnableServerAndSend(
     send: () -> Unit,

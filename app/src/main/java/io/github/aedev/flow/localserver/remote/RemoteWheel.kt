@@ -42,7 +42,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.max
 
-// Finger travel (dp) = one press while swiping the wheel.
+// Swipe travel per step (dp).
 private const val SWIPE_STEP_DP = 40f
 
 private enum class WheelKey(
@@ -54,7 +54,7 @@ private enum class WheelKey(
     RIGHT("key:right"),
 }
 
-/** Eyes-free wheel: tap = nearest direction, swipe = step per direction, hold = card options; centre OK. */
+/** Eyes-free wheel: tap direction, swipe steps, hold options, centre OK. */
 @Composable
 internal fun DirectionWheel(
     send: (String) -> Unit,
@@ -147,14 +147,14 @@ internal fun DirectionWheel(
     }
 }
 
-/** Direction furthest along from centre. */
+/** Dominant direction. */
 private fun wheelKeyAt(fromCentre: Offset): WheelKey =
     when {
         abs(fromCentre.x) > abs(fromCentre.y) -> if (fromCentre.x > 0) WheelKey.RIGHT else WheelKey.LEFT
         else -> if (fromCentre.y > 0) WheelKey.DOWN else WheelKey.UP
     }
 
-/** Direction mark; static (no flicker under moving finger). */
+/** Static direction mark. */
 @Composable
 private fun Arrow(
     icon: ImageVector,
@@ -169,7 +169,7 @@ private fun Arrow(
     )
 }
 
-/** OK: standard filled icon button; scalloped disc relaxes to circle under finger. */
+/** OK button: scalloped disc morphing on press. */
 @Composable
 private fun OkKey(
     send: (String) -> Unit,

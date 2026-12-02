@@ -12,7 +12,7 @@ import io.github.aedev.flow.bilibili.BilibiliSession
 import okhttp3.OkHttpClient
 import javax.inject.Singleton
 
-/** Singleton [BilibiliSession]: anonymous cookies, forged device, daily WBI key minted once, shared by all requests. */
+/** Singleton [BilibiliSession]: shared cookies, device, daily WBI key. */
 @Module
 @InstallIn(SingletonComponent::class)
 object BilibiliModule {
@@ -25,7 +25,7 @@ object BilibiliModule {
     fun provideBilibiliApi(session: BilibiliSession): BilibiliApi = BilibiliApi(session)
 }
 
-/** Non-injected access to the singleton [BilibiliApi] (e.g. use case built with fixed arguments in tests). */
+/** Non-injected [BilibiliApi] access. */
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface BilibiliEntryPoint {

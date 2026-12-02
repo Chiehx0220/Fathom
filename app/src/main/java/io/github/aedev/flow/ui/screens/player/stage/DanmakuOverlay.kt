@@ -7,7 +7,7 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.supportsBulletComments
 import io.github.aedev.flow.ui.screens.player.state.PlayerScreenState
 
-// VideoStage hook: danmaku (VOD) or live chat layer for videos of a danmaku service.
+// VideoStage hook: VOD danmaku or live chat layer.
 @Composable
 internal fun BoxScope.DanmakuOverlay(
     video: Video,

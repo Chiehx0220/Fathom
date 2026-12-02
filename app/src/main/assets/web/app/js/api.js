@@ -25,11 +25,11 @@ const remembered = (key, ttlMs, load) => {
     return value;
 };
 
-// Video fields the server needs to save/like/list.
+// Server-required video fields (save, like, list).
 const videoQuery = (v) => ({
     url: v.url, title: v.title, uploader: v.channelName || '', thumbnail: v.thumbnailUrl || '', uploaderUrl: v.channelId || '',
 });
-// Redirect/page answers: only ok matters.
+// Redirect/page responses: status only.
 const act = async (path, params) => {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== null) query.set(key, value);
@@ -42,17 +42,17 @@ const playlistAction = (params) => getJson('/playlist_action', params);
 
 FT.api = {
     forget: () => memo.clear(),
-    // Pushes and visibility returns read past the burst window.
+    // Burst-window bypass for push and visibility refresh.
     fresh: () => { memo.delete('settings'); memo.delete('blocked'); },
 
-    // more: fresh discovery round (infinite scroll), never memoized (handleApiRecommendations more=1).
+    // more: fresh discovery round (infinite scroll), unmemoized.
     recommendations: (service, more) => more
         ? getJson('/api/v1/recommendations', { serviceId: service, more: 1 })
         : remembered(`rec:${service}`, 120000, () => getJson('/api/v1/recommendations', { serviceId: service })),
     home: (service) => remembered(`home:${service}`, 120000, () => getJson('/api/v1/home', { serviceId: service })),
     feed: (service, group) => remembered(`feed:${service}:${group || ''}`, 300000, () => getJson('/api/v1/feed', { serviceId: service, group })),
     groups: () => getJson('/api/v1/groups'),
-    // options: count (unread only), clear; listing marks read.
+    // count: unread only; listing marks read; clear.
     notifications: (options) => getJson('/api/v1/notifications', options),
     history: () => getJson('/api/v1/history'),
     library: (service) => getJson('/api/v1/library', { serviceId: service }),
@@ -72,14 +72,14 @@ FT.api = {
     settings: (changes) => changes
         ? getJson('/api/v1/settings', changes).finally(() => memo.delete('settings'))
         : remembered('settings', BURST_MS, () => getJson('/api/v1/settings')),
-    // switchTo: profile id to switch to (the app restarts).
+    // switchTo: target profile id (app restart).
     sponsorBlock: (changes) => getJson('/api/v1/sponsorblock', changes),
     wellbeing: (changes) => getJson('/api/v1/wellbeing', changes),
     blockedChannels: () => remembered('blocked', BURST_MS, () => getJson('/api/v1/blocked')),
     profiles: (switchTo) => getJson('/api/v1/profiles', switchTo ? { switch: switchTo } : {}),
     download: (action, service, id, choice = {}) => getJson('/api/v1/download', { action, serviceId: service, id, ...choice }),
 
-    // notify: playback settled (pause/close/switch) → history subscribers refresh; timer reports silent.
+    // notify: settled playback (pause, close, switch) refreshes history; timer reports silent.
     progress: (id, service, percent, duration, { notify = false } = {}) => fetch('/api/v1/watch_progress?' + new URLSearchParams({ id, serviceId: service, percent, durationSeconds: duration }), { keepalive: true })
         .then(() => { if (notify) dispatchEvent(new Event('ft:history')); }).catch(() => {}),
     onHistoryChange: (handler) => FT.on('ft:history', handler),

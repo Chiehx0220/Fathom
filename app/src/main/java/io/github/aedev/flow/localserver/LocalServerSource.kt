@@ -14,7 +14,7 @@ internal class ListPage(
     val next: Page?,
 )
 
-/** Channel page info. Image urls null if none. */
+/** Channel page info; nullable image urls. */
 class ChannelHeader(
     val name: String,
     val url: String,
@@ -49,9 +49,9 @@ internal class CommentsResult(
     val disabled: Boolean = false,
 )
 
-/** Routes by service id to its [LocalServerBackend]. */
+/** Service-id routing to [LocalServerBackend]. */
 internal object LocalServerSource {
-    /** Plain home feed (services without a personalised one). */
+    /** Unpersonalised home feed. */
     fun home(
         context: Context,
         serviceId: Int,
@@ -89,7 +89,7 @@ internal object LocalServerSource {
         nextPage: Page?,
     ): CommentsResult = backendFor(serviceId).comments(context, videoUrl, nextPage)
 
-    /** Uploaded videos only; none where unsupported. */
+    /** Uploads only; empty where unsupported. */
     fun danmaku(
         context: Context,
         serviceId: Int,
@@ -97,7 +97,7 @@ internal object LocalServerSource {
     ): List<Bullet> = backendFor(serviceId).danmaku(context, mediaUrl)
 }
 
-/** Stream lists for proxy and DASH manifest, any service. */
+/** Stream lists for proxy and DASH manifest. */
 internal interface StreamLists {
     val length: Long
     val videoStreams: List<VideoStream>
@@ -123,14 +123,14 @@ internal fun LocalServerSource.streams(
     fresh: Boolean,
 ): StreamLists = backendFor(serviceId).streams(context, mediaUrl, fresh)
 
-/** One video's data for watch page, downloads, subtitles. */
+/** Video data: watch page, downloads, subtitles. */
 internal fun LocalServerSource.streamInfo(
     context: Context,
     serviceId: Int,
     mediaUrl: String,
 ): StreamInfo = backendFor(serviceId).streamInfo(context, mediaUrl)
 
-/** [streamInfo] + related list (service's own or ranked). */
+/** [streamInfo] with related list (native or ranked). */
 internal fun LocalServerSource.watchInfo(
     dbHelper: HistoryDbHelper,
     serviceId: Int,

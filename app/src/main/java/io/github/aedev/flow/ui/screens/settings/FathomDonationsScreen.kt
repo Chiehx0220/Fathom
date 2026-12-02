@@ -43,7 +43,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBar
 import io.github.aedev.flow.ui.screens.settings.about.DonationsScreen
 
-/** Support page: Fathom, then upstream Flow; each with own donation way. */
+/** Support page: Fathom and upstream Flow sections. */
 @Composable
 fun FathomDonationsScreen(
     onNavigateBack: () -> Unit,
@@ -89,7 +89,7 @@ fun FathomDonationsScreen(
     }
 }
 
-/** Fathom's links; the first is the primary action. */
+/** Fathom links; first primary. */
 @Composable
 private fun FathomSupportSection() {
     val uriHandler = LocalUriHandler.current

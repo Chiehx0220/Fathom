@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import java.util.concurrent.CopyOnWriteArraySet
 
-/** [ForwardingPlayer] so the media session re-reads [getMediaMetadata] after GlobalPlayerState enriches the video. */
+/** [ForwardingPlayer] forcing media-session [getMediaMetadata] re-read after video enrichment. */
 internal open class MetadataSyncingPlayer(
     wrapped: Player,
     private val log: (String) -> Unit,
@@ -43,7 +43,7 @@ internal open class MetadataSyncingPlayer(
         }
     }
 
-    /** Re-pushes session metadata on every [currentVideo] change, until returned job cancelled. */
+    /** Metadata re-push per [currentVideo] change, until job cancellation. */
     fun syncMetadataWith(
         scope: CoroutineScope,
         currentVideo: Flow<Video?>,

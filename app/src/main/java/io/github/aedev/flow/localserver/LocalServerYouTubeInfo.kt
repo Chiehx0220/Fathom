@@ -20,7 +20,7 @@ import io.github.aedev.flow.utils.youtubeVideoIdFromUrl
 import kotlinx.coroutines.runBlocking
 import java.time.Instant
 
-/** YouTube [StreamInfo] for watch page, downloads, subtitles: details from repository; streams, captions, storyboard from PoToken-attested InnerTube; related by caller. */
+/** YouTube [StreamInfo]: repository details; PoToken-attested InnerTube streams, captions, storyboard; related by caller. */
 internal object LocalServerYouTubeInfo {
     fun streamInfo(
         context: Context,
@@ -58,7 +58,7 @@ internal object LocalServerYouTubeInfo {
             info.subtitles = subtitlesOf(it)
             info.previewFrames = framesOf(it, info.duration)
         }
-        // Summary lacks description, watch response has it; best-effort, empty on miss.
+        // Description from watch response; empty on miss.
         runCatching { runBlocking { repo.getVideoDescription(videoId) } }.getOrNull()?.description?.text?.takeIf { it.isNotBlank() }?.let {
             info.description = Description(it, Description.PLAIN_TEXT)
         }

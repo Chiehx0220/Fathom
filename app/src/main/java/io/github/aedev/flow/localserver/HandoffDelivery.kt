@@ -14,7 +14,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.GlobalPlayerState
 
-/** Delivers a [Handoff]: opens the video when the app is visible, else posts a notification. */
+/** [Handoff] delivery: open when visible, else notification. */
 internal class HandoffDelivery(
     private val context: Context,
 ) {
@@ -28,7 +28,7 @@ internal class HandoffDelivery(
         if (visible) context.startActivity(open) else notify(handoff, open)
     }
 
-    // Loaded video not reloaded by player route: history does not reseed it.
+    // Loaded video: no history reseed by player route.
     private fun seekLoadedVideo(
         handoff: Handoff,
         play: Boolean,

@@ -22,7 +22,7 @@ private const val WEB_PAGE_USN = "fathom:web-page"
 private const val WEB_ADDRESS_USN = "fathom:web-address"
 private const val SERVER_OFF_USN = "fathom:server-off"
 
-/** [DlnaDevicePickerDialog] with web page entries beside the DLNA devices. */
+/** [DlnaDevicePickerDialog] plus web page targets. */
 @Composable
 internal fun CastPickerWithWebPage(
     devices: List<DlnaDevice>,

@@ -5,11 +5,9 @@ import io.github.aedev.flow.bilibili.serviceIdOfVideo
 import io.github.aedev.flow.content.ServiceIds
 import io.github.aedev.flow.data.model.isYouTubeServiceId
 
-/*
- * Local-server URL-keyed InfoItems ↔ native bare-id keys; YouTube and Bilibili.
- */
+// URL-keyed InfoItems and native bare ids (YouTube, Bilibili).
 
-/** Bare channel id → URL: YouTube canonical, or Bilibili space page for numeric id. */
+/** Channel id to URL: YouTube canonical, numeric to Bilibili space. */
 fun channelIdToUrl(
     channelId: String,
     serviceId: Int = ServiceIds.YOUTUBE,
@@ -20,7 +18,7 @@ fun channelIdToUrl(
         "https://www.youtube.com/channel/$channelId"
     }
 
-/** Channel URL → bare id (YouTube, Bilibili); else null. */
+/** Channel URL to bare id; else null. */
 fun channelUrlToId(url: String?): String? {
     if (url == null) return null
     var normalized = url.trim()
@@ -38,12 +36,12 @@ fun channelUrlToId(url: String?): String? {
     return BilibiliRef.Uploader.ofLink(normalized)?.id
 }
 
-/** Bare id → YouTube or Bilibili URL; `item.url` must parse back to the id. */
+/** Bare id to URL (round-trippable). */
 fun videoIdToUrl(
     videoId: String,
     serviceId: Int = ServiceIds.YOUTUBE,
 ): String {
-    // Pre-normalisation rows hold a whole Bilibili link as id: read as its id.
+    // Legacy whole-link Bilibili id.
     val id = LocalServerMedia.getVideoId(videoId)
     val isYouTube = serviceIdOfVideo(id, serviceId).isYouTubeServiceId
     return if (isYouTube) "https://www.youtube.com/watch?v=$id" else LocalServerBilibili.videoUrl(id)
@@ -51,7 +49,7 @@ fun videoIdToUrl(
 
 fun playlistIdToUrl(playlistId: String): String = "https://www.youtube.com/playlist?list=$playlistId"
 
-/** Bare `list=` id of a playlist URL; playlist id. */
+/** Bare playlist id from URL. */
 fun playlistUrlToId(url: String?): String? {
     if (url == null) return null
     val idx = url.indexOf("list=")

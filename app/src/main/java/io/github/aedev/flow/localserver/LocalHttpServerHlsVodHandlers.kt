@@ -3,7 +3,7 @@ package io.github.aedev.flow.localserver
 import io.github.aedev.flow.utils.youtubeVideoIdFromUrl
 import java.net.URLEncoder
 
-// VOD as HLS: master playlist + media playlist per file.
+// VOD HLS: master playlist plus per-file media playlist.
 
 private const val HLS_TYPE = "application/vnd.apple.mpegurl"
 
@@ -25,7 +25,7 @@ internal fun RequestContext.handleHlsVod(
         return
     }
 
-    // Any quality of the file, not only default-offer ones.
+    // Any file quality (beyond default offer).
     val catalog = StreamCatalog.of(extractor, highest = true)
     val ranges =
         catalog.videos.firstOrNull { it.id == repId }?.let { it.init to it.index }
@@ -63,7 +63,7 @@ private class IndexFetch(
     val bytes: ByteArray?,
 )
 
-/** Range fetch; fresh web-client URL answers 403 for ~1-2 s: retried. */
+/** Range fetch; retry for transient 403 on fresh web-client URL (~1-2 s). */
 private fun fetchIndex(
     url: String,
     key: String,
@@ -95,7 +95,7 @@ private fun warmRep(
     val url = catalog.urlOf(repId) ?: return
     val key = repCacheKey(serviceId, mediaUrl, repId)
     LocalServerCaches.streamUrlCache.put(key, url, 3600000)
-    // UA must match the minting client; web-client URLs reject others
+    // Minting-client UA required (web-client URLs).
     youtubeVideoIdFromUrl(mediaUrl)
         ?.let { LocalServerYouTubeStreams.extractionFor(it)?.usedClient?.userAgent }
         ?.let { LocalServerCaches.streamUaCache.put(key, it, 3600000) }

@@ -1,16 +1,16 @@
-// Shared helpers; everything hangs off FT.
+// Shared helpers on FT.
 const FT = (window.FT = window.FT || {});
 
 FT.$ = (selector, root = document) => root.querySelector(selector);
 FT.$$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
-// Window event subscription; returns the unsubscribe function.
+// Window event subscription; returns unsubscribe.
 FT.on = (type, handler) => {
     addEventListener(type, handler);
     return () => removeEventListener(type, handler);
 };
 
-// Element builder; text always as text (no markup injection from network titles).
+// Element builder; text nodes only (no markup injection).
 //   FT.h('a', { class: 'card', href: '#/x', onclick: fn, data: { key: 'k' } }, child, 'text', [more])
 FT.h = (tag, props, ...kids) => {
     const el = document.createElement(tag);
@@ -36,7 +36,7 @@ FT.brandMark = () => FT.h('img', { class: 'brand-mark', src: document.querySelec
 
 FT.enc = encodeURIComponent;
 
-// Settled pictures fade in; capture on document, as load does not bubble to window.
+// Load fade-in; capture phase (load does not bubble).
 for (const type of ['load', 'error']) document.addEventListener(type, (e) => { if (e.target.tagName === 'IMG') e.target.classList.add('ld'); }, true);
 
 // Card picture: YouTube hq720 → hqdefault (480x360, cover-cropped, ~90% fewer bytes); other hosts unchanged.
@@ -89,7 +89,7 @@ FT.tn = (key, n, values) => {
 const compact = new Intl.NumberFormat(BCP47, { notation: 'compact', maximumFractionDigits: 1 });
 FT.count = (n) => (n === undefined || n === null || n < 0 ? '' : compact.format(n));
 
-// 0 means the source gave no count.
+// 0: count absent.
 FT.views = (n) => (n > 0 ? FT.t('count_views', { count: FT.count(n) }) : '');
 
 // Related list; first entry is up-next (no Shorts).
@@ -112,7 +112,7 @@ FT.toast = (message, undo) => {
     toastTimer = setTimeout(close, undo ? 6000 : 2200);
 };
 
-// Runs fn at most once per animation frame.
+// Per-frame throttle.
 FT.frame = (fn) => {
     let queued = false;
     return (...args) => {
@@ -155,7 +155,7 @@ FT.phoneLookup = (load, { max = 50, wait = 40 } = {}) => {
     };
 };
 
-// Clipboard copy, true on success; navigator.clipboard needs a secure context (plain HTTP here), execCommand fallback.
+// Clipboard copy: execCommand fallback (navigator.clipboard needs secure context).
 FT.copyText = async (text) => {
     try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -200,7 +200,7 @@ FT.avatar = (name, src, extra = '') => {
     return box;
 };
 
-// Re-read while visible: pushed `topics`, visibility, 3 s poll unless `covered` by an open socket.
+// Visible-only refresh: pushed `topics`, visibility, 3 s poll without socket (`covered`).
 FT.followState = (scope, refresh, { topics = [], covered = false } = {}) => {
     const run = () => {
         if (document.hidden || !scope.live()) return;
@@ -213,7 +213,7 @@ FT.followState = (scope, refresh, { topics = [], covered = false } = {}) => {
     scope.dispose(() => { clearInterval(timer); unsubscribe.forEach((off) => off()); document.removeEventListener('visibilitychange', run); });
 };
 
-// Edit guard: reads started before or during an edit are stale.
+// Edit guard: overlapping reads stale.
 FT.editGuard = () => {
     let busy = 0;
     let last = 0;

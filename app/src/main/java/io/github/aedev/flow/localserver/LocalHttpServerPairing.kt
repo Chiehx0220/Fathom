@@ -7,7 +7,7 @@ private const val JSON = "application/json; charset=UTF-8"
 
 internal enum class Gate { ADMIT, PAIR_PAGE, REFUSE }
 
-/** Loopback and paired browsers pass; unpaired get the pairing page at `/` and [ICON_PATH]. */
+/** Loopback/paired pass; unpaired: pairing page at `/` and [ICON_PATH]. */
 internal fun gateFor(
     path: String,
     paired: Boolean,
@@ -19,7 +19,7 @@ internal fun gateFor(
         else -> Gate.REFUSE
     }
 
-/** False when the request was answered here (pairing page or refusal). */
+/** False: answered here (pairing page or refusal). */
 internal fun RequestContext.admits(
     reply: Reply,
     path: String,
@@ -41,7 +41,7 @@ internal fun RequestContext.admits(
         }
     }
 
-/** `/pair?code=`: a right code sets the session cookie. */
+/** `/pair?code=`: session cookie on valid code. */
 internal fun RequestContext.handlePair(
     reply: Reply,
     params: Query,

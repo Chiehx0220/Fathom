@@ -3,7 +3,7 @@ package io.github.aedev.flow.localserver
 import java.net.InetAddress
 import java.util.concurrent.ExecutorService
 
-// Per-request dependencies; handlers are extension functions in sibling files.
+// Per-request dependencies for handler extensions.
 internal class RequestContext(
     internal val peer: InetAddress,
     internal val dbHelper: HistoryDbHelper,

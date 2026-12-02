@@ -1,4 +1,4 @@
-// AiSList: labels and notices for flagged channels; matched by the phone.
+// AiSList flagged-channel labels and notices; phone-side matching.
 (() => {
 const h = FT.h;
 
@@ -18,7 +18,7 @@ FT.aiList = {
             if (kind && !FT.$('.ai-tag', meta)) meta.prepend(h('span', { class: 'ai-tag' }, FT.t('ai_suspected')));
         });
     },
-    // Notice on a flagged channel's page, with the way to allow it.
+    // Flagged-channel notice with allow action.
     notice(channel) {
         const box = h('div', { class: 'ai-note', hidden: true });
         verdict(channel.id).then((kind) => {
@@ -33,7 +33,7 @@ FT.aiList = {
         });
         return box;
     },
-    // Switched here or on the phone: forget answers; what is on screen stays.
+    // Toggle change (either side): cache reset, on-screen state kept.
     reset: verdicts.reset,
 };
 

@@ -5,15 +5,11 @@ import io.github.aedev.flow.bilibili.BilibiliApi
 import io.github.aedev.flow.bilibili.BilibiliChannelVideo
 import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.model.Playlist
-import io.github.aedev.flow.data.model.Video
-import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
+import io.github.aedev.flow.player.stream.BilibiliVideoMapper
 
-/** Whole Bilibili series/season, 30/page to the end. */
+/** Full series/season, 30/page. */
 internal object BilibiliPlaylistLoader {
     private const val MAX_PAGES = 40
-    private val DATE = DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneOffset.UTC)
 
     suspend fun load(
         api: BilibiliApi,
@@ -34,19 +30,9 @@ internal object BilibiliPlaylistLoader {
         }
         val mapped =
             videos.distinctBy { it.bvid }.map { video ->
-                Video(
-                    id = "${video.bvid}?p=1",
-                    title = video.title,
-                    channelName = video.authorName.ifBlank { uploader?.name.orEmpty() },
-                    channelId = ref.mid.toString(),
-                    thumbnailUrl = video.thumbnailUrl,
-                    duration = video.durationSec,
-                    viewCount = video.viewCount,
-                    uploadDate = video.uploadTimeSec.takeIf { it > 0 }?.let { DATE.format(Instant.ofEpochSecond(it)) } ?: "",
-                    channelThumbnailUrl = uploader?.avatarUrl.orEmpty(),
-                    serviceId = BILIBILI_SERVICE_ID,
-                )
+                BilibiliVideoMapper.videoFromChannel(video, ref.mid, uploader?.name.orEmpty(), uploader?.avatarUrl.orEmpty())
             }
+
         return Playlist(
             id = playlistId,
             name = ref.name,

@@ -19,8 +19,8 @@ internal class BilibiliLive(
     suspend fun room(roomId: Long): BilibiliLiveRoom {
         val headers = session.headers(liveReferer(roomId))
         val url = "$ROOM_BASE_INFO_URL$roomId&req_biz=web_room_componet"
-        val response = json.decodeFromString<RoomBaseInfoResponse>(session.get(url, headers))
-        // Single-room answer: short room number returns under the long one.
+        val response = session.getJson<RoomBaseInfoResponse>(json, url, headers)
+        // Single-room response keyed by long room id.
         val rooms = response.data?.byRoomIds.orEmpty()
         val room = rooms[roomId.toString()] ?: rooms.values.singleOrNull()
         if (response.code != 0 || room == null || room.roomId <= 0) {
@@ -30,7 +30,7 @@ internal class BilibiliLive(
             roomId = room.roomId,
             title = room.title,
             coverUrl = (room.coverFromUser ?: room.cover).toHttps(),
-            // No avatar in room info; see BilibiliApi.
+            // Avatar absent from room info; filled by BilibiliApi.
             uploader = BilibiliUploader(room.uid, room.uname, room.face.orEmpty().toHttps()),
             viewerCount = room.online,
             startedAtSec = parseStartTime(room.liveTime),
@@ -53,7 +53,7 @@ internal class BilibiliLive(
     suspend fun streams(roomId: Long): BilibiliLiveStreams {
         val headers = session.headers(liveReferer(roomId))
         val url = "$ROOM_PLAY_INFO_URL?room_id=$roomId&protocol=0,1&format=0,1,2&codec=0,1&qn=10000&platform=web&dm_disabled=1"
-        val response = json.decodeFromString<RoomPlayInfoResponse>(session.get(url, headers))
+        val response = session.getJson<RoomPlayInfoResponse>(json, url, headers)
         if (response.code != 0) throw BilibiliContentNotAvailableException(response.message.ifBlank { "Bilibili code ${response.code}" })
         var hls: String? = null
         var flv: String? = null
@@ -78,8 +78,8 @@ internal class BilibiliLive(
     }
 
     suspend fun recommended(): List<BilibiliLiveItem> {
-        val headers = session.headers(LIVE_HOME)
-        val response = json.decodeFromString<RecommendedLivesResponse>(session.get(RECOMMENDED_URL, headers))
+        val headers = session.headers(BilibiliSession.LIVE_REFERER)
+        val response = session.getJson<RecommendedLivesResponse>(json, RECOMMENDED_URL, headers)
         if (response.code != 0) return emptyList()
         return response.data.orEmpty().filter { it.roomid > 0 }.map {
             BilibiliLiveItem(
@@ -93,10 +93,10 @@ internal class BilibiliLive(
         }
     }
 
-    /** Room [mid] streams from now; rebroadcast excluded. */
+    /** Current live room of [mid]; rebroadcast excluded. */
     suspend fun roomOf(mid: Long): BilibiliLiveItem? {
-        val headers = session.headers(LIVE_HOME)
-        val response = json.decodeFromString<LiveStatusByUidsResponse>(session.get("$STATUS_BY_UIDS_URL$mid", headers))
+        val headers = session.headers(BilibiliSession.LIVE_REFERER)
+        val response = session.getJson<LiveStatusByUidsResponse>(json, "$STATUS_BY_UIDS_URL$mid", headers)
         val room = response.data?.get(mid.toString())
         if (response.code != 0 || room == null || room.liveStatus != 1 || room.roomId <= 0) return null
         return BilibiliLiveItem(
@@ -112,7 +112,7 @@ internal class BilibiliLive(
     suspend fun chatAccess(roomId: Long): BilibiliLiveChatAccess {
         val headers = session.headers(liveReferer(roomId))
         val params = linkedMapOf("id" to roomId.toString(), "type" to "0")
-        val response = json.decodeFromString<DanmuInfoResponse>(session.get(session.signedUrl(DANMU_INFO_URL, params), headers))
+        val response = session.getJson<DanmuInfoResponse>(json, session.signedUrl(DANMU_INFO_URL, params), headers)
         val data = response.data
         if (response.code != 0 || data == null || data.token.isEmpty()) {
             throw BilibiliContentNotAvailableException("Could not get the live chat token")
@@ -154,7 +154,6 @@ internal class BilibiliLive(
         const val STATUS_BY_UIDS_URL = "https://api.live.bilibili.com/room/v1/Room/get_status_info_by_uids?uids[]="
         const val RECOMMENDED_URL = "https://api.live.bilibili.com/room/v1/room/get_user_recommend?page_size=30&platform=web"
         const val FALLBACK_CHAT_ENDPOINT = "wss://broadcastlv.chat.bilibili.com/sub"
-        const val LIVE_HOME = "https://live.bilibili.com/"
         val START_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
     }
 }

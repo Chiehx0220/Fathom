@@ -10,9 +10,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** Bilibili danmaku of [EnhancedPlayerManager]: manager forwards lifecycle only; rest lives here. */
+/** [EnhancedPlayerManager] danmaku facade (lifecycle forwarding only). */
 class PlayerDanmaku {
     private var handler: DanmakuHandler? = null
+
+    // Stable pre-attach flows (no resubscription per read).
+    private val noLiveRoom = MutableStateFlow<Long?>(null)
+    private val noComments = MutableStateFlow<List<DanmakuComment>>(emptyList())
 
     fun attach(scope: CoroutineScope) {
         handler = DanmakuHandler(scope)
@@ -28,7 +32,7 @@ class PlayerDanmaku {
         handler?.loadBilibili(api, info)
     }
 
-    /** On video load: Bilibili danmaku, else clear the previous video's. */
+    /** Video load: Bilibili danmaku or clear. */
     fun onPlaybackLoaded(
         info: BilibiliVideoInfo?,
         context: Context?,
@@ -36,12 +40,12 @@ class PlayerDanmaku {
         if (info != null && context != null) load(bilibiliApi(context), info) else reset()
     }
 
-    /** [roomId]: live room whose chat the danmaku layer shows. */
+    /** [roomId]: live chat source room. */
     fun startLive(roomId: Long) = handler?.startLive(roomId)
 
     val liveRoom: StateFlow<Long?>
-        get() = handler?.liveRoomId ?: MutableStateFlow(null)
+        get() = handler?.liveRoomId ?: noLiveRoom
 
     val comments: StateFlow<List<DanmakuComment>>
-        get() = handler?.comments ?: MutableStateFlow(emptyList())
+        get() = handler?.comments ?: noComments
 }

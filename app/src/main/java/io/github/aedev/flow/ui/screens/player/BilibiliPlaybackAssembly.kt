@@ -9,7 +9,7 @@ import io.github.aedev.flow.player.stream.VideoQualityOptions
 import io.github.aedev.flow.player.stream.VodFromBilibili
 import io.github.aedev.flow.player.stream.buildStreams
 
-// Bilibili halves of PlaybackStreamPreparer, PlaybackPreparer; extensions keep upstream files Bilibili-free.
+// Bilibili extensions of PlaybackStreamPreparer / PlaybackPreparer (merge isolation).
 
 private fun identityOf(video: Video) =
     PlaybackStreamPreparer.StreamIdentity(
@@ -21,7 +21,7 @@ private fun identityOf(video: Video) =
         embeddedAvatarUrls = listOfNotNull(video.channelThumbnailUrl.takeIf { it.isNotBlank() }),
     )
 
-/** Bilibili counterpart: streams + identity without a watch response. */
+/** Streams + identity without watch response. */
 internal fun PlaybackStreamPreparer.assembleVod(
     videoId: String,
     cached: Video?,
@@ -47,7 +47,7 @@ internal fun PlaybackStreamPreparer.assembleVod(
     )
 }
 
-/** Bilibili counterpart: room HLS master, or FLV if no HLS. */
+/** Live: HLS master, FLV fallback. */
 internal fun PlaybackStreamPreparer.assembleLive(
     videoId: String,
     cached: Video?,
@@ -67,7 +67,7 @@ internal fun PlaybackStreamPreparer.assembleLive(
     )
 }
 
-/** Bilibili VOD assembly, same hand-off; no SABR session, no InnerTube formats. */
+/** VOD assembly: no SABR session or InnerTube formats. */
 internal suspend fun PlaybackPreparer.prepareBilibiliVodStreams(
     videoId: String,
     streams: PlaybackStreamPreparer.VodStreams,

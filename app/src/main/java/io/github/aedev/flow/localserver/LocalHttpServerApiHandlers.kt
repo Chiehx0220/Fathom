@@ -27,14 +27,14 @@ internal fun RequestContext.handleApiHome(params: Query): SearchResult {
         items = page.items
         next = page.next
     } else {
-        // fetchTrendingItems(): no pagination.
+        // fetchTrendingItems(): unpaginated.
         items = source.trending(serviceId)
         next = null
     }
     return dbHelper.withoutHidden(items).toSearchResult(next)
 }
 
-// Ranked home (YouTube: FlowNeuro); `more=1` = next discovery round; `hasMore` replaces nextPage.
+// Ranked home (YouTube: FlowNeuro); `more=1`: next discovery round; `hasMore` replaces nextPage.
 internal fun RequestContext.handleApiRecommendations(params: Query): SearchResult {
     val serviceId = getServiceId(params)
     val nextPage = params.page("nextPage")
@@ -43,7 +43,7 @@ internal fun RequestContext.handleApiRecommendations(params: Query): SearchResul
     var alreadyRanked = false
     var hasMore = false
     if (serviceId != LocalServerMedia.SERVICE_YOUTUBE) {
-        // Not pre-ranked: ranked below; service nextPage covers `more`.
+        // Unranked source: ranked below, nextPage for `more`.
         val page = source.home(serviceId, nextPage)
         items = page.items
         hasMore = page.next != null
@@ -53,7 +53,7 @@ internal fun RequestContext.handleApiRecommendations(params: Query): SearchResul
         alreadyRanked = true
         hasMore = more
     } else {
-        // Trending + discovery + subs, ranked; later rounds via continueDiscoveryFeed().
+        // Trending, discovery, subscriptions, ranked; later rounds: continueDiscoveryFeed().
         val (feedItems, more) = dbHelper.buildAndRankHomeFeed(serviceId)
         items = feedItems
         alreadyRanked = true
@@ -125,7 +125,7 @@ internal fun RequestContext.handleApiWatchProgress(params: Query): Status {
 
 internal fun RequestContext.handleApiHistory() = Listing(dbHelper.historyCards())
 
-// Subscriptions + bookmarked playlists + watch-later (Library screen).
+// Library: subscriptions, bookmarked playlists, watch later.
 internal fun RequestContext.handleApiLibrary(): LibraryDto =
     LibraryDto(
         dbHelper.subscriptions().toCards(),
@@ -145,7 +145,7 @@ internal fun RequestContext.handleApiPlaylist(params: Query): PlaylistPageDto {
     val playlistUrl = params.required("id")
     val nextPage = params.page("nextPage")
     val playlist = source.playlist(serviceId, playlistUrl, nextPage)
-    // -1 when source omits the count
+    // -1: count absent.
     val header =
         PlaylistHeaderDto(
             playlist.header.url,
@@ -157,7 +157,7 @@ internal fun RequestContext.handleApiPlaylist(params: Query): PlaylistPageDto {
     return PlaylistPageDto(header, dbHelper.withoutHidden(playlist.items).toCards(), playlist.next.token())
 }
 
-// Watch-screen button state: channel subscribed/blocked, video saved/liked/disliked.
+// Watch-screen button state: subscribed/blocked, saved/liked/disliked.
 internal fun RequestContext.handleApiState(params: Query): ButtonState {
     val videoUrl = params["id"].orEmpty()
     val channelUrl = params["channel"].orEmpty()
@@ -171,7 +171,7 @@ internal fun RequestContext.handleApiState(params: Query): ButtonState {
     )
 }
 
-// SponsorBlock segments (seconds): skip button + seek-bar marks; YouTube only.
+// SponsorBlock segments (s): skip button, seek-bar marks; YouTube only.
 internal fun RequestContext.handleApiSponsor(params: Query): SponsorSegments {
     val serviceId = getServiceId(params)
     val videoUrl = params["id"].orEmpty()
@@ -200,7 +200,7 @@ internal fun RequestContext.handleApiSponsor(params: Query): SponsorSegments {
     return SponsorSegments(segments)
 }
 
-// Phone settings shared with the web page; query params saved first.
+// Shared phone settings; query params persisted first.
 internal fun RequestContext.handleApiSettings(params: Query): SettingsDto {
     params.bool("hideWatched")?.let(dbHelper::setHideWatched)
     params.bool("hideShorts")?.let(dbHelper::setHideShorts)

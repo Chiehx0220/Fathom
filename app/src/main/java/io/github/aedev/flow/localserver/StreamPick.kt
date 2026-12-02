@@ -2,7 +2,7 @@ package io.github.aedev.flow.localserver
 
 import io.github.aedev.flow.player.stream.model.VideoStream
 
-/** Stream URL for a plain `/stream` request; null if [lists] has nothing for it. */
+/** Plain `/stream` URL from [lists]; null if none. */
 internal fun pickStreamUrl(
     lists: StreamLists,
     itag: Int,
@@ -26,7 +26,7 @@ internal fun pickStreamUrl(
 
 internal const val NO_ITAG = -1
 
-/** Itag-less services (Bilibili): manifest tags each Representation with its media type. */
+/** Itag-less services: manifest media-type tag. */
 private fun pickByMediaType(
     lists: StreamLists,
     mediaType: String,
@@ -57,7 +57,7 @@ private fun pickByItag(
         ?: lists.videoOnlyStreams.firstOrNull { it.itag == itag }?.content
         ?: lists.audioStreams.firstOrNull { it.itag == itag && (it.audioTrackId ?: "") == (trackId ?: "") }?.content
 
-/** Tallest stream within [targetHeight]; else the tallest overall; else the first. */
+/** Tallest within [targetHeight], else tallest, else first. */
 private fun List<VideoStream>.bestFit(targetHeight: Int): VideoStream {
     fun height(stream: VideoStream) = LocalServerMedia.getResolutionHeight(stream.resolution)
 

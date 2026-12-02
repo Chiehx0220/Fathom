@@ -7,14 +7,12 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-/**
- * Hedged open over mirrors: first alone, next after hedge delay or failure; first answer wins, rest cancelled.
- */
+/** Hedged mirror open: staggered by delay or failure; first success wins, rest cancelled. */
 internal object HedgedOpen {
     class Winner<T>(
         val value: T,
         val url: String,
-        /** Winner was not first mirror: slow/failed start covered. */
+        /** Non-primary winner. */
         val hedged: Boolean,
     )
 
@@ -68,7 +66,7 @@ internal object HedgedOpen {
         fun cancelAll() {
             decided.set(true)
             futures.forEach { it.cancel(true) }
-            // Attempt may finish between last poll and now: release what it opened.
+            // Late completion race: release.
             while (true) {
                 val late = outcomes.poll() ?: break
                 if (late is Outcome.Opened<T>) close(late.value)

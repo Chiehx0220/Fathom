@@ -1,4 +1,4 @@
-// Options menu of the selected card: Menu key, `m`, phone wheel long press, card button; holds focus while open.
+// Card options menu (Menu key, `m`, wheel long press, button); focus trap.
 (() => {
 const h = FT.h;
 let opener = null;
@@ -17,7 +17,7 @@ const place = (panel, anchor) => {
     panel.style.top = top + 'px';
 };
 
-// Panel over scrim, focus trapped; `position` runs after insert.
+// Scrim panel with focus trap; `position` post-insert.
 const present = (panel, focus, position) => {
     opener = FT.focus.el;
     const menu = root();
@@ -28,7 +28,7 @@ const present = (panel, focus, position) => {
     FT.focus.select(focus, { scroll: false });
 };
 
-// Watched, not interested (feeds only), block channel: the phone's video menu.
+// Phone video-menu parity: watched, not interested (feeds), block channel.
 const feedbackItems = (el, drop) => {
     const it = el.item;
     const watched = (it.progress || 0) >= 100;
@@ -73,7 +73,7 @@ FT.menu = {
         present(panel, FT.$('[data-f]', panel), () => place(panel, options.anchor));
     },
 
-    // Dialog with caller content; closes like menu (scrim, Back, button).
+    // Custom-content dialog; menu-style dismissal.
     panel(title, body) {
         const close = h('button', { type: 'button', class: 'menu-item', data: { f: '', key: 'panel-close' }, onclick: () => FT.menu.close() }, FT.icon('close'), FT.t('close'));
         present(h('div', { class: 'menu-panel wide', role: 'dialog', 'aria-label': title }, h('div', { class: 'menu-title' }, title), body, close), close);

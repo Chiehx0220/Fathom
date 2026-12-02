@@ -11,7 +11,7 @@ import java.io.IOException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-/** Local web UI + API + remote-control WebSocket, one port. */
+/** Web UI, API and remote-control WebSocket on one port. */
 class LocalHttpServer(
     private val context: android.content.Context,
     private val port: Int,

@@ -25,7 +25,7 @@ data class BilibiliChannelVideo(
 data class BilibiliChannelVideosPage(
     val videos: List<BilibiliChannelVideo>,
     val hasMore: Boolean,
-    /** App API pages by last video's aid. */
+    /** App API cursor: last video aid. */
     val lastAid: Long,
 )
 

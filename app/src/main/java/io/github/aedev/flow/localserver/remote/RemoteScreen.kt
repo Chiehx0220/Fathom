@@ -61,7 +61,7 @@ private enum class RemoteMode(
     TOUCHPAD(R.string.remote_tab_touchpad, Icons.Default.TouchApp),
 }
 
-/** Remote screen: connection top bar, mode pages, mode switch. */
+/** Remote screen: connection bar, mode pages, switcher. */
 @Composable
 internal fun RemoteScreen(onBack: () -> Unit) {
     val lock by RemoteSession.remoteLock.collectAsState()
@@ -71,7 +71,7 @@ internal fun RemoteScreen(onBack: () -> Unit) {
     val keysFocus = remember { FocusRequester() }
     LaunchedEffect(lock.locked) { if (lock.locked) keysFocus.requestFocus() }
 
-    // Follows page state (video open → playback); manual tab choice holds until it changes again.
+    // Follows page state; manual tab held until next change.
     LaunchedEffect(lock.locked, state.watching) {
         if (lock.locked) mode = if (state.watching) RemoteMode.PLAYBACK else RemoteMode.DIRECTIONS
     }
@@ -89,7 +89,7 @@ internal fun RemoteScreen(onBack: () -> Unit) {
                 },
         topBar = { RemoteTopBar(lock, onBack) },
         bottomBar = {
-            // Modes require a paired page.
+            // Paired-only modes.
             if (lock.locked) RemoteModeBar(mode) { mode = it }
         },
     ) { padding ->

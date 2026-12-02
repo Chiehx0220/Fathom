@@ -1,12 +1,12 @@
 /* Screen-specific layout: home, search, library, channel and settings. */
 
-/* Home: featured video, then shelves. Thumbnails are toned down and washed toward the page colour at every edge to sit in the frame. */
+/* Home: featured video, shelves; thumbnail tone-down and edge wash. */
 .hero { position: relative; height: clamp(260px, 32vw, 400px); margin: 6px var(--pad-x) 0; overflow: hidden; border-radius: 26px; background: var(--s2); }
 .hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.82) contrast(1.03); }
 .hero::before { content: ''; position: absolute; inset: 0; background:
     linear-gradient(180deg, color-mix(in srgb, var(--bg) 22%, transparent) 0%, transparent 30%, color-mix(in srgb, var(--bg) 45%, transparent) 62%, color-mix(in srgb, var(--bg) 92%, transparent) 100%),
     linear-gradient(100deg, color-mix(in srgb, var(--bg) 80%, transparent) 0%, color-mix(in srgb, var(--bg) 30%, transparent) 40%, transparent 62%); }
-/* Caption on clear glass: poster blurred through a light wash of the page colour. */
+/* Clear-glass caption over blurred poster. */
 .hero-cap { position: absolute; left: 20px; bottom: 20px; z-index: 1; max-width: min(620px, calc(100% - 40px)); padding: 16px 22px 18px; border-radius: 22px;
     background: color-mix(in srgb, var(--bg) 38%, transparent);
     -webkit-backdrop-filter: blur(26px) saturate(1.6); backdrop-filter: blur(26px) saturate(1.6); }
@@ -30,7 +30,7 @@ body[data-input="keys"] .pill.sel { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px v
 .more.auto:not(.manual) { padding: 0; min-height: 1px; }
 .more.auto:not(.manual) > * { display: none; }
 
-/* Search: capped and centered, rather than left-anchored, on a wide screen. */
+/* Search: capped, centred on wide screens. */
 .searchbar { max-width: 900px; margin: 14px auto 4px; padding: 0 var(--pad-x); }
 .suggest { display: flex; flex-direction: column; gap: 4px; max-width: 900px; margin: 10px auto 0; padding: 0 var(--pad-x); }
 .suggest-row { display: flex; align-items: center; gap: 4px; }
@@ -51,7 +51,7 @@ body[data-input="keys"] .suggest-item.sel { background: var(--s2); box-shadow: 0
 .ai-note[hidden] { display: none; }
 .ai-note span:not(.i) { flex: 1; }
 
-/* Settings: side nav (scrolling row when narrow) + panel; group = rows with a thin gap, outer corners large, inner small. */
+/* Settings: side nav (scroll row when narrow) and panel; grouped rows, outer/inner corner radii. */
 .settings { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 32px; max-width: 1080px; padding: 8px var(--pad-x) 32px; }
 .set-nav { position: sticky; top: calc(var(--bar-h) + 16px); align-self: start; display: flex; flex-direction: column; gap: 4px; }
 .set-tab { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 8px 18px; border: 0; border-radius: 22px; background: none; color: var(--mute); font-weight: 500; text-align: left; white-space: nowrap; }
@@ -116,7 +116,7 @@ body[data-input="keys"] .switch.sel { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px
   .set-tab.on { background: var(--s3); }
 }
 
-/* Home: offer to swap in new recommendations without moving the page. */
+/* Home: new-recommendations offer (no layout shift). */
 .newbar { position: sticky; top: calc(var(--bar-h) + 8px); z-index: 20; display: flex; justify-content: center; margin: 8px var(--pad-x) 0; pointer-events: none; }
 .newbar[hidden] { display: none; }
 .newbar .btn { pointer-events: auto; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); }

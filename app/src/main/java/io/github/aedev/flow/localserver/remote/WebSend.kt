@@ -9,7 +9,7 @@ import io.github.aedev.flow.utils.parseYouTubeLink
 
 internal const val SETTINGS_ROUTE = "settings"
 
-/** Watch URL of a video or short in [text]; else null. */
+/** Watch URL of video/short in [text]; else null. */
 internal fun sharedVideoUrl(text: String?): String? =
     when (val link = text?.let(::parseYouTubeLink)) {
         is YouTubeLink.Video -> videoIdToUrl(link.id)
@@ -17,10 +17,10 @@ internal fun sharedVideoUrl(text: String?): String? =
         else -> null
     }
 
-/** True when delivered to a page; else held for the next page. */
+/** True: delivered; else held. */
 internal fun queueVideoForPage(url: String) = RemoteSession.sendOrHold("play_video:$url")
 
-/** Equivalent to the Settings switch. */
+/** Settings switch equivalent. */
 internal fun enableLocalServer(context: Context) = ServerService.start(context)
 
 internal fun webAddress() = "http://${ServerService.getLocalIpAddress() ?: "127.0.0.1"}:${ServerService.port}"

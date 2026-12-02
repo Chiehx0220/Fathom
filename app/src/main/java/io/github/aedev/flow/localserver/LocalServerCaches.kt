@@ -2,11 +2,11 @@ package io.github.aedev.flow.localserver
 
 import java.util.concurrent.TimeUnit
 
-/** Process-wide proxy-handler caches + fetch HTTP client. */
+/** Process-wide proxy caches and fetch client. */
 internal object LocalServerCaches {
     internal val streamUrlCache = TtlCache<String>(maxItems = 60)
 
-    // InnerTube client that minted each cached URL: googlevideo 403s on UA/client mismatch.
+    // Minting client per cached URL (googlevideo UA check).
     internal val streamUaCache = TtlCache<String>(maxItems = 60)
 
     internal val httpClient: okhttp3.OkHttpClient =
@@ -17,7 +17,7 @@ internal object LocalServerCaches {
             .build()
 }
 
-/** LRU with per-entry expiry; synchronized. */
+/** Synchronized LRU with per-entry TTL. */
 internal class TtlCache<V : Any>(
     private val maxItems: Int,
 ) {

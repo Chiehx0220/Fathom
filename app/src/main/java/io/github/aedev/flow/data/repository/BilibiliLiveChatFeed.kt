@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Socket → bounded inbox drained by [poll]; reader stops [IDLE_MS] after last poll. */
+/** Socket to bounded inbox, drained by [poll]; reader idle timeout [IDLE_MS]. */
 @Singleton
 class BilibiliLiveChatFeed internal constructor(
     private val source: (roomId: Long) -> Flow<BilibiliLiveMessage>,

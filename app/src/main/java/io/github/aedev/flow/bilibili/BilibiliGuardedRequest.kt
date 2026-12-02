@@ -5,10 +5,10 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 /**
- * 2 tries; HTML or -352 (risk control) → fresh device and cookies. Body read on any status (block = 412).
+ * Guarded GET, 2 attempts; HTML or -352 (risk control): fresh device and cookies. Body read on any status (block = 412).
  *
  * @param referer claimed origin page.
- * @param okCodes codes that are answers, not blocks (0, "comments closed").
+ * @param okCodes non-blocking answer codes (0, "comments closed").
  */
 internal suspend fun BilibiliSession.guardedGet(
     json: Json,
@@ -30,7 +30,14 @@ internal suspend fun BilibiliSession.guardedGet(
     throw BilibiliContentNotAvailableException("Bilibili blocked the request: ${last.take(120)}")
 }
 
-/** Unreadable body → content unavailable. */
+/** Single GET decoded as [T]; no risk-control retry. */
+internal suspend inline fun <reified T> BilibiliSession.getJson(
+    json: Json,
+    url: String,
+    headers: Map<String, String>,
+): T = json.decodeFromString<T>(get(url, headers))
+
+/** Unreadable body: content unavailable. */
 internal inline fun <reified T> Json.decodeBilibili(
     body: String,
     what: String = "response",

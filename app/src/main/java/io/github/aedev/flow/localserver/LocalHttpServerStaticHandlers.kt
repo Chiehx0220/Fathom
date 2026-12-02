@@ -2,13 +2,13 @@ package io.github.aedev.flow.localserver
 
 import java.io.FileNotFoundException
 
-// App shell, CSS, JS, fonts; third-party files from assets/web/vendor (e.g. Video.js).
+// App shell, CSS, JS, fonts; third-party files in assets/web/vendor.
 
 private val VENDOR_PATH = Regex("""/vendor/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*""")
 private const val IMMUTABLE = "public, max-age=31536000, immutable"
 private val FONT_PATH = Regex("""/fonts/[A-Za-z0-9._-]+\.woff2""")
 
-/** /vendor/ asset path; null if outside vendor folder or not a plain file name. */
+/** /vendor/ asset path; null on traversal or invalid file name. */
 internal fun vendorAssetPath(path: String): String? {
     if (!VENDOR_PATH.matches(path) || path.split('/').any { it == ".." || it == "." }) return null
     return "web" + path
@@ -34,7 +34,7 @@ private fun RequestContext.assetBytes(asset: String): ByteArray? =
         null
     }
 
-/** Vendor text file; Video.js chunk names are content-hashed, entry files carry page version: cacheable forever. */
+/** Vendor text file: hashed chunk names, versioned entries; immutable cache. */
 internal fun RequestContext.handleVendorAsset(
     reply: Reply,
     path: String,
@@ -49,10 +49,10 @@ internal fun RequestContext.handleVendorAsset(
     reply.send(200, bytes.toString(Charsets.UTF_8), type, IMMUTABLE)
 }
 
-/** /fonts/ asset path; null unless a plain `.woff2` file name. */
+/** /fonts/ asset path; plain `.woff2` names only. */
 internal fun fontAssetPath(path: String): String? = if (FONT_PATH.matches(path) && !path.contains("..")) "web/app$path" else null
 
-/** App font: file names carry a content hash, so cacheable forever and kept across app updates. */
+/** Content-hashed font: immutable cache across app updates. */
 internal fun RequestContext.handleAppFont(
     reply: Reply,
     path: String,
@@ -65,7 +65,7 @@ internal fun RequestContext.handleAppFont(
     reply.sendBytes(200, bytes, "font/woff2", mapOf("Cache-Control" to IMMUTABLE))
 }
 
-// SPA shell, CSS, JS; ?v= ignored (content change bumps WebAssets.appVersion): immutable max-age.
+// SPA shell, CSS, JS: ?v= cache busting ([WebAssets.appVersion]), immutable max-age.
 internal fun RequestContext.handleAppShell(reply: Reply) {
     reply.send(200, WebShell.appPage(), "text/html; charset=UTF-8")
 }

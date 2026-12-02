@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 
-// Wire shapes of `/api/v1/...` (web `Models`); null omitted, explicit null = JsonNull.
+// `/api/v1/...` wire shapes (web `Models`); null omitted, explicit null: JsonNull.
 internal val ApiJson =
     Json {
         encodeDefaults = true
@@ -17,7 +17,7 @@ internal val ApiJson =
 
 internal fun String?.orJsonNull(): JsonElement = this?.let(::JsonPrimitive) ?: JsonNull
 
-/** Answer [body] with a non-200 [code]. */
+/** Non-200 [code] response with [body]. */
 internal inline fun <reified T> fail(
     code: Int,
     body: T,
@@ -94,7 +94,7 @@ internal class Listing(
     val videos: List<VideoCard>,
 )
 
-/** Cards of mixed kinds in one array. */
+/** Mixed-kind card array. */
 @Serializable
 internal class CardListing(
     val videos: List<JsonElement>,

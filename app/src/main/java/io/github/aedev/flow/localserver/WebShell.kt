@@ -2,7 +2,7 @@ package io.github.aedev.flow.localserver
 
 /** Fills the SPA HTML template (assets/web/app/index.html) with phone colours + sources. */
 object WebShell {
-    /** Complete HTML document: template with phone colours + sources. */
+    /** HTML document with phone colours and sources. */
     fun appPage(): String {
         val services =
             LocalServerMedia.SUPPORTED_SERVICE_IDS.joinToString(",") { id ->

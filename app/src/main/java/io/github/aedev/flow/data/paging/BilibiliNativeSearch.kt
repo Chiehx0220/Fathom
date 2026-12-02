@@ -36,7 +36,7 @@ internal object BilibiliNativeSearch {
 
                 ContentType.LIVE -> BilibiliSearchType.LIVE
 
-                // No shorts/playlist tab yet.
+                // Shorts/playlist search unsupported.
                 else -> return BilibiliSearchPage(emptyList(), nextKey = null)
             }
         val page = continuation?.toIntOrNull() ?: 1

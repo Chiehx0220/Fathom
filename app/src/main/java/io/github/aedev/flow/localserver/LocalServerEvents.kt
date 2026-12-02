@@ -25,7 +25,7 @@ internal const val EVENTS_PATH = "/events"
 /** WebSocket paths; same-origin only. */
 internal val SOCKET_PATHS = setOf(REMOTE_PATH, EVENTS_PATH)
 
-/** Frame = topic name only. */
+/** Frame: topic name. */
 internal const val TOPIC_SETTINGS = "settings"
 internal const val TOPIC_SUBSCRIPTIONS = "subscriptions"
 internal const val TOPIC_LIKES = "likes"
@@ -35,7 +35,7 @@ internal const val TOPIC_PROFILES = "profiles"
 
 private const val SETTLE_MS = 150L
 
-/** Topic per source change; initial value skipped; bursts debounced. */
+/** Per-source topics; initial value skipped, debounced. */
 @OptIn(FlowPreview::class)
 internal fun changeTopics(
     sources: List<Pair<String, Flow<Any?>>>,
@@ -50,7 +50,7 @@ internal fun changeTopics(
                 .map { topic }
         }.merge()
 
-/** Settings the page reads; any entry change = topic change. */
+/** Page-visible settings; any entry change publishes. */
 private fun settingsValues(context: Context): Flow<List<Any?>> {
     val preferences = PlayerPreferences(context)
     val data = LocalDataManager(context)
@@ -90,7 +90,7 @@ internal fun appChangeTopics(dbHelper: HistoryDbHelper): Flow<String> {
     )
 }
 
-/** Sends topics for the connection's lifetime. */
+/** Topic stream for connection lifetime. */
 internal suspend fun serveEvents(
     session: DefaultWebSocketSession,
     topics: Flow<String>,

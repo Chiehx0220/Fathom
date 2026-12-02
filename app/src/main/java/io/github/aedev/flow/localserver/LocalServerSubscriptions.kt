@@ -9,7 +9,7 @@ import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
-/** Native storage, no bridge; bare-ID models ↔ URL-keyed [InfoItem]. `runBlocking`: handlers run on background pool. */
+/** Native storage: bare-id models to URL-keyed [InfoItem]; blocking. */
 
 internal fun HistoryDbHelper.subscriptionRepository() = SubscriptionRepository.getInstance(appContext)
 
@@ -30,7 +30,7 @@ fun HistoryDbHelper.isSubscribed(channelUrl: String?): Boolean {
     return runBlocking { subscriptionRepository().isSubscribed(channelId).first() }
 }
 
-/** Subscribe, or refresh name/avatar; tracked state kept. */
+/** Subscribe or refresh name/avatar; tracked state preserved. */
 fun HistoryDbHelper.addSubscription(
     channelUrl: String,
     channelName: String?,
@@ -67,7 +67,7 @@ fun HistoryDbHelper.removeSubscription(channelUrl: String) {
     runBlocking { subscriptionRepository().unsubscribe(channelId) }
 }
 
-/** FlowNeuroEngine block list, direct; ranking already excludes blocked channels (native recommendations too). */
+/** FlowNeuroEngine block list (excluded from ranking). */
 fun HistoryDbHelper.isChannelBlocked(channelUrl: String?): Boolean {
     val channelId = channelUrlToId(channelUrl) ?: return false
     return runBlocking {

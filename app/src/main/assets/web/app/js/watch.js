@@ -1,4 +1,4 @@
-// Watch screen: docked player over details, chapters, related, comments; remote: focus starts on player, Down → details, Up → player.
+// Watch screen: docked player, details, chapters, related, comments; remote focus: player, Down details, Up player.
 (() => {
 const h = FT.h;
 let observer = null;
@@ -57,13 +57,13 @@ const loadComments = async (holder, service, url, scope) => {
     }
 };
 
-// Download button: phone is source of truth; polls while downloading.
+// Download button: phone authoritative; polls while active.
 const downloadButton = (service, info) => {
     let state = 'none';
     const label = h('span', { class: 'lbl' }, FT.t('download'));
     const icon = h('span', {});
     const btn = h('button', { type: 'button', class: 'btn tool wide-only compact', data: { f: '', key: 'download' } }, icon, label);
-    // Hidden when narrow: menus anchor to More.
+    // Narrow: menus anchor to More.
     const anchorEl = () => (btn.getClientRects().length ? btn : btn.moreAnchor || btn);
     const paint = (s) => {
         state = s.state;
@@ -155,7 +155,7 @@ const actionRow = (service, info, scope) => {
         toggle: rate,
     };
 
-    // navigator.share() needs trusted gesture (remote press = WebSocket message); falls back to FT.copyText.
+    // navigator.share() gesture requirement (remote): FT.copyText fallback.
     const share = tool(FT.t('share'), 'share', async () => {
         const link = info.url;
         if (navigator.share) {
@@ -165,7 +165,7 @@ const actionRow = (service, info, scope) => {
     }, 'share', 'tier-mid compact');
     const playlist = tool(FT.t('playlist'), 'playlist_play', () => FT.playlistPicker(video), 'playlist', 'tier-mid');
 
-    // Narrow: audio, cast, download (<480px also playlist, share) behind More; More lit while one is active.
+    // Narrow overflow behind More (<480px: playlist, share); More lit when active.
     let downloadActive = false;
     const syncMore = () => more.classList.toggle('on', downloadActive || audio.classList.contains('on'));
     const audio = tool(FT.t('audio_only'), 'music_note', () => { audio.classList.toggle('on', FT.player.toggleAudioOnly()); syncMore(); }, 'audio', 'wide-only compact');
@@ -230,7 +230,7 @@ const render = async (root, params, scope) => {
     if (!scope.live()) return;
     FT.player.dock('full');
 
-    // Long description folded; whole block is the control (remote focus, OK/click opens); hint line only when more.
+    // Folded description; block-level toggle; hint when overflowing.
     const aboutText = h('div', { class: 'about-text' }, FT.description(info.description, info.descriptionType));
     const aboutHint = h('div', { class: 'about-hint', hidden: true }, FT.icon('expand_more'), h('span', {}, FT.t('show_more')));
     const about = h('div', { class: 'about', tabindex: '-1', data: { f: '', key: 'about' } },
@@ -263,10 +263,10 @@ const render = async (root, params, scope) => {
     slot.classList.remove('ghost');
     root.replaceChildren(slot, page);
     loadComments(commentsHolder, service, info.url, scope);
-    // Measured once sized (layout may lag) and on change (e.g. resize).
+    // Measure after layout and resize.
     new ResizeObserver(() => { const more = about.classList.contains('open') || aboutText.scrollHeight > aboutText.clientHeight + 1; aboutHint.hidden = !more; about.classList.toggle('foldable', more); }).observe(aboutText);
 
-    // Out of view → corner (mini); in view → back.
+    // Off-view: mini; in view: restore.
     if (observer) observer.disconnect();
     observer = new IntersectionObserver(([entry]) => {
         if (FT.route.name !== 'watch' || FT.player.isFullscreen()) return;
@@ -281,9 +281,9 @@ FT.register('watch', {
     ready() { mode.onPlayer = true; FT.focus.clear(); document.body.classList.add('player-mode'); },
 });
 
-// Player has keys: left/right seek, OK pause (or skip segment), Menu fullscreen.
+// Player keys: seek, OK pause/skip, Menu fullscreen.
 FT.command.hook = (name) => {
-    // Up next open: it holds keys (player-upnext.js); only Back here.
+    // Up-next owns keys; Back only.
     if (FT.player.upNextActive) return FT.player.upNextBack(name);
     if (FT.menu.isOpen() || FT.route.name !== 'watch') return false;
     const el = FT.focus.el;
@@ -314,11 +314,11 @@ FT.command.hook = (name) => {
         scrollTo({ top: 0 });
         return true;
     }
-    // Leaving top bar downward or any pick ends player mode.
+    // Top-bar exit or selection ends player mode.
     return false;
 };
 
-// Skin hotkeys + keys below; listed by `?` and player settings menu.
+// Skin hotkeys and local keys; listed by `?` and settings menu.
 const SHORTCUTS = [
     [['Space', 'K'], FT.t('shortcut_play_pause')],
     [['F'], FT.t('shortcut_fullscreen')],
@@ -343,7 +343,7 @@ FT.shortcuts = {
     },
 };
 
-// Video shortcuts on this screen, never while typing.
+// Screen video shortcuts; disabled while typing.
 document.addEventListener('keydown', (e) => {
     // Player shortcut already handled it (focused): skip.
     if (e.defaultPrevented || FT.route.name !== 'watch' || e.ctrlKey || e.metaKey || e.altKey || FT.menu.isOpen()) return;

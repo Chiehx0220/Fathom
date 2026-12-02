@@ -8,14 +8,14 @@ private const val CAST_POLL_MS = 250L
 private const val SEEK_SETTLE_MS = 1_500L
 private const val MIN_SEEK_SECONDS = 5L
 
-/** [DlnaDevice.usn] is the id sent back to start a cast. */
+/** [DlnaDevice.usn]: cast target id. */
 internal fun castState(
     devices: List<DlnaDevice>,
     discovering: Boolean,
     casting: DlnaDevice?,
 ) = CastState(discovering, casting?.usn.orJsonNull(), devices.map { CastDeviceDto(it.friendlyName, it.usn) })
 
-/** `scan=1` starts discovery if idle; reported as running before its coroutine starts. */
+/** `scan=1`: idle discovery start; reported running before coroutine start. */
 internal fun RequestContext.handleCastDevices(params: Query): CastState {
     val scan = params.flag("scan")
     if (scan && !DlnaCastManager.isDiscovering.value) DlnaCastManager.startDiscovery(dbHelper.appContext)

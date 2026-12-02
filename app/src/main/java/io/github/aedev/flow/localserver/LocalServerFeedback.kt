@@ -5,7 +5,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import io.github.aedev.flow.data.model.Video as FlowVideo
 
-// Native use case: same learning signal, history and feed invalidation as the phone.
+// Native use case: shared learning, history, feed invalidation.
 private fun HistoryDbHelper.feedback() = localServerEntryPoint(appContext).videoFeedback()
 
 internal fun HistoryDbHelper.markNotInterested(video: FlowVideo) = runBlocking { feedback().markNotInterested(video) }
@@ -14,7 +14,7 @@ internal fun HistoryDbHelper.markWatched(video: FlowVideo) = runBlocking { feedb
 
 internal fun HistoryDbHelper.markUnwatched(video: FlowVideo) = runBlocking { feedback().markUnwatched(video) }
 
-/** Runs [action]; false, logged, when injection or the use case fails. */
+/** [action] runner; false and log on injection or use-case failure. */
 private suspend fun attempt(
     what: String,
     action: suspend () -> Unit,
@@ -29,7 +29,7 @@ private suspend fun attempt(
         false
     }
 
-/** Native block (`UC` ids): name kept, action counted, feeds refreshed; other ids or failure: engine block list only. */
+/** Native block (`UC` ids): name kept, counted, feeds refreshed; else engine block list. */
 internal fun HistoryDbHelper.blockChannel(
     channelUrl: String,
     name: String,

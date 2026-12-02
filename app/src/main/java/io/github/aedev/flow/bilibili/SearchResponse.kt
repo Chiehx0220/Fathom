@@ -16,7 +16,7 @@ internal data class SearchResponse(
         val result: List<Item>? = null,
     )
 
-    /** One row; video-row and user-row fields all optional. */
+    /** Search row; video and user fields optional. */
     @Serializable
     data class Item(
         val type: String = "",

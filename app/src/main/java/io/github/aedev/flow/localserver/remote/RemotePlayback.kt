@@ -78,7 +78,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.localserver.RemoteRating
 import io.github.aedev.flow.localserver.RemoteState
 
-/** Playback mode: now playing, seek bar + transport, tool row, back. */
+/** Playback mode: now playing, seek, transport, tools, back. */
 @Composable
 internal fun PlaybackMode(
     state: RemoteState,
@@ -159,7 +159,7 @@ private fun TransportKeys(
     }
 }
 
-// Wavy seek bar: amplitude follows playback; dragging tracks pointer; seek sent on release.
+// Wavy seek bar: playback-driven amplitude, seek on release.
 @Composable
 private fun SeekBar(
     state: RemoteState,
@@ -265,7 +265,7 @@ private fun NowPlaying(
             )
             state.rating?.let { RatingKeys(it, send) }
         }
-        // Mini player: restores video page.
+        // Mini-player restore.
         if (state.minimized) {
             FilledTonalButton(onClick = { send("expand") }, shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(top = 2.dp)) {
                 Icon(Icons.Default.OpenInFull, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -307,7 +307,7 @@ private fun NowPlaying(
                 },
             )
         }
-        // As web skip button: only inside a SponsorBlock segment.
+        // SponsorBlock skip (in-segment only).
         state.skipLabel?.let { label ->
             FilledTonalButton(onClick = { send("skip") }, shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(top = 4.dp)) {
                 Icon(Icons.Default.SkipNext, contentDescription = null, modifier = Modifier.size(18.dp))

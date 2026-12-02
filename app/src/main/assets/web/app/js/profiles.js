@@ -1,9 +1,9 @@
-// Profile menu; switch restarts the app, cover until reconnect.
+// Profile menu; switch restarts app (cover until reconnect).
 (() => {
 const h = FT.h;
 const POLL_MS = 1000;
 const POLL_TIMEOUT_MS = 3000;
-// After this, old profile + not switching = rolled back.
+// Old profile without switching: rollback.
 const SETTLE_MS = 4000;
 const GIVE_UP_MS = 90000;
 const refusal = (reason) => {

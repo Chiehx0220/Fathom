@@ -6,7 +6,7 @@ internal interface ResumeStore {
     var armedAt: Long
 }
 
-/** Mark set before a profile switch; a restart inside [WINDOW_MS] brings the server back. */
+/** Pre-profile-switch resume mark, valid [WINDOW_MS]. */
 internal class ServerResume(
     private val store: ResumeStore,
     private val now: () -> Long = System::currentTimeMillis,
@@ -19,7 +19,7 @@ internal class ServerResume(
         store.armedAt = 0L
     }
 
-    /** True once for a recent mark; cleared either way. */
+    /** Consume-once recent mark. */
     fun consume(): Boolean {
         val at = store.armedAt
         store.armedAt = 0L
@@ -34,7 +34,7 @@ internal class ServerResume(
                 object : ResumeStore {
                     private val prefs = context.getSharedPreferences("fathom_server_resume", Context.MODE_PRIVATE)
 
-                    // commit: process exits right after arming
+                    // Synchronous commit (imminent process exit).
                     override var armedAt: Long
                         get() = prefs.getLong("armed_at", 0L)
                         set(value) {

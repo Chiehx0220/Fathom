@@ -40,7 +40,7 @@ import io.github.aedev.flow.ui.theme.YouTubeRed
 private val PlatformBadgeDotSize = 5.dp
 private val PlatformBadgeFontSize = 9.sp
 
-/** Cards name their service; off when the feed shows one service. */
+/** Card service badge toggle (off for single-service feeds). */
 val LocalShowPlatformBadge = compositionLocalOf { true }
 
 @Composable
@@ -49,7 +49,7 @@ fun ProvidePlatformBadge(
     content: @Composable () -> Unit,
 ) = CompositionLocalProvider(LocalShowPlatformBadge provides show, content = content)
 
-/** More than one service in the list. */
+/** Mixed-service list check. */
 fun List<Video>.mixesServices(): Boolean {
     val first = firstOrNull()?.serviceId ?: return false
     return any { it.serviceId != first }
@@ -78,20 +78,20 @@ fun <T> LazyGridScope.itemsIndexedWithPlatformBadge(
     ProvidePlatformBadge(show) { itemContent(index, item) }
 }
 
-/** Service brand color (source color-coding). */
+/** Service brand color. */
 fun serviceBrandColor(serviceId: Int): Color =
     when (serviceId) {
         BILIBILI_SERVICE_ID -> BilibiliPink
         else -> YouTubeRed
     }
 
-private fun serviceDisplayName(serviceId: Int): String =
+internal fun serviceDisplayName(serviceId: Int): String =
     when (serviceId) {
         BILIBILI_SERVICE_ID -> "Bilibili"
         else -> "YouTube"
     }
 
-/** Neutral pill, brand-color dot: readable on any theme. */
+/** Neutral pill with brand-color dot (theme-independent contrast). */
 @Composable
 fun PlatformBadge(
     serviceId: Int,
@@ -125,7 +125,7 @@ fun PlatformBadge(
     }
 }
 
-/** Avatar + service badge below. [modifier] applies to the avatar. */
+/** Avatar with service badge; [modifier] on avatar. */
 @Composable
 fun ChannelAvatarWithBadge(
     urls: List<String>,
@@ -141,7 +141,7 @@ fun ChannelAvatarWithBadge(
             avatarSize = avatarSize,
             modifier = modifier,
         )
-        // Reports avatar width: wider badge overhangs both sides (title not pushed).
+        // Avatar-width reporting: symmetric badge overhang.
         val columnWidth = maxOf(avatarSize, LocalMinimumInteractiveComponentSize.current)
         PlatformBadge(
             serviceId = serviceId,

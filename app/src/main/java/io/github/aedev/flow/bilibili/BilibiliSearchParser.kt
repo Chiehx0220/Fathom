@@ -7,8 +7,6 @@
 package io.github.aedev.flow.bilibili
 
 internal object BilibiliSearchParser {
-    private val NUMERIC_ENTITY = Regex("&#(x?)([0-9a-fA-F]+);")
-
     fun toItem(item: SearchResponse.Item): BilibiliSearchItem? =
         when (item.type) {
             "video" -> video(item)
@@ -65,25 +63,8 @@ internal object BilibiliSearchParser {
     /** Image URLs: "//i0.hdslb.com/...". */
     private fun absolute(url: String): String = if (url.startsWith("//")) "https:$url" else url.toHttps()
 
-    /** Matched words wrapped in em tags; text HTML-escaped. */
-    fun cleanTitle(raw: String): String = unescapeHtml(raw.replace("<em class=\"keyword\">", "").replace("</em>", ""))
-
-    fun unescapeHtml(s: String): String {
-        if (!s.contains('&')) return s
-        val named =
-            s
-                .replace("&lt;", "<")
-                .replace("&gt;", ">")
-                .replace("&quot;", "\"")
-                .replace("&apos;", "'")
-                .replace("&nbsp;", " ")
-        val numeric =
-            NUMERIC_ENTITY.replace(named) { m ->
-                val code = m.groupValues[2].toIntOrNull(if (m.groupValues[1].isEmpty()) 10 else 16)
-                if (code != null && code in 1..0x10FFFF) String(Character.toChars(code)) else m.value
-            }
-        return numeric.replace("&amp;", "&")
-    }
+    /** Keyword highlight tags and HTML escapes removed. */
+    fun cleanTitle(raw: String): String = raw.replace("<em class=\"keyword\">", "").replace("</em>", "").unescapeHtml()
 
     /** "3:25" or "1:02:03" (seconds from right); unreadable → 0. */
     fun parseDuration(text: String): Int {

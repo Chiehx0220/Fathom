@@ -12,6 +12,7 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.subscriptions.latestVideos
 import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.player.stream.BilibiliVideoMapper
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
@@ -22,11 +23,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withTimeoutOrNull
 
-// Home feed Bilibili lane, outside HomeViewModel.kt: upstream YouTube-side changes merge cleanly.
+// Home feed Bilibili lane (separate from HomeViewModel: merge isolation).
 
-/**
- * Wave-1 candidate fetch: skipped when nothing to fetch, time-bounded, failure → no candidates.
- */
+/** Guarded wave-1 fetch: disabled, timeout or failure yields empty. */
 internal suspend fun <T> fetchSafely(
     enabled: Boolean = true,
     timeoutMs: Long = 8_000L,
@@ -34,7 +33,13 @@ internal suspend fun <T> fetchSafely(
 ): List<T> {
     if (!enabled) return emptyList()
     return withTimeoutOrNull(timeoutMs) {
-        runCatching { fetch() }.getOrElse { emptyList() }
+        try {
+            fetch()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyList()
+        }
     }.orEmpty()
 }
 
@@ -44,13 +49,13 @@ private const val BILIBILI_LIVES_LIMIT = 6
 
 internal data class BilibiliWave1Feeds(
     val subs: List<Video>,
-    /** Trending + live videos not found by search. */
+    /** Non-search trending + live videos. */
     val viral: List<Video>,
 )
 
 internal fun Video.isBilibili(): Boolean = serviceIdOfVideo(id, serviceId) == BILIBILI_SERVICE_ID
 
-/** [pageOrigins] without search label on Bilibili trending/live cards. */
+/** [pageOrigins] minus search label on trending/live cards. */
 internal fun pageOriginsWithBilibili(
     videos: List<Video>,
     sourceOf: (String) -> FeedSource?,
@@ -67,33 +72,30 @@ internal fun pageOriginsWithBilibili(
     return origins - unsearched
 }
 
-/** Late-arriving cards: same Home source filter as the feed. */
+/** Source filter for late-arriving cards. */
 internal suspend fun List<Video>.allowedBy(preferences: PlayerPreferences): List<Video> {
     val filter = preferences.homeContentSourceFilter.first()
     return filter { filter.allows(it) }
 }
 
-/** Persisted [HomeContentSourceFilter] (not in upstream Home state); initial YouTube. */
+/** Persisted [HomeContentSourceFilter]; default YouTube. */
 internal fun PlayerPreferences.homeContentSourceFilterIn(
     scope: CoroutineScope,
     started: SharingStarted,
 ): StateFlow<HomeContentSourceFilter> = homeContentSourceFilter.stateIn(scope, started, HomeContentSourceFilter.YOUTUBE)
 
-/**
- * Home mix under source filter (YouTube/Bilibili/mix), applied after assembly (only fresh-subs lane holds non-YouTube); Subscriptions,
- * Search untouched.
- */
+/** Home-only source filter, post-assembly (non-YouTube: fresh-subs lane); Subscriptions and Search unaffected. */
 internal fun List<Video>.shapedBy(filter: HomeContentSourceFilter): List<Video> =
     filter.serviceId?.let { id -> filter { it.serviceId == id } } ?: spreadByService()
 
-/** [shapedBy] for a backlog that is only narrowed, never reordered. */
+/** Filter-only variant of [shapedBy] (backlog order preserved). */
 internal fun List<Video>.onlyFrom(filter: HomeContentSourceFilter): List<Video> =
     filter.serviceId?.let { id -> filter { it.serviceId == id } } ?: this
 
-/** Home page of cards: [filter]-allowed services only, spread evenly. */
+/** Page shaping: allowed services, evenly interleaved. */
 internal fun List<Video>.forSourceFilter(filter: HomeContentSourceFilter): List<Video> = filter { filter.allows(it) }.spreadByService()
 
-// Bilibili wave-1 fetches (subs, trending + live), out of loadFlowFeed(): smaller merge surface.
+// Bilibili wave-1 fetch (subs, trending, live); separate from loadFlowFeed().
 internal fun CoroutineScope.launchBilibiliWave1Feeds(
     subscriptionRepository: SubscriptionRepository,
     context: Context,
@@ -102,7 +104,7 @@ internal fun CoroutineScope.launchBilibiliWave1Feeds(
     async {
         if (!filter.allows(BILIBILI_SERVICE_ID)) return@async BilibiliWave1Feeds(emptyList(), emptyList())
         val bilibili = bilibiliApi(context)
-        // getAllSubscriptionIds() has no per-service info: filter to Bilibili channels (right extractor).
+        // Channel-level service filter (ids lack service).
         val bilibiliSubs =
             runCatching {
                 subscriptionRepository
@@ -111,7 +113,7 @@ internal fun CoroutineScope.launchBilibiliWave1Feeds(
                     .filter { serviceIdOfChannel(it.channelId, it.serviceId) == BILIBILI_SERVICE_ID }
             }.getOrElse { emptyList() }
 
-        // getSubscriptionFeed() rotation cursor is YouTube-tuned: Bilibili gets own small uncursored fetch.
+        // Small uncursored fetch (subscription rotation cursor: YouTube-tuned).
         val deferredSubs =
             async {
                 fetchSafely(enabled = bilibiliSubs.isNotEmpty()) {
@@ -130,7 +132,7 @@ internal fun CoroutineScope.launchBilibiliWave1Feeds(
                 }
             }
 
-        // Popular videos + a few live rooms.
+        // Popular videos + live rooms.
         val deferredViral =
             async {
                 val popular = async { fetchSafely { bilibili.popular().map(BilibiliVideoMapper::videoFromRelated) } }
@@ -149,7 +151,7 @@ internal fun CoroutineScope.launchBilibiliWave1Feeds(
         )
     }
 
-/** Interleaves services evenly, order within each kept (a ranker would otherwise put one service first). */
+/** Even service interleave, intra-service order preserved. */
 internal fun List<Video>.spreadByService(): List<Video> {
     val byService = groupBy { it.serviceId }
     if (byService.size < 2) return this

@@ -5,7 +5,7 @@ import io.github.aedev.flow.data.model.Video as FlowVideo
 
 private const val MAX_PLAYLIST_NAME = 100
 
-/** `id`: video being saved; marks the playlists that hold it. */
+/** `id`: video to save; marks containing playlists. */
 internal fun RequestContext.handleApiPlaylists(params: Query): PlaylistChoices {
     val containing = params["id"]?.let { dbHelper.playlistIdsOf(it) }.orEmpty()
     return PlaylistChoices(playlistChoices(dbHelper.userPlaylists(), containing))

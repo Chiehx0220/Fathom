@@ -43,9 +43,7 @@ private val CardSpacing = 16.dp
 private val EmblemSize = 56.dp
 private val OnlineColor = Color(0xFF2E9E5B)
 
-/**
- * Settings-list server card beside taste card (M3 Expressive); outside upstream settings files; follows actual service state.
- */
+/** Settings server card (M3 Expressive), outside upstream settings files; service-state bound. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun LocalServerSettingsSection() {

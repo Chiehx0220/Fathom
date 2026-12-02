@@ -14,7 +14,7 @@ import io.github.aedev.flow.localserver.videoIdToUrl
 
 private const val BILIBILI_PACKAGE = "tv.danmaku.bili"
 
-/** Bilibili app first; chooser excludes [MainActivity] (a bare link would loop back). */
+/** Bilibili app preferred; [MainActivity] excluded from chooser (self-loop). */
 fun openInBilibili(
     context: Context,
     videoId: String,

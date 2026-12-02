@@ -1,4 +1,4 @@
-// Notification inbox: top-bar bell, unread count, upload list.
+// Notification inbox: bell, unread count, upload list.
 (() => {
 const h = FT.h;
 let unread = 0;

@@ -24,7 +24,7 @@ import io.github.aedev.flow.ui.components.shared.FeedGridSkeleton
 import io.github.aedev.flow.ui.components.shared.FlowErrorState
 import io.github.aedev.flow.ui.components.shared.FlowFilterChip
 
-/** Explore with Bilibili source: own tabs over the YouTube-tab grid. */
+/** Explore, Bilibili source: own tabs, shared chart grid. */
 @Composable
 internal fun BilibiliExploreContent(
     onVideoClick: (Video) -> Unit,

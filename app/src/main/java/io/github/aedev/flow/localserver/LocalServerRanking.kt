@@ -15,7 +15,7 @@ import java.util.Collections
 import java.util.IdentityHashMap
 import io.github.aedev.flow.data.model.Video as FlowVideo
 
-/** Reorders via FlowNeuroEngine; order only, original on failure. */
+/** FlowNeuro reorder; original order on failure. */
 fun HistoryDbHelper.rankWithFlowNeuro(items: List<InfoItem>): List<InfoItem> {
     val streamItems = items.filterIsInstance<StreamInfoItem>()
     if (streamItems.isEmpty()) return items
@@ -66,7 +66,7 @@ fun HistoryDbHelper.reportFlowNeuroInteraction(
     }
 }
 
-/** Related, watch-page order: InnerTube `/next` ([PlayerRelatedVideosPolicy]); Bilibili supplies its own list. */
+/** Watch-page related order: InnerTube `/next` ([PlayerRelatedVideosPolicy]); Bilibili native list. */
 fun HistoryDbHelper.relatedVideos(
     info: StreamInfo,
     serviceId: Int,

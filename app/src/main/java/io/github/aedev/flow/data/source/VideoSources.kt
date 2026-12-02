@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Per-video service dispatch; services asked per Home source filter. */
+/** Service dispatch per video; Home-filtered discovery. */
 @Singleton
 class VideoSources(
     private val sources: List<VideoSource>,
@@ -25,7 +25,7 @@ class VideoSources(
 
     fun forFilter(filter: HomeContentSourceFilter): List<VideoSource> = sources.filter { filter.allows(it.serviceId) }
 
-    /** One discovery query to every service the Home filter allows; YouTube via [youtube]. */
+    /** Discovery fan-out over Home-filter services; YouTube via [youtube]. */
     suspend fun search(
         query: String,
         youtube: suspend (String) -> List<Video>,
@@ -40,7 +40,7 @@ class VideoSources(
 
     fun forService(serviceId: Int): VideoSource? = sources.firstOrNull { it.serviceId == serviceId }
 
-    /** Saved service id may be wrong; id shape wins. */
+    /** Id shape over saved service id. */
     fun forVideo(
         videoId: String,
         savedServiceId: Int = ServiceIds.YOUTUBE,

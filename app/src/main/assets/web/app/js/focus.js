@@ -1,4 +1,4 @@
-// Focus engine: selection by keys / phone remote; arrow target by control position; screens only mark controls with data-f.
+// Focus engine: key/remote selection by geometry; screens mark data-f.
 (() => {
 const state = { el: null, trap: null, memory: new Map(), routeKey: '' };
 
@@ -8,7 +8,7 @@ const visible = (el) => {
     return r.width > 0 && r.height > 0;
 };
 
-// Selectable controls: open menu/dialog holds all, else top bar + screen; paired phone excludes the top bar (its keys are on the phone).
+// Scope: open menu/dialog, else top bar and screen (paired: no top bar).
 const stops = () => {
     const scope = state.trap ? [state.trap] : FT.remote.active ? [FT.$('#screen')] : [FT.$('#top'), FT.$('#screen')];
     return scope.flatMap((root) => FT.$$('[data-f]', root)).filter(visible);
@@ -19,7 +19,7 @@ const box = (el) => {
     return { l: r.left, r: r.right, t: r.top, b: r.bottom, cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height };
 };
 
-// Best control per direction: nearest along it, strongly prefer alignment (same row/column).
+// Directional pick: axial distance, strong same-row/column preference.
 const neighbour = (from, all, dir) => {
     const c = box(from);
     const horizontal = dir === 'left' || dir === 'right';
@@ -34,7 +34,7 @@ const neighbour = (from, all, dir) => {
         const across = Math.abs(horizontal ? r.cy - c.cy : r.cx - c.cx);
         // Sideways: same row only.
         if (horizontal && across > Math.max(c.h, r.h) * 0.6) continue;
-        // Up/down: prefer overlap above/below; else nearest to the side.
+        // Vertical: overlap preferred, else lateral nearest.
         const lined = Math.min(r.r, c.r) - Math.max(r.l, c.l) > 8;
         const score = horizontal ? along + across * 3 : lined ? along : along + across * 2 + 100000;
         if (score < bestScore) { bestScore = score; best = el; }
@@ -67,7 +67,7 @@ FT.focus = {
 
     first() {
         const all = stops();
-        // Opens on first control; search box with results → first result.
+        // Initial focus: first control; search: first result.
         const content = all.filter((el) => !inTop(el));
         const lead = content[0];
         // pill row: focus the active tab
@@ -82,19 +82,19 @@ FT.focus = {
         if (state.routeKey && state.el && state.el.dataset.key && !inTop(state.el)) state.memory.set(state.routeKey, state.el.dataset.key);
     },
 
-    // After screen draw: restore last selection, else first control.
+    // Post-draw: restore selection, else first control.
     restore(routeKey) {
         state.routeKey = routeKey;
         FT.focus.clear();
         const wanted = state.memory.get(routeKey);
         const all = stops();
         const match = wanted && all.find((el) => el.dataset.key === wanted);
-        // pills are not restored from memory; the active tab is focused
+        // Pills: active tab, not memory.
         if (match && !match.matches('.pill')) FT.focus.select(match);
         else FT.focus.first();
     },
 
-    // Landing for downward move from top bar.
+    // Downward landing from top bar.
     below() {
         const wanted = state.memory.get(state.routeKey);
         const all = stops().filter((el) => !inTop(el));
@@ -130,7 +130,7 @@ FT.input = setInput;
 
 const DIRECTIONS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 
-// Single entry for keyboard + phone remote: command name in.
+// Unified command entry (keyboard, remote).
 FT.command = (name) => {
     setInput('keys');
     if (FT.command.hook && FT.command.hook(name)) return;
@@ -141,12 +141,12 @@ FT.command = (name) => {
 };
 
 document.addEventListener('keydown', (e) => {
-    // Player shortcut already handled it (focused): skip.
+    // Focused player consumed shortcut: skip.
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
     const inField = e.target && e.target.matches && e.target.matches('input, textarea, select');
     const dir = DIRECTIONS[e.key];
     if (inField) {
-        // Text field keeps its keys; up/down leave, Escape releases.
+        // Text field keys retained; up/down leave, Escape releases.
         if (e.key === 'Escape') { e.target.blur(); FT.focus.select(e.target.closest('[data-f]')); e.preventDefault(); }
         else if (dir === 'up' || dir === 'down') { e.target.blur(); FT.command(dir); e.preventDefault(); }
         return;
@@ -158,7 +158,7 @@ document.addEventListener('keydown', (e) => {
     else if (e.key === 'Tab') { FT.command(e.shiftKey ? 'left' : 'right'); e.preventDefault(); }
 });
 
-// Real mouse move reclaims selection (hovered control); keys continue from it.
+// Mouse movement reclaims selection.
 let lastX = -1;
 let lastY = -1;
 document.addEventListener('mousemove', (e) => {
@@ -168,7 +168,7 @@ document.addEventListener('mousemove', (e) => {
     setInput('pointer');
 });
 document.addEventListener('mouseover', (e) => {
-    // Scroll under still mouse raises mouseover: only moving mouse counts.
+    // Scroll-induced mouseover ignored.
     if (document.body.dataset.input !== 'pointer') return;
     const stop = e.target.closest && e.target.closest('[data-f]');
     if (stop && stop !== state.el && (!state.trap || state.trap.contains(stop))) FT.focus.select(stop, { scroll: false });

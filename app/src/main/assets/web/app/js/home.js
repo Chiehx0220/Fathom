@@ -1,17 +1,17 @@
-// Home: featured video + shelves; fast shelves at once, slow (subscriptions) fill in later.
+// Home: featured video and shelves; slow shelves (subscriptions) late-filled.
 (() => {
 const h = FT.h;
-// Picks compared to tell whether the recommendations changed.
+// Change-detection sample size.
 const NEW_CHECK = 10;
-// Away longer than this → look for new recommendations on return.
+// Away threshold for recommendation recheck.
 const STALE_MS = 5 * 60 * 1000;
 // Cards per chunk on scroll-in.
 const SHELF_CHUNK = 14;
 
-// options.loadMore: () => Promise<{items, hasMore}>; deeper server round once local items run out, same row.
-// options.expand: hash link to the full list view (row overflow is drag-only otherwise).
-// options.rows: preview rows in grid layout for a shelf without loadMore.
-// Grid layout: shelf is a grid; sentinel watches the viewport.
+// options.loadMore: () => Promise<{items, hasMore}>; server round after local items, same row.
+// options.expand: full-list hash link.
+// options.rows: grid preview rows (shelf without loadMore).
+// Grid layout: viewport sentinel.
 const shelfOf = (scope, title, sub, items, options = {}) => {
     const wide = FT.layout.current() === 'grid';
     const preview = wide && !options.loadMore;
@@ -34,7 +34,7 @@ const shelfOf = (scope, title, sub, items, options = {}) => {
         if (!io) { io = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) reach(sentinel); }, { root: wide ? null : row, rootMargin: '150%' }); scope.dispose(() => io.disconnect()); }
         io.observe(sentinel);
     };
-    // Sentinel hit: next local chunk, else loadMore.
+    // Sentinel: local chunk, else loadMore.
     const reach = (sentinel) => {
         sentinel.remove();
         if (shown < items.length) { step(); return; }
@@ -94,7 +94,7 @@ const render = async (root, params, scope) => {
     const lead = seen[0] || picks[0];
     if (!lead) { root.replaceChildren(FT.empty('video_library', FT.t('nothing_yet'), FT.t('nothing_yet_hint'))); return; }
 
-    // Slots for late shelves (keep order).
+    // Ordered late-shelf slots.
     const slotNew = h('div', { class: 'newbar', hidden: true });
     const slotHero = h('div', { style: 'display:contents' });
     const slotSeen = h('div', { style: 'display:contents' });
@@ -154,7 +154,7 @@ const render = async (root, params, scope) => {
         slotLater.hidden = false;
     }).catch(() => {});
 
-    // New picks are offered, not swapped in, so the page never moves under the viewer.
+    // New picks offered, not swapped (no layout shift).
     scope.onResume((away) => {
         syncResume();
         if (away < STALE_MS) return;
@@ -169,7 +169,7 @@ const render = async (root, params, scope) => {
     });
 };
 
-// Shelf placeholders; resume shelf follows the last visit.
+// Shelf placeholders; resume shelf per last visit.
 const RESUME_KEY = 'ft.home.resume';
 const skeleton = (params, scope) => {
     let resume = false;

@@ -20,9 +20,8 @@ internal class BilibiliVideos(
         bvid: String,
         page: Int = 1,
     ): BilibiliVideoInfo {
-        // Visitor cookies: overseas IPs get a 412 risk-control page without buvid3. Account cookies stay out (PPE ce289b45).
-        val body = session.get("$VIEW_URL?bvid=$bvid", session.headers("https://www.bilibili.com/video/$bvid"))
-        val response = json.decodeFromString<ViewResponse>(body)
+        // Visitor cookies: buvid3 required for overseas IPs (else 412). Account cookies excluded (PPE ce289b45).
+        val response = session.getJson<ViewResponse>(json, "$VIEW_URL?bvid=$bvid", videoHeaders(bvid))
         val data = response.data
         if (response.code != 0 || data == null) {
             throw BilibiliContentNotAvailableException(response.message.ifBlank { "Could not get Bilibili video metadata" })
@@ -74,7 +73,7 @@ internal class BilibiliVideos(
         params["web_location"] = "1315873"
         params.putAll(BilibiliSigning.dmImgParams())
 
-        val response = json.decodeFromString<PlayUrlResponse>(session.get(session.signedUrl(PLAYURL_URL, params), headers))
+        val response = session.getJson<PlayUrlResponse>(json, session.signedUrl(PLAYURL_URL, params), headers)
         if (response.code != 0) {
             val message = response.message
             if (message.contains("地区")) throw BilibiliGeoRestrictedException(message)
@@ -106,9 +105,9 @@ internal class BilibiliVideos(
     /** Chapter marks of one part; empty if none. */
     suspend fun chapters(info: BilibiliVideoInfo): List<BilibiliChapter> {
         val params = linkedMapOf("aid" to info.aid.toString(), "cid" to info.cid.toString())
-        val headers = session.headers(BilibiliRef.Video(info.bvid).url)
+        val headers = videoHeaders(info.bvid)
         loggedInCookie()?.let { headers["Cookie"] = it }
-        val response = json.decodeFromString<PlayerV2Response>(session.get(session.signedUrl(PLAYER_V2_URL, params), headers))
+        val response = session.getJson<PlayerV2Response>(json, session.signedUrl(PLAYER_V2_URL, params), headers)
         return response.data
             ?.viewPoints
             .orEmpty()
@@ -116,27 +115,24 @@ internal class BilibiliVideos(
             .map { BilibiliChapter(it.content, it.from.toInt(), it.imgUrl.takeIf { url -> url.isNotBlank() }) }
     }
 
-    /** Seek-bar previews of one part; null if Bilibili has none. */
+    /** Seek-bar previews of one part; null if absent. */
     suspend fun videoshot(info: BilibiliVideoInfo): Frameset? {
-        val headers = session.headers(BilibiliRef.Video(info.bvid).url)
-        val response =
-            json.decodeFromString<VideoshotResponse>(
-                session.get("$VIDEOSHOT_URL?bvid=${info.bvid}&cid=${info.cid}&index=1", headers),
-            )
+        val headers = videoHeaders(info.bvid)
+        val response = session.getJson<VideoshotResponse>(json, "$VIDEOSHOT_URL?bvid=${info.bvid}&cid=${info.cid}&index=1", headers)
         return response.toFrameset()
     }
 
     /** Danmaku of one part; live chat: [liveMessages]. */
     suspend fun danmaku(info: BilibiliVideoInfo): List<BilibiliDanmaku> {
-        val headers = session.headers(BilibiliRef.Video(info.bvid).url)
+        val headers = videoHeaders(info.bvid)
         val raw = session.getBytes("$DANMAKU_URL${info.cid}", headers)
         return BilibiliDanmakuParser.parse(BilibiliDanmakuParser.decodeBody(raw))
     }
 
     /** Empty on error code. */
     suspend fun related(bvid: String): List<BilibiliRelated> {
-        val headers = session.headers(BilibiliRef.Video(bvid).url)
-        val response = json.decodeFromString<RelatedResponse>(session.get("$RELATED_URL$bvid", headers))
+        val headers = videoHeaders(bvid)
+        val response = session.getJson<RelatedResponse>(json, "$RELATED_URL$bvid", headers)
         if (response.code != 0) return emptyList()
         return response.data.orEmpty().mapNotNull { it.toRelated() }
     }
@@ -144,13 +140,15 @@ internal class BilibiliVideos(
     /** Popular list, 1-based page, 20/page; empty on error code. */
     suspend fun popular(page: Int = 1): List<BilibiliRelated> {
         val headers = session.headers("https://www.bilibili.com/v/popular/all")
-        val response = json.decodeFromString<PopularResponse>(session.get("$POPULAR_URL?ps=20&pn=$page", headers))
+        val response = session.getJson<PopularResponse>(json, "$POPULAR_URL?ps=20&pn=$page", headers)
         if (response.code != 0) return emptyList()
         return response.data
             ?.list
             .orEmpty()
             .mapNotNull { it.toRelated() }
     }
+
+    private suspend fun videoHeaders(bvid: String) = session.headers(BilibiliRef.Video(bvid).url)
 
     private fun RelatedResponse.Item.toRelated(): BilibiliRelated? {
         val id = BilibiliSigning.bvidOf(bvid, aid) ?: return null

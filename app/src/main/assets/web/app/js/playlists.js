@@ -1,4 +1,4 @@
-// Playlist picker: save video; field creates new.
+// Playlist picker with create field.
 (() => {
 const h = FT.h;
 

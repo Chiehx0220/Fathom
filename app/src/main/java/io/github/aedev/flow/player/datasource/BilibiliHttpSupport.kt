@@ -7,18 +7,18 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Bilibili CDN host detection, headers, hedging tuning; outside [YouTubeHttpDataSource] (clean merges). */
+/** Bilibili CDN detection, headers, hedging parameters; separate from [YouTubeHttpDataSource]. */
 object BilibiliHttpSupport {
-    // Mirror silent this long is raced against the next (median ~0.2s, slow tail 2-7s).
+    // Hedge delay (median ~0.2s, tail 2-7s).
     const val HEDGE_DELAY_MS = 600L
 
-    // Opens no faster than this logged even if not hedged.
+    // Slow-open log threshold.
     const val SLOW_OPEN_LOG_MS = 1_000L
 
     val hedgeExecutor: ExecutorService =
         Executors.newCachedThreadPool { runnable -> Thread(runnable, "bili-hedge").apply { isDaemon = true } }
 
-    // Desktop UA of the localserver CDN proxy, not the player's mobile UA (Akamai UA check unconfirmed).
+    // Desktop UA matching localserver CDN proxy (Akamai UA check unconfirmed).
     const val USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -27,7 +27,7 @@ object BilibiliHttpSupport {
 
     fun isBilibiliCdnUri(uri: Uri): Boolean = uri.host?.let(BilibiliCdn::isCdnHost) == true
 
-    // No Cookie header: local server CDN proxy sends User-Agent/Referer/Origin only; adding Cookie still 403'd.
+    // No Cookie header: 403 with cookie; proxy parity (User-Agent/Referer/Origin).
     fun headers(): Map<String, String> = BilibiliCdn.headers()
 
     fun warnIfNoMirrors(host: String?) {

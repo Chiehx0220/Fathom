@@ -9,7 +9,7 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueSource
 import io.github.aedev.flow.ui.components.shared.ProvidePlatformBadge
 
-/** [SearchScreen] with the platform badge suppressed (single-service query). */
+/** Badge-free [SearchScreen] (single-service query). */
 @Composable
 fun SingleServiceSearchScreen(
     onVideoClick: (Video) -> Unit,

@@ -1,6 +1,6 @@
 package io.github.aedev.flow.localserver
 
-/** Misses per peer; [maxMisses] lock the peer for [lockMs]. Not thread-safe. */
+/** Per-peer miss counter; lock [lockMs] at [maxMisses]. Not thread-safe. */
 internal class PeerLockout(
     private val maxMisses: Int,
     private val lockMs: Long,

@@ -5,9 +5,9 @@ import java.net.URI
 import java.net.URLEncoder
 import java.util.Locale
 
-// Seek-bar previews: WebVTT with `url#xywh=` cues built from YouTube storyboard sprite sheets.
+// Seek-bar preview WebVTT (`url#xywh=` cues) from storyboard sprites.
 
-/** Storyboard for previews: largest no wider than a seek-bar tooltip. */
+/** Preview storyboard: widest within tooltip width. */
 internal fun List<Frameset>.bestForSeekBar(): Frameset? {
     val usable = filter { it.urls.isNotEmpty() && it.frameWidth > 0 && it.frameHeight > 0 && it.durationPerFrame > 0 }
     return usable.filter { it.frameWidth <= MAX_PREVIEW_WIDTH }.maxByOrNull { it.frameWidth }
@@ -50,10 +50,10 @@ private fun vttTime(millis: Long): String =
 
 private const val MAX_PREVIEW_WIDTH = 320
 
-// Proxy for hosts the browser cannot fetch: YouTube rejects CORS, Bilibili checks Referer (403); DeArrow via phone.
+// Image proxy: YouTube CORS, Bilibili Referer (403), DeArrow.
 private const val IMAGE_ROUTE = "/image-proxy?u="
 
-/** Extra request headers [url]'s host needs; null if no proxying needed. */
+/** Host-required request headers; null: no proxy. */
 private fun proxiedImageHeaders(url: String): Map<String, String>? {
     val uri = runCatching { URI(url) }.getOrNull() ?: return null
     val host = uri.host?.lowercase() ?: return null
@@ -106,6 +106,6 @@ internal fun RequestContext.handleImageProxy(
     }
 }
 
-/** Same-origin URL for an image the browser cannot fetch; original URL for other hosts. */
+/** Same-origin proxy URL for blocked hosts; others unchanged. */
 internal fun sameOriginImageUrl(url: String): String =
     if (proxiedImageHeaders(url) != null) IMAGE_ROUTE + URLEncoder.encode(url, "UTF-8") else url

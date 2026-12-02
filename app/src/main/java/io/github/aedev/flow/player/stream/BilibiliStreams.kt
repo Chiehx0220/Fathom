@@ -12,7 +12,7 @@ internal class BilibiliStreams(
     val selectedAudio: AudioStream?,
 )
 
-/** Shared by player screen, gapless preload. */
+/** Shared: player screen, gapless preload. */
 internal fun VodFromBilibili.buildStreams(): BilibiliStreams {
     val bvid = playback.info.bvid
     val videoStreams = BilibiliStreamBridge.convertVideoFormats(bvid, playback.videoFormats)

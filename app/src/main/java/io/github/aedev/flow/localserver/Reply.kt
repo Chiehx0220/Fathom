@@ -2,7 +2,7 @@ package io.github.aedev.flow.localserver
 
 import java.io.OutputStream
 
-/** Response of one request. */
+/** Request response. */
 internal interface Reply {
     /** Text body. */
     fun send(
@@ -21,7 +21,7 @@ internal interface Reply {
         headers: Map<String, String> = emptyMap(),
     )
 
-    /** Streamed body; [length] null = unknown. IOException from [write] = client gone. */
+    /** Streamed body; null [length]: unknown; [write] IOException: client gone. */
     fun stream(
         code: Int,
         type: String,

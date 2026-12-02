@@ -1,4 +1,4 @@
-// Placeholders from the real builders on ghost items.
+// Placeholders from real builders over ghost items.
 (() => {
 const h = FT.h;
 
@@ -18,9 +18,9 @@ const quiet = (el) => {
 
 FT.ghost = {
     quiet,
-    // Items that make the builders return placeholders.
+    // Ghost items for placeholder builds.
     items: (count) => Array.from({ length: count }, (_, i) => ({ ghost: true, url: 'ghost:' + i, title: '', serviceId: 0 })),
-    // Picture, badges and text become bars.
+    // Media, badges, text to bars.
     card: (el) => {
         el.classList.add('ghost');
         el.querySelectorAll('img, .dur, .opt, .prog').forEach((node) => node.remove());
@@ -36,7 +36,7 @@ FT.ghostBody = (wide) => (wide
     ? h('div', {}, h('div', { class: 'grid' }, FT.ghost.items(12).map((v) => FT.videoCard(v))))
     : h('div', { class: 'split' }, h('div', {}, h('div', { class: 'list' }, FT.ghost.items(6).map((v) => FT.videoRow(v)))), h('aside', { class: 'pane' })));
 
-// Watch page: title block, action row, description card, related shelf; `below` follows.
+// Watch ghost: title, actions, description, related; `below` follows.
 FT.watchSkeleton = (...below) => {
     const tool = (label, icon, extra) => h('button', { type: 'button', class: 'btn tool ' + extra }, FT.icon(icon), h('span', { class: 'lbl' }, label));
     const about = h('div', { class: 'about' }, h('b', {}, FT.ghost.line('short')), h('div', { class: 'about-text' }, FT.ghost.line(), FT.ghost.line('short')));
@@ -57,7 +57,7 @@ FT.watchSkeleton = (...below) => {
         ...below);
 };
 
-// Tail placeholders while a page loads, shown after PENDING_MS: each loaded item cross-fades in its placeholder's slot, surplus ones fade out.
+// Tail placeholders after PENDING_MS; per-slot cross-fade, surplus fade-out.
 const PENDING_MS = 300;
 const FADE_MS = 600;
 const fade = (el, cls) => {
@@ -72,7 +72,7 @@ FT.pending = (host, count, rows) => {
     const timer = setTimeout(() => host.append(...bones), PENDING_MS);
     return {
         cancel: () => { clearTimeout(timer); bones.forEach((bone) => { if (!leaving.has(bone)) bone.remove(); }); },
-        // `items` already sit in the host, in placeholder order.
+        // `items`: in host, placeholder order.
         settle: (items) => {
             clearTimeout(timer);
             bones.forEach((bone, i) => {

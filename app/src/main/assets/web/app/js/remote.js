@@ -1,4 +1,4 @@
-// Phone-remote endpoint: pairing, commands (WebSocket), state reports (HTTP); pairing code per tab (sessionStorage), new tab takes over.
+// Phone-remote endpoint: pairing, WebSocket commands, HTTP state reports; per-tab code (sessionStorage), newest tab takes over.
 (() => {
 const KEY = 'server_play_release_code';
 // Explicit disconnect; suppresses auto-pair until a manual connect.
@@ -32,7 +32,7 @@ const paintState = () => {
     if (!on) { clearTimeout(pointerIdleTimer); FT.$('#vptr').hidden = true; }
 };
 
-// Idle-fade for the key hints; any command resets the timer.
+// Key-hint idle fade; reset per command.
 const wake = () => {
     const hints = FT.$('#keyhints');
     hints.classList.remove('idle');
@@ -40,7 +40,7 @@ const wake = () => {
     idleTimer = setTimeout(() => hints.classList.add('idle'), 4000);
 };
 
-// Idle-fade for the pointer dot; any pointer activity resets the timer.
+// Pointer idle fade; reset per activity.
 const showPointer = () => {
     const p = FT.$('#vptr');
     p.hidden = false;
@@ -142,7 +142,7 @@ const handle = (cmd) => {
     } else if (cmd === 'expand') {
         FT.player.expand();
     }
-    // Report immediately instead of waiting for the periodic report.
+    // Immediate report.
     if (!cmd.startsWith('pointer_')) setTimeout(report, 100);
 };
 
@@ -153,7 +153,7 @@ const report = () => {
     if (!lock) return;
     const snap = FT.player.snapshot();
     const watching = FT.route.name === 'watch' && snap.open;
-    // A mini-player video is still controllable.
+    // Mini-player video controllable.
     const q = new URLSearchParams({
         release_code: lock, watching: watching ? 1 : 0, mini: snap.open && !watching ? 1 : 0, fs: snap.fs ? 1 : 0,
         svc: FT.store.service, svcs: FT.services.map((s) => s.id + ':' + s.name).join(','),
@@ -177,7 +177,7 @@ const report = () => {
         }
     }
     fetch('/remote-state?' + q).then((res) => res.json()).then((body) => {
-        // Lock gone on the phone: end here; next wake re-pairs.
+        // Phone-side release: end; re-pair on wake.
         if (body.status === 'error') FT.remote.end();
     }).catch(() => {});
 };
@@ -208,14 +208,14 @@ const connect = () => {
             FT.toast(FT.t('remote_taken_over'));
             return;
         }
-        // Server may have restarted: retry while the lock is held.
+        // Retry while locked (server restart).
         setTimeout(() => { if (code()) connect(); }, 1500);
     };
     restartReports();
 };
 
 Object.assign(FT.remote, {
-    // takeover: replace the lock holder; otherwise busy.
+    // takeover: replace holder; else busy.
     async pair({ silent = false, takeover = !silent } = {}) {
         if (!silent) setOptOut(false);
         if (pairing) return;
@@ -231,7 +231,7 @@ Object.assign(FT.remote, {
                 connect();
                 if (!silent) FT.toast(FT.t('remote_connected_toast'));
             } else if (body.status === 'busy') {
-                // Busy: drop the local session.
+                // Busy: local session drop.
                 if (FT.remote.active) FT.remote.end();
                 if (!silent) FT.toast(body.message || FT.t('remote_other_device'));
             } else if (!silent) {
@@ -246,7 +246,7 @@ Object.assign(FT.remote, {
 
     toggle() { if (FT.remote.active) FT.remote.release(); else FT.remote.pair(); },
 
-    // Ends the session here and tells the phone.
+    // Local end with phone notify.
     async release() {
         setOptOut(true);
         const lock = code();
@@ -254,7 +254,7 @@ Object.assign(FT.remote, {
         FT.remote.end();
     },
 
-    // Forget the lock, hide everything that shows a connection, stop reporting.
+    // Lock reset: hide connection UI, stop reports.
     end() {
         setCode(null);
         FT.remote.active = false;
@@ -265,26 +265,26 @@ Object.assign(FT.remote, {
         paintState();
     },
 
-    // Pairs unless opted out or on the phone.
+    // Auto-pair unless opted out or on phone.
     auto({ takeover = false } = {}) {
         if (optedOut() || FT.onPhone()) return;
         FT.remote.pair({ silent: true, takeover });
     },
 
-    // Load: pair with takeover (newest page wins).
+    // Load: takeover pairing.
     resume() {
         if (code()) {
             FT.remote.active = true;
             paintState();
             wake();
-            // No auto-pair: reconnect the socket for the held lock.
+            // No auto-pair: socket reconnect for held lock.
             if (optedOut() || FT.onPhone()) connect();
         }
         FT.remote.auto({ takeover: true });
     },
 });
 
-// Wake: reclaim a released lock; no-op while held.
+// Wake reclaim; no-op while held.
 document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     FT.remote.auto();

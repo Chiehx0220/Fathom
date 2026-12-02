@@ -23,9 +23,9 @@ internal fun RequestContext.handleStreamProxy(
 
     val itag = itagParam?.toIntOrNull() ?: NO_ITAG
     val trackId = params["trackId"]
-    // Manifest Representation by id; itag/mtype for downloads, plain player URL.
+    // Representation by manifest id; itag/mtype for downloads and plain player URL.
     val repId = params["rep"]
-    // mtype in cache key: itag-less services (Bilibili) share itag=-1 for video and audio.
+    // Cache key includes mtype (itag-less services share itag=-1).
     val mediaType = params["mtype"] ?: repId?.let { if (it.startsWith("a")) "audio" else "video" }
     val resolvedMediaUrl = mediaUrl ?: throw BadRequestException("Missing 'id' parameter")
     val videoId = youtubeVideoIdFromUrl(resolvedMediaUrl)
@@ -36,7 +36,7 @@ internal fun RequestContext.handleStreamProxy(
             "${serviceId}_${mediaUrl}_$itag" + (trackId?.let { "_$it" } ?: "") + (mediaType?.let { "_$it" } ?: "")
         }
 
-    // Fresh extraction, not the manifest/watch cache's.
+    // Fresh extraction (bypasses manifest/watch cache).
     fun resolve(useCache: Boolean): String? {
         if (useCache) LocalServerCaches.streamUrlCache.get(cacheKey)?.let { return it }
         val lists = LocalServerSource.streams(dbHelper.appContext, serviceId, resolvedMediaUrl, fresh = true)
@@ -74,7 +74,7 @@ internal fun RequestContext.handleStreamProxy(
                 LocalServerYouTubeStreams.swapped(directUrl)
             } else {
                 dropAfterDenial(directUrl, cacheKey, videoId)
-                // Fresh URL, else same one; response always live.
+                // Fresh URL, else original; live response.
                 resolve(useCache = false) ?: directUrl
             }
         serverLog("Retrying stream from: $directUrl")
@@ -97,7 +97,7 @@ private fun relay(
 
     val type =
         cdn.header("Content-Type") ?: when {
-            // Itag-less services: manifest mtype decides.
+            // Itag-less services: manifest mtype.
             itag == NO_ITAG -> {
                 when (mediaType) {
                     "audio" -> "audio/mp4"
@@ -128,7 +128,7 @@ private fun relay(
         try {
             cdn.body.byteStream().copyTo(out, COPY_BUFFER_BYTES)
         } catch (e: IOException) {
-            // Client disconnected (pause/seek).
+            // Client disconnect (pause/seek).
             serverLog("Stream proxy: Client connection closed.")
         }
     }

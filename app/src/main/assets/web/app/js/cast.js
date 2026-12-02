@@ -1,4 +1,4 @@
-// Cast menu: DLNA devices via phone, Continue on phone; opened from the skin cast button and watch page.
+// Cast menu: DLNA via phone, Continue on phone (skin button, watch page).
 (() => {
 const h = FT.h;
 const POLL_MS = 2000;
@@ -41,7 +41,7 @@ FT.cast = {
             if (!rows.length) rows.push(h('div', { class: 'menu-title' }, FT.t(state.discovering ? 'cast_searching' : 'cast_none')));
             if (state.casting) rows.push(row('close', FT.t('cast_stop'), 'cast-stop', () => { FT.menu.close(); FT.api.castStop().catch(() => {}); }));
             if (!FT.onPhone()) rows.push(row('play_circle', FT.t('continue_on_phone'), 'cast-phone', () => toPhone(info)));
-            // Keep focus on the current device row, else the first row.
+            // Focus: current device row, else first.
             const kept = FT.focus.el && body.contains(FT.focus.el) ? FT.focus.el.dataset.key : '';
             body.replaceChildren(...rows);
             const same = kept.startsWith('cast-') && !['cast-phone', 'cast-stop'].includes(kept) ? FT.$('[data-key="' + CSS.escape(kept) + '"]', body) : null;

@@ -20,13 +20,13 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 
-/** YouTube streams: PoToken-attested multi-client InnerTube. Metadata comes from [LocalServerYouTubeInfo]. */
+/** PoToken-attested multi-client InnerTube streams (metadata: [LocalServerYouTubeInfo]). */
 internal object LocalServerYouTubeStreams {
     private const val TAG = "LocalServerYouTube"
     private const val EXTRACTION_TTL_MS = 50 * 60 * 1000L
     private const val EXTRACTION_TIMEOUT_MS = 45_000L
 
-    // Mint shares the player's single PoToken WebView: longer wait = queued behind in-app mint.
+    // Shared PoToken WebView: long wait means queued behind in-app mint.
     private const val SLOW_EXTRACTION_WARNING_MS = 4000L
 
     private class CachedExtraction(
@@ -37,10 +37,10 @@ internal object LocalServerYouTubeStreams {
     private val extractionCache = ConcurrentHashMap<String, CachedExtraction>()
     private val extractionLock = Mutex()
 
-    /** InnerTube extraction for [videoId], cached; null if all clients failed. */
+    /** Cached InnerTube extraction; null if all clients fail. */
     fun extractionFor(videoId: String): InnerTubeVideoStreamExtractor.VideoExtractionResult? {
         cached(videoId)?.let { return it.result }
-        // Serialised: shared PoToken WebView + player parser lose replies under parallel calls.
+        // Serialized: parallel calls drop WebView/parser replies.
         return runBlocking { extractionLock.withLock { cached(videoId)?.result ?: extract(videoId) } }
     }
 
@@ -68,15 +68,15 @@ internal object LocalServerYouTubeStreams {
         return result
     }
 
-    // MWEB/WEB direct URLs wall at ~60 s (rest SABR, unsupported); TV_TIZEN not walled
+    // MWEB/WEB URLs wall at ~60 s (SABR unsupported); TV_TIZEN exempt.
     val WEB_CLIENTS = setOf("MWEB", "WEB")
     private val walled: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-    // Swap: refused URL reopened on a byte-identical file of a source that still serves it.
+    // Swap: refused URL to byte-identical file from serving source.
     private val swapTable = StreamSwapTable()
     private val swapper = RefusedStreamSwapper(swapTable, reportDenied = ::reportDenied, resolve = ::replacementsFor)
 
-    /** Classifies refused [url]; demotes minting client as the player does; MWEB/WEB untouched. */
+    /** Refusal classification and client demotion (MWEB/WEB excluded). */
     private fun reportDenied(url: String?): StreamDenialKind =
         if (StreamDenialClassifier.clientOf(url)?.uppercase() in WEB_CLIENTS) {
             StreamDenialClassifier.classify(url)
@@ -96,10 +96,10 @@ internal object LocalServerYouTubeStreams {
         return result.videoFormats + result.audioFormats
     }
 
-    /** URL serving [url]'s file once a swap is recorded; else [url]. */
+    /** Swapped replacement of [url], else [url]. */
     fun swapped(url: String): String = swapTable.rewrite(url) ?: url
 
-    /** Replacement for refused [url] recorded; caller fetches [swapped]. */
+    /** Records replacement for refused [url]. */
     fun swapRefused(url: String): Boolean {
         if (swapTable.videoFor(url) == null) {
             reportDenied(url)
@@ -108,7 +108,7 @@ internal object LocalServerYouTubeStreams {
         return swapper.onRefused(DataSpec(Uri.parse(url)), url)
     }
 
-    /** Web-client URL for [videoId] refused: TV_TIZEN from now on. */
+    /** Web-client refusal: TV_TIZEN onward. */
     fun markWalled(videoId: String) {
         if (walled.add(videoId)) invalidate(videoId)
     }
@@ -123,13 +123,13 @@ internal object LocalServerYouTubeStreams {
         return tizen ?: result
     }
 
-    /** Drops stale extraction: next request mints fresh URLs (after GVS denial). */
+    /** Stale extraction drop (re-mint after GVS denial). */
     fun invalidate(videoId: String) {
         extractionCache.remove(videoId)
     }
 }
 
-/** Streams for one YouTube video from the InnerTube extraction: video-only and audio lists (muxed lists stay empty). */
+/** InnerTube video-only and audio streams (muxed empty). */
 internal class YouTubeStreamLists(
     private val videoId: String,
 ) : StreamLists {

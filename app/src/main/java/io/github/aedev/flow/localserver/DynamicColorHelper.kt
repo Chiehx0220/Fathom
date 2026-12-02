@@ -9,7 +9,7 @@ import io.github.aedev.flow.R
 import com.google.android.material.R as MaterialR
 
 object DynamicColorHelper {
-    // MD3 baseline palette source: per-attr fallback; full override when dynamic palette is inconsistent (isColorDark).
+    // MD3 baseline fallback: per attribute; full override for inconsistent dynamic palette (isColorDark).
     private fun baselinePalette(dark: Boolean): Map<String, String> {
         val p = HashMap<String, String>()
         p["primary"] = if (dark) "#d0bcff" else "#6750A4"
@@ -24,7 +24,7 @@ object DynamicColorHelper {
         p["surfaceContainerLow"] = if (dark) "#1d1b20" else "#f7f2fa"
         p["surfaceContainerHigh"] = if (dark) "#2b2930" else "#ece6f0"
         p["outline"] = if (dark) "#938f99" else "#79747e"
-        // Every CSS variable derives from one tonal scheme (no baseline-purple fallback vs dynamic palette).
+        // Single tonal scheme for all CSS variables (no mixed baseline fallback).
         p["onPrimary"] = if (dark) "#381e72" else "#ffffff"
         p["onSecondaryContainer"] = if (dark) "#e8def8" else "#1d192b"
         p["onSurfaceVariant"] = if (dark) "#cac4d0" else "#49454f"

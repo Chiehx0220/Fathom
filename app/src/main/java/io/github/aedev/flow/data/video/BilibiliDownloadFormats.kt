@@ -12,7 +12,7 @@ private const val AUDIO_CHANNELS = 2
 
 internal typealias DownloadFormats = List<PlayerResponse.StreamingData.Format>
 
-/** Tracks as download-dialog formats, YouTube pipeline; quality ids not unique per track: numbered separately. */
+/** Tracks as download-dialog formats (YouTube pipeline); synthetic itags (quality ids non-unique). */
 internal fun BilibiliPlayback.toDownloadFormats(): Pair<DownloadFormats, DownloadFormats> {
     val durationMs = (info.durationSec * 1_000L).toString()
     val video = videoFormats.mapIndexed { index, format -> format.toFormat(VIDEO_ITAG_BASE + index, false, durationMs) }
@@ -20,7 +20,7 @@ internal fun BilibiliPlayback.toDownloadFormats(): Pair<DownloadFormats, Downloa
     return video to audio
 }
 
-/** Video with card-blank fields filled from Bilibili. */
+/** Blank card fields filled from playback info. */
 internal fun Video.filledFrom(playback: BilibiliPlayback): Video =
     copy(
         title = title.ifBlank { playback.info.title },

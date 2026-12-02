@@ -136,7 +136,7 @@ internal data class VideoshotResponse(
     @Serializable
     data class Data(
         val image: List<String> = emptyList(),
-        /** Frame times in seconds behind one leading placeholder. */
+        /** Frame timestamps (seconds), leading placeholder. */
         val index: List<Int> = emptyList(),
         @SerialName("img_x_len") val columns: Int = 0,
         @SerialName("img_y_len") val rows: Int = 0,
@@ -144,7 +144,7 @@ internal data class VideoshotResponse(
         @SerialName("img_y_size") val frameHeight: Int = 0,
     )
 
-    /** Null: error code, or sheet grid without frames. */
+    /** Null on error code or frameless sheet grid. */
     fun toFrameset(): Frameset? {
         val shot = data?.takeIf { code == 0 } ?: return null
         val perSheet = shot.columns * shot.rows

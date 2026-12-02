@@ -9,7 +9,7 @@ import io.github.aedev.flow.player.stream.model.AudioStream
 import io.github.aedev.flow.player.stream.model.AudioTrackType
 import java.util.Locale
 
-/** Media ids and helpers shared by the handlers. */
+/** Shared media id helpers. */
 object LocalServerMedia {
     fun getVideoId(url: String?): String {
         if (url == null) return ""
@@ -28,7 +28,7 @@ object LocalServerMedia {
             val end = url.indexOf("?", start)
             return if (end == -1) url.substring(start) else url.substring(start, end)
         }
-        // Stored as "BV1xx?p=1" / "live:123" (app history ids); whole link → second row.
+        // History id form "BV1xx?p=1" / "live:123" (whole link duplicates rows).
         return BilibiliRef.Video
             .ofUrl(url)
             ?.id
@@ -38,13 +38,13 @@ object LocalServerMedia {
             ?: url
     }
 
-    /** Service owning [url]; YouTube id if none. */
+    /** Owning service of [url]; default YouTube. */
     internal fun serviceIdOfUrl(url: String): Int = if (BilibiliRef.isBilibiliUrl(url)) BILIBILI_SERVICE_ID else SERVICE_YOUTUBE
 
-    /** Uploads of a YouTube channel, newest first; empty when InnerTube gave none. */
+    /** YouTube uploads, newest first; empty on InnerTube miss. */
     internal fun fetchChannelUploads(channelUrl: String): List<InfoItem> = LocalServerYouTubeChannel.uploads(channelUrl).orEmpty()
 
-    // Backfill uploader link: empty → channel route 404; items belong to channelUrl.
+    // Uploader link backfill from channelUrl (empty link: 404).
     internal fun backfillUploaderUrl(
         items: List<InfoItem>,
         channelUrl: String,
@@ -71,7 +71,7 @@ object LocalServerMedia {
         return false
     }
 
-    /** DASH audio codec: bare `"mp4a"` is invalid RFC 6381 (Representation dropped) → `mp4a.40.2`. */
+    /** DASH audio codec: bare `"mp4a"` (invalid RFC 6381) to `mp4a.40.2`. */
     fun normalizeAudioCodec(codec: String?): String {
         if (codec == null || codec.trim().isEmpty()) {
             return "mp4a.40.2"
@@ -85,7 +85,7 @@ object LocalServerMedia {
 
     fun isOriginalAudioTrack(stream: AudioStream): Boolean = stream.audioTrackType == AudioTrackType.ORIGINAL
 
-    // Default audio-track order: original, device locale, English, highest bitrate; shared by proxy, manifest, picker.
+    // Default audio order: original, locale, English, bitrate (proxy, manifest, picker).
     fun audioTrackPriorityComparator(): Comparator<AudioStream> {
         val langCode = Locale.getDefault().language
         return Comparator { a, b ->
@@ -112,7 +112,7 @@ object LocalServerMedia {
         }
     }
 
-    /** Height of "720p60"-style [resolution]; frame rate ignored, 0 if unparseable. */
+    /** Height from "720p60" [resolution]; 0 if unparseable. */
     fun getResolutionHeight(resolution: String?): Int =
         resolution
             .orEmpty()

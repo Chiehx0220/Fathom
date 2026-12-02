@@ -13,7 +13,7 @@ internal class AiAllowedDto(
     val name: String,
 )
 
-/** AiSList: switches, list size, allowed channels, and `verdicts` (asked channel → `warn` | `block`; absent = not listed). */
+/** AiSList: switches, size, allowlist, `verdicts` (channel to `warn`|`block`; absent: unlisted). */
 @Serializable
 internal class AiListDto(
     val block: Boolean,
@@ -34,7 +34,7 @@ internal fun AiVerdict.wireName(): String? =
         AiVerdict.NONE -> null
     }
 
-/** `block`/`warn` switch the lists (the repository downloads on enable); `allow`+`name`/`disallow` edit the allowlist; `channels` asks for verdicts. */
+/** `block`/`warn`: list switches (download on enable); `allow`+`name`/`disallow`: allowlist edit; `channels`: verdict query. */
 internal fun RequestContext.handleApiAiList(params: Query): AiListDto {
     val repository = localServerEntryPoint(dbHelper.appContext).aiList()
     runBlocking {

@@ -11,6 +11,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -38,19 +39,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-// ButtonGroup items; row keys share width, pressed key widens, neighbours yield; equal height per row.
+// ButtonGroup rows: shared width, press expansion, equal height.
 
 /** Page volume step per volume-key press (0..1). */
 internal const val VOLUME_STEP = 0.1f
 
-/** Light tick per key (eyes-free use). */
+/** Per-key haptic tick. */
 @Composable
 internal fun rememberKeyTick(): () -> Unit {
     val haptic = LocalHapticFeedback.current
     return remember(haptic) { { haptic.performHapticFeedback(HapticFeedbackType.VirtualKey) } }
 }
 
-/** Key icon; meaning change (play → pause): old icon shrinks, new grows. */
+/** Key icon with scale transition on change. */
 @Composable
 internal fun KeyIcon(
     icon: ImageVector,
@@ -79,29 +80,30 @@ internal fun ButtonGroupScope.wideKey(
     icon: ImageVector,
     label: Int,
     onClick: () -> Unit,
-) = customItem({
-    val interaction = remember { MutableInteractionSource() }
-    val tick = rememberKeyTick()
-    FilledTonalButton(
-        onClick = {
-            tick()
-            onClick()
-        },
-        shapes = ButtonDefaults.shapes(),
-        interactionSource = interaction,
-        modifier = Modifier.weight(1f).height(KeyHeight).animateWidth(interaction),
-    ) {
-        KeyIcon(icon, 20.dp)
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(label))
-    }
-}) {}
+) = labelledKey(KeyHeight, ButtonDefaults.ContentPadding, onClick) {
+    KeyIcon(icon, 20.dp)
+    Spacer(Modifier.width(8.dp))
+    Text(stringResource(label))
+}
 
 /** Key, icon over short label (four per row). */
 internal fun ButtonGroupScope.shortcutKey(
     icon: ImageVector,
     label: Int,
     onClick: () -> Unit,
+) = labelledKey(ShortcutHeight, PaddingValues(horizontal = 4.dp, vertical = 6.dp), onClick) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        KeyIcon(icon, 22.dp)
+        Text(stringResource(label), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Tonal key of one row share: tick, pressed-width animation. */
+private fun ButtonGroupScope.labelledKey(
+    height: Dp,
+    contentPadding: PaddingValues,
+    onClick: () -> Unit,
+    content: @Composable RowScope.() -> Unit,
 ) = customItem({
     val interaction = remember { MutableInteractionSource() }
     val tick = rememberKeyTick()
@@ -112,17 +114,13 @@ internal fun ButtonGroupScope.shortcutKey(
         },
         shapes = ButtonDefaults.shapes(),
         interactionSource = interaction,
-        modifier = Modifier.weight(1f).height(ShortcutHeight).animateWidth(interaction),
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            KeyIcon(icon, 22.dp)
-            Text(stringResource(label), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
+        modifier = Modifier.weight(1f).height(height).animateWidth(interaction),
+        contentPadding = contentPadding,
+        content = content,
+    )
 }) {}
 
-/** Icon-only tool: plain key or switch lit while [toggled]. */
+/** Icon tool: key or toggle ([toggled]). */
 internal fun ButtonGroupScope.toolKey(
     icon: ImageVector,
     description: Int,
@@ -162,7 +160,7 @@ internal fun ButtonGroupScope.toolKey(
     }
 }) {}
 
-/** Playback key: [weight] = row share, [strong] = filled instead of tonal. */
+/** Transport key: [weight] row share, [strong] filled. */
 internal fun ButtonGroupScope.transportKey(
     icon: ImageVector,
     description: Int,

@@ -19,10 +19,10 @@ internal class BilibiliSearch(
         type: BilibiliSearchType,
         page: Int,
     ): BilibiliSearchPage {
-        val headers = session.headers("https://www.bilibili.com/")
+        val headers = session.headers(BilibiliSession.WWW_REFERER)
         val encoded = URLEncoder.encode(keyword, "UTF-8").replace("+", "%20")
         val url = "$SEARCH_URL?search_type=${type.apiValue}&keyword=$encoded&page=$page"
-        val response = json.decodeFromString<SearchResponse>(session.get(url, headers))
+        val response = session.getJson<SearchResponse>(json, url, headers)
         if (response.code != 0) throw BilibiliContentNotAvailableException("Bilibili search code ${response.code}")
         val data = response.data ?: return BilibiliSearchPage(emptyList(), false)
         val items = data.result.orEmpty().mapNotNull { BilibiliSearchParser.toItem(it) }

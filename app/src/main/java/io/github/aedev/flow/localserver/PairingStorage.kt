@@ -2,7 +2,7 @@ package io.github.aedev.flow.localserver
 
 import android.content.Context
 
-/** Persisted pairing state: the code and the SHA-256 of each session token. */
+/** Persisted pairing code and session-token SHA-256 set. */
 internal data class PairingSnapshot(
     val code: String,
     val sessions: List<String>,

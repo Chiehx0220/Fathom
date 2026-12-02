@@ -9,14 +9,14 @@ import java.util.concurrent.Callable
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 
-// Subscribed uploads → one newest-first feed (cap 60); channel resolved by own URL (mixed services).
+// Merged subscription feed, newest first (cap 60); per-URL service resolution.
 internal fun RequestContext.subscriptionFeed(channels: List<InfoItem>?): List<InfoItem> {
     if (channels.isNullOrEmpty()) return emptyList()
     val pending = channels.map { channel -> channel to executor.submit(Callable { uploadsOf(channel) }) }
     val feed = ArrayList<InfoItem>()
     for ((channel, future) in pending) {
         try {
-            // Bilibili first request of a session: cookies + signing key setup, slower.
+            // Bilibili cold start (cookies, signing key).
             val waitSeconds = if (BilibiliRef.isBilibiliUrl(channel.url)) BILIBILI_WAIT_SECONDS else WAIT_SECONDS
             feed.addAll(future.get(waitSeconds, TimeUnit.SECONDS))
         } catch (e: Exception) {
@@ -37,7 +37,7 @@ private const val BILIBILI_WAIT_SECONDS = 20L
 
 private fun RequestContext.uploadsOf(channel: InfoItem): List<InfoItem> {
     val url = channel.url
-    // Avatar from subscription; upload listings carry none.
+    // Subscription avatar (absent from listings).
     val subscribedAvatarUrl = channel.thumbnailUrl?.takeIf { it.isNotBlank() }
     val uploads =
         if (BilibiliRef.isBilibiliUrl(url)) {
@@ -53,7 +53,7 @@ private fun RequestContext.uploadsOf(channel: InfoItem): List<InfoItem> {
     return uploads
 }
 
-/** Upload time, epoch ms: exact date, else relative text against [now]. Null sorts last. */
+/** Upload epoch ms: exact date, else relative to [now]; null last. */
 private fun uploadTimeOf(
     item: InfoItem,
     now: Long,

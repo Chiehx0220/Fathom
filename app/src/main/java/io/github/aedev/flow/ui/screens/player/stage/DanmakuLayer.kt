@@ -18,11 +18,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import kotlin.math.abs
 
-// Tick later than this = backlog (e.g. backgrounded), not a burst.
+// Backlog threshold (e.g. backgrounding).
 private const val STALE_THRESHOLD_MS = 1_200L
 private const val SEEK_JUMP_THRESHOLD_MS = 1_500L
 
-/** Bilibili danmaku overlay: progress = f(position), pause freezes; ~250ms position ticks extrapolated at wall-clock rate. */
+/** VOD danmaku overlay: position-driven progress, wall-clock extrapolation between ~250ms ticks. */
 @Composable
 internal fun BoxScope.DanmakuLayer(
     currentPositionMs: Long,
@@ -37,7 +37,7 @@ internal fun BoxScope.DanmakuLayer(
 
     val playbackState by EnhancedPlayerManager.getInstance().playerState.collectAsStateWithLifecycle()
 
-    // anchor = (position, when); smoothed = anchor + elapsed × speed; re-anchored on fresh position, play/pause, speed.
+    // smoothed = anchor + elapsed × speed; re-anchor on position, play state, speed.
     var anchorPositionMs by remember { mutableLongStateOf(currentPositionMs) }
     var anchorAtElapsedMs by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     var smoothedPositionMs by remember { mutableLongStateOf(currentPositionMs) }

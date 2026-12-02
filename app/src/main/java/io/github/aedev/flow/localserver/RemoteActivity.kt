@@ -17,9 +17,7 @@ import io.github.aedev.flow.ui.startup.FlowTheme
 import io.github.aedev.flow.ui.startup.themeSettings
 import javax.inject.Inject
 
-/**
- * Phone as remote: direction pad, playback keys, touchpad. Command → server → page; page reports state.
- */
+/** Phone remote: d-pad, playback keys, touchpad; command to server to page, page state reports. */
 @AndroidEntryPoint
 class RemoteActivity : ComponentActivity() {
     @Inject
@@ -27,7 +25,7 @@ class RemoteActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Dimming remote stops working.
+        // Keep-awake (dimming halts remote).
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val theme = LocalDataManager(applicationContext).themeSettings(appFontPreferences)
         setContent {
@@ -38,7 +36,7 @@ class RemoteActivity : ComponentActivity() {
         }
     }
 
-    // Phone volume keys → page volume while paired.
+    // Hardware volume keys to page volume while paired.
     override fun onKeyDown(
         keyCode: Int,
         event: KeyEvent,

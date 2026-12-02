@@ -3,7 +3,7 @@ package io.github.aedev.flow.localserver
 import io.github.aedev.flow.content.Image
 import io.github.aedev.flow.content.ServiceIds
 
-// Shared page toolbox: formatting, escaping, thumbnails.
+// Page formatting, escaping, thumbnails.
 object WebFormat {
     /** Service display name. */
     @JvmStatic
@@ -12,7 +12,7 @@ object WebFormat {
         return if (serviceId == ServiceIds.YOUTUBE) "YouTube" else "Fathom"
     }
 
-    // Stock placeholder of earlier builds still in saved entries: treated as no image.
+    // Legacy stock placeholder: treated as absent.
     private const val LEGACY_PLACEHOLDER_ID = "photo-1611162617213-7d7a39e9b1d7"
 
     private fun isUsableImageUrl(url: String?): Boolean = !url.isNullOrBlank() && !url.contains(LEGACY_PLACEHOLDER_ID)
@@ -22,7 +22,7 @@ object WebFormat {
         return if (trimmed.startsWith("//")) "https:$trimmed" else coverRoute(trimmed)
     }
 
-    /** Largest usable image URL; "" → web client draws no image. */
+    /** Largest image URL; "": no image. */
     @JvmStatic
     fun getThumbnailUrl(thumbnails: List<Image>): String {
         if (thumbnails.isNotEmpty()) {
@@ -39,11 +39,11 @@ object WebFormat {
     @JvmStatic
     fun hasThumbnail(thumbnails: List<Image>): Boolean = thumbnails.any { isUsableImageUrl(it.url) }
 
-    // Image shape: items = URL string; StreamInfo/ChannelExtractor = List<Image>. This overload: URL.
+    // URL-string image shape (items); list shape: StreamInfo/ChannelExtractor.
     @JvmStatic
     fun getThumbnailUrl(url: String?): String = url?.takeIf(::isUsableImageUrl)?.let(::normalizeImageUrl).orEmpty()
 
-    /** Presence check, singular-URL shape (as [hasThumbnail] list overload). */
+    /** Single-URL presence check. */
     @JvmStatic
     fun hasThumbnail(url: String?): Boolean = isUsableImageUrl(url)
 

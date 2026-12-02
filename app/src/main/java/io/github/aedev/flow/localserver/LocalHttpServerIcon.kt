@@ -5,7 +5,7 @@ import io.github.aedev.flow.platform.LauncherIconArt
 import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayOutputStream
 
-/** `ICON_PATH`: the active launcher icon as PNG; revalidated on every load. */
+/** `ICON_PATH`: active launcher icon PNG, revalidated per load. */
 internal fun RequestContext.handleAppIcon(reply: Reply) {
     val png =
         ByteArrayOutputStream().use { out ->

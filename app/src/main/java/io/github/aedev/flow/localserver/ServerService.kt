@@ -38,7 +38,7 @@ class ServerService : Service() {
         flags: Int,
         startId: Int,
     ): Int {
-        // Null intent: sticky restart after a switch.
+        // Null intent: sticky restart after switch.
         if (intent == null && !ServerResume.consume(this)) {
             stopSelf()
             return START_NOT_STICKY
@@ -116,7 +116,7 @@ class ServerService : Service() {
         stopSelf()
     }
 
-    // Android 15+ caps dataSync FGS (~6h): stopSelf() → stopServer(), no restart (background start limit).
+    // Android 15+ dataSync FGS cap (~6h): stop without restart (background start limit).
     override fun onTimeout(
         startId: Int,
         fgsType: Int,
@@ -130,7 +130,7 @@ class ServerService : Service() {
         super.onDestroy()
     }
 
-    // Settings lists the server switch first.
+    // Server switch: first settings entry.
     private fun notification(address: String?) =
         NotificationCompat
             .Builder(this, CHANNEL_ID)
@@ -174,18 +174,18 @@ class ServerService : Service() {
         private const val NOTIFICATION_TITLE = "Local server running"
         private val mutablePort = MutableStateFlow(FIRST_PORT)
 
-        /** Port the running server bound (the first free one from [FIRST_PORT]). */
+        /** Bound port (from [FIRST_PORT]). */
         val port: Int
             get() = mutablePort.value
 
         private val mutablePortsBusy = MutableStateFlow(false)
 
-        /** True after a start found every port taken. */
+        /** True: all ports taken. */
         val portsBusy: StateFlow<Boolean> = mutablePortsBusy.asStateFlow()
 
         private val mutableRunning = MutableStateFlow(false)
 
-        // Socket-bound state; Settings observes it, not saved "enabled" (stale after system stop).
+        // Socket-bound state (saved "enabled" may be stale).
         val runningState: StateFlow<Boolean> = mutableRunning.asStateFlow()
 
         val isRunning: Boolean
@@ -202,7 +202,7 @@ class ServerService : Service() {
 
         private const val ACTION_KEEP = "io.github.aedev.flow.localserver.KEEP_ACROSS_RESTART"
 
-        /** Sticky restart after the process ends (background Activity start blocked). */
+        /** Sticky restart (background Activity start blocked). */
         fun keepAcrossRestart(context: Context) {
             ServerResume.arm(context)
             context.startService(Intent(context, ServerService::class.java).setAction(ACTION_KEEP))

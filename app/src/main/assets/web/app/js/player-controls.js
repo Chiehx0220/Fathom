@@ -46,7 +46,7 @@ FT.playerCore.controls = {
             try { const left = store && store.isFullscreen && store.exitFullscreen(); if (left && left.catch) left.catch(() => {}); } catch (e) {}
             return;
         }
-        // Real fullscreen needs a page click (remote has none): fallback fills window.
+        // Fullscreen gesture requirement (remote): window fill fallback.
         try { const asked = store && store.requestFullscreen(); if (asked && asked.catch) asked.catch(() => {}); } catch (e) {}
         setTimeout(() => { if (!P.isFullscreen()) document.body.classList.add('remote-fs'); }, 300);
     },

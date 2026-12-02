@@ -1,11 +1,11 @@
-// Settings: five panels behind a side nav; theme applies at once, the rest saves on the phone.
+// Settings: five panels, side nav; theme local and immediate, rest phone-side.
 (() => {
 const h = FT.h;
 
 const PANEL_ICONS = { appearance: 'palette', content: 'filter_list', services: 'link', focus: 'forest', device: 'smartphone' };
 let lastPanel = null;
 
-// Swatch art mirrors <html> theme attributes.
+// Swatch mirrors <html> theme attributes.
 const syncArt = (art) => {
     const root = document.documentElement;
     art.dataset.scheme = root.dataset.scheme;
@@ -43,7 +43,7 @@ const pillRow = (options, current, apply, key) => {
 
 const stack = (...kids) => h('div', { class: 'setting stack' }, ...kids);
 
-// Titled stack of rows (`el.card`); `note` (text or node) under it.
+// Titled row stack (`el.card`) with `note`.
 FT.settingsGroup = (title, note, ...rows) => {
     const card = h('div', { class: 'group' }, rows);
     const el = h('section', {}, h('h2', {}, title), card, note ? h('p', { class: 'note' }, note) : null);
@@ -51,7 +51,7 @@ FT.settingsGroup = (title, note, ...rows) => {
     return el;
 };
 
-// `row.sync(value, since)`: apply a phone read; `row.onpaint(on)`: follow the switch.
+// `row.sync(value, since)`: phone read; `row.onpaint(on)`: switch hook.
 FT.toggleRow = (title, hint, on, save, key) => {
     const guard = FT.editGuard();
     const sw = h('button', { type: 'button', class: 'switch', role: 'switch', data: { f: '', key } });
@@ -98,7 +98,7 @@ const filtersSection = (values) => phoneSwitches(FT.t('settings_filters'), {
     hideShorts: settingRow(values, 'hideShorts', FT.t('filter_hide_shorts'), FT.t('filter_hide_shorts_hint'), 'hide-shorts'),
 });
 
-// `el.follow()`: mirror phone-side changes; returns stop.
+// `el.follow()`: phone mirroring; returns stop.
 const deepFlowSection = (values) => {
     FT.deepFlow.adopt(values);
     const status = h('span', {}, FT.deepFlow.status());
@@ -144,7 +144,7 @@ const panelNav = (panels) => {
     return nav;
 };
 
-// Nav captions read row state from the DOM, so pushes, polls and local edits all show; stops with the scope.
+// Nav captions from DOM row state; scope-bound.
 const followCaptions = (scope, root, panels, { blocked }) => {
     const on = (key) => !!FT.$(`[data-key="${key}"]`, root)?.classList.contains('on');
     const captions = {

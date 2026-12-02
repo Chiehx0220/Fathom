@@ -10,7 +10,7 @@ internal class FragmentSpan(
     val durationSec: Double,
 )
 
-/** `sidx` → segment byte spans; [indexEnd] = box's last byte, first segment follows plus first offset. */
+/** `sidx` to segment byte spans; [indexEnd]: last box byte (first segment at +first offset). */
 internal object SidxParser {
     fun parse(
         sidx: ByteArray,
@@ -37,7 +37,7 @@ internal object SidxParser {
         val spans = ArrayList<FragmentSpan>(count)
         repeat(count) {
             val word = buf.getInt(pos)
-            // Reference to another sidx (top bit set): not a media segment.
+            // Nested sidx reference (top bit): skipped.
             require(word >= 0) { "nested sidx" }
             val size = word.toLong()
             val duration = (buf.getInt(pos + 4).toLong() and 0xFFFFFFFFL).toDouble() / timescale
@@ -49,11 +49,11 @@ internal object SidxParser {
     }
 }
 
-/** [StreamCatalog] → HLS playlists (fMP4 segments by byte range; files not copied or cut). */
+/** [StreamCatalog] to byte-range fMP4 HLS playlists. */
 internal object HlsVod {
     private const val AUDIO_GROUP = "aud"
 
-    /** [playlistUrl]: address of a representation's media playlist. */
+    /** [playlistUrl]: representation media-playlist URL. */
     fun master(
         catalog: StreamCatalog,
         playlistUrl: (String) -> String,
@@ -80,7 +80,7 @@ internal object HlsVod {
         return out.toString()
     }
 
-    /** One file's playlist: `init` + [spans] as byte ranges of [streamUrl]. */
+    /** Per-file playlist: `init` plus [spans] byte ranges of [streamUrl]. */
     fun media(
         streamUrl: String,
         init: StreamCatalog.ByteRange,

@@ -20,10 +20,10 @@ import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.danmaku.toDanmakuComment
 
-// Hot room exceeds screen capacity: newcomers dropped past this on-screen count.
+// On-screen cap; excess dropped.
 private const val MAX_ON_SCREEN = 60
 
-/** Live chat over video: clock runs while playing (paused messages dropped); socket only while composed + enabled. */
+/** Live chat overlay: play-time clock (paused messages dropped); socket scoped to composition. */
 @Composable
 internal fun BoxScope.LiveDanmakuLayer(
     enabled: Boolean,

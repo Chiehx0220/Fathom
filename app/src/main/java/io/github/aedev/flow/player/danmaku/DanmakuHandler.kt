@@ -26,7 +26,7 @@ data class DanmakuComment(
     val relativeFontSize: Float,
 )
 
-/** Danmaku of current video, after [SponsorBlockHandler]: reset() + load per video; live: [liveRoomId]. */
+/** Current-video danmaku ([SponsorBlockHandler] pattern): reset + load per video; live: [liveRoomId]. */
 class DanmakuHandler(
     private val scope: CoroutineScope,
 ) {
@@ -53,7 +53,7 @@ class DanmakuHandler(
         _liveRoomId.value = roomId
     }
 
-    /** Danmaku of one Bilibili part via native client, no StreamInfo fetch (cid in [info]). */
+    /** Bilibili part danmaku via native client (cid from [info]). */
     fun loadBilibili(
         api: BilibiliApi,
         info: BilibiliVideoInfo,
@@ -79,16 +79,18 @@ private fun BilibiliDanmaku.toDanmakuComment() =
         text = text,
         timeMs = timeMs,
         argbColor = argbColor,
-        position =
-            when (position) {
-                BilibiliDanmakuPosition.TOP -> DanmakuPosition.TOP
-                BilibiliDanmakuPosition.BOTTOM -> DanmakuPosition.BOTTOM
-                BilibiliDanmakuPosition.SCROLL -> DanmakuPosition.SCROLL
-            },
+        position = position.toLayerPosition(),
         relativeFontSize = relativeFontSize,
     )
 
-/** Live chat has no playback time: layer stamps arrival. */
+private fun BilibiliDanmakuPosition.toLayerPosition(): DanmakuPosition =
+    when (this) {
+        BilibiliDanmakuPosition.TOP -> DanmakuPosition.TOP
+        BilibiliDanmakuPosition.BOTTOM -> DanmakuPosition.BOTTOM
+        BilibiliDanmakuPosition.SCROLL -> DanmakuPosition.SCROLL
+    }
+
+/** Live chat: arrival-time stamping. */
 fun BilibiliLiveMessage.toDanmakuComment(): DanmakuComment =
     when (this) {
         is BilibiliLiveMessage.Chat -> {
@@ -96,12 +98,7 @@ fun BilibiliLiveMessage.toDanmakuComment(): DanmakuComment =
                 text = text,
                 timeMs = 0L,
                 argbColor = argbColor,
-                position =
-                    when (position) {
-                        BilibiliDanmakuPosition.TOP -> DanmakuPosition.TOP
-                        BilibiliDanmakuPosition.BOTTOM -> DanmakuPosition.BOTTOM
-                        BilibiliDanmakuPosition.SCROLL -> DanmakuPosition.SCROLL
-                    },
+                position = position.toLayerPosition(),
                 relativeFontSize = LIVE_FONT_SIZE,
             )
         }

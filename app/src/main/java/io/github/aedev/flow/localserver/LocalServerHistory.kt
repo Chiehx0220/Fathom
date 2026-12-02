@@ -6,13 +6,13 @@ import kotlinx.coroutines.runBlocking
 
 internal fun HistoryDbHelper.viewHistory() = ViewHistory.getInstance(appContext)
 
-/** Watched bare video IDs as full watch URLs (old `getWatchedUrls()` shape). */
+/** Watched ids as full watch URLs. */
 fun HistoryDbHelper.watchedUrls(): Set<String> =
     runBlocking {
         viewHistory().getAllWatchedVideoIdentities().map { videoIdToUrl(it.videoId, it.serviceId) }.toSet()
     }
 
-/** Create-or-touch history entry, saved position kept. `uploaderAvatar` dropped (no column). */
+/** History upsert preserving position; `uploaderAvatar` dropped (no column). */
 fun HistoryDbHelper.saveToHistory(
     title: String,
     url: String,
@@ -35,7 +35,7 @@ fun HistoryDbHelper.saveToHistory(
     }
 }
 
-/** Progress columns only (position/duration); title/thumbnail/channel untouched. */
+/** Progress-only update (position, duration). */
 fun HistoryDbHelper.updateWatchProgress(
     videoUrl: String,
     percentWatched: Int,
@@ -65,10 +65,10 @@ fun HistoryDbHelper.clearHistory() {
     runBlocking { viewHistory().clearAllHistory() }
 }
 
-/** History rows: video fields + progress (0-100). */
+/** History rows: video fields, progress (0-100). */
 internal fun HistoryDbHelper.historyCards(): List<VideoCard> =
     runBlocking {
-        // Two rows possible (whole link, pre-normalisation): latest wins.
+        // Duplicate rows (legacy whole-link id): latest wins.
         val seen = HashSet<String>()
         viewHistory().getAllHistory().first().mapNotNull { entry ->
             val url = videoIdToUrl(entry.videoId, entry.serviceId)

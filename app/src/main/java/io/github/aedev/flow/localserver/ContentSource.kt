@@ -4,14 +4,14 @@ import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.Page
 import io.github.aedev.flow.content.StreamInfo
 
-/** Remote content for the API routes; [AppContentSource] in app, fakes in tests. */
+/** API route content source; [AppContentSource] in app, fakes in tests. */
 internal interface ContentSource {
     fun home(
         serviceId: Int,
         nextPage: Page?,
     ): ListPage
 
-    /** YouTube home: no pagination. */
+    /** YouTube home: unpaginated. */
     fun trending(serviceId: Int): List<InfoItem>
 
     fun search(
@@ -56,7 +56,7 @@ internal interface ContentSource {
         mediaUrl: String,
     ): List<Bullet>
 
-    /** Room chat after [since] (null: only learn the position): (position, lines). */
+    /** Room chat after [since] (null: position only): (position, lines). */
     fun liveChat(
         roomId: Long,
         since: Long?,

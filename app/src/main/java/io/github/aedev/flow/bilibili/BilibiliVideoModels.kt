@@ -32,7 +32,7 @@ data class BilibiliVideoInfo(
     val likeCount: Long,
     val uploadTimeSec: Long,
     val pages: List<BilibiliPage>,
-    /** Paid video; [BilibiliPlayback] may be empty. */
+    /** Paid video; [BilibiliPlayback] possibly empty. */
     val isPaid: Boolean,
     /** Uploader's partition; "" if unknown. */
     val category: String = "",

@@ -35,7 +35,7 @@ import io.github.aedev.flow.localserver.RemoteState
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-/** Consumes hardware volume keys while focused; [onStep] = delta per press. */
+/** Focused volume-key capture; [onStep] delta. */
 internal fun Modifier.remoteVolumeKeys(onStep: (Float) -> Unit): Modifier =
     onPreviewKeyEvent { event ->
         val delta =
@@ -48,7 +48,7 @@ internal fun Modifier.remoteVolumeKeys(onStep: (Float) -> Unit): Modifier =
         true
     }
 
-/** Volume HUD visibility; each press (re)starts hide timeout. */
+/** Volume HUD with restartable timeout. */
 @Stable
 internal class VolumeHudState {
     var shown by mutableStateOf(false)
@@ -77,7 +77,7 @@ internal fun rememberVolumeHud(): VolumeHudState {
     return hud
 }
 
-/** Page volume, refreshed by the report after each press. */
+/** Page volume from reports. */
 @Composable
 internal fun VolumeHud(
     hud: VolumeHudState,

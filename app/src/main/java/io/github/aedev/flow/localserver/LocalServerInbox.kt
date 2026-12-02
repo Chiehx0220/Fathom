@@ -38,7 +38,7 @@ internal class InboxDto(
     val items: List<InboxItem>,
 )
 
-/** `count`: unread only; else list (unread flagged new) and mark read; `delete`, `clear` first. */
+/** `count`: unread count; else list (unread flagged) and mark read; `delete`, `clear` applied first. */
 internal fun RequestContext.handleApiNotifications(params: Query): InboxDto {
     val repository = dbHelper.appContext.inbox().notificationRepository()
     params["delete"]?.toIntOrNull()?.let { id ->
@@ -94,7 +94,7 @@ internal class GroupsDto(
     val groups: List<GroupDto>,
 )
 
-/** Groups with their still-subscribed channel URLs. */
+/** Groups with active subscription URLs. */
 internal fun RequestContext.handleApiGroups(): GroupsDto {
     val groups =
         runBlocking {
@@ -111,7 +111,7 @@ internal fun RequestContext.handleApiGroups(): GroupsDto {
     )
 }
 
-/** Subscriptions of group [name]; all if null/unknown. */
+/** Group [name] subscriptions; null or unknown: all. */
 internal fun RequestContext.groupSubscriptions(name: String?): List<InfoItem> {
     val all = dbHelper.subscriptions()
     if (name.isNullOrEmpty()) return all
