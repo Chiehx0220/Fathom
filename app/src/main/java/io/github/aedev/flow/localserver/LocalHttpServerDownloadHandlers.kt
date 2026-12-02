@@ -1,5 +1,6 @@
 package io.github.aedev.flow.localserver
 
+import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.entity.DownloadItemStatus
 import io.github.aedev.flow.data.video.downloader.request.toDownloadRequest
@@ -7,7 +8,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import io.github.aedev.flow.data.model.Video as FlowVideo
 
-// Web download: DownloadController shared queue, worker re-extraction; YouTube only.
+// Web download: DownloadController shared queue, worker re-extraction; live rooms excluded.
 
 // Web button states; "none" includes CANCELLED.
 private fun DownloadItemStatus.webState(): String =
@@ -93,7 +94,7 @@ internal fun RequestContext.handleApiDownload(params: Query): DownloadState {
 
     return when (params["action"]) {
         "start" -> {
-            if (serviceId != 0) throw BadRequestException("Downloads are only supported for YouTube videos")
+            if (BilibiliRef.Live.ofId(videoId) != null) throw BadRequestException("Live rooms cannot be downloaded")
             val error =
                 try {
                     startNativeDownload(serviceId, mediaUrl, videoId, downloadChoice(params))
