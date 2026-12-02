@@ -6,14 +6,18 @@ const P = FT.playerCore;
 const APP_VERSION = new URL(document.currentScript.src).searchParams.get('v') || '';
 const vendor = (path) => `/vendor/videojs/${path}?v=${APP_VERSION}`;
 const loadPlayer = (way) => Promise.all([
-    import(vendor(way.live ? 'live-video.js' : 'video.js')),
+    import(vendor('video.js')),
     way.tag === 'video' ? null : import(vendor(`media/${way.tag}.js`)),
 ]);
 
-// Skin shadow-root CSS: mini controls hidden, cast button enabled, SponsorBlock marks.
+// Skin shadow-root CSS: mini controls hidden, cast button enabled, live badge, SponsorBlock marks.
 const SKIN_STYLE = `
 :host([data-mini]) media-controls, :host([data-mini]) media-title { display: none !important; }
 media-cast-button[hidden] { display: inline-flex !important; }
+:host([data-live]) .video-time-slider-group media-time-slider, :host([data-live]) .video-time-slider-group media-time, :host([data-live]) media-seek-button { display: none !important; }
+:host([data-live]) .video-time-slider-group { display: flex; align-items: center; gap: 6px; }
+:host([data-live]) .video-time-slider-group::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #ff3b30; }
+:host([data-live]) .video-time-slider-group::after { content: 'LIVE'; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
 media-cast-button, media-cast-button[data-disabled], media-cast-button[aria-disabled] { opacity: 1 !important; pointer-events: auto !important; cursor: pointer; }
 .sb-mark { position: absolute; top: 50%; height: 4px; transform: translateY(-50%); min-width: 3px; border-radius: 2px; pointer-events: none; background: #00D400; opacity: 0.9; }
 .sb-mark.intro, .sb-mark.outro { background: #00FFFF; }
@@ -70,7 +74,8 @@ const skinReady = (skin) => new Promise((resolve) => {
 // Replace previous player; null if superseded.
 const build = async (info, way, owner) => {
     teardown();
-    const [playerTag, skinTag] = way.live ? ['live-video-player', 'live-video-skin'] : ['video-player', 'video-skin'];
+    const playerTag = 'video-player';
+    const skinTag = 'video-skin';
     await loadPlayer(way);
     await Promise.all([playerTag, skinTag, ...(way.tag === 'video' ? [] : [way.tag])].map((tag) => customElements.whenDefined(tag)));
     if (P.current !== owner) return null;
@@ -78,12 +83,13 @@ const build = async (info, way, owner) => {
     host.setAttribute('content-title', info.title || '');
     const skin = document.createElement(skinTag);
     skin.toggleAttribute('data-mini', P.dockMode === 'mini');
+    skin.toggleAttribute('data-live', !!way.liveRoom);
     const media = document.createElement(way.tag);
     media.setAttribute('playsinline', '');
     media.setAttribute('crossorigin', '');
     skin.append(media, FT.$('#skip-btn'), FT.$('#hud'));
     host.append(skin);
-    P.tree = { host, skin, media, live: way.live, chapterUrl: '' };
+    P.tree = { host, skin, media, chapterUrl: '' };
     FT.$('#player').replaceChildren(host);
     await skinReady(skin);
     if (skin.shadowRoot) {

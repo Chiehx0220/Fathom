@@ -48,6 +48,11 @@ const paint = () => {
         if (shortcuts) content.append(shortcuts);
     }
 
+    // Live: no playback speed.
+    content.querySelectorAll(':scope > media-menu-item').forEach((item) => {
+        if (/^\s*speed/i.test(item.textContent)) item.hidden = P.isLive();
+    });
+
     const danmaku = P.danmaku.current();
     let row = root.getElementById(DANMAKU_ROW);
     if (!danmaku) { if (row) row.remove(); return; }

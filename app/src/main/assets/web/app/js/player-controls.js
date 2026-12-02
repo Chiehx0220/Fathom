@@ -11,7 +11,7 @@ FT.playerCore.controls = {
     },
     seek(delta) {
         const p = P.media();
-        if (!P.current) return;
+        if (!P.current || P.isLive()) return;
         const limit = P.current.info.duration || p.duration || 0;
         p.currentTime = Math.max(0, Math.min(limit || Infinity, p.currentTime + delta));
         P.hud(delta > 0 ? 'fast_forward' : 'fast_rewind', FT.t('hud_seconds', { value: (delta > 0 ? '+' : '') + delta }));

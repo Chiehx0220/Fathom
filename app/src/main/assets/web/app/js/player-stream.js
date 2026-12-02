@@ -22,10 +22,10 @@ const canPlayHighest = () => highestQuality || (highestQuality = (async () => {
 // /api/v1/video playback plan: HLS or single stream; local=1 saved file with caller fallback.
 const plan = async (info, service, allowLocal = FT.route.params.local === '1') => {
     const pb = info.playback;
-    if (allowLocal && !pb.liveRoom && !info.isLive) return { live: false, tag: 'video', src: `/downloadfile?serviceId=${service}&id=${FT.enc(info.url)}`, local: true };
-    if (pb.hlsUrl) return { live: !!pb.liveRoom, tag: 'hlsjs-video', src: pb.hlsUrl };
-    if (pb.isAdaptive) return { live: false, tag: 'hlsjs-video', src: pb.playlistUrl + ((await canPlayHighest()) ? '&prefer=hd' : '') };
-    return { live: false, tag: 'video', src: pb.streamUrl };
+    if (allowLocal && !pb.liveRoom && !info.isLive) return { tag: 'video', src: `/downloadfile?serviceId=${service}&id=${FT.enc(info.url)}`, local: true };
+    if (pb.hlsUrl) return { liveRoom: !!pb.liveRoom, tag: 'hlsjs-video', src: pb.hlsUrl };
+    if (pb.isAdaptive) return { tag: 'hlsjs-video', src: pb.playlistUrl + ((await canPlayHighest()) ? '&prefer=hd' : '') };
+    return { tag: 'video', src: pb.streamUrl };
 };
 
 // Selected rendition id or 'auto'.

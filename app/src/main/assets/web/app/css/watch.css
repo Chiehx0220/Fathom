@@ -2,7 +2,7 @@
 .stage { position: absolute; z-index: 5; top: var(--bar-h); left: 0; right: 0; height: var(--stage-h, 56vw); background: #000; overflow: hidden; }
 .stage-player { width: 100%; height: 100%; }
 /* Video.js skin and media fill stage; accent theming. */
-.stage-player video-skin, .stage-player live-video-skin {
+.stage-player video-skin {
     display: block; width: 100%; height: 100%;
     --media-accent-color: var(--acc); --media-accent-text-color: var(--on-acc);
     --media-border-radius: 0; --media-border-color: transparent;

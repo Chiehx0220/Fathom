@@ -37,7 +37,7 @@ FT.player = {
             }
             // seek-bar preview: WebVTT storyboard track
             if (info.hasPreview && !info.playback.liveRoom && !info.isLive) p.append(P.track('metadata', 'thumbnails', 'en', `/thumbnails?serviceId=${service}&id=${FT.enc(info.url)}`, true));
-            if (way.tag === 'hlsjs-video' && !way.live) p.source = { src: way.src, engine: { hlsJs: P.stream.HLS_SETTINGS } };
+            if (way.tag === 'hlsjs-video') p.source = { src: way.src, engine: { hlsJs: P.stream.HLS_SETTINGS } };
             else p.src = way.src;
             return p;
         };

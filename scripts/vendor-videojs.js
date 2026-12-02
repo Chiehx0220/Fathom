@@ -18,9 +18,9 @@ const VERSION = process.argv[2] || '10.0.1';
 const ROOT = path.join(__dirname, '..');
 const DEST = path.join(ROOT, 'app/src/main/assets/web/vendor/videojs');
 
-// video.js / live-video.js: the player and its skin (VOD, and live without a time slider).
+// video.js: the player and its skin (on-demand and live; live hides the time slider in CSS).
 // media/hlsjs-video.js: HLS through hls.js (live rooms and on-demand video alike).
-const ENTRIES = ['video.js', 'live-video.js', 'media/hlsjs-video.js'];
+const ENTRIES = ['video.js', 'media/hlsjs-video.js'];
 const EXTRA = ['global.css', 'LICENSE', 'package.json'];
 
 const IMPORT = /(?:\bfrom|\bimport)\s*["'](\.{1,2}\/[^"']+)["']|import\(\s*["'](\.{1,2}\/[^"']+)["']\s*\)/g;

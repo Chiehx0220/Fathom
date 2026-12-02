@@ -11,12 +11,15 @@ const IDLE = {
 let hudTimer = 0;
 
 const P = FT.playerCore = {
-    // { host, skin, media, live, chapterUrl }; host.store: fullscreen, renditions, tracks
+    // { host, skin, media, chapterUrl }; host.store: fullscreen, renditions, tracks
     tree: null,
     // { service, url, info, chapters, segments, chapterTrack }
     current: null,
     // 'off' | 'full' | 'mini'; written only by P.dock.set
     dockMode: 'off',
+
+    // Live room stream (no time slider, seeking or speed).
+    isLive: () => !!(P.tree && P.tree.skin.hasAttribute('data-live')),
 
     stage: () => FT.$('#stage'),
     media: () => (P.tree ? P.tree.media : IDLE),
