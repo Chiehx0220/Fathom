@@ -9,7 +9,6 @@ import io.github.aedev.flow.data.local.Duration
 import io.github.aedev.flow.data.local.SearchFilter
 import io.github.aedev.flow.data.local.UploadDate
 import io.github.aedev.flow.data.model.Channel
-import io.github.aedev.flow.innertube.pages.search.SearchResultsPage
 import io.github.aedev.flow.player.stream.BilibiliVideoMapper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -19,7 +18,7 @@ internal class BilibiliSearchPage(
     val nextKey: String?,
 )
 
-/** Native search; key = next page; dedup and blocked-channel filter in [SearchPagingSource]. */
+/** Native search; key = next page; dedup and blocked-channel filter in [BilibiliSearchPagingSource]. */
 internal object BilibiliNativeSearch {
     private const val SECONDS_PER_HOUR = 3_600L
 
@@ -105,9 +104,3 @@ internal object BilibiliNativeSearch {
             serviceId = BILIBILI_SERVICE_ID,
         )
 }
-
-/** YouTube page items; the Shorts filter lists single Shorts, not strips. */
-internal fun SearchResultsPage.toResults(
-    filter: SearchFilter,
-    shortsEnabled: Boolean,
-): List<SearchResultItem> = if (filter.contentType == ContentType.SHORTS) toShortsResults(shortsEnabled) else toResultItems(shortsEnabled)

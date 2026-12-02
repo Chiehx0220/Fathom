@@ -2,11 +2,10 @@ package io.github.aedev.flow.data.paging
 
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
-import io.github.aedev.flow.bilibili.BilibiliApi
+import io.github.aedev.flow.data.local.ContentType
 import io.github.aedev.flow.data.local.SearchFilter
 import io.github.aedev.flow.data.local.WatchState
 import io.github.aedev.flow.data.model.DistinctKeyTracker
-import io.github.aedev.flow.data.model.isYouTubeServiceId
 import io.github.aedev.flow.data.recommendation.FeedExclusions
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.pages.renderer.FeedItem
@@ -39,7 +38,6 @@ class SearchPagingSource(
     private val query: String,
     private val filter: SearchFilter = SearchFilter.DEFAULT,
     private val shortsEnabled: Boolean = true,
-    private val serviceId: Int = 0,
     private val onHeader: (SearchHeader) -> Unit = {},
     private val loadPage: SearchPageLoader = DefaultSearchPageLoader,
     private val watchedVideos: WatchedVideoLookup = WatchedVideoLookup { emptySet() },
@@ -47,12 +45,10 @@ class SearchPagingSource(
     private val loadContext: CoroutineContext = PerformanceDispatcher.networkIO,
     private val musicVideoSearch: MusicVideoSearch = DefaultMusicVideoSearch,
     private val onMusicFallback: () -> Unit = {},
-    private val bilibiliApi: BilibiliApi? = null,
     private val exclusions: suspend () -> FeedExclusions = { FeedExclusions.NONE },
 ) : PagingSource<String, SearchResultItem>() {
     override fun getRefreshKey(state: PagingState<String, SearchResultItem>): String? = null
 
-    private val isYouTube = serviceId.isYouTubeServiceId
     private val loadedItemKeys = DistinctKeyTracker()
     private var emptyLoadsInARow = 0
 
@@ -70,28 +66,20 @@ class SearchPagingSource(
             var requests = 0
             do {
                 val requested = continuation
+                val page = loadPage(query, filter.toSearchParams(exactQuery), requested)
                 val firstPage = params.key == null && requests == 0
-                var musicFallback = false
-                val (items, next) =
-                    if (isYouTube) {
-                        val page = loadPage(query, filter.toSearchParams(exactQuery), requested)
-                        if (firstPage) onHeader(page.header)
-                        musicFallback = firstPage && page.needsMusicFallback(filter.contentType)
-                        val found =
-                            if (musicFallback) {
-                                musicVideoSearch(query).map { SearchResultItem.VideoResult(it) }.also { onMusicFallback() }
-                            } else {
-                                page.toResults(filter, shortsEnabled)
-                            }
-                        found to page.continuation
-                    } else {
-                        val api = checkNotNull(bilibiliApi) { "Searching service $serviceId needs a BilibiliApi" }
-                        BilibiliNativeSearch.load(api, query, filter, requested).let { it.items to it.nextKey }
-                    }
+                if (firstPage) onHeader(page.header)
                 requests++
+                val musicFallback = firstPage && page.needsMusicFallback(filter.contentType)
+                val items =
+                    when {
+                        musicFallback -> musicVideoSearch(query).map { SearchResultItem.VideoResult(it) }.also { onMusicFallback() }
+                        filter.contentType == ContentType.SHORTS -> page.toShortsResults(shortsEnabled)
+                        else -> page.toResultItems(shortsEnabled)
+                    }.withoutHidden(hidden)
                 results +=
-                    loadedItemKeys.filter(items.withoutHidden(hidden).watchFiltered()) { it.identityKey() }
-                continuation = next.takeUnless { musicFallback || it == requested }
+                    loadedItemKeys.filter(items.watchFiltered()) { it.identityKey() }
+                continuation = page.continuation.takeUnless { musicFallback || it == requested }
             } while (watchState != WatchState.ANY &&
                 results.size < MIN_FILTERED_PAGE &&
                 continuation != null &&
@@ -260,7 +248,7 @@ private fun FeedShelf.toShelfItem(shortsEnabled: Boolean): SearchResultItem? {
     )
 }
 
-internal fun SearchResultItem.identityKey(): String =
+private fun SearchResultItem.identityKey(): String =
     when (this) {
         is SearchResultItem.VideoResult -> video.id.prefixed("video")
         is SearchResultItem.ChannelResult -> channel.id.prefixed("channel")

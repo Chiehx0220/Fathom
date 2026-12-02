@@ -33,6 +33,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 | Fork code | Mirrors | Note |
 |---|---|---|
+| data/paging/BilibiliSearchPagingSource.kt | `SearchPagingSource.loadPages` | hidden and watched filters, de-duplication, paging limits. |
 | localserver/LocalServerHomeFeed.kt | `HomeFeedLoader.loadFlowFeed` | concurrent FlowNeuro discovery round; [resetDepth] fresh session vs load-more; wave-1 query count. |
 | localserver/LocalServerHomeFeed.kt | `HomeFeedLoader.loadFlowFeed` | wave-1 lanes, YouTube-only, no wave-2 / persistent cache / neighbours; HomeLanesMirrorTest guards the arguments. |
 | localserver/LocalServerHomeFeed.kt | `HomeLoadMorePages` | deeper discovery round, ranked, uncached; discovery depth shared. |
@@ -42,24 +43,23 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **117** (1188 changed lines). New files: **289**.
+- Modified upstream files: **114** (1134 changed lines). New files: **289**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
 | ui/screens/home/chips/HomeChipFeeds.kt | 32 | 34 |
 | ui/screens/categories/CategoriesScreen.kt | 35 | 7 |
-| data/paging/SearchPagingSource.kt | 25 | 13 |
 | data/local/SubscriptionRecordCodec.kt | 22 | 15 |
 | data/video/downloader/resolve/DownloadStreamResolver.kt | 30 | 5 |
 | ui/screens/onboarding/ImportStep.kt | 25 | 6 |
-| ui/screens/search/SearchViewModel.kt | 22 | 7 |
+| ui/screens/search/SearchViewModel.kt | 23 | 7 |
 | data/backup/NewPipeSubscriptionCodec.kt | 23 | 5 |
 | data/local/BackupRepository.kt | 18 | 10 |
 | ui/screens/home/HomeViewModel.kt | 26 | 2 |
-| ui/screens/channel/ChannelViewModel.kt | 21 | 6 |
 | data/repository/YouTubeRepository.kt | 16 | 7 |
 | data/update/UpdateRepository.kt | 14 | 9 |
 | player/resolver/VideoPlaybackResolver.kt | 21 | 2 |
+| ui/screens/channel/ChannelViewModel.kt | 17 | 6 |
 | data/innertube/RssSubscriptionService.kt | 19 | 3 |
 | data/video/VideoDownloadManager.kt | 20 | 2 |
 | data/video/VideoDownloadOptionsLoader.kt | 22 | 0 |
@@ -80,7 +80,6 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | ui/FlowNavigation.kt | 7 | 7 |
 | ui/screens/home/HomeFeedLoader.kt | 9 | 5 |
 | ui/screens/player/PlayerSecondaryMetadataLoader.kt | 10 | 4 |
-| data/comments/CommentsPager.kt | 8 | 4 |
 | ui/FlowApp.kt | 2 | 9 |
 | ui/screens/channel/ChannelContent.kt | 7 | 4 |
 | ui/screens/player/WatchSessionTracker.kt | 8 | 3 |
@@ -106,7 +105,9 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | ui/screens/channel/ChannelCommunityController.kt | 5 | 1 |
 | ui/screens/player/dialogs/PlayerSettingsSheetHost.kt | 6 | 0 |
 | ui/screens/subscriptions/SubscriptionsFeedContent.kt | 4 | 2 |
-| ... 57 more, each small | | |
+| data/model/Models.kt | 5 | 0 |
+| player/datasource/YouTubeHttpDataSource.kt | 3 | 2 |
+| ... 54 more, each small | | |
 
 ## FlowNeuro (Chinese text handling)
 
@@ -118,7 +119,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Bilibili (native client, mappers, player/paging glue)
 
-- Modified upstream files: **0** (0 changed lines). New files: **147**.
+- Modified upstream files: **0** (0 changed lines). New files: **149**.
 
 ## Local server (fork-only feature)
 
@@ -139,7 +140,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Tests
 
-- Modified upstream files: **18** (140 changed lines). New files: **93**.
+- Modified upstream files: **17** (130 changed lines). New files: **93**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
@@ -147,7 +148,6 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | app/src/test/java/io/github/aedev/flow/platform/LauncherAliasManifestTest.kt | 14 | 3 |
 | app/src/test/java/io/github/aedev/flow/utils/ShareVideoTest.kt | 12 | 3 |
 | app/src/test/java/io/github/aedev/flow/data/subscriptions/SubscriptionRefreshPlannerTest.kt | 12 | 0 |
-| app/src/test/java/io/github/aedev/flow/data/paging/SearchPagingSourceTest.kt | 9 | 1 |
 | app/src/test/java/io/github/aedev/flow/data/repository/ChannelMetadataNeedTest.kt | 9 | 0 |
 | app/src/test/java/io/github/aedev/flow/ui/NavigationDestinationsTest.kt | 8 | 0 |
 | app/src/test/java/io/github/aedev/flow/data/shorts/ShortsStreamSelectionTest.kt | 5 | 0 |

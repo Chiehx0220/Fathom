@@ -27,6 +27,7 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.paging.SearchPagingSource
 import io.github.aedev.flow.data.paging.SearchResultItem
 import io.github.aedev.flow.data.paging.WatchedVideoLookup
+import io.github.aedev.flow.data.paging.bilibiliSearchSource
 import io.github.aedev.flow.data.paging.watchedVideoIds
 import io.github.aedev.flow.data.paging.withoutHidden
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
@@ -35,7 +36,6 @@ import io.github.aedev.flow.data.shorts.ShortsContentFilter
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueHandoff
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueSource
 import io.github.aedev.flow.data.stats.VideoStatsRecorder
-import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.innertube.pages.search.SearchHeader
 import io.github.aedev.flow.innertube.pages.search.SearchSuggestion
 import io.github.aedev.flow.ui.components.shared.DeepFlowState
@@ -118,17 +118,18 @@ class SearchViewModel
                                 initialLoadSize = 20,
                             ),
                         pagingSourceFactory = {
+                            bilibiliSearchSource(context, key.serviceId, key.query, key.filter, watchedVideos) {
+                                neuroEngine.feedExclusions()
+                            }?.let { return@Pager it }
                             SearchPagingSource(
                                 query = key.query,
                                 filter = key.filter,
                                 exactQuery = key.exactQuery,
                                 shortsEnabled = shortsEnabled,
-                                serviceId = key.serviceId,
                                 onHeader = ::onHeader,
                                 watchedVideos = watchedVideos,
                                 exclusions = { neuroEngine.feedExclusions() },
                                 onMusicFallback = ::onMusicFallback,
-                                bilibiliApi = bilibiliApi(context),
                             )
                         },
                     ).flow

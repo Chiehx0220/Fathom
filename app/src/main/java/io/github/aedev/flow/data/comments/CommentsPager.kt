@@ -1,7 +1,6 @@
 package io.github.aedev.flow.data.comments
 
 import android.util.Log
-import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.model.Comment
 import io.github.aedev.flow.data.model.distinctByNonBlankKey
 import io.github.aedev.flow.data.model.mergeDistinctByNonBlankKey
@@ -71,7 +70,6 @@ internal class CommentsPager(
     private val playbackState: Flow<CommentsPlaybackState> = flowOf(CommentsPlaybackState.READY),
     private val isCurrentVideo: (String) -> Boolean = { true },
     private val fetchTimeoutMs: Long? = null,
-    private val bilibili: CommentsSource? = null,
 ) {
     private val _comments = MutableStateFlow<List<Comment>>(emptyList())
     val comments: StateFlow<List<Comment>> = _comments.asStateFlow()
@@ -109,8 +107,6 @@ internal class CommentsPager(
     private var timedFromYouTube = false
     private var timedGeneration = 0
     private val repliesInFlight = mutableSetOf<String>()
-
-    private fun sourceFor(videoId: String): CommentsSource = if (BilibiliRef.isVideoId(videoId)) bilibili ?: source else source
 
     /** Empties the list, for a video with no comments to fetch and for a player being torn down. */
     fun clear() {
@@ -169,7 +165,7 @@ internal class CommentsPager(
                 try {
                     awaitPlaybackGate(videoId)
                     if (!isCurrentVideo(videoId)) return@launch
-                    var page = fetch { sourceFor(videoId).firstPage(videoId, newest.token) } ?: return@launch
+                    var page = fetch { source.firstPage(videoId, newest.token) } ?: return@launch
                     if (page.sortOptions.isNotEmpty()) _sortOptions.value = page.sortOptions
                     page.totalText?.let { _totalText.value = it }
                     page.totalCount?.let { _totalCount.value = it }
@@ -273,7 +269,7 @@ internal class CommentsPager(
                 try {
                     awaitPlaybackGate(videoId)
                     if (!isCurrentVideo(videoId)) return@launch
-                    val page = fetch { sourceFor(videoId).firstPage(videoId, sortToken) } ?: return@launch
+                    val page = fetch { source.firstPage(videoId, sortToken) } ?: return@launch
                     if (!isCurrentVideo(videoId)) return@launch
                     _comments.value = page.comments.distinctByNonBlankKey(Comment::id)
                     next = page
@@ -356,7 +352,7 @@ internal class CommentsPager(
     private suspend fun fetchNextPage(
         videoId: String,
         cursor: CommentsPageResult,
-    ): CommentsPageResult? = cursor.continuation?.let { sourceFor(videoId).nextPage(videoId, it) }
+    ): CommentsPageResult? = cursor.continuation?.let { source.nextPage(videoId, it) }
 
     private suspend fun appendNextPage(videoId: String) {
         val page = fetchNextPage(videoId, next) ?: return
@@ -385,7 +381,7 @@ internal class CommentsPager(
         if (!repliesInFlight.add(comment.id)) return
         scope.launch {
             try {
-                val page = sourceFor(videoId).replies(videoId, continuation)
+                val page = source.replies(videoId, continuation)
                 val replies = page.comments
                 _comments.value =
                     _comments.value.map { current ->

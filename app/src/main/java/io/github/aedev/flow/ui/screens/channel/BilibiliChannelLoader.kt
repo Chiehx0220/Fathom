@@ -19,6 +19,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** Service of the open channel, told by its id: a Bilibili uploader id is all digits. */
+internal val ChannelUiState.serviceId: Int
+    get() = if (channelId?.let(BilibiliRef.Uploader::ofId) != null) BILIBILI_SERVICE_ID else 0
+
 /** Uploader channel page for [ChannelViewModel]: header/tabs from native client as [ChannelTabState]. */
 internal class BilibiliChannelLoader(
     private val scope: CoroutineScope,
@@ -99,7 +103,6 @@ internal class BilibiliChannelLoader(
         uiState.update {
             it.copy(
                 channelId = channelId,
-                serviceId = BILIBILI_SERVICE_ID,
                 header = header,
                 tabs = tabs,
                 selectedTab = tabs.firstOrNull()?.kind,

@@ -57,15 +57,7 @@ class SearchPagingSourceTest {
         onHeader: (SearchHeader) -> Unit = {},
         blocked: Set<String> = emptySet(),
         watched: WatchedVideoLookup = WatchedVideoLookup { emptySet() },
-    ) = SearchPagingSource(
-        query = "sam sulek",
-        filter = filter,
-        shortsEnabled = shortsEnabled,
-        onHeader = onHeader,
-        loadPage = loader,
-        watchedVideos = watched,
-        exclusions = { FeedExclusions(blockedChannelIds = blocked) },
-    )
+    ) = SearchPagingSource("sam sulek", filter, shortsEnabled, onHeader, loader, watched) { FeedExclusions(blockedChannelIds = blocked) }
 
     private suspend fun SearchPagingSource.loadPage(key: String? = null) =
         load(PagingSource.LoadParams.Refresh(key, 20, false)) as PagingSource.LoadResult.Page

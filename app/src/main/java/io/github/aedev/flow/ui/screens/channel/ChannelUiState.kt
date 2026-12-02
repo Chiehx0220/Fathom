@@ -8,7 +8,6 @@ import io.github.aedev.flow.innertube.pages.renderer.FeedItem
 
 data class ChannelUiState(
     val channelId: String? = null,
-    val serviceId: Int = 0,
     val header: ChannelHeader? = null,
     /** Exactly the tabs the channel published, minus the ones the app hides. Empty until loaded. */
     val tabs: List<ChannelTabDescriptor> = emptyList(),

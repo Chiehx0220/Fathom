@@ -1,10 +1,10 @@
 package io.github.aedev.flow.ui.screens.player
 
 import android.content.Context
-import io.github.aedev.flow.data.comments.BilibiliCommentSource
 import io.github.aedev.flow.data.comments.CommentsPager
 import io.github.aedev.flow.data.comments.CommentsPlaybackState
 import io.github.aedev.flow.data.comments.VideoCommentsSource
+import io.github.aedev.flow.data.comments.orBilibili
 import io.github.aedev.flow.data.engagement.VideoEngagementUseCase
 import io.github.aedev.flow.data.local.HomeFeedCacheRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -22,7 +22,6 @@ import io.github.aedev.flow.data.video.AutoDownloadTrigger
 import io.github.aedev.flow.data.video.OfflineSubtitleStore
 import io.github.aedev.flow.data.video.SavedVideoQueue
 import io.github.aedev.flow.data.video.VideoDownloadManager
-import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.innertube.models.response.ChatReplaySeed
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.stream.PlaybackLoadResolver
@@ -78,7 +77,7 @@ internal class PlayerCollaborators(
 
     val comments =
         CommentsPager(
-            source = VideoCommentsSource(repository),
+            source = VideoCommentsSource(repository).orBilibili(context),
             scope = scope,
             playbackState =
                 uiState.map {
@@ -88,7 +87,6 @@ internal class PlayerCollaborators(
                     )
                 },
             isCurrentVideo = { videoId -> uiState.value.cachedVideo?.id == videoId },
-            bilibili = BilibiliCommentSource { bilibiliApi(context) },
         )
 
     val transcripts =

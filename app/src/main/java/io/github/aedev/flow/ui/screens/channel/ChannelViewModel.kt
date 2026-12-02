@@ -240,10 +240,6 @@ class ChannelViewModel
 
             _uiState.update { it.copy(isLoading = true, error = null, isGone = false) }
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
-                _uiState.update {
-                    it.copy(isLoading = true, error = null, serviceId = 0)
-                }
-
                 val browseId =
                     directId ?: YouTube.resolveChannelId(checkNotNull(vanityUrl)).getOrElse { error ->
                         Log.e(TAG, "Failed to resolve $vanityUrl", error)
