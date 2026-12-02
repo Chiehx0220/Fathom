@@ -1,4 +1,4 @@
-// Library tabs and the continue-watching list.
+// Library tabs, continue-watching list.
 (() => {
 const h = FT.h;
 
@@ -33,7 +33,7 @@ const ofService = (service) => (item) => item.serviceId === undefined || item.se
 
 const LIBRARY_TABS = [['history', FT.t('tab_history'), 'history'], ['later', FT.t('watch_later'), 'schedule'], ['liked', FT.t('liked_videos'), 'thumb_up'], ['playlists', FT.t('playlists'), 'playlist_play'], ['downloads', FT.t('tab_downloads'), 'download']];
 
-// Tabs that are one plain video list.
+// Plain video-list tabs.
 const LIBRARY_LISTS = {
     later: {
         empty: { icon: 'schedule', title: FT.t('nothing_saved'), text: FT.t('nothing_saved_hint') },

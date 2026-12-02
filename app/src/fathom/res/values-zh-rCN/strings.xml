@@ -3,6 +3,10 @@
 <resources>
     <string name="your_interests_desc">您选择的主题有助于 Fathom 推荐更好的内容。点击下面的主题可添加或删除它们。</string>
     <string name="sync_qr_network_note">两台设备必须位于同一 Wi-Fi（或一台设备的热点）上。您可能需要允许 Fathom 通过防火墙。</string>
+    <string name="music_persona_empty">播放一些音乐后，Fathom 会开始了解你的偏好</string>
+    <string name="recap_insight_night_owl_body">你有很大一部分时间在深夜使用 Fathom</string>
+    <string name="recap_insight_early_bird_body">你喜欢一大早就开始使用 Fathom</string>
+    <string name="recap_insight_weekend_body">你常在周末使用 Fathom</string>
     <string name="app_name">Fathom</string>
     <string name="channel_error_log_clip_label">Fathom 频道错误日志</string>
     <string name="local_media_permission_body">允许访问您的媒体，以便 Fathom 可以查找并播放本地视频和音乐。</string>

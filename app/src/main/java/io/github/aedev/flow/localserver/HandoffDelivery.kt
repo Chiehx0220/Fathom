@@ -14,7 +14,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.GlobalPlayerState
 
-/** [Handoff] delivery: open when visible, else notification. */
+/** [Handoff] delivery: visible app: open, else notification. */
 internal class HandoffDelivery(
     private val context: Context,
 ) {

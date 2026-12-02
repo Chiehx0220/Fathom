@@ -10,23 +10,7 @@ import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
 import java.util.UUID
 
-// Toggle actions (subscribe, block, bookmark, history, watch later, rate, feedback); remote control (send-link, release-lock, remote-state).
-
-// Client-supplied metadata (video unseen by server).
-private data class SharedVideoParams(
-    val title: String,
-    val uploader: String,
-    val thumbnail: String?,
-    val uploaderUrl: String?,
-)
-
-private fun parseSharedVideoParams(params: Query): SharedVideoParams {
-    val title = params["title"].takeUnless { it.isNullOrEmpty() } ?: "Shared Item"
-    val uploader = params["uploader"] ?: ""
-    val thumbnail = params["thumbnail"]
-    val uploaderUrl = params["uploaderUrl"]
-    return SharedVideoParams(title, uploader, thumbnail, uploaderUrl)
-}
+// Toggle actions (subscribe, block, bookmark, history, watch later, rate, feedback), remote control (send-link, release-lock, remote-state).
 
 private fun unknownAction(): Nothing = throw BadRequestException("Unknown action")
 
@@ -57,8 +41,8 @@ internal fun RequestContext.handleVideoFeedbackAction(params: Query): Status {
     val url = params.required("url")
     val videoId = LocalServerMedia.getVideoId(url)
     if (videoId.isEmpty()) throw BadRequestException("Not a video")
-    val meta = parseSharedVideoParams(params)
-    val video = buildFlowVideoFromParams(videoId, meta.title, meta.uploader, meta.thumbnail, meta.uploaderUrl, params.int("duration") ?: 0)
+    val meta = ClientVideoMeta.of(params)
+    val video = buildFlowVideoFromParams(videoId, meta, params.int("duration") ?: 0)
     when (params["action"]) {
         "not_interested" -> dbHelper.markNotInterested(video)
         "watched" -> dbHelper.markWatched(video)
@@ -91,8 +75,8 @@ internal fun RequestContext.handleWatchLaterAction(params: Query): Status {
     val url = params.required("url")
     when (params["action"]) {
         "add" -> {
-            val meta = parseSharedVideoParams(params)
-            dbHelper.addWatchLater(url, meta.title, meta.uploader, meta.thumbnail, meta.uploaderUrl)
+            val meta = ClientVideoMeta.of(params)
+            dbHelper.addWatchLater(url, meta)
         }
 
         "remove" -> {
@@ -108,10 +92,10 @@ internal fun RequestContext.handleWatchLaterAction(params: Query): Status {
 
 internal fun RequestContext.handleRateVideoAction(params: Query): Status {
     val url = params.required("url")
-    val meta = parseSharedVideoParams(params)
+    val meta = ClientVideoMeta.of(params)
     when (params["action"]) {
-        "like" -> dbHelper.likeVideo(url, meta.title, meta.uploader, meta.thumbnail, meta.uploaderUrl, getServiceId(params))
-        "dislike" -> dbHelper.dislikeVideo(url, meta.title, meta.uploader, meta.thumbnail, meta.uploaderUrl)
+        "like" -> dbHelper.likeVideo(url, meta, getServiceId(params))
+        "dislike" -> dbHelper.dislikeVideo(url, meta)
         "remove" -> dbHelper.removeLikeState(url)
         else -> unknownAction()
     }

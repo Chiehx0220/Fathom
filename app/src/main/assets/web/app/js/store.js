@@ -22,6 +22,6 @@ FT.store = {
 
 // Phone remote connected here (kept by remote layer).
 FT.remote = { active: false };
-// Served to the phone's own browser.
+// Phone-local browser flag.
 FT.onPhone = () => ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 })();

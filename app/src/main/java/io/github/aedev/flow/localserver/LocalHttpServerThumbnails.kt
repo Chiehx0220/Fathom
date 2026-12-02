@@ -70,7 +70,7 @@ internal fun RequestContext.handleThumbnailsProxy(
     params: Query,
 ) {
     val serviceId = getServiceId(params)
-    val mediaUrl = params["id"] ?: throw BadRequestException("Missing 'id' parameter")
+    val mediaUrl = params.required("id")
     val frameset = source.streamInfo(serviceId, mediaUrl).previewFrames.bestForSeekBar()
     if (frameset == null) {
         reply.send(404, "No preview thumbnails.", "text/plain; charset=UTF-8")

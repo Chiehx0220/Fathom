@@ -36,7 +36,7 @@ class RemoteActivity : ComponentActivity() {
         }
     }
 
-    // Hardware volume keys to page volume while paired.
+    // Hardware volume keys to page volume (paired).
     override fun onKeyDown(
         keyCode: Int,
         event: KeyEvent,

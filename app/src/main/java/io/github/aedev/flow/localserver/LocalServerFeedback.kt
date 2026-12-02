@@ -38,7 +38,7 @@ internal fun HistoryDbHelper.blockChannel(
     runBlocking {
         val native =
             channelId.startsWith("UC") &&
-                attempt("Block") { feedback().blockChannel(buildFlowVideoFromParams("", "", name, null, channelUrl)) }
+                attempt("Block") { feedback().blockChannel(buildFlowVideoFromParams("", ClientVideoMeta("", name, null, channelUrl))) }
         if (!native) {
             ensureFlowNeuroInitialized()
             FlowNeuroEngine.blockChannel(channelId)

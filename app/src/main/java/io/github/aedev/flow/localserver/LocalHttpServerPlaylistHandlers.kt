@@ -18,7 +18,7 @@ internal fun RequestContext.handleApiMyList(params: Query): MyPlaylistPage {
 
 internal fun RequestContext.handleApiLiked() = CardListing(dbHelper.likedItems().toCards())
 
-/** `create` takes `name`; `add`, `remove`, `rename`, `delete` take `playlist`; `add`/`remove` take the video's `url`. */
+/** Actions: `create` (`name`); `add`, `remove`, `rename`, `delete` (`playlist`); `add`/`remove` (video `url`). */
 internal fun RequestContext.handlePlaylistAction(params: Query): Status {
     val url = params["url"].orEmpty()
 
@@ -58,11 +58,5 @@ private fun videoOf(
     params: Query,
 ): FlowVideo {
     val videoId = LocalServerMedia.getVideoId(url).ifEmpty { throw BadRequestException("Not a video") }
-    return buildFlowVideoFromParams(
-        videoId,
-        params["title"].takeUnless { it.isNullOrEmpty() } ?: "Shared Item",
-        params["uploader"].orEmpty(),
-        params["thumbnail"],
-        params["uploaderUrl"],
-    ).copy(serviceId = serviceIdOfVideo(videoId))
+    return buildFlowVideoFromParams(videoId, ClientVideoMeta.of(params)).copy(serviceId = serviceIdOfVideo(videoId))
 }

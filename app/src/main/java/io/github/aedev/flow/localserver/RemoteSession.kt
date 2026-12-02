@@ -112,7 +112,7 @@ object RemoteSession {
     @Volatile
     var listenerCount: () -> Int = { 0 }
 
-    /** Closes open sockets; set by the running server. */
+    /** Open-socket close (server-provided). */
     @Volatile
     var listenerCloser: (() -> Unit)? = null
 
@@ -151,7 +151,7 @@ object RemoteSession {
         commandBroadcaster?.invoke(cmd)
     }
 
-    /** Broadcast [cmd] or hold for next page; true if broadcast. */
+    /** [cmd] broadcast or next-page hold; true: broadcast. */
     fun sendOrHold(
         cmd: String,
         now: Long = System.currentTimeMillis(),
@@ -176,7 +176,7 @@ object RemoteSession {
         lastSeenAt = now
     }
 
-    /** False when unpaired; stale lock release. */
+    /** False: unpaired; stale lock release. */
     fun isPageAlive(now: Long = System.currentTimeMillis()): Boolean =
         synchronized(this) {
             when {

@@ -9,7 +9,7 @@ object BilibiliMirrors {
         @Volatile
         private var preferred = 0
 
-        /** Try order: measured by speed, then unmeasured; last winner on ties. */
+        /** Try order: measured speed, unmeasured, last winner on ties. */
         fun order(nowMs: Long = System.currentTimeMillis()): List<String> {
             val start = preferred
             return urls.indices

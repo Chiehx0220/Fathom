@@ -51,7 +51,7 @@ body[data-input="keys"] .suggest-item.sel { background: var(--s2); box-shadow: 0
 .ai-note[hidden] { display: none; }
 .ai-note span:not(.i) { flex: 1; }
 
-/* Settings: side nav (scroll row when narrow) and panel; grouped rows, outer/inner corner radii. */
+/* Settings: side nav (scroll row on narrow) + panel; grouped rows, outer/inner corner radii. */
 .settings { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 32px; max-width: 1080px; padding: 8px var(--pad-x) 32px; }
 .set-nav { position: sticky; top: calc(var(--bar-h) + 16px); align-self: start; display: flex; flex-direction: column; gap: 4px; }
 .set-tab { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 8px 18px; border: 0; border-radius: 22px; background: none; color: var(--mute); font-weight: 500; text-align: left; white-space: nowrap; }

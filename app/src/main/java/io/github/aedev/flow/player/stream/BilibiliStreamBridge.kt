@@ -1,7 +1,6 @@
 /*
- * Stream construction follows PipePipeExtractor (GPL-3.0), commit aef9726d5b1172213066f60bc338eb4278651d61:
- * services/bilibili/extractors/BillibiliStreamExtractor.java (buildVideoOnlyStreamsArray, getAudioStreams).
- * Audio filtering follows PipePipeClient's ListHelper.filterUnsupportedFormats.
+ * Stream construction after PipePipeExtractor (GPL-3.0), commit aef9726d5b1172213066f60bc338eb4278651d61: services/bilibili/extractors/BillibiliStreamExtractor.java (buildVideoOnlyStreamsArray, getAudioStreams).
+ * Audio filtering after PipePipeClient ListHelper.filterUnsupportedFormats.
  */
 package io.github.aedev.flow.player.stream
 
@@ -15,7 +14,7 @@ import io.github.aedev.flow.player.stream.model.Stream
 import io.github.aedev.flow.player.stream.model.VideoStream
 import java.util.Locale
 
-/** Bilibili counterpart of [InnerTubeStreamBridge]: native formats → player streams; init/index ranges kept for DASH. */
+/** [InnerTubeStreamBridge] counterpart: native formats to player streams; init/index ranges kept for DASH. */
 object BilibiliStreamBridge {
     private const val TAG = "BilibiliStreamBridge"
 

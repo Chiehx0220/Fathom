@@ -57,7 +57,7 @@ const loadComments = async (holder, service, url, scope) => {
     }
 };
 
-// Download button: phone authoritative; polls while active.
+// Download button: phone-authoritative state, polling while active.
 const downloadButton = (service, info) => {
     let state = 'none';
     const label = h('span', { class: 'lbl' }, FT.t('download'));
@@ -118,7 +118,7 @@ const actionRow = (service, info, scope) => {
     const liked = () => st.like === 'LIKED' || st.like === 'like';
     const disliked = () => st.like === 'DISLIKED' || st.like === 'dislike';
 
-    // Icon button; label shown when wide (watch.css).
+    // Icon button; label on wide (watch.css).
     const tool = (label, icon, onclick, key, extra = '') => h('button', { type: 'button', class: ('btn tool ' + extra).trim(), data: { f: '', key }, onclick, 'aria-label': label, title: label },
         FT.icon(icon), h('span', { class: 'lbl' }, label));
     const subscribe = FT.subscribeButton(channel);
@@ -165,7 +165,7 @@ const actionRow = (service, info, scope) => {
     }, 'share', 'tier-mid compact');
     const playlist = tool(FT.t('playlist'), 'playlist_play', () => FT.playlistPicker(video), 'playlist', 'tier-mid');
 
-    // Narrow overflow behind More (<480px: playlist, share); More lit when active.
+    // Narrow overflow: More (<480px: playlist, share), lit when active.
     let downloadActive = false;
     const syncMore = () => more.classList.toggle('on', downloadActive || audio.classList.contains('on'));
     const audio = tool(FT.t('audio_only'), 'music_note', () => { audio.classList.toggle('on', FT.player.toggleAudioOnly()); syncMore(); }, 'audio', 'wide-only compact');
@@ -230,7 +230,7 @@ const render = async (root, params, scope) => {
     if (!scope.live()) return;
     FT.player.dock('full');
 
-    // Folded description; block-level toggle; hint when overflowing.
+    // Folded description: block toggle, overflow hint.
     const aboutText = h('div', { class: 'about-text' }, FT.description(info.description, info.descriptionType));
     const aboutHint = h('div', { class: 'about-hint', hidden: true }, FT.icon('expand_more'), h('span', {}, FT.t('show_more')));
     const about = h('div', { class: 'about', tabindex: '-1', data: { f: '', key: 'about' } },
@@ -343,9 +343,9 @@ FT.shortcuts = {
     },
 };
 
-// Screen video shortcuts; disabled while typing.
+// Screen shortcuts (typing-disabled).
 document.addEventListener('keydown', (e) => {
-    // Player shortcut already handled it (focused): skip.
+    // Focused-player shortcut dedupe.
     if (e.defaultPrevented || FT.route.name !== 'watch' || e.ctrlKey || e.metaKey || e.altKey || FT.menu.isOpen()) return;
     if (e.target && e.target.matches && e.target.matches('input, textarea, select')) return;
     const key = e.key.toLowerCase();

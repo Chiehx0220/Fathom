@@ -25,7 +25,7 @@ private fun HistoryDbHelper.downloadStateFor(videoId: String): DownloadState {
     val manager = localServerEntryPoint(appContext).videoDownloadManager()
     val download = runBlocking { manager.getDownloadWithItems(videoId) } ?: return DownloadState("none", 0)
     val state = download.overallStatus.webState()
-    // Active progress from live cache (VideoDownloadManager.latestProgress), else persisted (Room lags).
+    // Progress: live cache (VideoDownloadManager.latestProgress) while active, else persisted (Room lag).
     val live = if (state == "downloading" || state == "pending") manager.latestProgress(videoId) else null
     val progress = ((live?.progress ?: download.progress) * 100).toInt().coerceIn(0, 100)
     return DownloadState(state, progress)
@@ -49,7 +49,7 @@ private val DOWNLOAD_CODECS = setOf("vp9", "h264", "av1", "hevc", "vp8")
 
 private const val MAX_DOWNLOAD_HEIGHT = 4320
 
-// Enqueue at [choice] or default quality; null on success, else user-facing error.
+// Enqueue at [choice] or default quality; null: success, else user-facing error.
 private fun RequestContext.startNativeDownload(
     serviceId: Int,
     mediaUrl: String,

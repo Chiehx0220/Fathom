@@ -20,7 +20,7 @@ import io.github.aedev.flow.utils.youtubeVideoIdFromUrl
 import kotlinx.coroutines.runBlocking
 import java.time.Instant
 
-/** YouTube [StreamInfo]: repository details; PoToken-attested InnerTube streams, captions, storyboard; related by caller. */
+/** YouTube [StreamInfo]: repository details, PoToken-attested InnerTube streams/captions/storyboard; related by caller. */
 internal object LocalServerYouTubeInfo {
     fun streamInfo(
         context: Context,

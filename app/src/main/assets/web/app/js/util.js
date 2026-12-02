@@ -36,7 +36,7 @@ FT.brandMark = () => FT.h('img', { class: 'brand-mark', src: document.querySelec
 
 FT.enc = encodeURIComponent;
 
-// Load fade-in; capture phase (load does not bubble).
+// Load fade-in (capture phase; load does not bubble).
 for (const type of ['load', 'error']) document.addEventListener(type, (e) => { if (e.target.tagName === 'IMG') e.target.classList.add('ld'); }, true);
 
 // Card picture: YouTube hq720 → hqdefault (480x360, cover-cropped, ~90% fewer bytes); other hosts unchanged.
@@ -50,8 +50,7 @@ FT.duration = (seconds) => {
     return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
 };
 
-// ---- i18n ----
-// window.FT_STRINGS: { <language code>: { key: text } } from strings/*.json; `en` is the fallback.
+// i18n: window.FT_STRINGS { <language code>: { key: text } } from strings/*.json; `en` fallback.
 const STRINGS = window.FT_STRINGS || {};
 
 // BCP 47 tag -> file code: zh-TW -> zh_Hant, zh-CN -> zh_Hans, pt-BR -> pt_BR, pt.
@@ -77,7 +76,7 @@ const BCP47 = FT.lang.replace('_', '-');
 const fill = (text, values) => (values ? text.replace(/\{(\w+)\}/g, (all, name) => (name in values ? values[name] : all)) : text);
 
 FT.hasT = (key) => key in WORDS || key in BASE;
-// Text for key with {name} filled; missing → fallback, else key.
+// Key text with {name} substitution; missing: fallback, else key.
 FT.t = (key, values, fallback) => fill(WORDS[key] ?? BASE[key] ?? fallback ?? key, values);
 // Plural by CLDR category: key_one, key_other, ...; {count} filled.
 const plurals = new Intl.PluralRules(BCP47);
@@ -92,7 +91,7 @@ FT.count = (n) => (n === undefined || n === null || n < 0 ? '' : compact.format(
 // 0: count absent.
 FT.views = (n) => (n > 0 ? FT.t('count_views', { count: FT.count(n) }) : '');
 
-// Related list; first entry is up-next (no Shorts).
+// Related list; first entry: up next (Shorts excluded).
 FT.related = (info) => (info.relatedVideos || []).filter((v) => !v.isShort);
 
 // Service of a video/channel address (list from server).
@@ -122,7 +121,7 @@ FT.frame = (fn) => {
     };
 };
 
-// Batched, cached per-key lookups against the phone; `load([[key, extra], …])` → { active, answers: { key: answer } }; a failure answers null, uncached.
+// Batched per-key phone lookups, cached; `load([[key, extra], …])` to { active, answers: { key: answer } }; failure: null answer, uncached.
 FT.phoneLookup = (load, { max = 50, wait = 40 } = {}) => {
     const cache = new Map();
     let waiting = new Map();
@@ -178,7 +177,7 @@ FT.copyText = async (text) => {
     return false;
 };
 
-// Description/comment text: HTML (YouTube) or plain (Bilibili) per ApiRenderer type field; plain '<' never markup; links open in a new tab.
+// Description/comment text by ApiRenderer type: YouTube HTML, Bilibili plain; plain '<' never markup; links in new tab.
 FT.description = (text, type) => {
     const box = FT.h('div');
     if (type === 'html' && text) {

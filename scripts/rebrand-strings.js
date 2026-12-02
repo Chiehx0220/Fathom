@@ -31,6 +31,10 @@ const EXTRA_KEYS = [
   'onboarding_ready_subtitle',
   'settings_section_home_snapshots',
   'diagnostics_record_home_snapshots',
+  'music_persona_empty',
+  'recap_insight_night_owl_body',
+  'recap_insight_early_bird_body',
+  'recap_insight_weekend_body',
 ];
 
 // Keys whose "Flow" stays on purpose (the engine, the original author, the original theme).

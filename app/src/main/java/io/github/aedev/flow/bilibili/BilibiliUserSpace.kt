@@ -10,7 +10,7 @@ import android.util.Log
 import kotlinx.serialization.json.Json
 import java.util.concurrent.atomic.AtomicInteger
 
-/** Uploader space: profile, videos, series/seasons. Video-list API failover (web, keyword, app) with sticky choice. */
+/** Uploader space: profile, videos, series/seasons; video-list API failover (web, keyword, app), sticky choice. */
 internal class BilibiliUserSpace(
     private val session: BilibiliSession,
     private val json: Json,

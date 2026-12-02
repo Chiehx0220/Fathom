@@ -10,7 +10,7 @@ internal fun RequestContext.handleSubtitlesProxy(
     val serviceId = getServiceId(params)
     val lang = params["lang"]
     val isAuto = "true" == params["auto"]
-    val info = source.streamInfo(serviceId, params["id"] ?: throw BadRequestException("Missing 'id' parameter"))
+    val info = source.streamInfo(serviceId, params.required("id"))
 
     val subs: List<SubtitlesStream> =
         try {

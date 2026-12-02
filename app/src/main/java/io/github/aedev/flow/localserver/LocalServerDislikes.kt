@@ -4,7 +4,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 
-/** Return YouTube Dislike estimate; null counts when off or unanswered. */
+/** Return YouTube Dislike estimate; null counts when off/unanswered. */
 @Serializable
 internal class DislikesDto(
     val enabled: Boolean,

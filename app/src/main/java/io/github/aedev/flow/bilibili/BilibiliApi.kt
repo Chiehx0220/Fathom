@@ -42,10 +42,10 @@ class BilibiliApi(
         page: Int = 1,
     ): BilibiliPlayback = videos.playback(bvid, page)
 
-    /** Chapter marks of one part; empty if none. */
+    /** Part chapter marks; empty if none. */
     suspend fun chapters(info: BilibiliVideoInfo): List<BilibiliChapter> = videos.chapters(info)
 
-    /** Seek-bar previews of one part; null if none. */
+    /** Part seek-bar previews; null if none. */
     suspend fun videoshot(info: BilibiliVideoInfo): Frameset? = videos.videoshot(info)
 
     /** Danmaku of one part; live chat: [liveMessages]. */
@@ -61,7 +61,7 @@ class BilibiliApi(
 
     // region Comments
 
-    /** [offset]: empty = first page, else previous `nextOffset`. */
+    /** [offset]: empty first page, else previous `nextOffset`. */
     suspend fun comments(
         bvid: String,
         offset: String = "",
@@ -88,7 +88,7 @@ class BilibiliApi(
 
     // region Live
 
-    /** Room + playback; throws [BilibiliLiveNotStartedException] (offline), [BilibiliLiveRebroadcastException] (replay). */
+    /** Room + playback; [BilibiliLiveNotStartedException] (offline), [BilibiliLiveRebroadcastException] (replay). */
     suspend fun livePlayback(roomId: Long): BilibiliLivePlayback {
         val room = withAvatar(live.room(roomId))
         when (room.status) {

@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** Foreground service + notification for the embedded web server. */
+/** Embedded web server foreground service + notification. */
 class ServerService : Service() {
     private var server: LocalHttpServer? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)

@@ -34,7 +34,7 @@ FT.videoCard = (v, key) => {
     return el;
 };
 
-// Video list row; `onSelect(item)` when selected.
+// Video list row; `onSelect(item)`.
 FT.videoRow = (v, key) => {
     const el = h('a', { class: 'row-item', href: FT.link.watch(v), tabindex: '-1', data: { f: '', key: key || v.url } },
         thumb(v, false), h('div', { class: 'row-text' }, h('div', { class: 'card-title' }, v.title), h('div', { class: 'card-meta' }, meta(v))));
@@ -83,7 +83,7 @@ FT.shelf = (title, sub, cards, extra = '') => h('section', { class: 'shelf' },
     h('div', { class: 'shelf-head' }, h('h2', {}, title), sub ? h('span', {}, sub) : null),
     FT.scroller(h('div', { class: ('row ' + extra).trim() }, cards)));
 
-// Button; `variant`: 'primary' | 'round' | ''. Focus engine finds it via data-f.
+// Button; `variant`: 'primary' | 'round' | ''; focus via data-f.
 FT.button = (label, icon, onclick, variant = '', key) => {
     const el = h('button', { type: 'button', class: ('btn ' + variant).trim(), data: { f: '', key: key || label }, onclick, 'aria-label': label },
         icon ? FT.icon(icon) : null, variant.includes('round') ? null : label);

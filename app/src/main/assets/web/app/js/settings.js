@@ -70,7 +70,7 @@ FT.toggleRow = (title, hint, on, save, key) => {
 // Switch on a /api/v1/settings field.
 const settingRow = (values, field, title, hint, key, after) => FT.toggleRow(title, hint, !!values[field], (on) => FT.api.settings({ [field]: on }).then(after), key);
 
-// Group of settingRow switches ({ field: row }); `refresh` mirrors the phone.
+// settingRow switch group ({ field: row }); `refresh`: phone mirror.
 const phoneSwitches = (title, rows) => {
     const el = FT.settingsGroup(title, null, ...Object.values(rows));
     el.refresh = async () => {

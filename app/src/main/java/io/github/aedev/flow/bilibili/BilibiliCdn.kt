@@ -18,7 +18,7 @@ object BilibiliCdn {
     /** M-CDN (PCDN) nodes `*.mcdn.bilivideo.cn`, `*.edge.mountaintoys.cn`: no HEAD, 403 for non-browser clients, short-lived signatures. */
     fun isMcdnUrl(url: String): Boolean = "mcdn.bilivideo" in url || "mountaintoys" in url || "os=mcdn" in url
 
-    /** [primary] + [backups] minus M-CDN; [primary] alone if all are M-CDN. */
+    /** [primary] + [backups] without M-CDN; [primary] if all M-CDN. */
     fun stableUrls(
         primary: String,
         backups: List<String>,

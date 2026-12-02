@@ -34,7 +34,7 @@ FT.register('search', {
         }
         root.replaceChildren(field, FT.ghost.quiet(h('div', { class: 'pills' }, [['videos', 'play_circle'], ['channels', 'group'], ['playlists', 'playlist_play']]
             .map(([id, icon], i) => FT.pill(FT.t(id), icon, i === 0, null, 'ghost-' + id)))), FT.ghostBody(FT.layout.current() === 'grid'));
-        // Kinds from the first page; videos first.
+        // Result kinds from first page, videos first.
         const first = await FT.api.search(service, q, null);
         if (!scope.live()) return;
         const kinds = [['videos', FT.t('videos'), 'play_circle', first.videos], ['channels', FT.t('channels'), 'group', first.channels], ['playlists', FT.t('playlists'), 'playlist_play', first.playlists]]

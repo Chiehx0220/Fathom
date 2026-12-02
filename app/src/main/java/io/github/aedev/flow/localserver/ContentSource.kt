@@ -45,7 +45,7 @@ internal interface ContentSource {
         mediaUrl: String,
     ): StreamInfo
 
-    /** [streamInfo] + the watch page's related list. */
+    /** [streamInfo] + watch-page related list. */
     fun watchInfo(
         serviceId: Int,
         mediaUrl: String,

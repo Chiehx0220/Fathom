@@ -1,6 +1,6 @@
 package io.github.aedev.flow.localserver
 
-/** Fills the SPA HTML template (assets/web/app/index.html) with phone colours + sources. */
+/** SPA HTML template fill (assets/web/app/index.html): phone colours + sources. */
 object WebShell {
     /** HTML document with phone colours and sources. */
     fun appPage(): String {

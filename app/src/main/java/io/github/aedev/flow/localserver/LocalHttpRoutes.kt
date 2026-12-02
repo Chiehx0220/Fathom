@@ -77,7 +77,7 @@ internal val LOCAL_ROUTES: List<RouteSpec> =
         specs
     }
 
-/** Failure body and content type: JSON on JSON routes, else text; 500 message hidden. */
+/** Failure body + content type: JSON on JSON routes, else text; 500 message hidden. */
 internal fun failureBody(
     json: Boolean,
     code: Int,

@@ -96,7 +96,7 @@ internal object LocalServerYouTubeStreams {
         return result.videoFormats + result.audioFormats
     }
 
-    /** Swapped replacement of [url], else [url]. */
+    /** [url] swap replacement, else [url]. */
     fun swapped(url: String): String = swapTable.rewrite(url) ?: url
 
     /** Records replacement for refused [url]. */

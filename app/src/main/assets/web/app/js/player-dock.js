@@ -61,7 +61,7 @@ const onPointerUp = (e) => {
     stage.classList.remove('dragging');
     if (!drag.moved) drag = null; // kept: onClick swallows trailing click
 };
-// Mini tap: drag swallowed; #mini-play, #mini-close, else expand.
+// Mini tap dispatch: drag swallowed, #mini-play, #mini-close, else expand.
 const onClick = (e) => {
     if (drag && drag.moved) { drag = null; return; }
     if (!P.stage().classList.contains('mini')) return;

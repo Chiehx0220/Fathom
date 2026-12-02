@@ -112,7 +112,7 @@ object LocalServerMedia {
         }
     }
 
-    /** Height from "720p60" [resolution]; 0 if unparseable. */
+    /** Height of "720p60" [resolution]; 0 if unparseable. */
     fun getResolutionHeight(resolution: String?): Int =
         resolution
             .orEmpty()

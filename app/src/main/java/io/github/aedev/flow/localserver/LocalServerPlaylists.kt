@@ -75,7 +75,7 @@ internal fun PlaylistInfo.ref() = PlaylistRef(id, name, videoCount)
 /** Library card; `isLocal`: in-app playlist route. */
 internal fun PlaylistInfo.toCard() = PlaylistCard(id, LocalServerMedia.SERVICE_YOUTUBE, name, thumbnailUrl, videoCount, isLocal = true)
 
-/** Picker rows; `contains`: holds the video. */
+/** Picker rows; `contains`: holds video. */
 internal fun playlistChoices(
     playlists: List<PlaylistInfo>,
     containing: Set<String>,

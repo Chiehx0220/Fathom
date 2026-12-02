@@ -1,4 +1,4 @@
-// Server push: /events topics; polling fallback while down.
+// Server push (/events topics), polling fallback.
 (() => {
 const RETRY_MS = [1000, 2000, 5000, 10000];
 const listeners = new Map();

@@ -102,7 +102,7 @@ internal class BilibiliVideos(
         return playback
     }
 
-    /** Chapter marks of one part; empty if none. */
+    /** Part chapter marks; empty if none. */
     suspend fun chapters(info: BilibiliVideoInfo): List<BilibiliChapter> {
         val params = linkedMapOf("aid" to info.aid.toString(), "cid" to info.cid.toString())
         val headers = videoHeaders(info.bvid)
@@ -115,7 +115,7 @@ internal class BilibiliVideos(
             .map { BilibiliChapter(it.content, it.from.toInt(), it.imgUrl.takeIf { url -> url.isNotBlank() }) }
     }
 
-    /** Seek-bar previews of one part; null if absent. */
+    /** Part seek-bar previews; null if absent. */
     suspend fun videoshot(info: BilibiliVideoInfo): Frameset? {
         val headers = videoHeaders(info.bvid)
         val response = session.getJson<VideoshotResponse>(json, "$VIDEOSHOT_URL?bvid=${info.bvid}&cid=${info.cid}&index=1", headers)

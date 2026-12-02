@@ -64,7 +64,7 @@ internal class BilibiliChannelLoader(
         }
     }
 
-    /** Bilibili uploader URL load; true when handled (precedes service lookup, no YouTube fallthrough). */
+    /** Bilibili uploader URL load (true: handled); precedes service lookup, no YouTube fallthrough. */
     fun load(channelUrl: String): Boolean {
         val mid = BilibiliRef.Uploader.ofLink(channelUrl)?.mid ?: return false
         scope.launch(PerformanceDispatcher.networkIO) { loadChannel(mid) }

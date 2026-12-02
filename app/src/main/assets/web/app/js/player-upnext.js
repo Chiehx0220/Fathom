@@ -92,7 +92,7 @@ FT.playerCore.upNext = {
     schedule,
     cancel,
     active: () => !!upNext,
-    // Back/Escape: in-place cancel; true if consumed.
+    // Back/Escape: in-place cancel (true: consumed).
     back(name) {
         if (!upNext || name !== 'back') return false;
         cancel();
