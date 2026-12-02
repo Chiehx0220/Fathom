@@ -11,6 +11,7 @@ import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.video.DownloadedVideo
 import io.github.aedev.flow.data.video.VideoDownloadManager
 import io.github.aedev.flow.innertube.models.response.PlayerResponse
+import io.github.aedev.flow.innertube.models.response.VideoChapter
 import io.github.aedev.flow.player.error.PlayerDiagnostics
 import io.github.aedev.flow.player.stream.model.StreamType
 import io.github.aedev.flow.utils.NetworkState
@@ -146,7 +147,8 @@ class PlaybackLoadResolverTest {
     fun `a downloaded copy online plays the file, carries the row identity and never extracts streams`() =
         runTest(testDispatcher) {
             val file = temporaryFolder.newFile("$VIDEO_ID.mp4")
-            localCopy = DownloadedVideo(video = downloadedVideo(), filePath = file.absolutePath)
+            val chapters = listOf(VideoChapter("Intro", 0))
+            localCopy = DownloadedVideo(video = downloadedVideo(), filePath = file.absolutePath, chapters = chapters)
             coEvery { videoDownloadManager.getSponsorBlockData(VIDEO_ID) } returns "[]"
 
             val steps = resolveSteps().second
@@ -154,8 +156,23 @@ class PlaybackLoadResolverTest {
 
             val local = steps.single() as ResolvedPlayback.LocalCopyReady
             assertThat(local.downloadedVideo?.title).isEqualTo("Downloaded")
+            assertThat(local.chapters).isEqualTo(chapters)
             assertThat(local.needsSponsorBlockBackfill).isFalse()
             coVerify(exactly = 0) { InnerTubeVideoStreamExtractor.extract(any(), any()) }
+        }
+
+    @Test
+    fun `streaming a downloaded video skips the file and resolves streams`() =
+        runTest(testDispatcher) {
+            val file = temporaryFolder.newFile("$VIDEO_ID.mp4")
+            localCopy = DownloadedVideo(video = downloadedVideo(), filePath = file.absolutePath)
+            coEvery { InnerTubeVideoStreamExtractor.extract(any(), any()) } returns playableInnerTubeResult()
+
+            val steps = resolveSteps(ignoreLocalCopy = true).second
+            advanceUntilIdle()
+
+            assertThat(steps.single()).isInstanceOf(ResolvedPlayback.VodFromInnerTube::class.java)
+            coVerify(exactly = 0) { videoDownloadManager.findLocalCopy(any()) }
         }
 
     @Test
@@ -289,6 +306,7 @@ class PlaybackLoadResolverTest {
         upcoming: UpcomingPremiere = UpcomingPremiere.NOT_UPCOMING,
         blockedChannelIds: Set<String> = emptySet(),
         freshStreams: Boolean = false,
+        ignoreLocalCopy: Boolean = false,
     ): Pair<Job, List<ResolvedPlayback>> {
         val steps = mutableListOf<ResolvedPlayback>()
         val job =
@@ -304,6 +322,7 @@ class PlaybackLoadResolverTest {
                             allowShorts = true,
                             blockedChannelIds = blockedChannelIds,
                             freshStreams = freshStreams,
+                            ignoreLocalCopy = ignoreLocalCopy,
                         ),
                     isCurrent = isCurrent,
                     resolveUpcoming = { _, _ -> upcoming },

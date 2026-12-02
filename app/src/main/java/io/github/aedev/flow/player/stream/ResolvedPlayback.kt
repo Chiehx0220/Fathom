@@ -3,6 +3,7 @@ package io.github.aedev.flow.player.stream
 import io.github.aedev.flow.data.local.VideoQuality
 import io.github.aedev.flow.data.model.SponsorBlockSegment
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.innertube.models.response.VideoChapter
 
 /** Everything [PlaybackLoadResolver] needs that the player screen owns. */
 data class PlaybackResolutionRequest(
@@ -15,6 +16,8 @@ data class PlaybackResolutionRequest(
     val blockedChannelIds: Set<String> = emptySet(),
     /** A retry: an extraction kept from an earlier open is dropped instead of played again. */
     val freshStreams: Boolean = false,
+    /** Streams even when a finished download exists; only for this request, so the next open plays the file again. */
+    val ignoreLocalCopy: Boolean = false,
 )
 
 /** Why a resolution produced nothing to play, and therefore which error string the screen shows. */
@@ -46,6 +49,8 @@ sealed interface ResolvedPlayback {
         val downloadedVideo: Video? = null,
         /** The gain saved with the download; there is no player response to read one from. */
         val loudnessGainDb: Float? = null,
+        /** The chapters saved with the download, so they show without a watch page. */
+        val chapters: List<VideoChapter> = emptyList(),
     ) : ResolvedPlayback
 
     /** A live stream, from the manifest InnerTube produced. */

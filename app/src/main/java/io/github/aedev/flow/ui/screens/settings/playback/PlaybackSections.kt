@@ -214,6 +214,28 @@ internal fun SettingsListScope.playbackSections(
                 crossfadeCurveLabel(curve)
             }
         }
+        choice(
+            PlaybackCrossfadeIndex.trackGap,
+            enabled = !state.crossfadeEnabled,
+            onClick = { openDialog(PlaybackDialog.TRACK_GAP) },
+        ) {
+            if (state.crossfadeEnabled) {
+                stringResource(R.string.settings_track_gap_crossfade_on)
+            } else {
+                val ms by viewModel.trackGapMs.collectAsStateWithLifecycle()
+                trackGapLabel(ms.toLong())
+            }
+        }
+        if (state.trackGapOn && !state.crossfadeEnabled) {
+            switch(PlaybackCrossfadeIndex.trackGapKeepAlbums, viewModel.trackGapKeepAlbums, viewModel::setTrackGapKeepAlbums)
+        }
+        switch(PlaybackCrossfadeIndex.pauseFade, viewModel.pauseFadeEnabled, viewModel::setPauseFadeEnabled)
+        if (state.pauseFadeEnabled) {
+            choice(PlaybackCrossfadeIndex.pauseFadeDuration, onClick = { openDialog(PlaybackDialog.PAUSE_FADE_DURATION) }) {
+                val ms by viewModel.pauseFadeMs.collectAsStateWithLifecycle()
+                pauseFadeDurationLabel(ms.toLong())
+            }
+        }
         switch(PlaybackIndex.musicResume, viewModel.musicResume, viewModel::setMusicResume)
         switch(PlaybackIndex.resumeFromHeadphones, viewModel.resumeFromHeadphones, viewModel::setResumeFromHeadphones)
         switch(PlaybackIndex.musicSpeedSwipe, viewModel.musicSpeedSwipe, viewModel::setMusicSpeedSwipe)

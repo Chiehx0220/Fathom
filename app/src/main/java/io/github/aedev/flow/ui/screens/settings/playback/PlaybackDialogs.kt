@@ -20,11 +20,14 @@ import io.github.aedev.flow.data.local.CrossfadeCurve
 import io.github.aedev.flow.data.local.SPEED_SWIPE_STEPS
 import io.github.aedev.flow.data.local.SpeedSwipeSide
 import io.github.aedev.flow.player.crossfade.CrossfadePolicy
+import io.github.aedev.flow.player.crossfade.PauseFadePolicy
+import io.github.aedev.flow.player.crossfade.TrackGapPolicy
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.ui.components.shared.FlowChoice
 import io.github.aedev.flow.ui.components.shared.FlowChoiceDialog
 import io.github.aedev.flow.utils.LanguageCatalog
 import io.github.aedev.flow.utils.formatMultiplierLabel
+import java.text.NumberFormat
 import kotlin.math.roundToInt
 
 private val SliderTopPadding = 8.dp
@@ -182,8 +185,36 @@ internal fun PlaybackDialogs(
                 footer = { CrossfadeCurveChart(curve = curve, modifier = Modifier.padding(top = SliderTopPadding)) },
             )
         }
+
+        PlaybackDialog.PAUSE_FADE_DURATION -> {
+            val ms by viewModel.pauseFadeMs.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.settings_pause_fade_duration_title),
+                options = PauseFadePolicy.DURATIONS_MS.map { FlowChoice(it, pauseFadeDurationLabel(it)) },
+                selected = ms.toLong(),
+                onSelect = viewModel::setPauseFadeMs,
+                onDismiss = onDismiss,
+                searchable = false,
+            )
+        }
+
+        PlaybackDialog.TRACK_GAP -> {
+            val ms by viewModel.trackGapMs.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.settings_track_gap_title),
+                options = TrackGapPolicy.DURATIONS_MS.map { FlowChoice(it, trackGapLabel(it)) },
+                selected = ms.toLong(),
+                onSelect = viewModel::setTrackGapMs,
+                onDismiss = onDismiss,
+                searchable = false,
+            )
+        }
     }
 }
+
+@Composable
+internal fun trackGapLabel(ms: Long): String =
+    if (ms <= 0L) stringResource(R.string.off) else stringResource(R.string.settings_seconds_value, (ms / MS_PER_SECOND).toString())
 
 @Composable
 internal fun crossfadeDurationLabel(ms: Long): String =
@@ -191,6 +222,17 @@ internal fun crossfadeDurationLabel(ms: Long): String =
         stringResource(R.string.settings_milliseconds_value, ms.toString())
     } else {
         stringResource(R.string.settings_seconds_value, (ms / MS_PER_SECOND).toString())
+    }
+
+@Composable
+internal fun pauseFadeDurationLabel(ms: Long): String =
+    if (ms < MS_PER_SECOND) {
+        stringResource(R.string.settings_milliseconds_value, ms.toString())
+    } else {
+        stringResource(
+            R.string.settings_seconds_value,
+            NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }.format(ms / MS_PER_SECOND.toDouble()),
+        )
     }
 
 @Composable

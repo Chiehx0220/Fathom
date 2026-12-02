@@ -7,6 +7,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.dash.manifest.DashManifest
@@ -172,6 +173,8 @@ class ShortsPlayerPool private constructor() {
             },
             onPlaybackMode = { mode ->
                 shortsPlaybackMode = mode
+                val repeat = repeatMode()
+                for (slot in 0 until POOL_SIZE) players[slot]?.repeatMode = repeat
                 Log.d(TAG, "Shorts playback mode changed to: $mode")
             },
             onPlaybackSpeed = { speed ->
@@ -364,6 +367,7 @@ class ShortsPlayerPool private constructor() {
 
             if (isTarget) {
                 if (ShortsSlotRules.isOwnedBy(slots.ownerIndices[i], slots.videoIds[i], index, videoId)) {
+                    if (player.playbackState == Player.STATE_ENDED) player.seekToDefaultPosition()
                     player.playWhenReady = true
                     player.setPlaybackSpeed(basePlaybackSpeed)
                     player.setAudioAttributes(MovieAudio, true)
@@ -517,19 +521,26 @@ class ShortsPlayerPool private constructor() {
 
     fun togglePlayPause() {
         val player = findActivePlayer() ?: return
-        player.playWhenReady = !player.playWhenReady
+        Util.handlePlayPauseButtonAction(player)
     }
 
     fun seekTo(positionMs: Long) {
         findActivePlayer()?.seekTo(positionMs)
     }
 
-    fun setPlaybackSpeed(speed: Float) {
-        findActivePlayer()?.setPlaybackSpeed(speed)
+    /** Held fast-forward; the surface keeps its normal frame-rate vote so the display doesn't switch modes (#2546). */
+    fun beginSpeedBoost(speed: Float) {
+        findActivePlayer()?.let { player ->
+            player.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
+            player.setPlaybackSpeed(speed)
+        }
     }
 
-    fun resetPlaybackSpeed() {
+    fun endSpeedBoost() {
         findActivePlayer()?.setPlaybackSpeed(basePlaybackSpeed)
+        for (slot in 0 until POOL_SIZE) {
+            players[slot]?.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
+        }
     }
 
     fun setBasePlaybackSpeed(speed: Float) {

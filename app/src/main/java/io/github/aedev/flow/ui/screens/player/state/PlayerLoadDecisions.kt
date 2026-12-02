@@ -201,9 +201,15 @@ internal fun VideoPlayerUiState.holdsVideo(videoId: String): Boolean = cachedVid
 
 /**
  * Whether a downloaded copy of [videoId] should still load its watch page: the title, counts,
- * related lane, chapters and channel all come from there, and the file carries none of them.
+ * related lane and channel all come from there, and the download keeps at most its chapters.
  */
 internal fun shouldLoadOnlineMetadataForLocalCopy(
     videoId: String,
     isOnline: Boolean,
 ): Boolean = isOnline && !LocalMediaIds.isLocal(videoId)
+
+/** Whether the downloaded copy on screen can switch to streaming, which offers every online quality. */
+internal fun VideoPlayerUiState.canStreamLocalCopyOnline(isOnline: Boolean): Boolean {
+    val videoId = localFileVideoId ?: return false
+    return localFilePath != null && shouldLoadOnlineMetadataForLocalCopy(videoId, isOnline)
+}

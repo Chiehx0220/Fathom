@@ -55,6 +55,7 @@ import io.github.aedev.flow.player.config.resetVideoSizeTo
 import io.github.aedev.flow.player.error.PlayerDiagnostics
 import io.github.aedev.flow.player.error.PlayerErrorHandler
 import io.github.aedev.flow.player.factory.BandwidthSeedRecorder
+import io.github.aedev.flow.player.factory.LoadControlFactory
 import io.github.aedev.flow.player.factory.PlayerFactory
 import io.github.aedev.flow.player.live.LiveEdgePolicy
 import io.github.aedev.flow.player.live.LivePegPolicy
@@ -1593,7 +1594,15 @@ class EnhancedPlayerManager private constructor() {
         audioOnly: Boolean = false,
         playWhenReady: Boolean = !isStartPausedArmed(currentVideoId),
     ): Boolean {
-        FlowCrashHandler.recordPhase("video-item", "load $currentVideoId audioOnly=$audioOnly")
+        FlowCrashHandler.recordPhase(
+            "video-item",
+            VideoLoadBreadcrumb.start(
+                videoId = currentVideoId,
+                audioOnly = audioOnly,
+                height = (videoStream ?: currentVideoStream)?.height ?: 0,
+                buffer = LoadControlFactory.videoBufferSummary,
+            ),
+        )
         val loaded =
             prepareMediaSource(
                 videoStream = videoStream,
@@ -1603,6 +1612,18 @@ class EnhancedPlayerManager private constructor() {
                 audioOnly = audioOnly,
                 playWhenReady = playWhenReady,
             )
+        FlowCrashHandler.recordPhase(
+            "video-item",
+            VideoLoadBreadcrumb.source(
+                videoId = currentVideoId,
+                loaded = loaded,
+                sabr = mediaLoader?.getActiveSabrOrchestrator() != null,
+                local = localFilePath != null,
+                hls = !currentHlsUrl.isNullOrEmpty(),
+                dash = !currentDashManifestUrl.isNullOrEmpty(),
+                ladder = mediaLoader?.lastSourceWasAdaptiveLadder == true,
+            ),
+        )
         if (!loaded) {
             // The previous item is still queued (see resetPlaybackStateForNewVideo). Drop it so a
             // failed load doesn't leave the notification advertising the video we just left.
@@ -3348,6 +3369,20 @@ class EnhancedPlayerManager private constructor() {
     // ===== Audio Features =====
 
     fun setPlaybackSpeed(speed: Float) = audioFeaturesManager?.setPlaybackSpeed(player, speed)
+
+    /**
+     * A held boost keeps the surface's frame-rate vote at the normal speed. Media3 re-votes fps × speed on every
+     * change, and a 90 Hz panel then switches display modes on press and on lift, stalling the screen (#2546).
+     */
+    fun beginSpeedBoost(speed: Float) {
+        player?.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
+        setPlaybackSpeed(speed)
+    }
+
+    fun endSpeedBoost(restoreSpeed: Float) {
+        setPlaybackSpeed(restoreSpeed)
+        player?.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
+    }
 
     fun toggleSkipSilence(isEnabled: Boolean) = audioFeaturesManager?.toggleSkipSilence(isEnabled, appContext)
 

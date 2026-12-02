@@ -47,7 +47,7 @@ class VideoDownloadOptionsLoader
                 if (BilibiliRef.isVideoId(video.id)) return@withContext loadBilibili(video)
                 val result =
                     withTimeoutOrNull(EXTRACT_TIMEOUT_MS) {
-                        runCatching { InnerTubeVideoStreamExtractor.extract(video.id) }.getOrNull()
+                        runCatching { InnerTubeVideoStreamExtractor.extract(video.id, sabrPlayable = false) }.getOrNull()
                     } ?: return@withContext null
                 recent.remember(video.id, result)
                 val videoFormats = result.playableVideoFormats()

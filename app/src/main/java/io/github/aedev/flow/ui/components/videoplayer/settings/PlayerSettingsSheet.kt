@@ -77,6 +77,7 @@ fun SettingsMenuDialog(
     enableVerticalDismiss: Boolean = true,
     useGroupedQualitySelector: Boolean = false,
     highFrameRateHidden: Boolean = false,
+    onStreamOnline: (() -> Unit)? = null,
     onSheetProgressChange: (Float) -> Unit = {},
     showDanmakuOption: Boolean = false,
     danmakuEnabled: Boolean = false,
@@ -200,6 +201,13 @@ fun SettingsMenuDialog(
                             onQualitySelected(it)
                             sheetState.dismiss()
                         },
+                        onStreamOnline =
+                            onStreamOnline?.let { stream ->
+                                {
+                                    stream()
+                                    sheetState.dismiss()
+                                }
+                            },
                     )
                 }
 

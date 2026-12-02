@@ -73,7 +73,7 @@ class PlaybackLoadResolver
             val videoId = request.videoId
 
             try {
-                val localCopy = localCopyOf(videoId)
+                val localCopy = if (request.ignoreLocalCopy) null else localCopyOf(videoId)
                 currentCoroutineContext().ensureActive()
                 if (localCopy != null) {
                     Log.d(TAG, "Found offline video at ${localCopy.filePath}")
@@ -86,6 +86,7 @@ class PlaybackLoadResolver
                             needsSponsorBlockBackfill = storedSponsorBlockJson == null,
                             downloadedVideo = localCopy.video,
                             loudnessGainDb = localCopy.loudnessGainDb,
+                            chapters = localCopy.chapters,
                         ),
                     )
                     return

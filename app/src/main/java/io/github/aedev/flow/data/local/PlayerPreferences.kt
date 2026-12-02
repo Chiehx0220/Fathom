@@ -364,6 +364,10 @@ class PlayerPreferences(
         val MUSIC_CROSSFADE_CURVE = stringPreferencesKey("music_crossfade_curve")
         val MUSIC_CROSSFADE_AUTO_ADVANCE = booleanPreferencesKey("music_crossfade_auto_advance")
         val MUSIC_CROSSFADE_MANUAL_SKIP = booleanPreferencesKey("music_crossfade_manual_skip")
+        val FADE_PAUSE_RESUME = booleanPreferencesKey("fade_pause_resume")
+        val FADE_PAUSE_RESUME_MS = intPreferencesKey("fade_pause_resume_ms")
+        val MUSIC_TRACK_GAP_MS = intPreferencesKey("music_track_gap_ms")
+        val MUSIC_TRACK_GAP_KEEP_ALBUMS = booleanPreferencesKey("music_track_gap_keep_albums")
         val RECAP_SOURCE = stringPreferencesKey("recap_source")
         val HIDDEN_MUSIC_HOME_SHELVES = stringSetPreferencesKey("hidden_music_home_shelves")
         val HIDDEN_LIBRARY_SECTIONS = stringSetPreferencesKey("hidden_library_sections")
@@ -486,9 +490,11 @@ class PlayerPreferences(
         val LINKED_TAKEN_BACK = device(stringSetPreferencesKey("linked_taken_back"))
         val DEFAULT_QUALITY_CELLULAR = device(stringPreferencesKey("default_quality_cellular"))
         val LIMIT_FRAME_RATE_30 = device(booleanPreferencesKey("limit_frame_rate_30"))
+        val METERED_WIFI_AS_MOBILE = device(booleanPreferencesKey("metered_wifi_as_mobile"))
         val REMEMBER_VIDEO_QUALITY = device(booleanPreferencesKey("remember_video_quality"))
         val LOWER_QUALITY_WHEN_SMALL = device(booleanPreferencesKey("lower_quality_when_small"))
         val DEFAULT_VIDEO_CODEC = device(stringPreferencesKey("default_video_codec"))
+        val STREAM_CLIENT = device(stringPreferencesKey("stream_client"))
         val FALLBACK_VIDEO_CODEC = device(stringPreferencesKey("fallback_video_codec"))
         val TILT_FULLSCREEN_ROTATION_LOCKED = device(booleanPreferencesKey("tilt_fullscreen_rotation_locked"))
         val SPHERICAL_MOTION_ENABLED = device(booleanPreferencesKey("spherical_motion_enabled"))
@@ -573,6 +579,7 @@ class PlayerPreferences(
         // Notification preferences
         val NOTIF_DOWNLOADS_ENABLED = device(booleanPreferencesKey("notif_downloads_enabled"))
         val NOTIF_UPDATES_ENABLED = device(booleanPreferencesKey("notif_updates_enabled"))
+        val UPDATE_PAGE_ON_LAUNCH = device(booleanPreferencesKey("update_page_on_launch"))
 
         // Overlay Controls preferences
         val OVERLAY_CAST_ENABLED = device(booleanPreferencesKey("overlay_cast_enabled"))
@@ -2297,6 +2304,17 @@ class PlayerPreferences(
         }
     }
 
+    /** Metered Wi-Fi (a hotspot, or a network marked metered) gets the mobile data quality settings (#2152). */
+    val meteredWifiAsMobile: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.METERED_WIFI_AS_MOBILE] ?: DEFAULT_METERED_WIFI_AS_MOBILE }
+
+    suspend fun setMeteredWifiAsMobile(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.METERED_WIFI_AS_MOBILE] = enabled
+        }
+    }
+
     suspend fun setDefaultQualityWifi(quality: VideoQuality) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.DEFAULT_QUALITY_WIFI] = quality.label
@@ -2333,6 +2351,17 @@ class PlayerPreferences(
         if (!rememberVideoQuality.first()) return
         val quality = if (height <= 0) VideoQuality.AUTO else VideoQuality.fromHeight(height)
         if (onWifi) setDefaultQualityWifi(quality) else setDefaultQualityCellular(quality)
+    }
+
+    /** The client the video ladder asks first; Automatic keeps the built-in order (#2235). */
+    val streamClient: Flow<StreamClient> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> StreamClient.fromKey(preferences[DeviceKeys.STREAM_CLIENT]) }
+
+    suspend fun setStreamClient(client: StreamClient) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.STREAM_CLIENT] = client.key
+        }
     }
 
     val defaultVideoCodec: Flow<VideoCodec> =
@@ -2959,6 +2988,16 @@ class PlayerPreferences(
         }
     }
 
+    val updatePageOnLaunch: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.UPDATE_PAGE_ON_LAUNCH] ?: true }
+
+    suspend fun setUpdatePageOnLaunch(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.UPDATE_PAGE_ON_LAUNCH] = enabled
+        }
+    }
+
     val notifGeneralEnabled: Flow<Boolean> =
         context.playerPreferencesDataStore.data
             .map { preferences -> preferences[Keys.NOTIF_GENERAL_ENABLED] ?: true }
@@ -3523,6 +3562,53 @@ class PlayerPreferences(
     suspend fun setMusicCrossfadeOnManualSkip(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.MUSIC_CROSSFADE_MANUAL_SKIP] = enabled
+        }
+    }
+
+    /** Whether music fades out when paused and back in when played (#2552). */
+    val musicPauseFadeEnabled: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.FADE_PAUSE_RESUME] ?: false }
+            .distinctUntilChanged()
+
+    suspend fun setMusicPauseFadeEnabled(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.FADE_PAUSE_RESUME] = enabled
+        }
+    }
+
+    val musicPauseFadeMs: Flow<Int> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.FADE_PAUSE_RESUME_MS] ?: DEFAULT_PAUSE_FADE_MS }
+            .distinctUntilChanged()
+
+    suspend fun setMusicPauseFadeMs(ms: Int) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.FADE_PAUSE_RESUME_MS] = ms
+        }
+    }
+
+    /** A pause between songs, 0 for none (#2291). */
+    val musicTrackGapMs: Flow<Int> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.MUSIC_TRACK_GAP_MS] ?: 0 }
+            .distinctUntilChanged()
+
+    suspend fun setMusicTrackGapMs(ms: Int) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.MUSIC_TRACK_GAP_MS] = ms
+        }
+    }
+
+    /** Songs of one album played in order skip the pause between songs. */
+    val musicTrackGapKeepAlbums: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.MUSIC_TRACK_GAP_KEEP_ALBUMS] ?: true }
+            .distinctUntilChanged()
+
+    suspend fun setMusicTrackGapKeepAlbums(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.MUSIC_TRACK_GAP_KEEP_ALBUMS] = enabled
         }
     }
 
@@ -5856,6 +5942,8 @@ const val DEFAULT_VIDEO_VOLUME_NORMALIZATION = true
 
 const val DEFAULT_VIDEO_STABLE_VOLUME = false
 
+const val DEFAULT_METERED_WIFI_AS_MOBILE = true
+
 /** How the skip button looks over the video. Stored and synced by name. */
 enum class SponsorBlockSkipButtonStyle {
     FULL,
@@ -5888,6 +5976,7 @@ enum class SponsorBlockAction {
 }
 
 const val DEFAULT_CROSSFADE_MS = 3_000
+const val DEFAULT_PAUSE_FADE_MS = 400
 private const val MS_PER_CROSSFADE_SECOND = 1_000
 
 /** How the two songs' volumes move during a crossfade, in the order settings list them. */

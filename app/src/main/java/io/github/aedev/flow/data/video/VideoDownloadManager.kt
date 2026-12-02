@@ -18,6 +18,10 @@ import io.github.aedev.flow.data.local.entity.DownloadItemStatus
 import io.github.aedev.flow.data.local.entity.DownloadWithItems
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.video.downloader.request.DownloadRequest
+import io.github.aedev.flow.data.video.downloader.tags.DownloadChapters
+import io.github.aedev.flow.data.video.downloader.tags.toVideoChapters
+import io.github.aedev.flow.data.video.downloader.work.DownloadFailure
+import io.github.aedev.flow.data.video.downloader.work.DownloadFailureMemory
 import io.github.aedev.flow.data.video.downloader.work.DownloadStaging
 import io.github.aedev.flow.data.video.downloader.work.DownloadWaitReason
 import io.github.aedev.flow.data.video.downloader.work.DownloadWaits
@@ -25,6 +29,7 @@ import io.github.aedev.flow.data.video.storage.DownloadDestination
 import io.github.aedev.flow.data.video.storage.DownloadFiles
 import io.github.aedev.flow.data.video.storage.DownloadLocation
 import io.github.aedev.flow.data.video.storage.resolveDownloadDestination
+import io.github.aedev.flow.innertube.models.response.VideoChapter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -54,6 +59,7 @@ data class DownloadProgressUpdate(
     val isMerging: Boolean = false,
     val waitingFor: DownloadWaitReason? = null,
     val storageShortBy: Long = 0L,
+    val failure: DownloadFailure? = null,
 ) {
     val progress: Float
         get() = if (totalBytes > 0) downloadedBytes.toFloat() / totalBytes.toFloat() else 0f
@@ -71,6 +77,7 @@ data class DownloadedVideo(
     val quality: String = "Unknown",
     val isAudioOnly: Boolean = false,
     val loudnessGainDb: Float? = null,
+    val chapters: List<VideoChapter> = emptyList(),
 )
 
 /**
@@ -128,25 +135,19 @@ class VideoDownloadManager
         private val _progressUpdates = MutableSharedFlow<DownloadProgressUpdate>(extraBufferCapacity = 64)
         val progressUpdates: SharedFlow<DownloadProgressUpdate> = _progressUpdates.asSharedFlow()
 
-        // Latest tick per video: Room persists byte counts at pause/finish only. Cleared on terminal state.
-        private val latestProgressByVideo = ConcurrentHashMap<String, DownloadProgressUpdate>()
+        private val failureMemory = DownloadFailureMemory()
+
+        fun lastFailures(): Map<String, DownloadFailure> = failureMemory.snapshot()
 
         fun emitProgress(update: DownloadProgressUpdate) {
-            when (update.status) {
-                DownloadItemStatus.COMPLETED, DownloadItemStatus.FAILED, DownloadItemStatus.CANCELLED -> {
-                    latestProgressByVideo.remove(
-                        update.videoId,
-                    )
-                }
-
-                else -> {
-                    latestProgressByVideo[update.videoId] = update
-                }
-            }
+            failureMemory.record(update.videoId, update.failure)
+            liveProgress.record(update)
             _progressUpdates.tryEmit(update)
         }
 
-        fun latestProgress(videoId: String): DownloadProgressUpdate? = latestProgressByVideo[videoId]
+        private val liveProgress = LiveDownloadProgress()
+
+        fun latestProgress(videoId: String): DownloadProgressUpdate? = liveProgress[videoId]
 
         // ===== Directory Management =====
 
@@ -333,6 +334,17 @@ class VideoDownloadManager
             downloadDao.updateSponsorBlockData(videoId, json)
         }
 
+        /** Keeps [chapters] with a finished download that has none yet; its file keeps whatever it was tagged with. */
+        suspend fun saveChapters(
+            videoId: String,
+            chapters: List<VideoChapter>,
+        ) {
+            val kept = DownloadChapters.from(chapters).ifEmpty { return }
+            val request = DownloadRequest.decode(downloadDao.getDownloadByVideoId(videoId)?.requestJson) ?: return
+            if (request.tags.chapters.isNotEmpty()) return
+            downloadDao.updateRequest(videoId, request.copy(tags = request.tags.copy(chapters = kept)).encode())
+        }
+
         /** Retrieve the stored SponsorBlock segments JSON, or null if not available. */
         suspend fun getSponsorBlockData(videoId: String): String? = downloadDao.getSponsorBlockData(videoId)
 
@@ -346,8 +358,16 @@ class VideoDownloadManager
                     .getDownloadWithItems(videoId)
                     ?.takeIf { it.overallStatus == DownloadItemStatus.COMPLETED && !it.isAudioOnly }
                     ?.takeIf { download -> download.primaryFilePath?.let { DownloadFiles.exists(context, it) } == true }
-                    ?.let(::toDownloadedVideo)
+                    ?.let { download -> toDownloadedVideo(download).copy(chapters = storedChapters(download)) }
             }
+
+        private fun storedChapters(download: DownloadWithItems): List<VideoChapter> =
+            DownloadRequest
+                .decode(download.download.requestJson)
+                ?.tags
+                ?.chapters
+                .orEmpty()
+                .toVideoChapters()
 
         /** Path of the finished video download of [videoId] when its file is still on disk. */
         suspend fun localCopyPath(videoId: String): String? = findLocalCopy(videoId)?.filePath
