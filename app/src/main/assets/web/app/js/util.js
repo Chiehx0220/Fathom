@@ -31,6 +31,9 @@ FT.h = (tag, props, ...kids) => {
 // Material icon by name (bundled font).
 FT.icon = (name, extra = '') => FT.h('span', { class: ('i ' + extra).trim(), 'aria-hidden': 'true' }, name);
 
+// Build-specific app name (server-filled meta).
+FT.appName = () => document.querySelector('meta[name="application-name"]').content;
+
 // Fathom mark from <link rel=icon>: header = tab.
 FT.brandMark = () => FT.h('img', { class: 'brand-mark', src: document.querySelector('link[rel="icon"]').href, alt: '', width: 32, height: 32 });
 

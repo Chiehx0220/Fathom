@@ -90,7 +90,7 @@ jobs:
         run: |
           set -euo pipefail
           short="${GITHUB_SHA::7}"
-          intro="Built from $short by run $GITHUB_RUN_NUMBER. Installs next to the stable app as Fathom Nightly and updates itself from here."
+          intro="Built from $short by run $GITHUB_RUN_NUMBER. Installs next to the stable app as Fathomⁿ (nightly) and updates itself from here."
           previous_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/nightly" --jq .object.sha 2>/dev/null || true)
           if [ -n "$previous_sha" ] && git cat-file -e "$previous_sha^{commit}" 2>/dev/null; then
             range="$previous_sha..$GITHUB_SHA"

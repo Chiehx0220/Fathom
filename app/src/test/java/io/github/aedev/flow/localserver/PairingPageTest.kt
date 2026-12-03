@@ -27,7 +27,7 @@ class PairingPageTest {
     }
 
     @Test
-    fun `the page takes no server-side placeholder`() {
-        assertThat(page).doesNotContain("{{")
+    fun `the app name is the only server-side placeholder`() {
+        assertThat(page.replace("{{appName}}", "")).doesNotContain("{{")
     }
 }

@@ -1,6 +1,7 @@
 package io.github.aedev.flow.localserver
 
 import android.content.Context
+import io.github.aedev.flow.R
 
 /** Ordered `assets/web/app` CSS/JS bundle (`/app.css`, `/app.js`) with embedded `strings/<language>.json`. */
 object WebAssets {
@@ -84,7 +85,8 @@ object WebAssets {
             val app = context.applicationContext
             val appCss = join(app, APP_CSS_FILES)
             val appJs = join(app, APP_JS_FILES)
-            val appShell = join(app, listOf("app/index.html"))
+            val appName = app.getString(R.string.app_name)
+            val appShell = join(app, listOf("app/index.html")).fillAppName(appName)
             val appStrings = stringsObject(app)
             // Player vendor files in version hash.
             val vendorVersion = join(app, listOf("vendor/videojs/VERSION"))
@@ -98,7 +100,7 @@ object WebAssets {
                     Integer.toHexString(
                         ((appCss.hashCode() * 31 + appJs.hashCode()) * 31 + vendorVersion.hashCode()) * 31 + appStrings.hashCode(),
                     ),
-                    join(app, listOf("pair/index.html")),
+                    join(app, listOf("pair/index.html")).fillAppName(appName),
                 )
         }
     }
@@ -128,6 +130,9 @@ object WebAssets {
                         .use { it.readText() }
                 "\"${name.removeSuffix(".json")}\":${words.trim().replace("</", "<\\/")}"
             }
+
+    /** Build-specific name (nightly superscript) in page templates. */
+    private fun String.fillAppName(name: String) = replace("{{appName}}", name)
 
     private fun requireBundle(): Bundle = checkNotNull(bundle) { "WebAssets.init(context) must run before the web UI is served" }
 

@@ -17,6 +17,7 @@ const strings = () =>
 const shell = (services) =>
   read('app/index.html')
     .replace(/\{\{version\}\}/g, 'test')
+    .replace(/\{\{appName\}\}/g, 'Fathom')
     .replace('{{deviceColors}}', '')
     .replace('{{services}}', JSON.stringify(services))
     .replace('{{strings}}', strings());

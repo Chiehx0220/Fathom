@@ -134,6 +134,18 @@ for (const [key, text] of fathomEnglish) {
 }
 
 const stale = [];
+// Generated file: write, delete (null) or report under --check.
+function sync(target, next) {
+  const current = fs.existsSync(target) ? read(target) : null;
+  if (next === current) return;
+  stale.push(path.relative(ROOT, target));
+  if (process.argv.includes('--check')) return;
+  if (next === null) fs.unlinkSync(target);
+  else {
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, next);
+  }
+}
 const locales = fs.readdirSync(MAIN).filter((d) => d.startsWith('values-') && fs.existsSync(path.join(MAIN, d, 'strings.xml')));
 for (const locale of locales) {
   const upstream = parse(read(path.join(MAIN, locale, 'strings.xml')));
@@ -143,18 +155,16 @@ for (const locale of locales) {
     const text = upstream.get(key);
     if (text && !written.has(key) && hasBrand(text)) generated.set(key, rebrand(text));
   }
-  const target = path.join(FATHOM, locale, GENERATED);
-  const next = generated.size ? render(generated) : null;
-  const current = fs.existsSync(target) ? read(target) : null;
-  if (next === current) continue;
-  stale.push(path.relative(ROOT, target));
-  if (process.argv.includes('--check')) continue;
-  if (next === null) fs.unlinkSync(target);
-  else {
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, next);
-  }
+  sync(path.join(FATHOM, locale, GENERATED), generated.size ? render(generated) : null);
 }
+
+// Nightly title (superscript n), per locale: stable locale files outrank a default-only override.
+const NIGHTLY = path.join(ROOT, 'app/src/nightly/res');
+const nightlyTitle = render(new Map([
+  ['app_name', '<string name="app_name">Fathom\u207F</string>'],
+  ['app_name_uppercase', '<string name="app_name_uppercase">FATHOM\u207F</string>'],
+]));
+for (const dir of ['values', ...locales]) sync(path.join(NIGHTLY, dir, 'fathom_nightly_title.xml'), nightlyTitle);
 
 if (process.argv.includes('--check') && stale.length) {
   console.error(`Out of date, run node scripts/rebrand-strings.js:\n  ${stale.join('\n  ')}`);
