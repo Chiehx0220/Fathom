@@ -1,6 +1,14 @@
 /* Persistent player stage and watch screen. */
-.stage { position: absolute; z-index: 5; top: var(--bar-h); left: 0; right: 0; height: var(--stage-h, 56vw); background: #000; overflow: hidden; }
-.stage-player { width: 100%; height: 100%; }
+/* Geometry: side column (split), mini width and key-scroll clearance. */
+:root { --stage-gap: 16px; --stage-radius: 18px; --side-w: 0px; --side-gap: 0px; --mini-w: clamp(280px, 24vw, 420px); --mini-lift: 48px; --stage-w: min(100% - 2 * var(--pad-x) - var(--side-w) - var(--side-gap), 70vh * 16 / 9); }
+/* Player card box: stage and in-flow slot (loading placeholder). */
+.stage, .watch-slot { width: var(--stage-w); aspect-ratio: 16 / 9; border-radius: var(--stage-radius); }
+.stage { position: absolute; z-index: 5; top: calc(var(--bar-h) + var(--stage-gap)); left: calc((100% - var(--stage-w) - var(--side-gap) - var(--side-w)) / 2); background: #000; overflow: hidden; }
+/* Single edge: card group clip, 16:9 player bleed (layer snapping). */
+body:not(.remote-fs) .stage:not(.mini) { clip-path: inset(0 round var(--stage-radius)); }
+.stage-player { position: absolute; inset: -1.125px -2px; }
+/* Stage-owned backdrop, dropped under a card-filling frame (antialias fringe). */
+body:not(.remote-fs) .stage.fills { background: transparent; }
 /* Video.js skin and media fill stage; accent theming. */
 .stage-player video-skin {
     display: block; width: 100%; height: 100%;
@@ -18,7 +26,7 @@
 .stage.audio-only.mini .audio-art { display: none; }
 
 /* Corner mini player (off-screen or scrolled); drag sets left/top, undock resets right/bottom. */
-.stage.mini { position: fixed; top: auto; left: auto; right: 24px; bottom: 24px; width: clamp(280px, 24vw, 420px); height: auto; aspect-ratio: 16 / 9; border-radius: 16px; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.5); cursor: grab; touch-action: none; user-select: none; }
+.stage.mini { position: fixed; top: auto; left: auto; right: 24px; bottom: 24px; width: var(--mini-w); height: auto; aspect-ratio: 16 / 9; border-radius: 16px; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.5); cursor: grab; touch-action: none; user-select: none; }
 .stage.mini.dragging { cursor: grabbing; transition: none; }
 /* Mini controls: .mini-ctrl only (SKIN_STYLE hides skin controls via data-mini). */
 /* Shared mini-control chrome (close, expand, play; MINI_CTRL); subclass position and icon size; hover reveal. */
@@ -34,7 +42,7 @@
 
 /* Fullscreen fallback (gesture requirement): window-filling stage. */
 body.remote-fs { overflow: hidden; }
-body.remote-fs .stage { position: fixed; inset: 0; z-index: 2000; width: auto; height: auto; border-radius: 0; box-shadow: none; }
+body.remote-fs .stage { position: fixed; inset: 0; z-index: 2000; width: auto; height: auto; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
 body.remote-fs .stage.mini { inset: 0; width: auto; aspect-ratio: auto; }
 
 .skip-btn { position: absolute; right: 24px; bottom: 96px; z-index: 12; height: 44px; padding: 0 22px; border: 0; border-radius: 22px; background: var(--acc); color: var(--on-acc); font-weight: 500; }
@@ -47,9 +55,48 @@ body.remote-fs .stage.mini { inset: 0; width: auto; aspect-ratio: auto; }
 
 /* SponsorBlock seek-bar marks: SKIN_STYLE (player.js). */
 
-/* Watch screen: stage slot, details. */
-.watch-slot { height: var(--stage-h, 56vw); }
+/* Watch regions: width-only placement, input-independent. */
+.watch { display: grid; grid-template: "player" auto "main" auto "aside" auto "comments" auto / minmax(0, 1fr); }
+.watch-slot { grid-area: player; margin: var(--stage-gap) auto 0; }
 .watch-slot.ghost { background: #000; }
+.watch-main { grid-area: main; min-width: 0; }
+.watch-aside { grid-area: aside; min-width: 0; }
+.watch > .comments { grid-area: comments; }
+.related, .watch-aside .queue:not(:empty) { padding: 26px var(--pad-x) 0; }
+.watch-aside .queue-head { padding: 0; }
+.watch-aside .list { gap: 4px; }
+.watch-aside .row-item { gap: 12px; padding: 6px; border-radius: 16px; }
+.watch-aside .row-item .thumb { width: min(220px, 42%); }
+.watch-aside .row-item .card-title { font-size: clamp(14px, 1vw, 17px); }
+/* Stacked: sideways strip (comments within reach). */
+@media (max-width: 1199px) {
+  .watch-aside { --card-w: clamp(200px, 36vw, 280px); }
+  .watch-aside .strip { display: flex; gap: 10px; margin: 0 calc(-1 * var(--pad-x)); padding: 10px var(--pad-x) 12px; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; }
+  .watch-aside .list { display: contents; }
+  /* Paging sentinel at the strip tail. */
+  .watch-aside .more { flex: none; align-self: center; min-width: 1px; }
+  /* Fixed card width: bare flex-basis grows to natural image size. */
+  .watch-aside .row-item { flex: none; width: var(--card-w); min-width: 0; flex-direction: column; align-items: stretch; gap: 8px; }
+  .watch-aside .row-item .thumb { width: 100%; }
+  .watch-aside .row-item .row-text { flex: none; }
+}
+/* Split: left-column page length; viewport-tall side column, page carry-over (watch.js). */
+@media (min-width: 1200px) {
+  :root { --side-w: clamp(340px, 28vw, 460px); --side-gap: 24px; }
+  .watch { grid-template: "player aside" auto "main aside" auto "comments aside" 1fr / var(--stage-w) var(--side-w); justify-content: center; column-gap: var(--side-gap); }
+  .watch-slot { width: auto; margin: var(--stage-gap) 0 0; }
+  .watch-main, .watch > .comments, .watch-aside { --pad-x: 0px; }
+  .watch-aside { position: sticky; top: var(--bar-h); align-self: start; box-sizing: border-box; height: calc(100vh - var(--bar-h)); padding: var(--stage-gap) 6px 0; overflow-y: auto; scrollbar-width: thin; }
+  .watch-aside [data-f] { scroll-margin: 8px; }
+  .watch-aside > :first-child:not(:empty), .watch-aside > .queue:empty + .related { padding-top: 0; }
+  /* Flush page end: no sticky displacement. */
+  body[data-route="watch"] #screen { padding-bottom: 0; }
+  .watch > .comments { padding-bottom: 96px; }
+  /* Scroll room under the mini player. */
+  body:has(.stage.mini:not([hidden])) .watch-aside { padding-bottom: calc(var(--mini-w) * 9 / 16 + var(--mini-lift)); }
+}
+/* Key selection clear of the mini player. */
+body:has(.stage.mini:not([hidden])) .watch [data-f] { scroll-margin-bottom: calc(var(--mini-w) * 9 / 16 + var(--mini-lift)); }
 .watch-info h1 .gh::before { width: 55%; }
 .watch-info { container: info / inline-size; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 20px var(--pad-x) 0; }
 .watch-info h1 { flex: 1 1 100%; font-size: clamp(22px, 2vw, 28px); font-weight: 500; }
@@ -125,7 +172,8 @@ body[data-input="keys"] .comment.sel { background: var(--s2); box-shadow: 0 0 0 
 .replies { margin: 6px 0 0 24px; }
 
 @media (max-width: 720px) {
-  .stage.mini { right: 12px; bottom: 80px; width: 60vw; }
+  :root { --stage-gap: 0px; --stage-radius: 0px; --mini-w: 60vw; --mini-lift: 96px; --stage-w: min(100%, 64vh * 16 / 9); }
+  .stage.mini { right: 12px; bottom: 80px; }
 }
 
 /* Danmaku overlay (Bilibili). */
@@ -141,7 +189,7 @@ body[data-input="keys"] .comment.sel { background: var(--s2); box-shadow: 0 0 0 
 .who-link:hover { background: var(--s3); }
 .who-link .avatar { width: 40px; height: 40px; }
 body[data-input="keys"] .who-link.sel, body[data-input="keys"] .card.sel .thumb { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--acc2); }
-body[data-input="keys"].player-mode .stage:not(.mini) { box-shadow: inset 0 0 0 5px var(--acc2); }
+body[data-input="keys"].player-mode .stage:not(.mini)::after { content: ''; position: absolute; inset: 0; z-index: 20; border-radius: inherit; box-shadow: inset 0 0 0 5px var(--acc2); pointer-events: none; }
 
 /* Up-next overlay card. */
 .upnext { position: absolute; right: 16px; bottom: 64px; z-index: 13; display: flex; flex-direction: column; gap: 10px; width: min(360px, calc(100% - 32px)); max-height: calc(100% - 64px); overflow: hidden; padding: 12px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 16px; background: rgba(14, 17, 24, 0.94); color: #fff; }

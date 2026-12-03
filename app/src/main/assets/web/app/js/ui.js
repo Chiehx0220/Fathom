@@ -75,13 +75,85 @@ FT.scroller = (row) => {
     wrap.append(row, arrow('left'), arrow('right'));
     row.addEventListener('scroll', update, { passive: true });
     new ResizeObserver(update).observe(row);
-    new MutationObserver(update).observe(row, { childList: true });
+    new MutationObserver(update).observe(row, { childList: true, subtree: true });
     return wrap;
 };
 
 FT.shelf = (title, sub, cards, extra = '') => h('section', { class: 'shelf' },
     h('div', { class: 'shelf-head' }, h('h2', {}, title), sub ? h('span', {}, sub) : null),
     FT.scroller(h('div', { class: ('row ' + extra).trim() }, cards)));
+
+// Cursor pager: placeholders, stopped-page retry, optional auto load.
+// options: { list, selector, fetch(cursor) -> { items, next }, add(items) -> rows, ghosts?: [count, rows], auto, scope }
+FT.pager = ({ list, selector, fetch, add, ghosts, auto, scope }) => {
+    const note = h('p', { class: 'more-note', hidden: true }, FT.t('could_not_load_more'));
+    const button = FT.button(FT.t('load_more'), 'expand_more', () => load(), '', 'load-more');
+    const more = h('div', { class: auto ? 'more auto' : 'more', hidden: true }, note, button);
+    let cursor = null;
+    let loading = false;
+    const nearEnd = auto ? new IntersectionObserver(([entry]) => { if (entry.isIntersecting) load(); }, { rootMargin: '150%' }) : null;
+    if (nearEnd) { nearEnd.observe(more); scope.dispose(() => nearEnd.disconnect()); }
+
+    const retry = (on) => {
+        more.classList.toggle('manual', on);
+        note.hidden = !on;
+        button.replaceChildren(FT.icon(on ? 'refresh' : 'expand_more'), FT.t(on ? 'try_again' : 'load_more'));
+    };
+    const start = (next) => { cursor = next || null; more.hidden = !cursor; };
+
+    async function load() {
+        if (loading || !cursor) return;
+        loading = true;
+        const pending = ghosts ? FT.pending(list, ...ghosts) : { settle() {}, cancel() {} };
+        try {
+            const page = await fetch(cursor);
+            if (!scope.live()) return;
+            pending.settle(add(page.items));
+            start(page.next);
+            retry(!!cursor && !page.items.length);
+            // Still in range: observer re-arm.
+            if (cursor && page.items.length && nearEnd) { nearEnd.unobserve(more); nearEnd.observe(more); }
+        } catch (error) {
+            if (scope.live()) retry(true);
+        } finally {
+            pending.cancel();
+            loading = false;
+        }
+    }
+
+    return {
+        more,
+        start,
+        // Key selection within the last rows.
+        near(el) {
+            const rows = FT.$$(selector, list);
+            const at = rows.indexOf(el);
+            if (at >= 0 && rows.length - at <= 3) load();
+        },
+    };
+};
+
+// Watch aside list: side column or stacked strip (watch.css).
+FT.sideList = (list, tail) => FT.scroller(h('div', { class: 'strip' }, list, tail || null));
+// `paging`: { next, fetch, scope } → `section.pager`; absent: fixed list.
+FT.relatedList = (videos, paging) => {
+    const seen = new Set();
+    const rows = (items) => items.filter((v) => !seen.has(v.url) && seen.add(v.url)).map((v) => FT.videoRow(v));
+    const list = h('div', { class: 'list' }, rows(videos));
+    let pager = null;
+    if (paging) {
+        pager = FT.pager({
+            list, selector: '.row-item', fetch: paging.fetch, ghosts: [4, true], auto: true, scope: paging.scope,
+            add: (items) => rows(items).map((row) => list.appendChild(row)),
+        });
+        pager.start(paging.next);
+    }
+    const section = h('section', { class: 'related' },
+        h('div', { class: 'shelf-head' }, h('h2', {}, FT.t('related')), h('span', {}, FT.t('related_hint'))),
+        FT.sideList(list, pager && pager.more));
+    section.pager = pager;
+    return section;
+};
 
 // Button; `variant`: 'primary' | 'round' | ''; focus via data-f.
 FT.button = (label, icon, onclick, variant = '', key) => {

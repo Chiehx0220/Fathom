@@ -70,13 +70,7 @@ const onClick = (e) => {
     else expand();
 };
 
-// Stage height: min(64% viewport, 16:9 of width).
-const sizeStage = () => {
-    const height = Math.min(innerHeight * 0.64, (innerWidth * 9) / 16);
-    document.documentElement.style.setProperty('--stage-h', Math.round(height) + 'px');
-};
-sizeStage();
-addEventListener('resize', FT.frame(() => { sizeStage(); if (miniPos) { miniPos = clampMiniPos(miniPos.x, miniPos.y); place(); } }));
+addEventListener('resize', FT.frame(() => { if (miniPos) { miniPos = clampMiniPos(miniPos.x, miniPos.y); place(); } }));
 
 const surface = P.stage();
 surface.addEventListener('pointerdown', onPointerDown);

@@ -1,10 +1,8 @@
-// Watch screen: docked player, details, chapters, related, comments; remote focus: player, Down details, Up player.
+// Watch screen: focus regions player, main, aside (queue, related), comments; placement in watch.css.
 (() => {
 const h = FT.h;
 let observer = null;
 let downloadTimer = 0;
-const mode = { onPlayer: true };
-FT.watchMode = mode;
 
 const comment = (c, service, url) => {
     if (c.ghost) return FT.ghost.quiet(h('div', { class: 'comment' }, h('span', { class: 'avatar' }), h('div', { class: 'comment-body' }, h('div', { class: 'comment-head' }, FT.ghost.line('short')), h('div', { class: 'comment-text' }, FT.ghost.line(), FT.ghost.line('short')))));
@@ -34,27 +32,37 @@ const comment = (c, service, url) => {
     return box;
 };
 
-const ghostComments = () => h('section', { class: 'comments' }, h('h2', {}, FT.t('comments')), ...FT.ghost.items(3).map((c) => comment(c)));
+const ghostComments = () => h('section', { class: 'comments', data: { zone: 'comments' } }, h('h2', {}, FT.t('comments')), ...FT.ghost.items(3).map((c) => comment(c)));
 
-const loadComments = async (holder, service, url, scope) => {
-    let cursor = null;
+// Comments: first page, then pager auto load.
+const loadComments = async (holder, service, url, scope, pagers) => {
     const list = h('div', {});
-    const more = h('div', { class: 'more', hidden: true });
-    const page = async () => {
+    const rows = (items) => items.map((c) => list.appendChild(comment(c, service, url)));
+    const page = async (cursor) => {
         const body = await FT.api.comments(service, url, cursor);
-        if (!scope.live()) return;
-        if (body.commentsDisabled) { holder.replaceChildren(h('h2', {}, FT.t('comments')), h('p', { class: 'card-meta' }, FT.t('comments_off'))); return; }
-        list.append(...(body.comments || []).map((c) => comment(c, service, url)));
-        cursor = body.nextPage || null;
-        more.hidden = !cursor;
+        return { items: body.comments || [], next: body.nextPage, disabled: body.commentsDisabled };
     };
-    more.append(FT.button(FT.t('load_more_comments'), 'expand_more', () => page().catch(() => FT.toast(FT.t('could_not_load_more'))), '', 'more-comments'));
+    const note = (text) => holder.replaceChildren(h('h2', {}, FT.t('comments')), h('p', { class: 'card-meta' }, text));
     try {
-        await page();
-        if (scope.live() && !holder.querySelector('p')) holder.replaceChildren(h('h2', {}, FT.t('comments')), list, more);
+        const first = await page(null);
+        if (!scope.live()) return;
+        if (first.disabled) { note(FT.t('comments_off')); return; }
+        const pager = FT.pager({ list, selector: '.comment', fetch: page, add: rows, auto: true, scope });
+        rows(first.items);
+        pager.start(first.next);
+        pagers.push(pager);
+        holder.replaceChildren(h('h2', {}, FT.t('comments')), list, pager.more);
     } catch (e) {
-        if (scope.live()) holder.replaceChildren(h('h2', {}, FT.t('comments')), h('p', { class: 'card-meta' }, FT.t('could_not_load_comments')));
+        if (scope.live()) note(FT.t('could_not_load_comments'));
     }
+};
+
+// Side column: page scroll carry-over; independent scroll past page end.
+const followPage = (aside, scope) => {
+    let last = scrollY;
+    const carry = () => { aside.scrollTop += scrollY - last; last = scrollY; };
+    addEventListener('scroll', carry, { passive: true });
+    scope.dispose(() => removeEventListener('scroll', carry));
 };
 
 // Download button: phone-authoritative state, polling while active.
@@ -183,7 +191,6 @@ const actionRow = (service, info, scope) => {
         download.moreAnchor = more;
         download.onState = (state) => { downloadActive = state !== 'none' && state !== 'failed'; syncMore(); };
     }
-    [subscribe.button, like, dislike, later].forEach((b) => { b.dataset.first = '1'; });
     paint();
 
     const sync = () => {
@@ -204,11 +211,35 @@ const actionRow = (service, info, scope) => {
 };
 
 const chapterCards = (info) => info.chapters.map((c, i) => {
-    const card = h('div', { class: 'card', tabindex: '-1', data: { f: '', key: 'ch' + i }, onclick: () => { FT.player.seekTo(c.s); mode.onPlayer = true; FT.focus.clear(); scrollTo({ top: 0 }); } },
+    const card = h('div', { class: 'card', tabindex: '-1', data: { f: '', key: 'ch' + i }, onclick: () => { FT.player.seekTo(c.s); FT.focus.select(FT.$('.watch-slot')); scrollTo({ top: 0 }); } },
         h('div', { class: 'thumb' }, (c.thumb || info.thumbnailUrl) ? h('img', { src: c.thumb || info.thumbnailUrl, alt: '', loading: 'lazy' }) : null),
         h('div', { class: 'card-title' }, h('span', { class: 'tt' }, FT.duration(c.s)), ' ' + c.t));
     return card;
 });
+
+// Player keys; fullscreen adds sideways seek.
+const PLAYER_KEYS = {
+    ok: () => (FT.player.hasSkip() ? FT.player.skip() : FT.player.toggle()),
+    menu: () => FT.player.fullscreen(),
+};
+const FULLSCREEN_KEYS = { ...PLAYER_KEYS, left: () => FT.player.seek(-10), right: () => FT.player.seek(10) };
+
+// Player stop: in-flow slot under the docked stage.
+const playerSlot = () => {
+    const slot = h('div', { class: 'watch-slot ghost', tabindex: '-1', data: { f: '', zone: 'player', key: 'player' } });
+    slot.command = (name) => {
+        if (name === 'up') {
+            // Paired remote: no top bar.
+            const tab = !FT.remote.active && (FT.$('#top .tab.on') || FT.$('#top [data-f]'));
+            if (tab) FT.focus.select(tab);
+            return true;
+        }
+        if (!PLAYER_KEYS[name]) return false;
+        PLAYER_KEYS[name]();
+        return true;
+    };
+    return slot;
+};
 
 const render = async (root, params, scope) => {
     scope.dispose(() => {
@@ -219,9 +250,9 @@ const render = async (root, params, scope) => {
     const service = parseInt(params.s, 10) || 0;
     const url = params.u;
     FT.queue.visit(url);
-    mode.onPlayer = true;
-    const slot = h('div', { class: 'watch-slot ghost' });
-    root.replaceChildren(slot, FT.watchSkeleton(ghostComments()));
+    const slot = playerSlot();
+    const view = h('div', { class: 'watch' }, slot, ...FT.watchSkeleton(), ghostComments());
+    root.replaceChildren(view);
     FT.player.dock('full');
 
     const info = await FT.api.video(service, url);
@@ -247,22 +278,28 @@ const render = async (root, params, scope) => {
     scope.dispose(queue.stop);
     const heading = h('h1', {}, info.title);
     FT.dearrow.title(heading, info);
-    const page = h('div', {},
+    const main = h('div', { class: 'watch-main', data: { zone: 'main' } },
         h('div', { class: 'watch-info' },
             heading,
             h('div', { class: 'who-row' },
-                h('a', { class: 'who-link', href: info.channelId ? FT.link.channel(info.channelId, service) : '#', tabindex: '-1', data: { f: '', key: 'channel', first: '1' } },
+                h('a', { class: 'who-link', href: info.channelId ? FT.link.channel(info.channelId, service) : '#', tabindex: '-1', data: { f: '', key: 'channel' } },
                     FT.avatar(info.channelName, info.channelThumbnailUrl), h('div', { class: 'grow' }, h('div', { class: 'who' }, info.channelName))),
                 actions.subscribe.el, actions.block.el),
             actions.row),
-        queue,
         info.chapters.length ? FT.shelf(FT.t('chapters'), FT.t('chapters_hint'), chapterCards(info), 'chapters') : null,
-        about,
-        related.length ? FT.shelf(FT.t('related'), FT.t('related_hint'), related.slice(0, 16).map((v) => FT.videoCard(v))) : null,
-        commentsHolder);
+        about);
+    const relatedSection = related.length ? FT.relatedList(related, {
+        next: info.relatedNextPage, scope,
+        fetch: (cursor) => FT.api.related(service, info.url, cursor).then((body) => ({ items: FT.related({ relatedVideos: body.videos }), next: body.nextPage })),
+    }) : null;
+    const aside = h('aside', { class: 'watch-aside', data: { zone: 'aside' } }, queue, relatedSection);
+    // Key selection near a list tail: next page.
+    const pagers = relatedSection ? [relatedSection.pager] : [];
+    scope.onSelect((el) => pagers.forEach((pager) => pager.near(el)));
     slot.classList.remove('ghost');
-    root.replaceChildren(slot, page);
-    loadComments(commentsHolder, service, info.url, scope);
+    view.replaceChildren(slot, main, aside, commentsHolder);
+    followPage(aside, scope);
+    loadComments(commentsHolder, service, info.url, scope, pagers);
     // Measure after layout and resize.
     new ResizeObserver(() => { const more = about.classList.contains('open') || aboutText.scrollHeight > aboutText.clientHeight + 1; aboutHint.hidden = !more; about.classList.toggle('foldable', more); }).observe(aboutText);
 
@@ -278,44 +315,16 @@ const render = async (root, params, scope) => {
 FT.register('watch', {
     render,
     // Keys start on player.
-    ready() { mode.onPlayer = true; FT.focus.clear(); document.body.classList.add('player-mode'); },
+    ready(root) { FT.focus.select(FT.$('.watch-slot', root), { scroll: false }); },
 });
 
-// Player keys: seek, OK pause/skip, Menu fullscreen.
+// Screen-wide keys: up-next; fullscreen (focus movement suspended, Back passthrough).
 FT.command.hook = (name) => {
     // Up-next owns keys; Back only.
     if (FT.player.upNextActive) return FT.player.upNextBack(name);
-    if (FT.menu.isOpen() || FT.route.name !== 'watch') return false;
-    const el = FT.focus.el;
-    if (mode.onPlayer) {
-        if (name === 'left') FT.player.seek(-10);
-        else if (name === 'right') FT.player.seek(10);
-        else if (name === 'ok') { if (FT.player.hasSkip()) FT.player.skip(); else FT.player.toggle(); }
-        else if (name === 'menu') FT.player.fullscreen();
-        else if (name === 'down') {
-            mode.onPlayer = false;
-            document.body.classList.remove('player-mode');
-            const first = FT.$$('[data-first]', FT.$('#screen')).find((c) => c.getBoundingClientRect().width > 0) || FT.focus.below();
-            if (first) FT.focus.select(first);
-        } else if (name === 'up') {
-            if (FT.remote.active) return true;
-            const tab = FT.$('#top .tab.on') || FT.$('#top [data-f]');
-            mode.onPlayer = false;
-            document.body.classList.remove('player-mode');
-            if (tab) FT.focus.select(tab);
-        } else return false;
-        return true;
-    }
-    // Up from first details row → player.
-    if (name === 'up' && el && el.dataset.first) {
-        mode.onPlayer = true;
-        document.body.classList.add('player-mode');
-        FT.focus.clear();
-        scrollTo({ top: 0 });
-        return true;
-    }
-    // Top-bar exit or selection ends player mode.
-    return false;
+    if (name === 'back' || FT.menu.isOpen() || FT.route.name !== 'watch' || !FT.player.isFullscreen()) return false;
+    if (FULLSCREEN_KEYS[name]) FULLSCREEN_KEYS[name]();
+    return true;
 };
 
 // Skin hotkeys and local keys; listed by `?` and settings menu.
@@ -326,8 +335,8 @@ const SHORTCUTS = [
     [['D'], FT.t('danmaku')],
     [['C'], FT.t('shortcut_captions')],
     [['I'], FT.t('shortcut_pip')],
-    [['\u2190', 'J'], FT.t('shortcut_back')],
-    [['\u2192', 'L'], FT.t('shortcut_forward')],
+    [['J'], FT.t('shortcut_back')],
+    [['L'], FT.t('shortcut_forward')],
     [['0', '\u2013', '9'], FT.t('shortcut_percent')],
     [['Home', 'End'], FT.t('shortcut_edges')],
     [['\u2191', '\u2193', '+', '-'], FT.t('shortcut_volume')],

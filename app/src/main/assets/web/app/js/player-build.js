@@ -10,8 +10,9 @@ const loadPlayer = (way) => Promise.all([
     way.tag === 'video' ? null : import(vendor(`media/${way.tag}.js`)),
 ]);
 
-// Skin shadow-root CSS: mini controls hidden, cast button enabled, live badge, SponsorBlock marks.
+// Skin shadow-root CSS: stage-owned backdrop, mini controls hidden, cast button enabled, live badge, SponsorBlock marks.
 const SKIN_STYLE = `
+.media-skin .media-container, .media-skin.media-container { background-color: transparent; }
 :host([data-mini]) media-controls, :host([data-mini]) media-title { display: none !important; }
 media-cast-button[hidden] { display: inline-flex !important; }
 :host([data-live]) .video-time-slider-group media-time-slider, :host([data-live]) .video-time-slider-group media-time, :host([data-live]) media-seek-button { display: none !important; }
@@ -35,8 +36,13 @@ const publishMediaSession = (info) => {
     } catch (e) {}
 };
 
+// 16:9 frame within bleed tolerance: no letterbox.
+const fillsCard = (media) => media.readyState >= 2 && Math.abs((media.videoWidth / media.videoHeight) * (9 / 16) - 1) < 0.004;
+
 const bindMedia = (media) => {
     let restored = false;
+    const paintBackdrop = () => P.stage().classList.toggle('fills', fillsCard(media));
+    ['loadeddata', 'resize', 'emptied'].forEach((type) => media.addEventListener(type, paintBackdrop));
     media.addEventListener('loadedmetadata', () => { P.segments.addTrack(); P.segments.placeMarks(); });
     media.addEventListener('loadedmetadata', () => { P.prefs.restore(media); restored = true; }, { once: true });
     media.addEventListener('durationchange', P.segments.addTrack);
@@ -62,6 +68,7 @@ const teardown = () => {
         P.tree = null;
     }
     FT.$('#player').replaceChildren();
+    P.stage().classList.remove('fills');
 };
 
 // Post-connect shadow-root injection.

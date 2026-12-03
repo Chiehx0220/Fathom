@@ -106,7 +106,7 @@ FT.queue = {
                 FT.pill(FT.t('queue_close'), null, false, () => FT.queue.clear(), 'queue-close'));
             const upcoming = FT.queue.upcoming();
             holder.replaceChildren(h('div', { class: 'queue-head' }, h('h2', {}, FT.t('queue')), controls),
-                upcoming.length ? FT.scroller(h('div', { class: 'row' }, upcoming.slice(0, 20).map((v) => FT.videoCard(v, 'q:' + v.url)))) : null);
+                upcoming.length ? FT.sideList(h('div', { class: 'list' }, upcoming.slice(0, 20).map((v) => FT.videoRow(v, 'q:' + v.url)))) : null);
         };
         paint();
         holder.stop = FT.on('ft:queue', paint);

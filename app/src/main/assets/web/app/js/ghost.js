@@ -36,11 +36,11 @@ FT.ghostBody = (wide) => (wide
     ? h('div', {}, h('div', { class: 'grid' }, FT.ghost.items(12).map((v) => FT.videoCard(v))))
     : h('div', { class: 'split' }, h('div', {}, h('div', { class: 'list' }, FT.ghost.items(6).map((v) => FT.videoRow(v)))), h('aside', { class: 'pane' })));
 
-// Watch ghost: title, actions, description, related; `below` follows.
-FT.watchSkeleton = (...below) => {
+// Watch ghost: main and aside regions.
+FT.watchSkeleton = () => {
     const tool = (label, icon, extra) => h('button', { type: 'button', class: 'btn tool ' + extra }, FT.icon(icon), h('span', { class: 'lbl' }, label));
     const about = h('div', { class: 'about' }, h('b', {}, FT.ghost.line('short')), h('div', { class: 'about-text' }, FT.ghost.line(), FT.ghost.line('short')));
-    return h('div', { class: 'loading skel' },
+    return [h('div', { class: 'watch-main loading skel' },
         quiet(h('div', { class: 'watch-info' },
             h('h1', {}, FT.ghost.line()),
             h('div', { class: 'who-row' },
@@ -52,9 +52,8 @@ FT.watchSkeleton = (...below) => {
                 tool(FT.t('share'), 'share', 'tier-mid compact'), tool(FT.t('audio_only'), 'music_note', 'wide-only compact'),
                 tool(FT.t('cast'), 'cast', 'wide-only compact'), tool(FT.t('download'), 'download', 'wide-only compact'),
                 tool(FT.t('more'), 'more_vert', 'narrow-only')))),
-        quiet(about),
-        quiet(FT.shelf(FT.t('related'), FT.t('related_hint'), FT.ghost.items(4).map((v) => FT.videoCard(v)))),
-        ...below);
+        quiet(about)),
+    h('aside', { class: 'watch-aside loading skel' }, quiet(FT.relatedList(FT.ghost.items(5))))];
 };
 
 // Tail placeholders after PENDING_MS; per-slot cross-fade, surplus fade-out.

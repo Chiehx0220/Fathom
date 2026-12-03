@@ -154,12 +154,9 @@ FT.refresh = () => { scrolls.delete(FT.route.key); return FT.reload(); };
 // Source data change: discard kept screens.
 FT.forgetScreens = () => [...kept.keys()].forEach(dropKept);
 
-// Selection funnel: watch screen exits player mode.
+// Selection funnel: player ring state.
 FT.onSelect = (el) => {
-    if (FT.route.name === 'watch' && FT.watchMode && FT.watchMode.onPlayer && el) {
-        FT.watchMode.onPlayer = false;
-        document.body.classList.remove('player-mode');
-    }
+    document.body.classList.toggle('player-mode', !!el && el.matches('.watch-slot'));
     if (FT.screenSelect) FT.screenSelect(el);
 };
 

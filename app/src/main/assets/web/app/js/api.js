@@ -66,6 +66,7 @@ FT.api = {
     myList: (id) => getJson('/api/v1/mylist', { id }),
     playlist: (service, id, nextPage) => getJson('/api/v1/playlist', { serviceId: service, id, nextPage }),
     video: (service, id) => getJson('/api/v1/video', { serviceId: service, id }),
+    related: (service, id, nextPage) => getJson('/api/v1/related', { serviceId: service, id, nextPage }),
     comments: (service, id, nextPage) => getJson('/api/v1/comments', { serviceId: service, id, nextPage }),
     state: (id, channel) => getJson('/api/v1/state', { id, channel }),
     sponsor: (service, id) => getJson('/api/v1/sponsor', { serviceId: service, id }),

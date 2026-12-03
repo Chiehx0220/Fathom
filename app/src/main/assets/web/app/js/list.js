@@ -23,19 +23,14 @@ FT.listView = async (root, options, scope) => {
     const itemSelector = wide ? '.card' : '.row-item';
     const list = h('div', { class: wide ? 'grid' : 'list' });
     const pane = h('aside', { class: 'pane' });
-    const more = h('div', { class: 'more', hidden: true });
     const loaded = [];
-    let cursor = null;
-    let loading = false;
-    let done = false;
-    let nearEnd = null;
+    let pager = null;
 
     const showPane = (el) => { if (el && el.item && el.kind === 'video') pane.replaceChildren(...paneFor(el)); };
     scope.onSelect((el) => {
         if (!list.contains(el)) return;
         showPane(el);
-        const rows = FT.$$(itemSelector, list);
-        if (!done && rows.length - rows.indexOf(el) <= 3) loadMore();
+        pager.near(el);
     });
 
     const remove = (el) => {
@@ -60,43 +55,8 @@ FT.listView = async (root, options, scope) => {
         return rows;
     };
 
-    // Stopped page: reason and retry.
-    function retry(on) {
-        more.classList.toggle('manual', on);
-        note.hidden = !on;
-        button.replaceChildren(FT.icon(on ? 'refresh' : 'expand_more'), FT.t(on ? 'try_again' : 'load_more'));
-    }
-
-    async function loadMore() {
-        if (loading || done) return;
-        loading = true;
-        const pending = FT.pending(list, wide ? 12 : 6, !wide);
-        try {
-            const page = await options.fetch(cursor);
-            if (!scope.live()) return;
-            pending.settle(append(page.items));
-            cursor = page.next || null;
-            done = !cursor;
-            more.hidden = done;
-            retry(!done && !page.items.length);
-            if (!done && page.items.length && nearEnd) { nearEnd.unobserve(more); nearEnd.observe(more); }
-        } catch (error) {
-            if (scope.live()) retry(true);
-        } finally {
-            pending.cancel();
-            loading = false;
-        }
-    }
-
-    const note = h('p', { class: 'more-note', hidden: true }, FT.t('could_not_load_more'));
-    const button = FT.button(FT.t('load_more'), 'expand_more', loadMore, '', 'load-more');
-    more.append(note, button);
-    if (wide) {
-        more.classList.add('auto');
-        nearEnd = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) loadMore(); }, { rootMargin: '150%' });
-        nearEnd.observe(more);
-        scope.dispose(() => nearEnd.disconnect());
-    }
+    pager = FT.pager({ list, selector: itemSelector, fetch: options.fetch, add: append, ghosts: [wide ? 12 : 6, !wide], auto: wide, scope });
+    const { more } = pager;
     const ghostStart = options.queue ? FT.ghost.quiet(FT.queue.buttons(() => [])) : null;
     root.replaceChildren(...[...(options.before || []), ...(options.lead || []), ghostStart, FT.ghostBody(wide)].filter(Boolean));
     const first = await options.fetch(null);
@@ -106,9 +66,7 @@ FT.listView = async (root, options, scope) => {
         return;
     }
     append(first.items);
-    cursor = first.next || null;
-    done = !cursor;
-    more.hidden = done;
+    pager.start(first.next);
     const body = wide ? h('div', {}, list, more) : h('div', { class: 'split' }, h('div', {}, list, more), pane);
     const start = options.queue && first.items.length ? FT.queue.buttons(() => loaded.filter((v) => v.kind !== 'channel')) : null;
     root.replaceChildren(...[...(options.before || []), ...(first.extra || []), start, first.items.length ? body : null].filter(Boolean));
