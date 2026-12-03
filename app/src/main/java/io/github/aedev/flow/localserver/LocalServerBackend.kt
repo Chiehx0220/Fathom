@@ -7,8 +7,13 @@ import io.github.aedev.flow.utils.youtubeVideoIdFromUrl
 
 /** Per-service lists, comments, streams; selected by [LocalServerSource]. */
 internal interface LocalServerBackend {
-    /** Service-native related list (else history-ranked). */
-    val ownsRelated: Boolean get() = false
+    /** Watch-page related page; null: native list on [streamInfo], single page. */
+    fun related(
+        dbHelper: HistoryDbHelper,
+        videoUrl: String,
+        serviceId: Int,
+        nextPage: Page?,
+    ): ListPage? = null
 
     fun home(
         context: Context,
@@ -63,8 +68,6 @@ internal fun backendFor(serviceId: Int): LocalServerBackend =
 
 /** Native Bilibili client. */
 private object BilibiliBackend : LocalServerBackend {
-    override val ownsRelated = true
-
     override fun home(
         context: Context,
         nextPage: Page?,
@@ -115,6 +118,13 @@ private object BilibiliBackend : LocalServerBackend {
 
 /** InnerTube YouTube; unsupported requests throw. */
 private object YouTubeBackend : LocalServerBackend {
+    override fun related(
+        dbHelper: HistoryDbHelper,
+        videoUrl: String,
+        serviceId: Int,
+        nextPage: Page?,
+    ) = dbHelper.youTubeRelated(videoUrl, serviceId, nextPage)
+
     override fun home(
         context: Context,
         nextPage: Page?,

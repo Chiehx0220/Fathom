@@ -170,6 +170,12 @@ internal class CommentDto(
 )
 
 @Serializable
+internal class RelatedDto(
+    val videos: List<VideoCard>,
+    val nextPage: String?,
+)
+
+@Serializable
 internal class CommentsDto(
     val comments: List<CommentDto>,
     val nextPage: JsonElement?,
@@ -236,6 +242,7 @@ internal class VideoDetail(
     val isLive: Boolean,
     val isShort: Boolean,
     val relatedVideos: List<VideoCard>,
+    val relatedNextPage: String?,
     val playback: PlaybackDto,
     val subtitles: List<SubtitleDto>,
     val chapters: List<ChapterDto>,

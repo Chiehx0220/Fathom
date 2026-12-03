@@ -51,6 +51,12 @@ internal object NoNetwork : ContentSource {
         mediaUrl: String,
     ) = refuse()
 
+    override fun related(
+        serviceId: Int,
+        videoUrl: String,
+        nextPage: Page,
+    ) = refuse()
+
     override fun danmaku(
         serviceId: Int,
         mediaUrl: String,
@@ -145,7 +151,16 @@ internal class FakeSource : ContentSource {
         mediaUrl: String,
     ): StreamInfo {
         calls += "watchInfo service=$serviceId url=$mediaUrl"
-        return zooInfo()
+        return zooInfo().apply { relatedNextPage = Page("related-2") }
+    }
+
+    override fun related(
+        serviceId: Int,
+        videoUrl: String,
+        nextPage: Page,
+    ): ListPage {
+        calls += "related service=$serviceId url=$videoUrl next=${nextPage.url}"
+        return ListPage(zooInfo().relatedItems, null)
     }
 
     override fun danmaku(

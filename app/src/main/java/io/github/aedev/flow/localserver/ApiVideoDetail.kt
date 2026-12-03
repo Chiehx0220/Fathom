@@ -1,6 +1,7 @@
 package io.github.aedev.flow.localserver
 
 import io.github.aedev.flow.content.Description
+import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.StreamInfo
 import io.github.aedev.flow.content.StreamInfoItem
 import io.github.aedev.flow.content.suffix
@@ -34,7 +35,8 @@ internal fun StreamInfo.toDetail(serviceId: Int): VideoDetail {
         descriptionType = if (description.type == Description.HTML) "html" else "text",
         isLive = streamType == StreamType.LIVE_STREAM,
         isShort = duration in 1..SHORT_MAX_SECONDS,
-        relatedVideos = relatedItems.orEmpty().filterIsInstance<StreamInfoItem>().map { it.toVideoCard() },
+        relatedVideos = relatedItems.toRelatedCards(),
+        relatedNextPage = relatedNextPage.token(),
         playback = playback(serviceId, encodedUrl),
         subtitles = subtitleTracks(serviceId, encodedUrl),
         chapters =
@@ -48,6 +50,8 @@ internal fun StreamInfo.toDetail(serviceId: Int): VideoDetail {
         hasPreview = previewFrames.bestForSeekBar() != null,
     )
 }
+
+internal fun List<InfoItem>.toRelatedCards() = filterIsInstance<StreamInfoItem>().map { it.toVideoCard() }
 
 private fun StreamInfo.playback(
     serviceId: Int,

@@ -156,6 +156,7 @@ class RouteBaselineTest {
                 "/api/v1/mylist",
                 "/api/v1/playlist",
                 "/api/v1/playlists",
+                "/api/v1/related",
                 "/api/v1/search",
                 "/api/v1/settings",
                 "/api/v1/state",

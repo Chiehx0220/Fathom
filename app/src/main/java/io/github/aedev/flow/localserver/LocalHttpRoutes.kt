@@ -43,6 +43,7 @@ internal val LOCAL_ROUTES: List<RouteSpec> =
         api("/api/v1/home") { handleApiHome(it) }
         api("/api/v1/channel") { handleApiChannel(it) }
         api("/api/v1/video") { handleApiVideo(it) }
+        api("/api/v1/related") { handleApiRelated(it) }
         api("/api/v1/comments") { handleApiComments(it) }
         api("/api/v1/watch_progress", Access.OWN_PAGE) { handleApiWatchProgress(it) }
         api("/api/v1/download", Access.OWN_PAGE) { handleApiDownload(it) }

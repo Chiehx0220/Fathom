@@ -190,6 +190,7 @@ class StreamInfo(
     var dashMpdUrl: String = ""
     var hlsUrl: String = ""
     var relatedItems: List<InfoItem> = emptyList()
+    var relatedNextPage: Page? = null
     var subtitles: List<SubtitlesStream> = emptyList()
     var category: String = ""
     var tags: List<String> = emptyList()

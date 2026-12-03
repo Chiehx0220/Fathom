@@ -65,6 +65,7 @@ GET /api/v1/video?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&serviceId=0
     ],
     "streamUrl": "\/stream?serviceId=0&id=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DjNQXAC9IVRw"
   },
+  "relatedNextPage": "eyJ1cmwiOiJyZWxhdGVkLTIifQ",
   "relatedVideos": [
     {
       "channelId": "https:\/\/www.youtube.com\/channel\/UCuploader",
@@ -89,6 +90,35 @@ GET /api/v1/video?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&serviceId=0
   "uploadDate": "19 years ago",
   "url": "https:\/\/www.youtube.com\/watch?v=jNQXAC9IVRw",
   "viewCount": 9000000
+}
+
+GET /api/v1/related?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&serviceId=0&nextPage=eyJ1cmwiOiJyZWxhdGVkLTIifQ
+=> 200 application/json
+{
+  "videos": [
+    {
+      "channelId": "https:\/\/www.youtube.com\/channel\/UCuploader",
+      "channelName": "Uploader",
+      "channelThumbnailUrl": "https:\/\/yt3.example\/avatar.jpg",
+      "duration": 212,
+      "id": "rrrrrrrrrrr",
+      "isLive": false,
+      "isShort": false,
+      "serviceId": 0,
+      "thumbnailUrl": "https:\/\/i.ytimg.example\/rrrrrrrrrrr.jpg",
+      "title": "Title rrrrrrrrrrr",
+      "uploadDate": "2 years ago",
+      "url": "https:\/\/www.youtube.com\/watch?v=rrrrrrrrrrr",
+      "viewCount": 1234567
+    }
+  ]
+}
+
+GET /api/v1/related?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&serviceId=0
+=> 400 application/json
+{
+  "error": "Missing or invalid 'nextPage' parameter",
+  "status": "error"
 }
 
 GET /api/v1/history
@@ -298,6 +328,7 @@ GET /api/v1/watch_progress?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&percen
 }
 
 # watchInfo service=0 url=https://www.youtube.com/watch?v=jNQXAC9IVRw
+related service=0 url=https://www.youtube.com/watch?v=jNQXAC9IVRw next=related-2
 comments service=0 url=https://www.youtube.com/watch?v=jNQXAC9IVRw next=null
 comments service=0 url=https://www.youtube.com/watch?v=jNQXAC9IVRw next=more:2
 comments service=0 url=https://www.youtube.com/watch?v=disabled0000 next=null

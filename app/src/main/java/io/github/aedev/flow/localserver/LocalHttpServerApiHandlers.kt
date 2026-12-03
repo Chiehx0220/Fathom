@@ -92,6 +92,14 @@ internal fun RequestContext.handleApiVideo(params: Query): VideoDetail {
     return info.toDetail(serviceId)
 }
 
+internal fun RequestContext.handleApiRelated(params: Query): RelatedDto {
+    val serviceId = getServiceId(params)
+    val videoUrl = params.required("id")
+    val nextPage = params.page("nextPage") ?: throw BadRequestException("Missing or invalid 'nextPage' parameter")
+    val page = source.related(serviceId, videoUrl, nextPage)
+    return RelatedDto(page.items.toRelatedCards(), page.next.token())
+}
+
 internal fun RequestContext.handleApiComments(params: Query): CommentsDto {
     val serviceId = getServiceId(params)
     val videoUrl = params.required("id")

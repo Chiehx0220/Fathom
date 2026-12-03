@@ -44,7 +44,9 @@ class NetworkRouteBaselineTest {
         serverScenario(source) {
             record("network-watch") {
                 get("/history_action?action=clear")
-                get("/api/v1/video?id=$VIDEO&serviceId=0")
+                val related = JSONObject(get("/api/v1/video?id=$VIDEO&serviceId=0")).getString("relatedNextPage")
+                get("/api/v1/related?id=$VIDEO&serviceId=0&nextPage=$related")
+                get("/api/v1/related?id=$VIDEO&serviceId=0")
                 get("/api/v1/history")
                 val replies = JSONObject(get("/api/v1/comments?id=$VIDEO")).getString("nextPage")
                 get("/api/v1/comments?id=$VIDEO&nextPage=$replies")

@@ -130,7 +130,7 @@ internal fun LocalServerSource.streamInfo(
     mediaUrl: String,
 ): StreamInfo = backendFor(serviceId).streamInfo(context, mediaUrl)
 
-/** [streamInfo] with related list (native or ranked). */
+/** [streamInfo] with first related page. */
 internal fun LocalServerSource.watchInfo(
     dbHelper: HistoryDbHelper,
     serviceId: Int,
@@ -138,6 +138,17 @@ internal fun LocalServerSource.watchInfo(
 ): StreamInfo {
     val backend = backendFor(serviceId)
     val info = backend.streamInfo(dbHelper.appContext, mediaUrl)
-    if (!backend.ownsRelated) info.relatedItems = dbHelper.relatedVideos(info, serviceId)
+    backend.related(dbHelper, info.url, serviceId, null)?.let {
+        info.relatedItems = it.items
+        info.relatedNextPage = it.next
+    }
     return info
 }
+
+/** Related continuation page. */
+internal fun LocalServerSource.related(
+    dbHelper: HistoryDbHelper,
+    serviceId: Int,
+    videoUrl: String,
+    nextPage: Page,
+): ListPage = backendFor(serviceId).related(dbHelper, videoUrl, serviceId, nextPage) ?: ListPage(emptyList(), null)

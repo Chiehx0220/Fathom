@@ -101,6 +101,13 @@ GET /api/v1/playlists
   "playlists": []
 }
 
+GET /api/v1/related
+=> 400 application/json
+{
+  "error": "Missing 'id' parameter",
+  "status": "error"
+}
+
 GET /api/v1/search
 => 400 application/json
 {

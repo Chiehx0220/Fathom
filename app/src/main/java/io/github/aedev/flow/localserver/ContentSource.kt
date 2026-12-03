@@ -45,11 +45,17 @@ internal interface ContentSource {
         mediaUrl: String,
     ): StreamInfo
 
-    /** [streamInfo] + watch-page related list. */
+    /** [streamInfo] + first related page. */
     fun watchInfo(
         serviceId: Int,
         mediaUrl: String,
     ): StreamInfo
+
+    fun related(
+        serviceId: Int,
+        videoUrl: String,
+        nextPage: Page,
+    ): ListPage
 
     fun danmaku(
         serviceId: Int,
@@ -112,6 +118,12 @@ internal class AppContentSource(
         serviceId: Int,
         mediaUrl: String,
     ) = LocalServerSource.watchInfo(dbHelper, serviceId, mediaUrl)
+
+    override fun related(
+        serviceId: Int,
+        videoUrl: String,
+        nextPage: Page,
+    ) = LocalServerSource.related(dbHelper, serviceId, videoUrl, nextPage)
 
     override fun danmaku(
         serviceId: Int,
