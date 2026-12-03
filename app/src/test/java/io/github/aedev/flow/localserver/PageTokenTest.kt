@@ -53,6 +53,17 @@ class PageTokenTest {
     }
 
     @Test
+    fun `a cursor too long for a request line travels as a short key`() {
+        val long = "yt:rel:" + "c".repeat(20_000)
+
+        val token = PageToken.encode(Page(long))!!
+
+        assertThat(token.length).isLessThan(64)
+        assertThat(PageToken.decode(token)!!.url).isEqualTo(long)
+        assertThat(PageToken.decode("~unknown")).isNull()
+    }
+
+    @Test
     fun `garbage and oversized tokens are ignored`() {
         assertThat(PageToken.decode("not a token!")).isNull()
         assertThat(PageToken.decode(Base64.getUrlEncoder().encodeToString("[1]".toByteArray()))).isNull()
