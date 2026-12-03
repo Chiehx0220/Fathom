@@ -58,11 +58,17 @@ object LauncherIconArt {
     /** [lastActive] or persisted tile; null on first run. */
     fun cached(context: Context): Bitmap? {
         lastActive?.let { return it }
-        val bitmap = runCatching { BitmapFactory.decodeFile(cacheFile(context, "png").path) }.getOrNull() ?: return null
+        val file = cacheFile(context, "png")
+        // Pre-update tile: stale art
+        if (file.lastModified() < installedAt(context)) return null
+        val bitmap = runCatching { BitmapFactory.decodeFile(file.path) }.getOrNull() ?: return null
         lastSuffix = runCatching { cacheFile(context, "suffix").readText() }.getOrNull()
         lastActive = bitmap
         return bitmap
     }
+
+    private fun installedAt(context: Context): Long =
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime }.getOrDefault(0L)
 
     fun entryPoint(context: Context): LauncherIconEntryPoint =
         EntryPointAccessors.fromApplication(context.applicationContext, LauncherIconEntryPoint::class.java)
