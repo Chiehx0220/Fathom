@@ -1,4 +1,4 @@
-// Focus engine: key/remote selection by geometry; screens mark data-f.
+// Focus engine: geometric key/remote selection; data-f stops, optional [data-zone] regions, per-stop `el.command(name)`.
 (() => {
 const state = { el: null, trap: null, memory: new Map(), routeKey: '' };
 
@@ -44,6 +44,50 @@ const neighbour = (from, all, dir) => {
 
 const inTop = (el) => !!el && !!el.closest('#top');
 
+// Regions: intra-region movement first, then nearest region along the direction.
+const zoneOf = (el) => (el ? el.closest('[data-zone]') : null);
+const OPPOSITE = { left: 'right', right: 'left', up: 'down', down: 'up' };
+// Directional gap between region boxes, overlap preferred; null: other side.
+const gap = (a, b, dir) => {
+    const d = dir === 'right' ? b.l - a.r : dir === 'left' ? a.l - b.r : dir === 'down' ? b.t - a.b : a.t - b.b;
+    if (d < -4) return null;
+    const shared = dir === 'left' || dir === 'right' ? Math.min(a.b, b.b) - Math.max(a.t, b.t) : Math.min(a.r, b.r) - Math.max(a.l, b.l);
+    return d + (shared > 8 ? 0 : 100000);
+};
+const lastIn = new WeakMap(); // zone → last stop
+const wayBack = new WeakMap(); // zone → { dir, el } of the crossing that entered it
+
+// Remembered stop usable: any vertical move; sideways only on screen (no page jump).
+const reachable = (el, dir) => { if (dir === 'up' || dir === 'down') return true; const r = box(el); return r.b > 0 && r.t < innerHeight; };
+// Region entry: remembered stop; else sideways level with the origin, vertical first.
+const entry = (inside, target, from, dir) => {
+    const kept = inside.includes(lastIn.get(target)) ? lastIn.get(target) : null;
+    if (kept && reachable(kept, dir)) return kept;
+    if (dir === 'up' || dir === 'down') return inside[0];
+    const level = box(from).t;
+    return inside.reduce((best, el) => (Math.abs(box(el).t - level) < Math.abs(box(best).t - level) ? el : best));
+};
+// Region crossing target: way back, else region entry.
+const across = (from, all, dir) => {
+    const zone = zoneOf(from);
+    const here = box(zone);
+    let target = null;
+    let best = Infinity;
+    for (const other of new Set(all.map(zoneOf))) {
+        if (!other || other === zone) continue;
+        const d = gap(here, box(other), dir);
+        if (d !== null && d < best) { best = d; target = other; }
+    }
+    const back = wayBack.get(zone);
+    const returning = back && back.dir === dir && all.includes(back.el) && reachable(back.el, dir) && gap(here, box(zoneOf(back.el)), dir) !== null ? back.el : null;
+    let next = returning;
+    if (!next && target) next = entry(all.filter((el) => zoneOf(el) === target), target, from, dir);
+    // Unzoned stops (top bar): vertical only (tall region row tolerance).
+    if (!next) return dir === 'up' || dir === 'down' ? neighbour(from, all.filter((el) => !zoneOf(el)), dir) : null;
+    wayBack.set(zoneOf(next), { dir: OPPOSITE[dir], el: from });
+    return next;
+};
+
 FT.focus = {
     get el() { return state.el; },
     stops,
@@ -53,6 +97,8 @@ FT.focus = {
         state.el = el || null;
         if (!el) return;
         el.classList.add('sel');
+        const zone = zoneOf(el);
+        if (zone) lastIn.set(zone, el);
         if (options.scroll !== false) el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
         if (FT.onSelect) FT.onSelect(el);
     },
@@ -110,7 +156,8 @@ FT.focus = {
             if (target) FT.focus.select(target);
             return;
         }
-        const next = neighbour(from, all, dir);
+        const zone = zoneOf(from);
+        const next = zone ? neighbour(from, all.filter((el) => zoneOf(el) === zone), dir) || across(from, all, dir) : neighbour(from, all, dir);
         if (next) FT.focus.select(next);
     },
 
@@ -134,6 +181,7 @@ const DIRECTIONS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowR
 FT.command = (name) => {
     setInput('keys');
     if (FT.command.hook && FT.command.hook(name)) return;
+    if (state.el && state.el.command && state.el.command(name)) return;
     if (name === 'ok') FT.focus.activate();
     else if (name === 'menu') FT.menu.forSelected();
     else if (name === 'back') FT.back();
