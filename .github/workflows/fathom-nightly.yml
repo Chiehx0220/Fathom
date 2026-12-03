@@ -21,7 +21,7 @@ concurrency:
 
 env:
   EXPECTED_SIGNER_SHA256: 2e3571c4f521f71c655042d9d96fbd11c295b74e288e2f317266cd61932174ea
-  KEPT_RUNS: 10
+  KEPT_RUNS: 3
 
 jobs:
   nightly:
@@ -85,7 +85,7 @@ jobs:
           cp "$src" "dist/fathom-nightly-${GITHUB_RUN_NUMBER}.apk"
           (cd dist && sha256sum fathom-nightly-*.apk | tee checksums.txt)
 
-      # Body: intro, then one "# Run N" group per nightly with that run's commit subjects under "## Improved".
+      # Body: intro, then one "# Run N" group per nightly: Fathom commit subjects under "## Improved", upstream syncs as a count.
       - name: Write the release notes
         run: |
           set -euo pipefail
@@ -97,15 +97,22 @@ jobs:
           else
             range="-n 10 $GITHUB_SHA"
           fi
-          {
-            echo "# Run $GITHUB_RUN_NUMBER"
-            echo "## Improved"
-            git log --no-merges --pretty='- %s' $range | head -n 30
-          } > run-block.md
-          [ "$(wc -l < run-block.md)" -gt 2 ] || echo "- Rebuilt from $short" >> run-block.md
           gh release view nightly --json body --jq .body > old-body.md 2>/dev/null || : > old-body.md
           # Earlier run groups, newest KEPT_RUNS - 1 kept.
           awk '/^# Run /{n++} n>0{print}' old-body.md | awk -v keep="$((KEPT_RUNS - 1))" '/^# Run /{n++} n<=keep{print}' > old-runs.md
+          {
+            echo "# Run $GITHUB_RUN_NUMBER"
+            echo "## Improved"
+            # First parent only; badge bot and already-listed (rewritten) subjects dropped.
+            git log --first-parent --no-merges --invert-grep --grep='^chore(badges)' --pretty='- %s' $range \
+              | { grep -vxF -f old-runs.md || true; } | awk 'NR <= 30'
+            synced=0
+            for merge in $(git log --first-parent --merges --grep='^Merge upstream/' --format=%H $range); do
+              synced=$((synced + $(git rev-list --no-merges --count "$merge^1..$merge^2")))
+            done
+            [ "$synced" -eq 0 ] || echo "- Upstream Flow sync ($synced commits)"
+          } > run-block.md
+          [ "$(wc -l < run-block.md)" -gt 2 ] || echo "- Rebuilt from $short" >> run-block.md
           { echo "$intro"; echo; cat run-block.md; echo; cat old-runs.md; } > body.md
 
       - name: Move the nightly tag and replace its assets
