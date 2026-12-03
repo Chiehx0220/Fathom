@@ -38,21 +38,46 @@ internal fun isLiveGateway(url: String): Boolean {
     return parsed.scheme == "https" && parsed.host == "api.live.bilibili.com" && parsed.encodedPath.startsWith("/xlive/play-gateway/")
 }
 
-/** HLS relay restricted to Bilibili CDN/live gateway (no open proxy). */
+/** YouTube live HLS: googlevideo manifest and segment paths. */
+internal fun isYouTubeLiveHls(url: String): Boolean {
+    val parsed = url.toHttpUrlOrNull() ?: return false
+    if (parsed.scheme != "https" || !parsed.host.endsWith(".googlevideo.com")) return false
+    return parsed.encodedPath.startsWith("/api/manifest/hls") || parsed.encodedPath.startsWith("/videoplayback")
+}
+
+/** Upstream headers for a relayable [url]; null: refused (no open proxy). */
+internal fun liveRelayHeaders(url: String): Map<String, String>? =
+    when {
+        isYouTubeLiveHls(url) -> emptyMap()
+        url.startsWith("https://") && (BilibiliCdn.isCdnUrl(url) || isLiveGateway(url)) -> BilibiliCdn.headers()
+        else -> null
+    }
+
+/** Live HLS relay endpoint. */
 internal fun RequestContext.handleHlsProxy(
     reply: Reply,
     params: Query,
 ) {
-    val url = params["u"]
-    if (url.isNullOrEmpty() || !url.startsWith("https://") || !(BilibiliCdn.isCdnUrl(url) || isLiveGateway(url))) {
-        reply.send(404, "Not a Bilibili live address.", "text/plain; charset=UTF-8")
+    val url = params["u"].orEmpty()
+    val headers = liveRelayHeaders(url)
+    if (headers == null) {
+        reply.send(404, "Not a live stream address.", "text/plain; charset=UTF-8")
         return
     }
+    relayHls(reply, url, headers)
+}
+
+/** [url] relay; playlist addresses rewritten. */
+internal fun relayHls(
+    reply: Reply,
+    url: String,
+    headers: Map<String, String> = emptyMap(),
+) {
     val request =
         okhttp3.Request
             .Builder()
             .url(url)
-            .apply { BilibiliCdn.headers().forEach { (name, value) -> header(name, value) } }
+            .apply { headers.forEach { (name, value) -> header(name, value) } }
             .build()
     LocalServerCaches.httpClient.newCall(request).execute().use { response ->
         val body = response.body

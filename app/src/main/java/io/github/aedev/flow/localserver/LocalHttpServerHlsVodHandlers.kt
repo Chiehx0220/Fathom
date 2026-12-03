@@ -17,6 +17,12 @@ internal fun RequestContext.handleHlsVod(
     val repId = params["rep"]
 
     if (repId == null) {
+        // YouTube live: manifest relay (no segment index)
+        val live = extractor.hlsUrl?.takeIf(::isYouTubeLiveHls)
+        if (live != null) {
+            relayHls(reply, live)
+            return
+        }
         val catalog = StreamCatalog.of(extractor, preferredTrack = params["audio_track"], highest = params["prefer"] == "hd")
         catalog.videos.forEach { warmRep(catalog, serviceId, mediaUrl, it.id) }
         catalog.audioTracks.forEach { t -> t.audios.forEach { warmRep(catalog, serviceId, mediaUrl, it.id) } }

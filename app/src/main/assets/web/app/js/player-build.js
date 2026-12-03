@@ -83,7 +83,7 @@ const build = async (info, way, owner) => {
     host.setAttribute('content-title', info.title || '');
     const skin = document.createElement(skinTag);
     skin.toggleAttribute('data-mini', P.dockMode === 'mini');
-    skin.toggleAttribute('data-live', !!way.liveRoom);
+    skin.toggleAttribute('data-live', !!(info.isLive || way.liveRoom));
     const media = document.createElement(way.tag);
     media.setAttribute('playsinline', '');
     media.setAttribute('crossorigin', '');

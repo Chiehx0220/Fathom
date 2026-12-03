@@ -183,7 +183,7 @@ GET /history_action
 
 GET /hls
 => 404 text/plain
-Not a Bilibili live address.
+Not a live stream address.
 
 GET /hlsvod
 => 400 text/plain

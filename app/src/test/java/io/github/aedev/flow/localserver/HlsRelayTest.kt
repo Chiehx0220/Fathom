@@ -51,4 +51,21 @@ class HlsRelayTest {
         assertThat(isLiveGateway("https://api.live.bilibili.com.evil.example/xlive/play-gateway/master/url")).isFalse()
         assertThat(isLiveGateway("not a url")).isFalse()
     }
+
+    @Test
+    fun `YouTube live manifests and segments are relayed, and nothing else`() {
+        assertThat(isYouTubeLiveHls("https://manifest.googlevideo.com/api/manifest/hls_variant/id/a/file/index.m3u8")).isTrue()
+        assertThat(isYouTubeLiveHls("https://rr4---sn-abc.googlevideo.com/videoplayback/id/a/file/seg.ts")).isTrue()
+        assertThat(isYouTubeLiveHls("http://manifest.googlevideo.com/api/manifest/hls_variant/id/a")).isFalse()
+        assertThat(isYouTubeLiveHls("https://manifest.googlevideo.com/other")).isFalse()
+        assertThat(isYouTubeLiveHls("https://googlevideo.com.evil.example/api/manifest/hls_variant")).isFalse()
+        assertThat(isYouTubeLiveHls("https://evil.example/videoplayback")).isFalse()
+    }
+
+    @Test
+    fun `relay headers are given only to live stream addresses`() {
+        assertThat(liveRelayHeaders("https://manifest.googlevideo.com/api/manifest/hls_variant/id/a")).isEmpty()
+        assertThat(liveRelayHeaders("https://evil.example/live.m3u8")).isNull()
+        assertThat(liveRelayHeaders("")).isNull()
+    }
 }
