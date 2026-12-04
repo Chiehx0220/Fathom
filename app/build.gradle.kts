@@ -262,6 +262,8 @@ tasks.withType<Test>().configureEach {
     testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
 
+apply(from = "fathom-test.gradle.kts")
+
 // kotlin-reflect comes in through ktor-server-core, which only reaches it in development mode, and
 // stdlib routes every ::class through it once it is on the classpath. MockK needs it, so tests keep it.
 configurations.matching { it.name.endsWith("ReleaseRuntimeClasspath") || it.name.endsWith("NightlyRuntimeClasspath") }.configureEach {

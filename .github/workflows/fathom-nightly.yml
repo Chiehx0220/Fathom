@@ -7,9 +7,6 @@ name: Fathom nightly
 on:
   push:
     branches: [ main ]
-    paths-ignore:
-      - '**.md'
-      - '.github/ISSUE_TEMPLATE/**'
   workflow_dispatch:
 
 permissions:
@@ -24,8 +21,32 @@ env:
   KEPT_RUNS: 3
 
 jobs:
+  # APK change since the published nightly (scripts/apk-scope.js); manual run: always.
+  scope:
+    name: Scope
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      apk: ${{ steps.scope.outputs.apk }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Compare with the published nightly
+        id: scope
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          base=""
+          [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || base=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/nightly" --jq .object.sha 2>/dev/null || true)
+          node scripts/apk-scope.js "$base"
+
   nightly:
     name: Build and publish nightly
+    needs: scope
+    if: needs.scope.outputs.apk == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
