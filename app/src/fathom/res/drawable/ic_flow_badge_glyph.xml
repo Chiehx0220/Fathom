@@ -6,7 +6,7 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
     <group>
-        <clip-path android:pathData="M7,2 L17,2 C20,2 22,4 22,7 L22,17 C22,20 20,22 17,22 L7,22 C4,22 2,20 2,17 L2,7 C2,4 4,2 7,2 Z" />
+        <clip-path android:pathData="M12,2 A10,10 0 1,1 12,22 A10,10 0 1,1 12,2 Z" />
         <group android:scaleX="0.27778" android:scaleY="0.27778" android:translateX="-3" android:translateY="-3">
     <group android:scaleX="0.0673" android:scaleY="0.0673" android:translateX="12.00" android:translateY="12.68">
         <path android:fillColor="#4CFFFFFF" android:pathData="M218,735 C290,655 330,630 368,618 L503,880 C560,830 700,770 800,785 C920,780 1010,670 1045,550 A424,424 0 0 1 413,983 A424,424 0 0 1 218,735 Z" />

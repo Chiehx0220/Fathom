@@ -214,7 +214,7 @@ class LocalDataManager
             context.dataStore.data.map { prefs ->
                 parseThemeVariant(
                     raw = prefs[THEME_VARIANT],
-                    fallback = ThemeMode.storedDefaultVariant(prefs[THEME_MODE]) ?: ThemeVariant.DARK,
+                    fallback = ThemeMode.storedDefaultVariant(prefs[THEME_MODE]) ?: context.freshThemeVariant(),
                 )
             }
 
@@ -602,7 +602,7 @@ class LocalDataManager
             strings[THEME_VARIANT.name] =
                 parseThemeVariant(
                     prefs[THEME_VARIANT],
-                    ThemeMode.storedDefaultVariant(prefs[THEME_MODE]) ?: ThemeVariant.DARK,
+                    ThemeMode.storedDefaultVariant(prefs[THEME_MODE]) ?: context.freshThemeVariant(),
                 ).name
             strings[SYSTEM_LIGHT_THEME_MODE.name] = parseThemeMode(prefs[SYSTEM_LIGHT_THEME_MODE], ThemeMode.DARK).name
             strings[SYSTEM_DARK_THEME_MODE.name] = parseThemeMode(prefs[SYSTEM_DARK_THEME_MODE], ThemeMode.DARK).name

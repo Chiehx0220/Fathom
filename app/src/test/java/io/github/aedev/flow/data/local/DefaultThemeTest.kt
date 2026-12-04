@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.ui.theme.ThemeMode
+import io.github.aedev.flow.ui.theme.ThemeVariant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -17,9 +18,10 @@ import org.robolectric.annotation.ConscryptMode
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class DefaultThemeTest {
     @Test
-    fun `a fresh install starts on Nordic Horizon`() =
+    fun `a fresh install starts on light Nordic Horizon`() =
         runBlocking {
             val manager = LocalDataManager(ApplicationProvider.getApplicationContext())
             assertThat(manager.themeMode.first()).isEqualTo(ThemeMode.NORDIC_HORIZON)
+            assertThat(manager.themeVariant.first()).isEqualTo(ThemeVariant.LIGHT)
         }
 }
