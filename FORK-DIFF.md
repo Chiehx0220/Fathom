@@ -43,7 +43,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **114** (1123 changed lines). New files: **287**.
+- Modified upstream files: **115** (1130 changed lines). New files: **300**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
@@ -90,6 +90,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | utils/ThumbnailUrlResolver.kt | 6 | 4 |
 | data/local/WatchHistoryJson.kt | 2 | 7 |
 | ui/screens/player/content/RelatedVideosList.kt | 6 | 3 |
+| data/local/LocalDataManager.kt | 4 | 4 |
 | player/stream/PlaybackLoadResolver.kt | 8 | 0 |
 | sync/merge/CollectionMergers.kt | 4 | 4 |
 | ui/PlayerNavigation.kt | 5 | 3 |
@@ -106,8 +107,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | ui/screens/player/dialogs/PlayerSettingsSheetHost.kt | 6 | 0 |
 | ui/screens/subscriptions/SubscriptionsFeedContent.kt | 4 | 2 |
 | data/model/Models.kt | 5 | 0 |
-| player/datasource/YouTubeHttpDataSource.kt | 3 | 2 |
-| ... 54 more, each small | | |
+| ... 55 more, each small | | |
 
 ## FlowNeuro (Chinese text handling)
 
@@ -119,19 +119,19 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Bilibili (native client, mappers, player/paging glue)
 
-- Modified upstream files: **0** (0 changed lines). New files: **150**.
+- Modified upstream files: **0** (0 changed lines). New files: **151**.
 
 ## Local server (fork-only feature)
 
-- Modified upstream files: **0** (0 changed lines). New files: **156**.
+- Modified upstream files: **0** (0 changed lines). New files: **159**.
 
 ## Build
 
-- Modified upstream files: **2** (14 changed lines). New files: **0**.
+- Modified upstream files: **2** (16 changed lines). New files: **0**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
-| app/build.gradle.kts | 10 | 3 |
+| app/build.gradle.kts | 12 | 3 |
 | build.gradle.kts | 1 | 0 |
 
 ## Resources / strings
