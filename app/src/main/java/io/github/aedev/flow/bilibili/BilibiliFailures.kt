@@ -2,6 +2,9 @@ package io.github.aedev.flow.bilibili
 
 // Failure kinds; mapped by type.
 
+/** Failures with a dedicated player panel (`bilibiliError`). */
+sealed interface BilibiliExplained
+
 /** Bilibili failure, apart from plain network error. */
 sealed class BilibiliException(
     message: String,
@@ -19,10 +22,17 @@ class BilibiliPaidContentException(
     message: String,
 ) : BilibiliException(message)
 
+/** Risk control refusal: HTTP 412, [RISK_CONTROL_CODES], captcha voucher. */
+class BilibiliBlockedException(
+    message: String,
+) : BilibiliException(message),
+    BilibiliExplained
+
 /** Room cannot be played live. */
 sealed class BilibiliLiveException(
     message: String,
-) : BilibiliException(message)
+) : BilibiliException(message),
+    BilibiliExplained
 
 class BilibiliLiveNotStartedException(
     message: String,

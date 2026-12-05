@@ -1,4 +1,4 @@
-BilibiliContentNotAvailableException: Bilibili blocked the request: {"code":-404,"message":"no user","data":null}
+BilibiliContentNotAvailableException: Bilibili refused the request: {"code":-404,"message":"no user","data":null}
 
 #requests
 api.bilibili.com/x/frontend/finger/spi  cookie=none

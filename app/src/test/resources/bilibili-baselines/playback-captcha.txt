@@ -1,4 +1,4 @@
-BilibiliContentNotAvailableException: Bilibili blocked us and asked for a captcha
+BilibiliBlockedException: Bilibili blocked us and asked for a captcha
 #requests
 api.bilibili.com/x/frontend/finger/spi  cookie=none
 api.bilibili.com/bapis/bilibili.api.ticket.v1.Ticket/GenWebTicket?context[ts]=*&csrf=&hexsign=*&key_id=ec02  cookie=anon

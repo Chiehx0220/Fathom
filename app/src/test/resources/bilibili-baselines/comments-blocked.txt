@@ -1,4 +1,4 @@
-BilibiliContentNotAvailableException: Bilibili blocked the request: <html><body>412 Precondition Failed</body></html>
+BilibiliBlockedException: Bilibili blocked the request: <html><body>412 Precondition Failed</body></html>
 
 #requests
 api.bilibili.com/x/frontend/finger/spi  cookie=none

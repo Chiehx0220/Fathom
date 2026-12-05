@@ -1,9 +1,9 @@
 # PPE reference
 
-This package ports the Bilibili service of PipePipeExtractor (PPE, GPL-3.0). Flow no longer depends
-on PPE (it uses NewPipeExtractor, like upstream); the port is kept in step by hand. The copy it was
+This package ports the Bilibili service of PipePipeExtractor (PPE, GPL-3.0). Flow depends on
+neither PPE nor NewPipeExtractor; the port is kept in step by hand. The copy it was
 ported from is Chiehx0220/PipePipeExtractor at commit `aef9726d5b1172213066f60bc338eb4278651d61`.
-Upstream (InfinityLoop1308/PipePipeExtractor) has been ported up to `dfaa8180` (2026-11-18, after v5.5.0), live rooms included.
+Upstream (InfinityLoop1308/PipePipeExtractor) has been ported up to `60fbf00e` (2026-12-03, v5.6.2), live rooms included.
 
 When Bilibili changes its risk control, diff the PPE files on the right against the files on the
 left, re-port only what changed, and update the commit above. PPE paths are under
@@ -26,6 +26,7 @@ left, re-port only what changed, and update the commit above. PPE paths are unde
 ## Not ported
 - Rebroadcast rooms (`live_status` 2, PPE's "round play"), bangumi and other paid content, partition playlists.
 - Subtitles, login.
+- Comment sort order (PPE 9e1219c0).
 - A video's collection in its details (PPE c0096e91), and super chat author, avatar and pinned time (PPE 9fcdaa6a, c1b68a3b); no screen shows them.
 - PPE-only fixes with no counterpart here: `68a7a6bc` (shared audio array mutated on a repeat extraction).
 - Chapters (`BilibiliApi.chapters`) read the web player's own endpoint, and the popular list
@@ -42,4 +43,6 @@ left, re-port only what changed, and update the commit above. PPE paths are unde
 - Backups are filtered by the same M-CDN rule as the primary (PPE does so for audio only), so a stream's mirror
   group never contains an M-CDN node unless every candidate is one.
 - A blocked video list moves to the next API in the same call. PPE moves on for the next call.
+- Risk control (PPE b7a167e3): one `BilibiliBlockedException`, shown as the player's and web page's network
+  block; no login-required variant.
 - `AudioStream.averageBitrate` is bps (`bandwidth`), as `AudioStreamSelector` and the bitrate labels expect; PPE's `bandwidth / 1000` (kbps) is not ported.

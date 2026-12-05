@@ -150,6 +150,7 @@
     <string name="sync_error_qr_not_flow">這看起來不是有效的 Fathom 連線資料。</string>
     <string name="sync_collection_recommendation_profile_body">Fathom 學到的你的觀看偏好。</string>
     <string name="sync_collection_music_profile_body">Fathom 學到的你的聆聽偏好。</string>
+    <string name="error_bilibili_blocked">Bilibili 封鎖了這個網路</string>
     <string name="error_live_not_started">直播尚未開始</string>
     <string name="error_live_not_started_hint">主播目前離線，等他開播後再試一次。</string>
     <string name="error_live_rebroadcast">這個直播間正在重播影片</string>

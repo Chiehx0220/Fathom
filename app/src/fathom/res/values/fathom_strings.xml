@@ -151,6 +151,7 @@
     <string name="sync_error_qr_not_flow">That doesn\'t look like valid Fathom connection data.</string>
     <string name="sync_collection_recommendation_profile_body">What Fathom has learned about what you watch.</string>
     <string name="sync_collection_music_profile_body">What Fathom has learned about what you listen to.</string>
+    <string name="error_bilibili_blocked">Bilibili is blocking this network</string>
     <string name="error_live_not_started">This stream has not started</string>
     <string name="error_live_not_started_hint">The streamer is offline right now. Try again once they are live.</string>
     <string name="error_live_rebroadcast">This room is replaying videos</string>

@@ -3,7 +3,7 @@ package io.github.aedev.flow.player.error
 import android.content.Context
 import android.util.Log
 import io.github.aedev.flow.R
-import io.github.aedev.flow.bilibili.BilibiliLiveException
+import io.github.aedev.flow.bilibili.BilibiliExplained
 import io.github.aedev.flow.network.appTrafficUsesVpn
 import io.github.aedev.flow.player.stream.PlaybackBlock
 import io.github.aedev.flow.player.stream.PlaybackBlockedException
@@ -123,8 +123,8 @@ object VideoErrorMapper {
                 )
             }
 
-            throwable is BilibiliLiveException -> {
-                bilibiliLiveError(throwable, context)
+            throwable is BilibiliExplained -> {
+                bilibiliError(throwable, context)
             }
 
             throwable != null && unavailableCause(throwable) != null -> {

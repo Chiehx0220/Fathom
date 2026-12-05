@@ -204,6 +204,7 @@ class BilibiliSession(
     ): T =
         withContext(Dispatchers.IO) {
             http.newCall(request).execute().use { response ->
+                if (response.code == RISK_CONTROL_STATUS) throw BilibiliBlockedException("HTTP ${response.code} for ${request.url.host}")
                 if (!response.isSuccessful) throw IOException("HTTP ${response.code} for ${request.url.host}")
                 read(response)
             }
@@ -251,6 +252,8 @@ class BilibiliSession(
     private fun ByteArray.toHexUpper(): String = joinToString("") { "%02X".format(it) }
 
     companion object {
+        private const val RISK_CONTROL_STATUS = 412
+
         const val WWW_REFERER = "https://www.bilibili.com/"
         const val SPACE_REFERER = "https://space.bilibili.com/"
         const val LIVE_REFERER = "https://live.bilibili.com/"

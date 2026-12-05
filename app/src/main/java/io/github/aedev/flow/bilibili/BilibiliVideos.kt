@@ -83,7 +83,7 @@ internal class BilibiliVideos(
         if (dash == null || (dash.video.isNullOrEmpty() && dash.audio.isNullOrEmpty())) {
             // Risk control: code 0, captcha voucher, no stream.
             val voucher = response.data?.voucher.orEmpty()
-            if (voucher.isNotEmpty()) throw BilibiliContentNotAvailableException("Bilibili blocked us and asked for a captcha")
+            if (voucher.isNotEmpty()) throw BilibiliBlockedException("Bilibili blocked us and asked for a captcha")
             throw BilibiliPaidContentException("Paid content")
         }
 
