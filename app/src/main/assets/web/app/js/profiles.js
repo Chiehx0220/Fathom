@@ -55,7 +55,7 @@ const hide = () => {
 const lost = () => {
     const view = FT.offline(() => location.reload());
     show(view);
-    FT.focus.select(view.querySelector('[data-key="offline-retry"]'), { scroll: false });
+    FT.focus.select(view.querySelector('[data-key="offline-retry"]'));
 };
 
 // Old-profile state drop.

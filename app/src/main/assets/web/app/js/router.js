@@ -2,8 +2,11 @@
 (() => {
 const h = FT.h;
 const screens = {};
+// Per-key offset; manual restoration: browser's precedes `hashchange`.
 const scrolls = new Map();
-// keepFor screens retained detached; back restores.
+history.scrollRestoration = 'manual';
+const place = (key) => scrollTo({ top: scrolls.get(key) || 0, behavior: 'instant' });
+// Detached `keepFor` screens.
 const kept = new Map();
 const KEPT_MAX = 4;
 // Kept-page lifetime.
@@ -27,7 +30,7 @@ const TABS = [
     { name: 'settings', label: FT.t('tab_settings'), icon: 'settings', match: ['settings'] },
 ];
 
-// ---- The top bar ----
+// ---- Top bar ----
 
 const chooseService = (anchor) => {
     FT.menu.open(FT.services.map((s) => ({
@@ -35,7 +38,7 @@ const chooseService = (anchor) => {
     })), { title: FT.t('source'), anchor });
 };
 
-// watch page keeps origin tab active
+// Watch route: origin tab active.
 let origin = 'home';
 
 const renderTop = () => {
@@ -58,9 +61,9 @@ const renderTop = () => {
 };
 FT.renderTop = renderTop;
 
-// ---- Showing a screen ----
+// ---- Screen switching ----
 
-// Per-screen: dispose, subscribe (paused while kept), selection and resume hooks.
+// Screen scope: disposal, subscriptions (paused while kept), selection, resume.
 const lifeOf = () => {
     const life = { alive: true, disposers: [], subs: [], resumes: [], select: null };
     life.scope = {
@@ -102,6 +105,38 @@ const leaveCurrent = () => {
     end(life);
 };
 
+// Order: selection reveal, then offset.
+const arrive = (key) => {
+    FT.focus.restore(key);
+    place(key);
+};
+
+// Kept screen reattachment.
+const revive = (root, { nodes, at }) => {
+    const { key, life } = current;
+    kept.delete(key);
+    root.replaceChildren(...nodes);
+    FT.screenSelect = life.select;
+    arrive(key);
+    unpause(life, Date.now() - at);
+};
+
+// Fresh screen: skeleton and content at the key's offset.
+const build = async (root) => {
+    const { screen, params, key, life } = current;
+    root.replaceChildren(...(screen.skeleton ? screen.skeleton(params, life.scope) : [FT.loading()]));
+    place(key);
+    try {
+        await screen.render(root, params, life.scope);
+    } catch (error) {
+        if (life.alive) root.replaceChildren(FT.failure(error, FT.reload));
+    }
+    if (!life.alive) return;
+    current.done = true;
+    arrive(key);
+    if (screen.ready) screen.ready(root, params);
+};
+
 const show = async () => {
     const reload = fresh;
     const { name, params } = parse();
@@ -122,31 +157,15 @@ const show = async () => {
     renderTop();
     const root = FT.$('#screen');
     FT.focus.clear();
-    const back = reload ? null : kept.get(key);
-    if (back && Date.now() - back.at <= back.ttl) {
-        kept.delete(key);
-        current = { screen, params, key, life: back.life, done: true };
-        root.replaceChildren(...back.nodes);
-        FT.screenSelect = back.life.select;
-        FT.focus.restore(key);
-        scrollTo({ top: scrolls.get(key) || 0, behavior: 'instant' });
-        unpause(back.life, Date.now() - back.at);
+    const entry = reload ? null : kept.get(key);
+    if (entry && Date.now() - entry.at <= entry.ttl) {
+        current = { screen, params, key, life: entry.life, done: true };
+        revive(root, entry);
         return;
     }
     dropKept(key);
-    const life = lifeOf();
-    current = { screen, params, key, life, done: false };
-    root.replaceChildren(...(screen.skeleton ? screen.skeleton(params, life.scope) : [FT.loading()]));
-    try {
-        await screen.render(root, params, life.scope);
-    } catch (error) {
-        if (life.alive) root.replaceChildren(FT.failure(error, FT.reload));
-    }
-    if (!life.alive) return;
-    current.done = true;
-    FT.focus.restore(key);
-    scrollTo({ top: scrolls.get(key) || 0, behavior: 'instant' });
-    if (screen.ready) screen.ready(root, params);
+    current = { screen, params, key, life: lifeOf(), done: false };
+    await build(root);
 };
 // Full redraw (scroll, selection kept); refresh: top.
 FT.reload = () => { fresh = true; return show(); };

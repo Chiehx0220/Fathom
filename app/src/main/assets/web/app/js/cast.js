@@ -45,7 +45,7 @@ FT.cast = {
             const kept = FT.focus.el && body.contains(FT.focus.el) ? FT.focus.el.dataset.key : '';
             body.replaceChildren(...rows);
             const same = kept.startsWith('cast-') && !['cast-phone', 'cast-stop'].includes(kept) ? FT.$('[data-key="' + CSS.escape(kept) + '"]', body) : null;
-            FT.focus.select(same || FT.$('[data-f]', body), { scroll: false });
+            FT.focus.select(same || FT.$('[data-f]', body));
         };
         const poll = async (scan) => {
             try { paint(await FT.api.castDevices(scan)); } catch (e) { paint({ devices: [], discovering: false, casting: null }); }

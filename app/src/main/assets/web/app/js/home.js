@@ -164,7 +164,9 @@ const render = async (root, params, scope) => {
         const selected = FT.focus.el;
         const key = selected && (slotHero.contains(selected) || slotSeen.contains(selected)) ? selected.dataset.key : null;
         paintResume(resumable(fresh));
-        if (key) FT.focus.select(FT.focus.stops().find((el) => el.dataset.key === key) || FT.focus.stops()[0]);
+        if (!key) return;
+        const stops = FT.focus.stops();
+        FT.focus.select(stops.find((el) => el.dataset.key === key) || stops[0]);
     }).catch(() => {});
     scope.subscribe(() => FT.api.onHistoryChange(syncResume));
 

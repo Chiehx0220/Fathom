@@ -58,7 +58,7 @@ const sync = () => {
     upNext.shown = true;
     countdown();
     FT.focus.trap(upNext.el);
-    FT.focus.select(upNext.play, { scroll: false });
+    FT.focus.select(upNext.play);
 };
 
 const schedule = () => {

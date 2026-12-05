@@ -79,7 +79,7 @@ FT.register('subscriptions', {
             if (!own.length) return null;
             const grid = h('div', { class: 'grid channels' }, own.map((item) => {
                 const card = FT.channelCard(item);
-                card.onRemoved = () => { card.remove(); if (!grid.children.length) section.remove(); FT.focus.first(); };
+                card.onRemoved = () => { FT.focus.remove(card); if (!grid.children.length) section.remove(); };
                 return card;
             }));
             const section = h('section', { class: 'subs-group' }, titled ? h('h2', {}, service.name) : null, grid);

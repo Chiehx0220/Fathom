@@ -25,7 +25,7 @@ const present = (panel, focus, position) => {
     menu.hidden = false;
     if (position) position();
     FT.focus.trap(panel);
-    FT.focus.select(focus, { scroll: false });
+    FT.focus.select(focus);
 };
 
 // Phone video-menu parity: watched, not interested (feeds), block channel.
@@ -92,7 +92,7 @@ FT.menu = {
         root().hidden = true;
         root().replaceChildren();
         FT.focus.trap(null);
-        if (opener && opener.isConnected) FT.focus.select(opener, { scroll: false });
+        if (opener && opener.isConnected) FT.focus.select(opener);
         opener = null;
     },
 
@@ -106,7 +106,7 @@ FT.menu = {
     },
 
     itemsFor(el) {
-        const drop = (card) => { if (card.onRemoved) card.onRemoved(); else { card.remove(); FT.focus.first(); } };
+        const drop = (card) => { if (card.onRemoved) card.onRemoved(); else FT.focus.remove(card); };
         const removal = (icon, label, done, request) => ({
             icon, label, danger: true,
             run: () => request().then(() => { FT.toast(done); el.onRemoved(); }).catch(() => FT.toast(FT.t('could_not_remove'))),

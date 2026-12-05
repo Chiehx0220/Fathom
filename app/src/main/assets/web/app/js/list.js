@@ -34,11 +34,7 @@ FT.listView = async (root, options, scope) => {
     });
 
     const remove = (el) => {
-        const rows = FT.$$(itemSelector, list);
-        const at = rows.indexOf(el);
-        const neighbour = rows[at + 1] || rows[at - 1];
-        el.remove();
-        if (neighbour) FT.focus.select(neighbour); else FT.focus.first();
+        FT.focus.remove(el, FT.$$(itemSelector, list));
         if (!FT.$(itemSelector, list)) root.replaceChildren(...(options.before || []), FT.empty(options.empty.art, options.empty.title, options.empty.text));
     };
 

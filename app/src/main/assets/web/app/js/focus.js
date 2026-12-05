@@ -92,14 +92,15 @@ FT.focus = {
     get el() { return state.el; },
     stops,
 
-    select(el, options = {}) {
+    // `reveal` (arrival, directional input, removal); otherwise page stationary.
+    select(el, { reveal = false } = {}) {
         if (state.el && state.el !== el) state.el.classList.remove('sel');
         state.el = el || null;
         if (!el) return;
         el.classList.add('sel');
         const zone = zoneOf(el);
         if (zone) lastIn.set(zone, el);
-        if (options.scroll !== false) el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+        if (reveal) el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
         if (FT.onSelect) FT.onSelect(el);
     },
 
@@ -111,7 +112,7 @@ FT.focus = {
     // Confine to element (open menu); null releases.
     trap(el) { state.trap = el || null; },
 
-    first() {
+    first(options) {
         const all = stops();
         // Initial focus: first control; search: first result.
         const content = all.filter((el) => !inTop(el));
@@ -119,7 +120,7 @@ FT.focus = {
         // Pill row: active tab focus
         const current = lead && lead.matches('.pill') ? content.find((el) => el.matches('.pill.on')) : null;
         const pick = current || (lead && lead.matches('.field') ? content.find((el) => el.matches('.row-item, .card')) || lead : lead || all[0]);
-        if (pick) FT.focus.select(pick);
+        if (pick) FT.focus.select(pick, options);
         return pick || null;
     },
 
@@ -136,7 +137,16 @@ FT.focus = {
         const all = stops();
         const match = wanted && all.find((el) => el.dataset.key === wanted);
         // Pills: active tab, not memory.
-        if (match && !match.matches('.pill')) FT.focus.select(match);
+        if (match && !match.matches('.pill')) FT.focus.select(match, { reveal: true });
+        else FT.focus.first({ reveal: true });
+    },
+
+    // Removal: selection passes to a neighbouring peer.
+    remove(el, peers = FT.$$(':scope > [data-f]', el.parentElement)) {
+        const at = peers.indexOf(el);
+        const next = peers[at + 1] || peers[at - 1];
+        el.remove();
+        if (next) FT.focus.select(next, { reveal: true });
         else FT.focus.first();
     },
 
@@ -150,15 +160,15 @@ FT.focus = {
     move(dir) {
         const all = stops();
         const from = state.el && all.includes(state.el) ? state.el : null;
-        if (!from) { FT.focus.first(); return; }
+        if (!from) { FT.focus.first({ reveal: true }); return; }
         if (dir === 'down' && inTop(from)) {
             const target = FT.focus.below();
-            if (target) FT.focus.select(target);
+            if (target) FT.focus.select(target, { reveal: true });
             return;
         }
         const zone = zoneOf(from);
         const next = zone ? neighbour(from, all.filter((el) => zoneOf(el) === zone), dir) || across(from, all, dir) : neighbour(from, all, dir);
-        if (next) FT.focus.select(next);
+        if (next) FT.focus.select(next, { reveal: true });
     },
 
     activate() {
@@ -195,7 +205,7 @@ document.addEventListener('keydown', (e) => {
     const dir = DIRECTIONS[e.key];
     if (inField) {
         // Text field keys retained; up/down leave, Escape releases.
-        if (e.key === 'Escape') { e.target.blur(); FT.focus.select(e.target.closest('[data-f]')); e.preventDefault(); }
+        if (e.key === 'Escape') { e.target.blur(); FT.focus.select(e.target.closest('[data-f]'), { reveal: true }); e.preventDefault(); }
         else if (dir === 'up' || dir === 'down') { e.target.blur(); FT.command(dir); e.preventDefault(); }
         return;
     }
@@ -219,6 +229,6 @@ document.addEventListener('mouseover', (e) => {
     // Scroll-induced mouseover ignored.
     if (document.body.dataset.input !== 'pointer') return;
     const stop = e.target.closest && e.target.closest('[data-f]');
-    if (stop && stop !== state.el && (!state.trap || state.trap.contains(stop))) FT.focus.select(stop, { scroll: false });
+    if (stop && stop !== state.el && (!state.trap || state.trap.contains(stop))) FT.focus.select(stop);
 });
 })();

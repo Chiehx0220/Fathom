@@ -223,7 +223,7 @@ const playerSlot = () => {
         if (name === 'up') {
             // Paired remote: no top bar.
             const tab = !FT.remote.active && (FT.$('#top .tab.on') || FT.$('#top [data-f]'));
-            if (tab) FT.focus.select(tab);
+            if (tab) FT.focus.select(tab, { reveal: true });
             return true;
         }
         if (!PLAYER_KEYS[name]) return false;
@@ -308,7 +308,7 @@ FT.register('watch', {
     // Keys start on player.
     ready(root) {
         const slot = FT.$('.watch-slot', root);
-        if (slot) FT.focus.select(slot, { scroll: false });
+        if (slot) FT.focus.select(slot);
     },
 });
 

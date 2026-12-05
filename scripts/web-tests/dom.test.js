@@ -209,6 +209,25 @@ test('a featured video without the large YouTube picture falls back to the small
 const leave = async (page, hash) => { page.window.location.hash = hash; await page.settle(); };
 const asked = (page, path) => page.requests.filter((r) => r.path === path).length;
 const away = { ...home, '/api/v1/settings': {} };
+// Page movements in order: offset (number), selection reveal.
+const movements = (window) => {
+  const seen = [];
+  window.scrollTo = (to) => seen.push(to.top);
+  window.Element.prototype.scrollIntoView = () => seen.push('reveal');
+  return seen;
+};
+
+test('a new page shows its placeholder from the top, not at the previous scroll offset', async () => {
+  const page = await open({ routes: away });
+  const { window } = page;
+  const moves = movements(window);
+  Object.defineProperty(window, 'scrollY', { value: 900, configurable: true });
+  window.fetch = () => new Promise(() => {});
+  await leave(page, '#/watch?s=0&u=' + encodeURIComponent(picks[0].url));
+  assert.ok(window.document.querySelector('#screen .skel'));
+  assert.deepStrictEqual(moves, [0]);
+  assert.strictEqual(window.history.scrollRestoration, 'manual');
+});
 
 test('going back restores the home page as it was, without asking the phone again', async () => {
   const page = await open({ routes: away });
@@ -222,6 +241,38 @@ test('going back restores the home page as it was, without asking the phone agai
   assert.strictEqual(asked(page, '/api/v1/recommendations'), before);
   assert.strictEqual(document.querySelector('#screen .loading'), null);
   assert.strictEqual(document.querySelector('.newbar').hidden, true);
+});
+
+test('the continue row refreshed on return leaves the restored offset alone', async () => {
+  const page = await open({ routes: away });
+  const { window } = page;
+  await leave(page, '#/settings');
+  const moves = movements(window);
+  const before = asked(page, '/api/v1/history');
+  await leave(page, '#/home');
+  assert.ok(asked(page, '/api/v1/history') > before);
+  assert.deepStrictEqual(moves, ['reveal', 0]);
+});
+
+test('selecting from code leaves the page still; arrow keys bring the selection into view', async () => {
+  const page = await open({ routes: home });
+  const { window, FT } = page;
+  const moves = movements(window);
+  FT.focus.select(window.document.querySelector('#screen .card'));
+  assert.deepStrictEqual(moves, []);
+  key(window, 'ArrowRight');
+  assert.deepStrictEqual(moves, ['reveal']);
+});
+
+test('removing a selected card hands the selection to its neighbour', async () => {
+  const page = await open({ routes: home });
+  const { window, FT } = page;
+  const [first, second, third] = window.document.querySelectorAll('#screen .card');
+  FT.focus.select(second);
+  FT.focus.remove(second);
+  assert.strictEqual(FT.focus.el, third);
+  FT.focus.remove(third);
+  assert.strictEqual(FT.focus.el, first);
 });
 
 test('a home page kept for a long time offers new picks and swaps them in only when asked', async () => {

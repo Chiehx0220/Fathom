@@ -89,7 +89,7 @@ FT.register('library', {
         if (!scope.live()) return;
         const cards = [...(lib.mine || []), ...(lib.playlists || []).filter(sameService)].map((item) => {
             const card = FT.playlistCard(item);
-            card.onRemoved = () => { card.remove(); FT.focus.first(); };
+            card.onRemoved = () => FT.focus.remove(card);
             return card;
         });
         root.replaceChildren(...before, cards.length
