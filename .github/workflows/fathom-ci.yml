@@ -19,7 +19,8 @@ permissions:
 
 # Layout, runner, JDK and Gradle setup follow upstream's build.yml (#1372): formatting and
 # tests run on separate runners at the same time, with the CI Gradle properties in place
-# of --max-workers=1. The tests job writes the Gradle cache; formatting only restores it.
+# of --max-workers=1. One tests runner per flavor: concurrent flavor compiles exhaust the
+# Kotlin daemon heap. The Github tests job writes the Gradle cache; the others only restore it.
 jobs:
   checks:
     name: Format
@@ -43,7 +44,7 @@ jobs:
       - name: Use CI Gradle properties
         run: mkdir -p ~/.gradle && cp .github/ci-gradle.properties ~/.gradle/gradle.properties
 
-      # Read-only: the repository cache is near its 10 GB cap, and the tests job writes the entry.
+      # Read-only: repository cache near its 10 GB cap; single writer.
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
@@ -58,9 +59,18 @@ jobs:
           --build-cache --stacktrace
 
   tests:
-    name: Unit tests
+    name: Unit tests (${{ matrix.flavor }})
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Instrumentation tests: compiled only, against one flavor.
+          - flavor: Github
+            tasks: :app:testGithubDebugUnitTest :app:compileGithubDebugAndroidTestKotlin
+          - flavor: Foss
+            tasks: :app:testFossDebugUnitTest
 
     steps:
       - name: Check out the code
@@ -79,22 +89,20 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ matrix.flavor != 'Github' }}
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # Instrumentation tests are not executed in CI, but breakage there otherwise lands on main unnoticed.
-      - name: Run unit tests and compile instrumentation tests
-        run: >
-          ./gradlew :app:testGithubDebugUnitTest :app:testFossDebugUnitTest
-          :app:compileGithubDebugAndroidTestKotlin
-          --build-cache --stacktrace
+      - name: Run unit tests
+        run: ./gradlew ${{ matrix.tasks }} --build-cache --stacktrace
 
       - name: Upload unit test results
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: unit-test-results
+          name: unit-test-results-${{ matrix.flavor }}
           path: |
             app/build/reports/tests
             app/build/test-results
