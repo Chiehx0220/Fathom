@@ -59,7 +59,7 @@ body[data-input="keys"] { cursor: none; }
 /* Selection (.sel): key/remote input only; mouse uses hover. */
 [data-f] { outline: none; scroll-margin: calc(var(--bar-h) + 24px) var(--pad-x) 120px var(--pad-x); }
 body[data-input="keys"] .tab.sel, body[data-input="keys"] .dfbadge.sel, body[data-input="keys"] .chip.sel, body[data-input="keys"] .rbtn.sel, body[data-input="keys"] .btn.sel,
-body[data-input="keys"] .field.sel, body[data-input="keys"] .swatch.sel, body[data-input="keys"] .row-item.sel { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--acc2); }
+body[data-input="keys"] .field.sel, body[data-input="keys"] .row-item.sel { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--acc2); }
 
 /* Buttons */
 .btn { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 22px 0 18px; border: 0; border-radius: 23px; background: var(--s3); color: var(--fg); font-weight: 500; white-space: nowrap; transition: background 0.15s; }
@@ -130,6 +130,21 @@ body[data-input="keys"] .field.sel, body[data-input="keys"] .swatch.sel, body[da
   .tab { flex: 1; flex-direction: column; justify-content: center; gap: 1px; height: 56px; padding: 0; font-size: 11px; }
   .tab span:not(.i) { display: inline; }
 }
+/* Bar shape: full width, page-tinted `::before` veil, no edge line (filter on #top: containing block for the fixed phone tabs). */
+[data-nav="bar"] #top { pointer-events: auto; padding-inline: calc(var(--pad-x) - 12px); }
+[data-nav="bar"] :is(.brand, .tabs, .tools) { border-color: transparent; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-nav="bar"] :is(#top, .tabs)::before { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7); }
+[data-nav="bar"] #top::before { content: ''; }
+@media (max-width: 720px) {
+  [data-nav="bar"] #top { padding-inline: 4px; }
+  [data-nav="bar"] .tabs { left: 0; right: 0; bottom: 0; max-width: none; height: calc(68px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); border: 0; border-radius: 0; }
+  [data-nav="bar"] .tabs::before { content: ''; }
+}
+/* Glass off: solid surfaces. */
+[data-glass="off"] #top { --isle: var(--s1); }
+[data-scheme="dark"][data-glass="off"] #top { --isle: var(--s2); }
+[data-glass="off"] :is(.brand, .tabs, .tools) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-nav="bar"][data-glass="off"] :is(#top, .tabs)::before { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* Mark-only brand: narrow phone; Deep Flow badge on tight widths. */
 @media (max-width: 389px) { .brand span { display: none; } .brand { padding: 0 8px; } }
 @media (max-width: 440px), (min-width: 721px) and (max-width: 860px) { #top:has(.dfbadge) .brand span { display: none; } #top:has(.dfbadge) .brand { padding: 0 8px; } }

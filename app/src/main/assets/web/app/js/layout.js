@@ -6,10 +6,11 @@ const pointer = window.matchMedia && matchMedia('(hover: hover) and (pointer: fi
 
 FT.layouts = [['auto', FT.t('layout_auto')], ['grid', FT.t('layout_grid')], ['tv', FT.t('layout_tv')]];
 
-const stored = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
-
 FT.layout = {
-    mode: () => (FT.layouts.some(([id]) => id === stored()) ? stored() : 'auto'),
+    mode() {
+        const stored = FT.local.get(KEY);
+        return FT.layouts.some(([id]) => id === stored) ? stored : 'auto';
+    },
     current() {
         const mode = FT.layout.mode();
         if (mode !== 'auto') return mode;
@@ -17,7 +18,20 @@ FT.layout = {
     },
     setMode(id) {
         if (!FT.layouts.some(([mode]) => mode === id)) return;
-        try { localStorage.setItem(KEY, id); } catch (e) {}
+        FT.local.set(KEY, id);
     },
 };
+
+// Top bar shape and glass: <html> `data-nav` / `data-glass`, per browser.
+const root = document.documentElement;
+
+FT.topBar = {
+    shapes: [['island', FT.t('nav_island')], ['bar', FT.t('nav_bar')]],
+    shape: () => root.dataset.nav,
+    glass: () => root.dataset.glass !== 'off',
+    setShape(id) { root.dataset.nav = id; FT.local.set('fathom-nav', id); },
+    setGlass(on) { root.dataset.glass = on ? 'on' : 'off'; FT.local.set('fathom-glass', root.dataset.glass); },
+};
+root.dataset.nav = FT.local.get('fathom-nav') === 'bar' ? 'bar' : 'island';
+root.dataset.glass = FT.local.get('fathom-glass') === 'off' ? 'off' : 'on';
 })();

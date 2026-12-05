@@ -62,14 +62,14 @@ const feedbackItems = (el, drop) => {
 FT.menu = {
     isOpen: () => !root().hidden,
 
-    // items: [{ icon, label, run, danger }]
+    // items: [{ icon | lead, label, run, danger, on, key }]; options: { title, anchor, variant }
     open(items, options = {}) {
         if (!items.length) return;
         const list = items.map((item, i) => h('button', {
-            type: 'button', class: 'menu-item' + (item.danger ? ' danger' : '') + (item.on ? ' on' : ''), data: { f: '', key: 'menu-' + i },
+            type: 'button', class: 'menu-item' + (item.danger ? ' danger' : '') + (item.on ? ' on' : ''), data: { f: '', key: item.key || 'menu-' + i },
             onclick: () => { FT.menu.close(); item.run(); },
         }, item.lead || FT.icon(item.icon), item.label));
-        const panel = h('div', { class: 'menu-panel', role: 'menu' }, options.title ? h('div', { class: 'menu-title' }, options.title) : null, list);
+        const panel = h('div', { class: 'menu-panel' + (options.variant ? ' ' + options.variant : ''), role: 'menu' }, options.title ? h('div', { class: 'menu-title' }, options.title) : null, list);
         present(panel, FT.$('[data-f]', panel), () => place(panel, options.anchor));
     },
 

@@ -6,6 +6,13 @@ afterEach(closeAll);
 
 const home = { '/api/v1/recommendations': { videos: [video(1)], hasMore: false }, '/api/v1/history': { videos: [] } };
 const text = (nodes) => [...nodes].map((node) => node.textContent);
+const opened = async (options = routes()) => {
+  const page = await open({ routes: options.routes, hash: '#/settings' });
+  const { document } = page.window;
+  const get = (key) => document.querySelector(`[data-key="${key}"]`);
+  const action = (id) => get('sb-' + id).dataset.action;
+  return { ...page, document, get, action, state: options.state };
+};
 const CATEGORIES = ['sponsor', 'intro', 'outro', 'selfpromo', 'interaction', 'music_offtopic'];
 
 const routes = () => {
@@ -33,29 +40,32 @@ const routes = () => {
 
 test('settings lists SponsorBlock, wellbeing and blocked channels from the phone', async () => {
   const page = await open({ routes: routes().routes, hash: '#/settings' });
-  const headings = text(page.window.document.querySelectorAll('#screen h2'));
+  const headings = text(page.window.document.querySelectorAll('#screen h3'));
   assert.ok(['SponsorBlock', 'Wellbeing', 'Blocked channels'].every((h) => headings.includes(h)), headings.join('|'));
 });
 
-test('a SponsorBlock category action is saved and marked', async () => {
-  const { routes: r, state } = routes();
-  const page = await open({ routes: r, hash: '#/settings' });
-  const { document } = page.window;
-  document.querySelector('[data-key="sb-intro-IGNORE"]').click();
-  await page.settle();
+test('a SponsorBlock category action is picked from its menu, saved and shown', async () => {
+  const { get, action, state, settle } = await opened();
+  get('sb-intro').click();
+  assert.ok(get('sb-intro-SKIP').classList.contains('on'));
+  get('sb-intro-IGNORE').click();
+  await settle();
   assert.strictEqual(state.sb.categories.find((c) => c.id === 'intro').action, 'IGNORE');
-  assert.ok(document.querySelector('[data-key="sb-intro-IGNORE"]').classList.contains('on'));
-  assert.ok(document.querySelector('[data-key="sb-sponsor-SKIP"]').classList.contains('on'));
+  assert.ok(get('sb-intro').textContent.includes('Mark only'));
+  assert.strictEqual(action('sponsor'), 'SKIP');
 });
 
-test('the break reminder saves its switch and its interval', async () => {
-  const { routes: r, state } = routes();
-  const page = await open({ routes: r, hash: '#/settings' });
-  const { document } = page.window;
-  document.querySelector('[data-key="break"]').click();
-  document.querySelector('[data-key="break-every-60"]').click();
-  await page.settle();
+test('a break interval is picked in one press, and off keeps the interval', async () => {
+  const { get, state, settle } = await opened();
+  assert.ok(get('break-0').classList.contains('on'));
+  get('break-60').click();
+  await settle();
   assert.strictEqual(state.wellbeing.breakEnabled, true);
+  assert.strictEqual(state.wellbeing.breakMinutes, 60);
+  assert.ok(get('break-60').classList.contains('on'));
+  get('break-0').click();
+  await settle();
+  assert.strictEqual(state.wellbeing.breakEnabled, false);
   assert.strictEqual(state.wellbeing.breakMinutes, 60);
 });
 
@@ -77,7 +87,7 @@ test('a section whose endpoint is missing is left out and the page still renders
   const { routes: r } = routes();
   delete r['/api/v1/wellbeing'];
   const page = await open({ routes: r, hash: '#/settings' });
-  const headings = text(page.window.document.querySelectorAll('#screen h2'));
+  const headings = text(page.window.document.querySelectorAll('#screen h3'));
   assert.ok(headings.includes('SponsorBlock'));
   assert.ok(!headings.includes('Wellbeing'));
 });
@@ -120,46 +130,70 @@ test('button segments show the skip button, mark-only and old servers behave as 
   assert.strictEqual(plain.document.querySelector('#skip-btn').hidden, false);
 });
 
-test('a choice row is folded to its current value until opened', async () => {
-  const { window } = await open({ routes: routes().routes, hash: '#/settings' });
-  const document = window.document;
-  const head = document.querySelector('[data-key="sb-intro"]');
-  const row = head.closest('.fold');
-  assert.ok(!row.classList.contains('open'));
-  assert.strictEqual(head.getAttribute('aria-expanded'), 'false');
-  assert.ok(head.textContent.includes('Skip'));
-  head.click();
-  assert.ok(row.classList.contains('open'));
-  assert.strictEqual(head.getAttribute('aria-expanded'), 'true');
+test('a skip preset sets every category at once and can be undone', async () => {
+  const { get, action, document, state, settle } = await opened();
+  assert.ok(get('sb-preset-all').classList.contains('on'));
+  get('sb-preset-sponsor').click();
+  await settle();
+  assert.deepStrictEqual(state.sb.categories.map((c) => c.action), ['SKIP', 'IGNORE', 'IGNORE', 'IGNORE', 'IGNORE', 'IGNORE']);
+  assert.ok(get('sb-preset-sponsor').classList.contains('on'));
+  document.querySelector('.toast-undo').click();
+  await settle();
+  assert.ok(state.sb.categories.every((c) => c.action === 'SKIP'));
+  assert.strictEqual(action('intro'), 'SKIP');
+});
+
+test('a preset that fails part way shows what the phone kept', async () => {
+  const options = routes();
+  const answer = options.routes['/api/v1/sponsorblock'];
+  options.routes['/api/v1/sponsorblock'] = (params) => answer(params.category === 'outro' ? {} : params);
+  const failing = await opened(options);
+  const request = failing.FT.api.sponsorBlock;
+  failing.FT.api.sponsorBlock = (changes) => (changes && changes.category === 'outro' ? Promise.reject(new Error('no')) : request(changes));
+  failing.get('sb-preset-manual').click();
+  await failing.settle();
+  assert.strictEqual(failing.action('sponsor'), 'SKIP_BUTTON');
+  assert.strictEqual(failing.action('outro'), 'SKIP');
+  assert.ok(failing.get('sb-preset-custom').classList.contains('on'));
+  assert.strictEqual(failing.document.querySelector('#toast').textContent, 'Could not save that');
+});
+
+test('a switch change can be undone from the toast', async () => {
+  const { get, document, state, settle } = await opened();
+  get('sponsorblock').click();
+  await settle();
+  assert.strictEqual(state.sb.enabled, true);
+  assert.strictEqual(document.querySelector('#toast').firstChild.textContent, 'On: Skip segments automatically');
+  document.querySelector('.toast-undo').click();
+  await settle();
+  assert.strictEqual(state.sb.enabled, false);
+  assert.ok(!get('sponsorblock').classList.contains('on'));
 });
 
 test('changes made on the phone show on the open settings page', async () => {
-  const { routes: r, state } = routes();
-  const page = await open({ routes: r, hash: '#/settings' });
-  const { document } = page.window;
-  const on = (key) => document.querySelector(`[data-key="${key}"]`).classList.contains('on');
+  const { get, action, document, state, settle, window } = await opened();
+  const on = (key) => get(key).classList.contains('on');
   assert.strictEqual(on('sponsorblock'), false);
   state.sb.enabled = true;
   state.sb.categories.find((c) => c.id === 'intro').action = 'DISABLED';
   state.wellbeing.breakEnabled = true;
   state.wellbeing.breakMinutes = 60;
-  document.dispatchEvent(new page.window.Event('visibilitychange'));
-  await page.settle();
+  document.dispatchEvent(new window.Event('visibilitychange'));
+  await settle();
   assert.strictEqual(on('sponsorblock'), true);
-  assert.strictEqual(on('break'), true);
-  assert.ok(on('sb-intro-DISABLED'));
-  assert.ok(on('break-every-60'));
-  assert.ok(document.querySelector('[data-key="sb-intro"]').textContent.includes('Off'));
+  assert.strictEqual(action('intro'), 'DISABLED');
+  assert.ok(get('sb-intro').textContent.includes('Off'));
+  assert.ok(on('break-60'));
 });
 
 test('a refresh does not rebuild unchanged rows', async () => {
   const { routes: r } = routes();
   const page = await open({ routes: r, hash: '#/settings' });
   const { document } = page.window;
-  const before = document.querySelector('[data-key="sb-intro-SKIP"]');
+  const before = document.querySelector('[data-key="sb-intro"] em');
   document.dispatchEvent(new page.window.Event('visibilitychange'));
   await page.settle();
-  assert.strictEqual(document.querySelector('[data-key="sb-intro-SKIP"]'), before);
+  assert.strictEqual(document.querySelector('[data-key="sb-intro"] em'), before);
 });
 
 test('the blocked list follows the phone', async () => {
@@ -179,37 +213,81 @@ test('the blocked list follows the phone', async () => {
   assert.strictEqual(document.querySelectorAll('[data-key^="unblock:"]').length, 0);
 });
 
-test('settings groups its sections into panels behind a side nav and shows one at a time', async () => {
-  const { document } = (await open({ routes: routes().routes, hash: '#/settings' })).window;
-  const tabs = [...document.querySelectorAll('.set-tab')];
+test('settings sorts its cards into sub-tabs and shows one panel at a time', async () => {
+  const { document, get } = await opened();
+  const tabs = [...document.querySelectorAll('.set-head .pill')];
   assert.deepStrictEqual(tabs.map((tab) => tab.dataset.key), ['panel-appearance', 'panel-content', 'panel-services', 'panel-focus', 'panel-device']);
-  const shown = () => [...document.querySelectorAll('.panel')].map((panel) => !panel.hidden);
+  const shown = () => [...document.querySelectorAll('.set-panel')].map((panel) => !panel.hidden);
   assert.deepStrictEqual(shown(), [true, false, false, false, false]);
-  document.querySelector('[data-key="panel-services"]').click();
+  get('panel-services').click();
   assert.deepStrictEqual(shown(), [false, false, true, false, false]);
-  assert.strictEqual(document.querySelector('.set-tab[aria-current]').dataset.key, 'panel-services');
+  assert.strictEqual(document.querySelector('.set-head .pill[aria-current]').dataset.key, 'panel-services');
 });
 
-test('switching SponsorBlock off hides its categories', async () => {
-  const { document } = (await open({ routes: routes().routes, hash: '#/settings' })).window;
-  const card = document.querySelector('[data-key="sponsorblock"]').closest('.group');
-  assert.ok(card.classList.contains('off'));
-  document.querySelector('[data-key="sponsorblock"]').click();
-  assert.ok(!card.classList.contains('off'));
+test('a search finds settings across tabs, and clearing it returns to the tab', async () => {
+  const { document, get, window } = await opened();
+  get('panel-content').click();
+  const input = document.querySelector('.set-search input');
+  const find = (query) => { input.value = query; input.dispatchEvent(new window.Event('input')); };
+  const panels = () => [...document.querySelectorAll('.set-panel')].filter((panel) => !panel.hidden).map((panel) => panel.dataset.panel);
+  find('shorts');
+  assert.deepStrictEqual(panels(), ['content']);
+  assert.ok(get('hide-watched').closest('.setting').hidden);
+  assert.ok(!get('hide-shorts').closest('.setting').hidden);
+  find('break');
+  assert.deepStrictEqual(panels(), ['focus']);
+  find('zzzz');
+  assert.deepStrictEqual(panels(), []);
+  assert.strictEqual(document.querySelector('.set-none').hidden, false);
+  find('');
+  assert.deepStrictEqual(panels(), ['content']);
+  assert.ok(!get('hide-watched').closest('.setting').hidden);
+  assert.strictEqual(document.querySelector('.set-none').hidden, true);
 });
 
-test('each nav entry says what is set, and follows changes', async () => {
-  const page = await open({ routes: routes().routes, hash: '#/settings' });
-  const { document } = page.window;
-  const caption = (id) => document.querySelector(`[data-key="panel-${id}"] .set-sum`).textContent;
-  assert.strictEqual(caption('services'), '0 of 1 on');
-  assert.strictEqual(caption('content'), '2 blocked');
-  assert.strictEqual(caption('focus'), 'All off');
-  document.querySelector('[data-key="sponsorblock"]').click();
-  document.querySelector('[data-key="hide-shorts"]').click();
-  document.querySelector('[data-key="break"]').click();
-  await page.settle();
-  assert.strictEqual(caption('services'), '1 of 1 on');
-  assert.strictEqual(caption('content'), '1 filters on · 2 blocked');
-  assert.strictEqual(caption('focus'), 'Break reminder 30 min');
+test('with automatic skipping off the categories stay adjustable and the note says so', async () => {
+  const { document, get } = await opened();
+  const card = get('sponsorblock').closest('.set-card');
+  assert.ok(card.textContent.includes('Automatic skipping is off'));
+  get('sponsorblock').click();
+  assert.ok(card.textContent.includes('Pick a category'));
+  assert.strictEqual(document.querySelectorAll('.sb-chip').length, 6);
+});
+
+test('the theme preview follows layout and profile, and a hovered palette is not saved', async () => {
+  const { document, get, FT, window, settle } = await opened();
+  const preview = document.querySelector('.pv');
+  get('layout-grid').click();
+  assert.strictEqual(preview.dataset.layout, 'grid');
+  get('layout-tv').click();
+  assert.strictEqual(preview.dataset.layout, 'tv');
+  const hover = (type) => { const event = new window.Event(type); event.pointerType = 'mouse'; get('palette-ember').dispatchEvent(event); };
+  hover('pointerenter');
+  assert.strictEqual(document.documentElement.dataset.palette, 'ember');
+  assert.strictEqual(FT.theme.palette(), 'fathom');
+  hover('pointerleave');
+  assert.strictEqual(document.documentElement.dataset.palette, 'fathom');
+  get('palette-moss').click();
+  assert.strictEqual(window.localStorage.getItem('fathom-palette'), 'moss');
+  document.querySelector('.toast-undo').click();
+  await settle();
+  assert.strictEqual(document.documentElement.dataset.palette, 'fathom');
+  assert.ok(get('palette-fathom').classList.contains('on'));
+});
+
+test('top bar shape and glass are kept in this browser and can be undone', async () => {
+  const { document, get, window, settle, requests } = await opened();
+  const root = document.documentElement;
+  assert.strictEqual(root.dataset.nav, 'island');
+  assert.strictEqual(root.dataset.glass, 'on');
+  get('nav-bar').click();
+  assert.strictEqual(root.dataset.nav, 'bar');
+  assert.strictEqual(window.localStorage.getItem('fathom-nav'), 'bar');
+  document.querySelector('.toast-undo').click();
+  assert.strictEqual(root.dataset.nav, 'island');
+  get('glass').click();
+  await settle();
+  assert.strictEqual(root.dataset.glass, 'off');
+  assert.strictEqual(window.localStorage.getItem('fathom-glass'), 'off');
+  assert.ok(!requests.some((r) => r.params.glass !== undefined || r.params.nav !== undefined));
 });

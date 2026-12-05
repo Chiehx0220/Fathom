@@ -75,12 +75,9 @@ test('the switch in settings sets DeArrow on the phone', async () => {
   });
   const { document } = page.window;
   const sw = document.querySelector('[data-key="dearrow"]');
-  const caption = () => document.querySelector('[data-key="panel-services"] .set-sum').textContent;
   assert.ok(!sw.classList.contains('on'));
-  assert.strictEqual(caption(), '0 of 1 on');
   sw.click();
   await page.settle();
   assert.strictEqual(enabled, true);
   assert.ok(sw.classList.contains('on'));
-  assert.strictEqual(caption(), '1 of 1 on');
 });

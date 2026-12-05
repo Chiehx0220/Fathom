@@ -1,7 +1,6 @@
 // Theme = palette + mode, attributes on <html> (FT_setTheme, index.html); styles in tokens.css; per-browser.
 (() => {
 
-const save = (key, value) => { try { localStorage.setItem(key, value); } catch (e) {} };
 const root = document.documentElement;
 
 FT.palettes = [
@@ -18,18 +17,28 @@ FT.palettes = [
 
 FT.modes = [['light', FT.t('mode_light')], ['dark', FT.t('mode_dark')], ['oled', FT.t('mode_oled')], ['auto', FT.t('mode_auto')]];
 
+// Chosen palette while another is previewed.
+let chosen = null;
+
 FT.theme = {
-    palette: () => root.dataset.palette,
+    palette: () => chosen || root.dataset.palette,
     mode: () => root.dataset.mode,
     setPalette(id) {
         if (!FT.palettes.some((p) => p.id === id)) return;
+        chosen = null;
         window.FT_setTheme(id, FT.theme.mode());
-        save('fathom-palette', id);
+        FT.local.set('fathom-palette', id);
+    },
+    // Unsaved look; null restores.
+    preview(id) {
+        const own = FT.theme.palette();
+        chosen = id && id !== own ? own : null;
+        window.FT_setTheme(id || own, FT.theme.mode());
     },
     setMode(id) {
         if (!FT.modes.some(([mode]) => mode === id)) return;
         window.FT_setTheme(FT.theme.palette(), id);
-        save('fathom-mode', id);
+        FT.local.set('fathom-mode', id);
     },
 };
 

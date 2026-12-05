@@ -12,8 +12,8 @@ const PREVIEW_MAX = 36;
 // Optional shelves of the last visit (skeleton layout).
 const RESUME_KEY = 'ft.home.resume';
 const LATER_KEY = 'ft.home.later';
-const remember = (key, present) => { try { localStorage.setItem(key, present ? '1' : '0'); } catch (e) { /* storage blocked */ } };
-const recall = (key) => { try { return localStorage.getItem(key) === '1'; } catch (e) { return false; } };
+const remember = (key, present) => FT.local.set(key, present ? '1' : '0');
+const recall = (key) => FT.local.get(key) === '1';
 
 // Grid preview: visible card count; full rows beyond the first.
 const visibleCards = (columns, rows, count) => {

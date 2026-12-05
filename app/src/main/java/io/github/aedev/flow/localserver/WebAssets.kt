@@ -13,6 +13,7 @@ object WebAssets {
             "app/css/shell.css",
             "app/css/cards.css",
             "app/css/screens.css",
+            "app/css/settings.css",
             "app/css/watch.css",
             "app/css/overlay.css",
         )
@@ -62,6 +63,7 @@ object WebAssets {
             "app/js/blocked.js",
             "app/js/watch.js",
             "app/js/channel.js",
+            "app/js/settings-preview.js",
             "app/js/settings-extra.js",
             "app/js/settings.js",
             "app/js/boot.js",

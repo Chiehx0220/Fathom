@@ -2,8 +2,8 @@
 (() => {
 const KEY = 'fathom-player';
 
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
-const store = (changes) => { try { localStorage.setItem(KEY, JSON.stringify({ ...load(), ...changes })); } catch (e) {} };
+const load = () => { try { return JSON.parse(FT.local.get(KEY)) || {}; } catch (e) { return {}; } };
+const store = (changes) => FT.local.set(KEY, JSON.stringify({ ...load(), ...changes }));
 
 FT.playerCore.prefs = {
     save: (media) => store({ volume: media.volume, muted: media.muted, rate: media.playbackRate }),

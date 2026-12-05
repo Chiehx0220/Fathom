@@ -8,17 +8,13 @@ const GROUP_KEY = 'fathom-subs-group';
 
 // 'all' | service id; `used`: services with subscriptions.
 const subsSource = (params, used) => {
-    let saved = null;
-    try { saved = localStorage.getItem(SOURCE_KEY); } catch (e) {}
-    const raw = params.src ?? saved;
+    const raw = params.src ?? FT.local.get(SOURCE_KEY);
     return used.some((s) => String(s.id) === raw) ? raw : 'all';
 };
 
 // Phone group name; '' = all.
 const subsGroup = (params, groups) => {
-    let saved = null;
-    try { saved = localStorage.getItem(GROUP_KEY); } catch (e) {}
-    const name = params.grp ?? saved;
+    const name = params.grp ?? FT.local.get(GROUP_KEY);
     return groups.some((g) => g.name === name) ? name : '';
 };
 
@@ -26,7 +22,8 @@ const tabRow = (active, go) => FT.tabRow(SUBSCRIPTIONS_TABS.map(([id, label]) =>
 
 const subsPills = (tab, src, used, grp, groups) => {
     const go = (nextTab, nextSrc, nextGrp = grp) => () => {
-        try { localStorage.setItem(SOURCE_KEY, nextSrc); localStorage.setItem(GROUP_KEY, nextGrp); } catch (e) {}
+        FT.local.set(SOURCE_KEY, nextSrc);
+        FT.local.set(GROUP_KEY, nextGrp);
         location.hash = `#/subscriptions?tab=${nextTab}&src=${nextSrc}&grp=${FT.enc(nextGrp)}`;
     };
     const sets = [

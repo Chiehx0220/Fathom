@@ -31,6 +31,13 @@ FT.h = (tag, props, ...kids) => {
     return el;
 };
 
+// Browser storage; blocked: read null, write ignored.
+FT.local = {
+    get: (key) => { try { return localStorage.getItem(key); } catch (e) { return null; } },
+    set: (key, value) => { try { localStorage.setItem(key, value); } catch (e) {} },
+    remove: (key) => { try { localStorage.removeItem(key); } catch (e) {} },
+};
+
 // Material icon by name (bundled font); transport glyphs: filled.
 const FILLED = new Set(['play_arrow', 'pause']);
 FT.icon = (name, extra = '') => FT.h('span', { class: ['i', FILLED.has(name) ? 'fill' : '', extra].filter(Boolean).join(' '), 'aria-hidden': 'true' }, name);

@@ -13,8 +13,8 @@ let pointerY = innerHeight / 2;
 
 const code = () => { try { return sessionStorage.getItem(KEY); } catch (e) { return null; } };
 const setCode = (value) => { try { if (value) sessionStorage.setItem(KEY, value); else sessionStorage.removeItem(KEY); } catch (e) {} };
-const optedOut = () => { try { return localStorage.getItem(OPT_OUT) === '1'; } catch (e) { return false; } };
-const setOptOut = (value) => { try { if (value) localStorage.setItem(OPT_OUT, '1'); else localStorage.removeItem(OPT_OUT); } catch (e) {} };
+const optedOut = () => FT.local.get(OPT_OUT) === '1';
+const setOptOut = (value) => (value ? FT.local.set(OPT_OUT, '1') : FT.local.remove(OPT_OUT));
 
 // ---- Pointer and key hints ----
 
