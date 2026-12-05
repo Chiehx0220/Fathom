@@ -5,11 +5,30 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>{{appName}}</title>
-<!-- Pairing page: standalone; only the launcher icon is served before pairing. -->
+<!-- Pairing page: standalone, server-inlined colour tokens; pre-pairing asset: launcher icon only. -->
 <link rel="icon" type="image/png" href="/app-icon.png">
 <style>
-:root { --bg: #F6F1E4; --card: #FFFCF4; --fg: #0F1D33; --mute: #56627A; --acc: #3F73D6; --err: #B3261E; --line: rgba(15, 29, 51, .16); color-scheme: light dark; }
-@media (prefers-color-scheme: dark) { :root { --bg: #0B1524; --card: #12223A; --fg: #E8EEF6; --mute: #92A4BC; --acc: #7FA8F0; --err: #FF8A80; --line: rgba(232, 238, 246, .2); } }
+{{tokens}}
+</style>
+<script>
+// Web app's saved theme (theme.js keys, default light); none: system scheme. Device palette: default.
+(() => {
+  const read = (key) => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+  const system = window.matchMedia && matchMedia('(prefers-color-scheme: dark)');
+  const paint = () => {
+    const palette = read('fathom-palette'), saved = read('fathom-mode');
+    const mode = saved || (palette ? 'light' : 'auto');
+    const root = document.documentElement;
+    root.dataset.palette = palette && palette !== 'device' ? palette : 'fathom';
+    root.dataset.scheme = (mode === 'auto' ? !!(system && system.matches) : mode !== 'light') ? 'dark' : 'light';
+    root.toggleAttribute('data-oled', mode === 'oled');
+  };
+  paint();
+  if (system && system.addEventListener) system.addEventListener('change', paint);
+})();
+</script>
+<style>
+:root { --card: var(--s1); --err: var(--danger); --line: color-mix(in srgb, var(--fg) 18%, transparent); }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; overflow: hidden; background: var(--bg); color: var(--fg);
   font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", sans-serif; }

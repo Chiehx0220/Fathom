@@ -104,7 +104,9 @@ object WebAssets {
                     Integer.toHexString(
                         ((appCss.hashCode() * 31 + appJs.hashCode()) * 31 + vendorVersion.hashCode()) * 31 + appStrings.hashCode(),
                     ),
-                    join(app, listOf("pair/index.html")).fillAppName(appName),
+                    join(app, listOf("pair/index.html"))
+                        .fillAppName(appName)
+                        .replace("{{tokens}}", join(app, listOf("app/css/tokens.css"))),
                 )
         }
     }
