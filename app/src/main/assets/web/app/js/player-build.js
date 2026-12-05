@@ -5,20 +5,36 @@ const P = FT.playerCore;
 // Lazy player modules (1.8 MB), versioned by /app.js ?v=.
 const APP_VERSION = new URL(document.currentScript.src).searchParams.get('v') || '';
 const vendor = (path) => `/vendor/videojs/${path}?v=${APP_VERSION}`;
-const loadPlayer = (way) => Promise.all([
-    import(vendor('video.js')),
-    way.tag === 'video' ? null : import(vendor(`media/${way.tag}.js`)),
-]);
+const SKIN_TAG = 'video-skin';
+const LIVE_BUTTON = 'media-live-button';
 
-// Skin shadow-root CSS: stage-owned backdrop, mini controls hidden, cast button enabled, live badge, SponsorBlock marks.
+// Element set and module list per stream. Live edge state: live player feature set only.
+const partsOf = (way, live) => {
+    const adapter = way.tag === 'video' ? null : way.tag;
+    const playerTag = live ? 'live-video-player' : 'video-player';
+    return {
+        playerTag,
+        modules: ['video.js', live && 'live-video.js', adapter && `media/${adapter}.js`].filter(Boolean),
+        tags: [playerTag, SKIN_TAG, live && LIVE_BUTTON, adapter].filter(Boolean),
+    };
+};
+
+const loadPlayer = async ({ modules, tags }) => {
+    await Promise.all(modules.map((path) => import(vendor(path))));
+    await Promise.all(tags.map((tag) => customElements.whenDefined(tag)));
+};
+
+// Skin shadow-root CSS: backdrop, mini mode, cast button, live button, SponsorBlock marks.
 const SKIN_STYLE = `
 .media-skin .media-container, .media-skin.media-container { background-color: transparent; }
 :host([data-mini]) media-controls, :host([data-mini]) media-title { display: none !important; }
 media-cast-button[hidden] { display: inline-flex !important; }
 :host([data-live]) .video-time-slider-group media-time-slider, :host([data-live]) .video-time-slider-group media-time, :host([data-live]) media-seek-button { display: none !important; }
-:host([data-live]) .video-time-slider-group { display: flex; align-items: center; gap: 6px; }
-:host([data-live]) .video-time-slider-group::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #ff3b30; }
-:host([data-live]) .video-time-slider-group::after { content: 'LIVE'; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
+:host([data-live]) .video-time-slider-group { display: flex; align-items: center; justify-content: flex-start; }
+.media-button.media-live-button { display: inline-flex; align-items: center; gap: 6px; width: auto; padding-inline: 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.05em; line-height: 1; text-transform: uppercase; opacity: 1; }
+.media-live-button::before { content: ''; width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: currentColor; opacity: 0.45; }
+.media-live-button[data-live-edge]::before { background: #ff3b30; opacity: 1; }
+.media-live-button[data-live-edge] { cursor: default; }
 media-cast-button, media-cast-button[data-disabled], media-cast-button[aria-disabled] { opacity: 1 !important; pointer-events: auto !important; cursor: pointer; }
 .sb-mark { position: absolute; top: 50%; height: 4px; transform: translateY(-50%); min-width: 3px; border-radius: 2px; pointer-events: none; background: #00D400; opacity: 0.9; }
 .sb-mark.intro, .sb-mark.outro { background: #00FFFF; }
@@ -49,6 +65,8 @@ const bindMedia = (media) => {
     media.addEventListener('timeupdate', P.segments.watch);
     media.addEventListener('pause', P.progress.report);
     media.addEventListener('ended', P.upNext.schedule);
+    // Replay: card obsolete.
+    media.addEventListener('play', P.upNext.cancel);
     media.addEventListener('play', P.dock.paintPlay);
     media.addEventListener('pause', P.dock.paintPlay);
     media.addEventListener('volumechange', () => { if (restored) P.prefs.save(media); });
@@ -71,6 +89,12 @@ const teardown = () => {
     P.stage().classList.remove('fills');
 };
 
+// Official live button, time-slider slot of the on-demand skin.
+const addLiveButton = (root) => {
+    const group = root.querySelector('.video-time-slider-group');
+    if (group) group.append(Object.assign(document.createElement(LIVE_BUTTON), { className: 'media-button media-live-button' }));
+};
+
 // Post-connect shadow-root injection.
 const skinReady = (skin) => new Promise((resolve) => {
     const started = performance.now();
@@ -81,16 +105,15 @@ const skinReady = (skin) => new Promise((resolve) => {
 // Player replacement; null if superseded.
 const build = async (info, way, owner) => {
     teardown();
-    const playerTag = 'video-player';
-    const skinTag = 'video-skin';
-    await loadPlayer(way);
-    await Promise.all([playerTag, skinTag, ...(way.tag === 'video' ? [] : [way.tag])].map((tag) => customElements.whenDefined(tag)));
+    const live = !!(info.isLive || way.liveRoom);
+    const parts = partsOf(way, live);
+    await loadPlayer(parts);
     if (P.current !== owner) return null;
-    const host = document.createElement(playerTag);
+    const host = document.createElement(parts.playerTag);
     host.setAttribute('content-title', info.title || '');
-    const skin = document.createElement(skinTag);
+    const skin = document.createElement(SKIN_TAG);
     skin.toggleAttribute('data-mini', P.dockMode === 'mini');
-    skin.toggleAttribute('data-live', !!(info.isLive || way.liveRoom));
+    skin.toggleAttribute('data-live', live);
     const media = document.createElement(way.tag);
     media.setAttribute('playsinline', '');
     media.setAttribute('crossorigin', '');
@@ -103,6 +126,7 @@ const build = async (info, way, owner) => {
         const style = document.createElement('style');
         style.textContent = SKIN_STYLE;
         skin.shadowRoot.append(style);
+        if (live) addLiveButton(skin.shadowRoot);
         const castButton = skin.shadowRoot.querySelector('media-cast-button');
         if (castButton) {
             const open = (e) => { e.preventDefault(); e.stopImmediatePropagation(); FT.cast.open(info); };

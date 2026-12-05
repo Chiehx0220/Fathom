@@ -1,26 +1,25 @@
 #!/usr/bin/env node
-// Copies the parts of Video.js 10's CDN build the web UI uses into app/src/main/assets/web/vendor/videojs
-// (the page loads the player from the phone, no outside host).
+// Video.js 10 CDN build subset -> app/src/main/assets/web/vendor/videojs (self-hosted player).
 //
-//   node scripts/vendor-videojs.js            vendor the version in VERSION below
-//   node scripts/vendor-videojs.js 10.0.2     vendor another version
+//   node scripts/vendor-videojs.js            pinned VERSION
+//   node scripts/vendor-videojs.js 10.7.0     version override
 //
-// CDN entry files import shared, content-hashed chunks, so a file cannot be copied alone: follows every import
-// from the entries and copies exactly what they reach. Source maps, dev builds, type files, locale packs and unused media components stay behind.
-// Run again to upgrade, then commit the result.
+// Import-graph walk from ENTRIES (content-hashed chunks). Excluded: source maps, dev builds, typings, locale packs,
+// unreferenced components. Upgrade: rerun, commit.
 
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const VERSION = process.argv[2] || '10.0.1';
+const VERSION = process.argv[2] || '10.7.1';
 const ROOT = path.join(__dirname, '..');
 const DEST = path.join(ROOT, 'app/src/main/assets/web/vendor/videojs');
 
-// video.js: the player and its skin (on-demand and live; live hides the time slider in CSS).
-// media/hlsjs-video.js: HLS through hls.js (live rooms and on-demand video alike).
-const ENTRIES = ['video.js', 'media/hlsjs-video.js'];
+// video.js: on-demand player and skin.
+// live-video.js: live feature set, <media-live-button>.
+// media/hlsjs-video.js: hls.js adapter.
+const ENTRIES = ['video.js', 'live-video.js', 'media/hlsjs-video.js'];
 const EXTRA = ['global.css', 'LICENSE', 'package.json'];
 
 const IMPORT = /(?:\bfrom|\bimport)\s*["'](\.{1,2}\/[^"']+)["']|import\(\s*["'](\.{1,2}\/[^"']+)["']\s*\)/g;
