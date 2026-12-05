@@ -31,7 +31,7 @@ FT.register('mylist', {
             before: [],
             lead: [ghostHead(FT.button(FT.t('rename'), 'title', null), FT.button(FT.t('delete_playlist'), 'delete', null))],
             queue: true,
-            empty: { icon: 'playlist_remove', title: FT.t('playlist_empty'), text: FT.t('playlist_empty_hint') },
+            empty: { art: 'boat', title: FT.t('playlist_empty'), text: FT.t('playlist_empty_hint') },
             decorate: (row) => { row.fromPlaylist = id; },
             fetch: async () => {
                 const body = await FT.api.myList(id);
@@ -51,7 +51,7 @@ FT.register('playlist', {
             before: [],
             lead: [ghostHead(FT.button(FT.t('bookmark'), 'star', null))],
             queue: true,
-            empty: { icon: 'playlist_remove', title: FT.t('playlist_empty'), text: FT.t('playlist_empty_hint') },
+            empty: { art: 'boat', title: FT.t('playlist_empty'), text: FT.t('playlist_empty_hint') },
             fetch: async (cursor) => {
                 const body = await FT.api.playlist(service, id, cursor);
                 if (!meta) {

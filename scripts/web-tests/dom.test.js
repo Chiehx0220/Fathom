@@ -193,6 +193,19 @@ test('cards load the smaller YouTube picture while the featured video keeps the 
     ['https://i.ytimg.com/vi/id1/hqdefault.jpg', 'https://i.ytimg.com/vi/id2/hqdefault.jpg']);
 });
 
+test('a featured video without the large YouTube picture falls back to the smaller one', async () => {
+  const bare = video(1, { thumbnailUrl: 'https://i.ytimg.com/vi/id1/hq720.jpg' });
+  const page = await open({ routes: { '/api/v1/recommendations': { videos: [bare], hasMore: false }, '/api/v1/history': { videos: [] } } });
+  const img = page.window.document.querySelector('#screen .hero img');
+  const loaded = (width) => {
+    Object.defineProperty(img, 'naturalWidth', { value: width, configurable: true });
+    img.dispatchEvent(new page.window.Event('load'));
+    return img.getAttribute('src');
+  };
+  assert.strictEqual(loaded(1280), 'https://i.ytimg.com/vi/id1/hq720.jpg');
+  assert.strictEqual(loaded(120), 'https://i.ytimg.com/vi/id1/hqdefault.jpg');
+});
+
 const leave = async (page, hash) => { page.window.location.hash = hash; await page.settle(); };
 const asked = (page, path) => page.requests.filter((r) => r.path === path).length;
 const away = { ...home, '/api/v1/settings': {} };

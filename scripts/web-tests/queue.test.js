@@ -90,6 +90,30 @@ test('when a video ends, the queue decides what comes next', async () => {
   P.upNext.cancel();
 });
 
+test('the up-next card survives the mini player and counts only in the full dock', async () => {
+  const { FT, P } = await ended();
+  P.tree.media = { paused: true };
+  const card = () => P.tree.skin.querySelector('.upnext');
+  P.upNext.schedule();
+  assert.strictEqual(P.upNext.active(), true);
+  P.dock.set('mini');
+  assert.ok(card());
+  assert.strictEqual(P.upNext.active(), false);
+  assert.strictEqual(P.upNext.back('back'), false);
+  P.dock.set('full');
+  assert.strictEqual(P.upNext.active(), true);
+  P.dock.set('off');
+  assert.strictEqual(card(), null);
+  // Ended while mini: offered on return.
+  P.dock.set('mini');
+  P.upNext.schedule();
+  assert.strictEqual(P.upNext.active(), false);
+  P.dock.set('full');
+  assert.strictEqual(P.upNext.active(), true);
+  P.upNext.cancel();
+  assert.strictEqual(FT.player.upNextActive, false);
+});
+
 test('loop one replays the same video instead of offering another', async () => {
   const { P, calls } = await ended('one');
   P.upNext.schedule();

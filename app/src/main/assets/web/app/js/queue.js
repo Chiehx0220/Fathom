@@ -3,6 +3,16 @@
 const h = FT.h;
 const KEY = 'fathom-queue';
 const LOOPS = ['off', 'all', 'one'];
+// Material Shuffle / Repeat / RepeatOne paths.
+const SHUFFLE = 'M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z';
+const REPEAT = 'M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z';
+const REPEAT_ONE = REPEAT + 'M13 15V9h-1l-2 1v1h1.5v4H13z';
+const LOOP_LOOK = {
+    off: () => [FT.t('queue_loop_off'), REPEAT],
+    all: () => [FT.t('queue_loop_all'), REPEAT],
+    one: () => [FT.t('queue_loop_one'), REPEAT_ONE],
+};
+const UPCOMING_ROWS = 20;
 const KEEP = ['url', 'title', 'thumbnailUrl', 'channelName', 'channelId', 'serviceId', 'duration', 'viewCount', 'uploadDate', 'local'];
 
 let state = null;
@@ -32,6 +42,53 @@ const arrange = (count, first, shuffle) => {
 };
 
 const clip = (video) => Object.fromEntries(KEEP.filter((k) => video[k] !== undefined).map((k) => [k, video[k]]));
+
+// Round icon control: label for assistive tech and hover.
+const control = (key, label, glyph, press, state = '') => {
+    const btn = FT.button(label, null, press, `round ${state}`, key);
+    btn.append(glyph);
+    btn.title = label;
+    return btn;
+};
+
+const step = (key, label, icon, video) => {
+    const btn = control(key, label, FT.icon(icon), () => { if (video) location.hash = FT.link.watch(video); }, video ? '' : 'off');
+    if (!video) btn.setAttribute('aria-disabled', 'true');
+    return btn;
+};
+
+const toggle = (key, label, path, on, press) => {
+    const btn = control(key, label, FT.pathIcon(path), press, on ? 'on' : '');
+    btn.setAttribute('aria-pressed', String(on));
+    return btn;
+};
+
+const header = () => h('div', { class: 'queue-head' },
+    h('h2', {}, FT.t('queue')),
+    h('span', { class: 'queue-place' }, FT.t('queue_position', FT.queue.position())),
+    control('queue-close', FT.t('queue_close'), FT.icon('close'), () => FT.queue.clear()));
+
+const controls = () => {
+    const loop = FT.queue.loop();
+    const [loopLabel, loopPath] = LOOP_LOOK[loop]();
+    return h('div', { class: 'queue-bar' },
+        step('queue-prev', FT.t('queue_previous'), 'skip_previous', FT.queue.previous()),
+        step('queue-next', FT.t('queue_next'), 'skip_next', FT.queue.next()),
+        toggle('queue-shuffle', FT.t('queue_shuffle'), SHUFFLE, FT.queue.shuffle(), () => FT.queue.toggleShuffle()),
+        toggle('queue-loop', loopLabel, loopPath, loop !== 'off', () => FT.queue.setLoop(LOOPS[(LOOPS.indexOf(loop) + 1) % LOOPS.length])));
+};
+
+// Current video marked, then numbered upcoming.
+const rows = () => {
+    const { at: place } = FT.queue.position();
+    const videos = [FT.queue.current(), ...FT.queue.upcoming().slice(0, UPCOMING_ROWS)];
+    return FT.sideList(h('div', { class: 'list' }, videos.map((video, i) => {
+        const row = FT.videoRow(video, 'q:' + video.url);
+        row.classList.toggle('now', !i);
+        row.prepend(h('span', { class: 'queue-no' }, i ? String(place + i) : FT.icon('play_arrow')));
+        return row;
+    })));
+};
 
 FT.queue = {
     active: () => !!state && !!at(state.pos),
@@ -86,27 +143,12 @@ FT.queue = {
         save();
     },
 
-    // Watch-page controls and upcoming list; null without queue.
+    // Watch-page card; empty without queue.
     panel() {
         const holder = h('div', { class: 'queue' });
         const paint = () => {
-            if (!FT.queue.active()) { holder.replaceChildren(); return; }
-            const place = FT.queue.position();
-            const go = (video) => () => { location.hash = FT.link.watch(video); };
-            const prev = FT.queue.previous();
-            const next = FT.queue.next();
-            const loop = FT.queue.loop();
-            const controls = h('div', { class: 'pills' },
-                h('span', { class: 'queue-place' }, FT.t('queue_position', { at: place.at, of: place.of })),
-                FT.pill(FT.t('queue_previous'), null, false, prev ? go(prev) : () => {}, 'queue-prev'),
-                FT.pill(FT.t('queue_next'), null, false, next ? go(next) : () => {}, 'queue-next'),
-                FT.pill(FT.t('queue_shuffle'), null, FT.queue.shuffle(), () => FT.queue.toggleShuffle(), 'queue-shuffle'),
-                FT.pill(FT.t(loop === 'one' ? 'queue_loop_one' : loop === 'all' ? 'queue_loop_all' : 'queue_loop_off'), null, loop !== 'off',
-                    () => FT.queue.setLoop(LOOPS[(LOOPS.indexOf(loop) + 1) % LOOPS.length]), 'queue-loop'),
-                FT.pill(FT.t('queue_close'), null, false, () => FT.queue.clear(), 'queue-close'));
-            const upcoming = FT.queue.upcoming();
-            holder.replaceChildren(h('div', { class: 'queue-head' }, h('h2', {}, FT.t('queue')), controls),
-                upcoming.length ? FT.sideList(h('div', { class: 'list' }, upcoming.slice(0, 20).map((v) => FT.videoRow(v, 'q:' + v.url)))) : null);
+            if (!FT.queue.active()) holder.replaceChildren();
+            else holder.replaceChildren(h('div', { class: 'queue-card' }, header(), controls(), rows()));
         };
         paint();
         holder.stop = FT.on('ft:queue', paint);
@@ -117,7 +159,7 @@ FT.queue = {
     buttons(getVideos) {
         return h('div', { class: 'btns queue-start' },
             FT.button(FT.t('play_all'), 'play_arrow', () => FT.queue.start(getVideos()), 'primary', 'play-all'),
-            FT.button(FT.t('queue_shuffle'), null, () => { const list = getVideos(); FT.queue.start(list, { shuffle: true, from: Math.floor(Math.random() * list.length) }); }, '', 'shuffle-all'));
+            FT.button(FT.t('queue_shuffle'), FT.pathIcon(SHUFFLE), () => { const list = getVideos(); FT.queue.start(list, { shuffle: true, from: Math.floor(Math.random() * list.length) }); }, '', 'shuffle-all'));
     },
 };
 })();

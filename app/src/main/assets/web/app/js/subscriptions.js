@@ -2,7 +2,7 @@
 (() => {
 const h = FT.h;
 
-const SUBSCRIPTIONS_TABS = [['feed', FT.t('tab_feed'), 'dynamic_feed'], ['channels', FT.t('channels'), 'group']];
+const SUBSCRIPTIONS_TABS = [['feed', FT.t('tab_feed')], ['channels', FT.t('channels')]];
 const SOURCE_KEY = 'fathom-subs-source';
 const GROUP_KEY = 'fathom-subs-group';
 
@@ -22,25 +22,29 @@ const subsGroup = (params, groups) => {
     return groups.some((g) => g.name === name) ? name : '';
 };
 
+const tabRow = (active, go) => FT.tabRow(SUBSCRIPTIONS_TABS.map(([id, label]) => FT.pill(label, null, id === active, go && go(id), 'pill-' + id)));
+
 const subsPills = (tab, src, used, grp, groups) => {
     const go = (nextTab, nextSrc, nextGrp = grp) => () => {
         try { localStorage.setItem(SOURCE_KEY, nextSrc); localStorage.setItem(GROUP_KEY, nextGrp); } catch (e) {}
         location.hash = `#/subscriptions?tab=${nextTab}&src=${nextSrc}&grp=${FT.enc(nextGrp)}`;
     };
-    const sources = used.length > 1
-        ? [h('span', { class: 'sep' }), FT.pill(FT.t('source_mix'), null, src === 'all', go(tab, 'all'), 'src-all'),
-            ...used.map((s) => FT.pill(s.name, null, src === String(s.id), go(tab, String(s.id)), 'src-' + s.id))]
-        : [];
-    const row = h('div', { class: 'pills' }, [...SUBSCRIPTIONS_TABS.map(([id, label, icon]) => FT.pill(label, icon, id === tab, go(id, src), 'pill-' + id)), ...sources]);
-    if (!groups.length) return row;
-    const named = h('div', { class: 'pills' }, [FT.pill(FT.t('groups_all'), null, !grp, go(tab, src, ''), 'grp-all'),
-        ...groups.map((g) => FT.pill(g.name, null, g.name === grp, go(tab, src, g.name), 'grp:' + g.name))]);
-    return h('div', { class: 'pill-rows' }, row, named);
+    const sets = [
+        used.length > 1 && [FT.pill(FT.t('source_mix'), null, src === 'all', go(tab, 'all'), 'src-all'),
+            ...used.map((s) => FT.pill(s.name, null, src === String(s.id), go(tab, String(s.id)), 'src-' + s.id))],
+        groups.length > 0 && [FT.pill(FT.t('groups_all'), null, !grp, go(tab, src, ''), 'grp-all'),
+            ...groups.map((g) => FT.pill(g.name, null, g.name === grp, go(tab, src, g.name), 'grp:' + g.name))],
+    ].filter(Boolean);
+    const tabs = tabRow(tab, (id) => go(id, src));
+    if (!sets.length) return tabs;
+    // Filter sets: inline with divider; narrow screen: stacked.
+    const filters = sets.flatMap((pills, i) => [i ? h('span', { class: 'sep' }) : null, h('div', { class: 'filter-set' }, pills)]);
+    return h('div', { class: 'pill-rows' }, tabs, h('div', { class: 'pills filters' }, filters));
 };
 
 FT.register('subscriptions', {
     skeleton: (params) => [h('div', { class: 'head' }, h('h1', {}, FT.t('tab_subscriptions'))),
-        FT.ghost.quiet(h('div', { class: 'pills' }, SUBSCRIPTIONS_TABS.map(([id, label, icon]) => FT.pill(label, icon, id === (params.tab || 'feed'), null, 'pill-' + id)))),
+        FT.ghost.quiet(tabRow(params.tab || 'feed')),
         FT.ghostBody(FT.layout.current() === 'grid')],
     // Feed memo TTL.
     keepFor: (params) => (params.tab === 'channels' ? 0 : 5 * 60 * 1000),
@@ -61,7 +65,7 @@ FT.register('subscriptions', {
         if (tab === 'feed') {
             await FT.listView(root, {
                 before: [head, pills],
-                empty: { icon: 'dynamic_feed', title: FT.t('no_recent_uploads'), text: FT.t('no_recent_uploads_hint') },
+                empty: { art: 'harbor', title: FT.t('no_recent_uploads'), text: FT.t('no_recent_uploads_hint') },
                 fetch: async () => ({ items: ((await FT.api.feed(FT.store.service, grp)).videos || []).filter(wanted), next: null }),
             }, scope);
             return;
@@ -69,7 +73,7 @@ FT.register('subscriptions', {
 
         const channels = (lib.channels || []).filter(wanted).filter((c) => !members || members.has(c.id));
         if (!channels.length) {
-            root.replaceChildren(head, pills, FT.empty('group', FT.t('no_subscriptions'), FT.t('no_subscriptions_hint')));
+            root.replaceChildren(head, pills, FT.empty('harbor', FT.t('no_subscriptions'), FT.t('no_subscriptions_hint')));
             return;
         }
         const titled = src === 'all' && used.length > 1;

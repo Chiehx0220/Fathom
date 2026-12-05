@@ -50,6 +50,7 @@ const load = ({
   const listeners = {};
   const sandbox = {
     FT_STRINGS: strings,
+    AbortSignal,
     FT_CONFIG: config,
     navigator: { languages, language: languages[0] },
     document: {

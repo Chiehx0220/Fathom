@@ -51,6 +51,20 @@ internal interface ContentSource {
         mediaUrl: String,
     ): StreamInfo
 
+    /** Recorded refusal; null: playable or unexplained. */
+    fun playbackBlock(
+        serviceId: Int,
+        mediaUrl: String,
+        failure: Throwable?,
+    ): BlockDto? = null
+
+    fun forgetFailedPlayback(
+        serviceId: Int,
+        mediaUrl: String,
+    ) = Unit
+
+    fun resetPlaybackSession() = Unit
+
     fun related(
         serviceId: Int,
         videoUrl: String,
@@ -118,6 +132,19 @@ internal class AppContentSource(
         serviceId: Int,
         mediaUrl: String,
     ) = LocalServerSource.watchInfo(dbHelper, serviceId, mediaUrl)
+
+    override fun playbackBlock(
+        serviceId: Int,
+        mediaUrl: String,
+        failure: Throwable?,
+    ) = LocalServerPlaybackBlock.of(context, serviceId, mediaUrl, failure)
+
+    override fun forgetFailedPlayback(
+        serviceId: Int,
+        mediaUrl: String,
+    ) = LocalServerPlaybackBlock.forgetFailure(serviceId, mediaUrl)
+
+    override fun resetPlaybackSession() = LocalServerPlaybackBlock.resetSession()
 
     override fun related(
         serviceId: Int,

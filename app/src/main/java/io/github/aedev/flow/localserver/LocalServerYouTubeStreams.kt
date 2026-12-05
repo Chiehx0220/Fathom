@@ -123,6 +123,22 @@ internal object LocalServerYouTubeStreams {
         return tizen ?: result
     }
 
+    /** Negative cache hit. */
+    fun hasFailed(videoId: String): Boolean = cached(videoId)?.let { it.result == null } == true
+
+    /** Negative cache eviction; playable entries kept. */
+    fun forgetFailure(videoId: String) {
+        if (hasFailed(videoId)) invalidate(videoId)
+    }
+
+    /** Serialized session [reset]; full extraction cache flush. */
+    suspend fun restartWith(reset: suspend () -> Unit) =
+        extractionLock.withLock {
+            reset()
+            extractionCache.clear()
+            walled.clear()
+        }
+
     /** Stale extraction drop (re-mint after GVS denial). */
     fun invalidate(videoId: String) {
         extractionCache.remove(videoId)

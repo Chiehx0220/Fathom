@@ -73,6 +73,14 @@ FT.menu = {
         present(panel, FT.$('[data-f]', panel), () => place(panel, options.anchor));
     },
 
+    // Confirm dialog; default focus: cancel.
+    confirm({ title, lines, ok, run }) {
+        const cancel = FT.button(FT.t('cancel'), null, () => FT.menu.close(), '', 'confirm-cancel');
+        const accept = FT.button(ok, null, () => { FT.menu.close(); run(); }, 'primary', 'confirm-ok');
+        present(h('div', { class: 'menu-panel confirm', role: 'alertdialog', 'aria-label': title },
+            h('div', { class: 'menu-title' }, title), lines.map((line) => h('p', {}, line)), h('div', { class: 'confirm-acts' }, cancel, accept)), cancel);
+    },
+
     // Custom-content dialog; menu-style dismissal.
     panel(title, body) {
         const close = h('button', { type: 'button', class: 'menu-item', data: { f: '', key: 'panel-close' }, onclick: () => FT.menu.close() }, FT.icon('close'), FT.t('close'));

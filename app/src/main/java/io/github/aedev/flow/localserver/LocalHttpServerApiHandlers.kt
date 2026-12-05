@@ -79,7 +79,9 @@ internal fun RequestContext.handleApiChannel(params: Query): ChannelPageDto {
 
 internal fun RequestContext.handleApiVideo(params: Query): VideoDetail {
     val serviceId = getServiceId(params)
-    val info = source.watchInfo(serviceId, params.required("id"))
+    val videoUrl = params.required("id")
+    if (params.bool("retry") == true) source.forgetFailedPlayback(serviceId, videoUrl)
+    val info = source.watchInfoOrBlocked(serviceId, videoUrl)
     val thumbUrl =
         info.thumbnails
             .lastOrNull()

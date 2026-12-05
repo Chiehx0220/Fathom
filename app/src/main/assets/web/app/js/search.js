@@ -32,16 +32,16 @@ FT.register('search', {
             root.replaceChildren(...[field, suggestions(history, () => {}), history.length ? null : FT.empty('search', FT.t('search_service', { name: FT.store.serviceName(service) }), FT.t('search_empty_hint'))].filter(Boolean));
             return;
         }
-        root.replaceChildren(field, FT.ghost.quiet(h('div', { class: 'pills' }, [['videos', 'play_circle'], ['channels', 'group'], ['playlists', 'playlist_play']]
-            .map(([id, icon], i) => FT.pill(FT.t(id), icon, i === 0, null, 'ghost-' + id)))), FT.ghostBody(FT.layout.current() === 'grid'));
+        root.replaceChildren(field, FT.ghost.quiet(FT.tabRow(['videos', 'channels', 'playlists']
+            .map((id, i) => FT.pill(FT.t(id), null, i === 0, null, 'ghost-' + id)))), FT.ghostBody(FT.layout.current() === 'grid'));
         // Result kinds from first page, videos first.
         const first = await FT.api.search(service, q, null);
         if (!scope.live()) return;
-        const kinds = [['videos', FT.t('videos'), 'play_circle', first.videos], ['channels', FT.t('channels'), 'group', first.channels], ['playlists', FT.t('playlists'), 'playlist_play', first.playlists]]
-            .filter(([id, , , list]) => id === 'videos' || (list && list.length));
-        const firstKind = kinds.find((k) => k[3] && k[3].length);
+        const kinds = [['videos', FT.t('videos'), first.videos], ['channels', FT.t('channels'), first.channels], ['playlists', FT.t('playlists'), first.playlists]]
+            .filter(([id, , list]) => id === 'videos' || (list && list.length));
+        const firstKind = kinds.find((k) => k[2] && k[2].length);
         const type = kinds.some((k) => k[0] === params.type) ? params.type : firstKind ? firstKind[0] : 'videos';
-        const pills = kinds.length > 1 ? h('div', { class: 'pills' }, kinds.map(([id, label, icon]) => FT.pill(label, icon, id === type,
+        const pills = kinds.length > 1 ? FT.tabRow(kinds.map(([id, label]) => FT.pill(label, null, id === type,
             () => { location.hash = '#/search?q=' + FT.enc(q) + (id === 'videos' ? '' : '&type=' + id); }, 'kind-' + id))) : null;
         const before = [field, pills].filter(Boolean);
         if (type !== 'videos') {
@@ -52,7 +52,7 @@ FT.register('search', {
         let served = false;
         await FT.listView(root, {
             before,
-            empty: { icon: 'search_off', title: FT.t('no_results'), text: FT.t('no_results_hint', { query: q }) },
+            empty: { art: 'search', title: FT.t('no_results'), text: FT.t('no_results_hint', { query: q }) },
             async fetch(cursor) {
                 if (!cursor && !served) { served = true; return { items: first.videos || [], next: first.nextPage }; }
                 const body = await FT.api.search(service, q, cursor);

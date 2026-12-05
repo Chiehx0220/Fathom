@@ -190,7 +190,7 @@ test('settings groups its sections into panels behind a side nav and shows one a
   assert.strictEqual(document.querySelector('.set-tab[aria-current]').dataset.key, 'panel-services');
 });
 
-test('switching SponsorBlock off dims its categories', async () => {
+test('switching SponsorBlock off hides its categories', async () => {
   const { document } = (await open({ routes: routes().routes, hash: '#/settings' })).window;
   const card = document.querySelector('[data-key="sponsorblock"]').closest('.group');
   assert.ok(card.classList.contains('off'));

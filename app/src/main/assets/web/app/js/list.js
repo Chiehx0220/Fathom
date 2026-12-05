@@ -6,7 +6,7 @@ const h = FT.h;
 const paneFor = (el) => {
     const v = el.item;
     return [
-        h('div', { class: 'thumb' }, v.thumbnailUrl ? h('img', { src: v.thumbnailUrl, alt: '' }) : null, v.duration > 0 ? h('span', { class: 'dur' }, FT.duration(v.duration)) : null),
+        h('div', { class: 'thumb' }, v.thumbnailUrl ? FT.fullImage(v.thumbnailUrl) : null, v.duration > 0 ? h('span', { class: 'dur' }, FT.duration(v.duration)) : null),
         h('h2', {}, v.title),
         h('p', {}, FT.meta(v)),
         h('div', { class: 'btns' },
@@ -16,7 +16,7 @@ const paneFor = (el) => {
     ];
 };
 
-// options: { fetch(cursor) -> { items, next }, decorate(el), empty: { icon, title, text }, before: [elements], lead: [header placeholders until `extra`], queue: Play all / Shuffle }
+// options: { fetch(cursor) -> { items, next }, decorate(el), empty: { art, title, text }, before: [elements], lead: [header placeholders until `extra`], queue: Play all / Shuffle }
 // Grid layout: no detail pane; load near `more`.
 FT.listView = async (root, options, scope) => {
     const wide = FT.layout.current() === 'grid';
@@ -39,7 +39,7 @@ FT.listView = async (root, options, scope) => {
         const neighbour = rows[at + 1] || rows[at - 1];
         el.remove();
         if (neighbour) FT.focus.select(neighbour); else FT.focus.first();
-        if (!FT.$(itemSelector, list)) root.replaceChildren(...(options.before || []), FT.empty(options.empty.icon, options.empty.title, options.empty.text));
+        if (!FT.$(itemSelector, list)) root.replaceChildren(...(options.before || []), FT.empty(options.empty.art, options.empty.title, options.empty.text));
     };
 
     const append = (items) => {
@@ -62,7 +62,7 @@ FT.listView = async (root, options, scope) => {
     const first = await options.fetch(null);
     if (!scope.live()) return;
     if (!first.items.length && !(first.extra && first.extra.length)) {
-        root.replaceChildren(...(options.before || []), FT.empty(options.empty.icon, options.empty.title, options.empty.text));
+        root.replaceChildren(...(options.before || []), FT.empty(options.empty.art, options.empty.title, options.empty.text));
         return;
     }
     append(first.items);

@@ -5,7 +5,7 @@
  * surfaces, text and accent; swatches can carry both attributes. Chosen in theme.js, set before paint by the script in index.html. */
 
 :root {
-  --bar-h: 72px;
+  --bar-h: 80px;
   --pad-x: clamp(20px, 3vw, 48px);
   --card-w: clamp(240px, 19vw, 340px);
   --radius: 16px;
@@ -59,7 +59,6 @@
   --fg: var(--fg-l); --mute: var(--mute-l);
   --acc: var(--acc-l); --on-acc: var(--on-l); --acc2: var(--acc2-l);
   --danger: #B3261E;
-  --scrim: hsla(var(--hl), calc(var(--sl) * 1%), 96%, 0.9);
   color-scheme: light;
 }
 [data-scheme="dark"] {
@@ -70,7 +69,6 @@
   --fg: var(--fg-d); --mute: var(--mute-d);
   --acc: var(--acc-d); --on-acc: var(--on-d); --acc2: var(--acc2-d);
   --danger: #FF8A80;
-  --scrim: hsla(var(--hd), calc(var(--sd) * 1%), 5%, 0.86);
   color-scheme: dark;
 }
 [data-scheme="dark"][data-oled] {
@@ -78,7 +76,6 @@
   --s1: hsl(var(--hd), calc(var(--sd) * 0.4%), 5%);
   --s2: hsl(var(--hd), calc(var(--sd) * 0.4%), 9%);
   --s3: hsl(var(--hd), calc(var(--sd) * 0.4%), 14%);
-  --scrim: rgba(0, 0, 0, 0.88);
 }
 
 /* Phone's Material You colours (server fills the --md-* roles; the two selectors are in index.html). */
@@ -86,10 +83,9 @@
   --bg: var(--md-surface, #10131A); --s1: var(--md-surface-container-low, #181B22); --s2: var(--md-surface-container, #1D2027);
   --s3: var(--md-surface-container-high, #272A32); --fg: var(--md-on-surface, #E1E2EB); --mute: var(--md-on-surface-variant, #C1C6D4);
   --acc: var(--md-primary, #A8C8FF); --acc2: var(--md-primary, #A8C8FF); --on-acc: var(--md-on-primary, #00315C); --danger: var(--md-error, #FFB4AB);
-  --scrim: color-mix(in srgb, var(--md-surface, #10131A) 88%, transparent);
 }
 [data-palette="device"][data-oled] { --bg: #000000; }
 
-@media (max-width: 768px) {
-  :root { --bar-h: 60px; }
+@media (max-width: 720px) {
+  :root { --bar-h: 70px; }
 }

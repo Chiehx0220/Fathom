@@ -1,15 +1,19 @@
 // Sole fetch() caller: all phone requests.
 (() => {
 
+const PROBE_MS = 8000;
+// No-response failure: `unreachable` flag.
+const request = (path, init) => fetch(path, init).catch((cause) => { throw Object.assign(new Error(cause.message), { unreachable: true }); });
+
 const getJson = async (path, params) => {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(params || {})) {
         if (value !== undefined && value !== null && value !== '') query.set(key, value);
     }
     const qs = query.toString();
-    const res = await fetch(qs ? `${path}?${qs}` : path);
+    const res = await request(qs ? `${path}?${qs}` : path);
     const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+    if (!res.ok) throw Object.assign(new Error(body.error || `HTTP ${res.status}`), { block: body.block });
     return body;
 };
 
@@ -34,7 +38,7 @@ const act = async (path, params) => {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== null) query.set(key, value);
     query.set('back', 'ajax');
-    const res = await fetch(`${path}?${query}`);
+    const res = await request(`${path}?${query}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 };
 
@@ -42,6 +46,8 @@ const playlistAction = (params) => getJson('/playlist_action', params);
 
 FT.api = {
     forget: () => memo.clear(),
+    // Probe: any response within timeout.
+    reachable: () => request('/api/v1/groups', { cache: 'no-store', signal: AbortSignal.timeout(PROBE_MS) }).then(() => true, () => false),
     // Burst-window bypass for push and visibility refresh.
     fresh: () => { memo.delete('settings'); memo.delete('blocked'); },
 
@@ -65,7 +71,9 @@ FT.api = {
     playlists: (videoUrl) => getJson('/api/v1/playlists', videoUrl ? { id: videoUrl } : {}),
     myList: (id) => getJson('/api/v1/mylist', { id }),
     playlist: (service, id, nextPage) => getJson('/api/v1/playlist', { serviceId: service, id, nextPage }),
-    video: (service, id) => getJson('/api/v1/video', { serviceId: service, id }),
+    // retry: negative cache bypass.
+    video: (service, id, retry) => getJson('/api/v1/video', { serviceId: service, id, retry: retry ? 'true' : undefined }),
+    resetSession: () => getJson('/api/v1/session/reset'),
     related: (service, id, nextPage) => getJson('/api/v1/related', { serviceId: service, id, nextPage }),
     comments: (service, id, nextPage) => getJson('/api/v1/comments', { serviceId: service, id, nextPage }),
     state: (id, channel) => getJson('/api/v1/state', { id, channel }),

@@ -84,7 +84,8 @@ internal fun HistoryDbHelper.youTubeRelated(
     if (nextPage != null && !token.startsWith(RELATED_MORE)) return end
     val videoId = LocalServerMedia.getVideoId(videoUrl)
     val repo = youTubeRepository()
-    val pages = WatchRelatedPages(repo)
+    // Collaborator avatar stacks: unused by the web client.
+    val pages = WatchRelatedPages(repo, collabLookups = 0)
     val page = blockingWithin { if (nextPage == null) pages.firstPage(videoId) else pages.nextPage(token.removePrefix(RELATED_MORE)) }
     check(page != null || nextPage == null) { "YouTube related page unavailable" }
     val candidates = page?.videos ?: blockingWithin { repo.getRelatedCandidates(videoId) }.orEmpty()

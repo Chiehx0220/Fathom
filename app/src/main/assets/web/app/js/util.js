@@ -4,6 +4,9 @@ const FT = (window.FT = window.FT || {});
 FT.$ = (selector, root = document) => root.querySelector(selector);
 FT.$$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
+// Post-layout measurement; skipped without a frame clock.
+FT.afterLayout = (fn) => { if (window.requestAnimationFrame) window.requestAnimationFrame(fn); };
+
 // Window event subscription; returns unsubscribe.
 FT.on = (type, handler) => {
     addEventListener(type, handler);
@@ -28,8 +31,21 @@ FT.h = (tag, props, ...kids) => {
     return el;
 };
 
-// Material icon by name (bundled font).
-FT.icon = (name, extra = '') => FT.h('span', { class: ('i ' + extra).trim(), 'aria-hidden': 'true' }, name);
+// Material icon by name (bundled font); transport glyphs: filled.
+const FILLED = new Set(['play_arrow', 'pause']);
+FT.icon = (name, extra = '') => FT.h('span', { class: ['i', FILLED.has(name) ? 'fill' : '', extra].filter(Boolean).join(' '), 'aria-hidden': 'true' }, name);
+
+// Path icon (24-unit grid): glyph absent from the subset font.
+FT.pathIcon = (d) => {
+    const make = (tag, attributes) => {
+        const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        Object.entries(attributes).forEach(([name, value]) => el.setAttribute(name, value));
+        return el;
+    };
+    const svg = make('svg', { viewBox: '0 0 24 24', class: 'i', 'aria-hidden': 'true' });
+    svg.append(make('path', { d, fill: 'currentColor' }));
+    return svg;
+};
 
 // Build-specific app name (server-filled meta).
 FT.appName = () => document.querySelector('meta[name="application-name"]').content;
@@ -44,6 +60,16 @@ for (const type of ['load', 'error']) document.addEventListener(type, (e) => { i
 
 // Card picture: YouTube hq720 → hqdefault (480x360, cover-cropped, ~90% fewer bytes); other hosts unchanged.
 FT.cardThumb = (url) => (url || '').replace(/^(https:\/\/i\.ytimg\.com\/vi\/[\w-]+\/)hq720\.jpg$/, '$1hqdefault.jpg');
+
+// Full-size picture; missing YouTube hq720 (404 body: 120px placeholder): hqdefault.
+FT.fullImage = (url) => {
+    const fallback = (e) => {
+        const img = e.target;
+        const small = FT.cardThumb(url);
+        if (small !== url && img.getAttribute('src') === url && (e.type === 'error' || img.naturalWidth <= 120)) img.setAttribute('src', small);
+    };
+    return FT.h('img', { src: url, alt: '', onload: fallback, onerror: fallback });
+};
 
 FT.duration = (seconds) => {
     const s = Math.max(0, Math.round(seconds || 0));

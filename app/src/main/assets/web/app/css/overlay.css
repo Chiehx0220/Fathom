@@ -14,6 +14,14 @@
 .shortcut-keys { display: flex; flex: none; gap: 4px; }
 kbd { min-width: 26px; padding: 3px 7px; border-radius: 7px; background: var(--s1); color: var(--fg); text-align: center; font-size: 13px; font-weight: 500; line-height: 1.3; box-shadow: inset 0 -1px 0 var(--mute); }
 .menu-title { padding: 8px 12px 6px; overflow: hidden; color: var(--mute); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+/* Confirm dialog. */
+.menu-panel.confirm { left: 50%; top: 50%; width: min(420px, 92vw); padding: 14px 14px 16px; transform: translate(-50%, -50%); }
+.menu-panel.confirm .menu-title { color: var(--fg); font-size: 18px; font-weight: 500; white-space: normal; }
+.menu-panel.confirm p { padding: 0 12px; margin-top: 8px; color: var(--mute); font-size: 14px; line-height: 1.7; }
+.confirm-acts { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; padding: 0 4px; }
+.confirm-acts .btn { justify-content: center; min-width: 96px; padding-inline: 22px; background: var(--s2); }
+.confirm-acts .btn.primary { background: var(--acc); }
+body[data-input="keys"] .confirm-acts .btn.sel { box-shadow: 0 0 0 3px var(--s3), 0 0 0 6px var(--acc2); }
 .menu-item { display: flex; align-items: center; gap: 14px; width: 100%; height: 48px; padding: 0 14px; border: 0; border-radius: 14px; background: none; color: var(--fg); text-align: left; font-size: 15px; }
 .menu-item:hover { background: var(--s2); }
 .menu-item.danger { color: var(--danger); }
@@ -42,14 +50,17 @@ kbd { min-width: 26px; padding: 3px 7px; border-radius: 7px; background: var(--s
 
 @media (max-width: 720px) {
   .keyhints { display: none; }
-  .toast { bottom: 90px; }
+  .toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* Profile avatar, switch cover. */
 .pavatar { --pa: var(--acc); --pc: var(--on-acc); width: 32px; height: 32px; display: grid; flex: none; place-items: center; border-radius: 50%; background: var(--pa); color: var(--pc); font-size: 15px; font-weight: 500; line-height: 1; }
 .pbtn { padding: 0; background: none; }
-.pbtn .pavatar { width: 40px; height: 40px; }
-.switching { position: fixed; inset: 0; z-index: 3300; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; background: var(--bg); text-align: center; }
+.pbtn .pavatar { width: 36px; height: 36px; }
+.switching { position: fixed; inset: 0; z-index: 3300; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px; padding: 24px; overflow-y: auto; background: var(--bg); text-align: center; }
+.switching > .notice { flex: none; width: 100%; padding-top: 0; }
+.switching .notice-info { text-align: left; }
+@media (max-width: 700px) { .switching .notice-info { text-align: center; } }
 .switching strong { font-size: 20px; font-weight: 500; }
 .switching .hint { max-width: 420px; }
 
@@ -60,9 +71,20 @@ kbd { min-width: 26px; padding: 3px 7px; border-radius: 7px; background: var(--s
 .pill-rows { display: flex; flex-direction: column; }
 .pill-rows .pills { padding-bottom: 4px; }
 
-/* Playback queue. */
-.queue-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 0 var(--pad-x); }
-.queue-head h2 { font-size: 20px; font-weight: 500; }
-.queue-head .pills { padding: 6px 0; }
-.queue-place { color: var(--mute); font-size: 14px; }
+/* Playback queue card. */
+.queue-card { padding: 12px 10px 8px; border-radius: 18px; background: var(--s1); }
+.queue-head, .queue-bar { display: flex; align-items: center; gap: 8px; padding: 0 4px; }
+.queue-head h2 { font-size: 18px; font-weight: 500; }
+.queue-place { margin-right: auto; color: var(--mute); font-size: 14px; }
+.queue-bar { flex-wrap: wrap; padding-block: 6px; }
+.queue-card .btn.round { width: 40px; height: 40px; }
+.queue-card .btn { background: var(--s2); }
+.queue-card .btn:hover { background: var(--s3); }
+.queue-card .btn.on { background: var(--acc); color: var(--on-acc); }
+.queue-card svg.i { width: 22px; height: 22px; }
+.queue-card .btn.off { opacity: 0.4; }
+.queue-no { display: grid; flex: none; width: 20px; place-items: center; align-self: center; color: var(--mute); font-size: 13px; }
+.queue-no .i { color: var(--acc); font-size: 20px; }
 .queue-start { padding: 0 var(--pad-x) 12px; }
+/* Path glyph: optical size match. */
+.queue-start svg.i { width: 20px; height: 20px; }

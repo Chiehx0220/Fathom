@@ -43,7 +43,7 @@ FT.register('notifications', {
             body.items.length ? FT.button(FT.t('clear_all'), 'delete', clear, '', 'clear-all') : null);
         await FT.listView(root, {
             before: [head],
-            empty: { icon: 'notifications', title: FT.t('inbox_empty'), text: FT.t('inbox_empty_hint') },
+            empty: { art: 'calm', title: FT.t('inbox_empty'), text: FT.t('inbox_empty_hint') },
             fetch: async () => ({ items: body.items.map((entry) => ({ ...entry.video, uploadDate: ago(entry.timestamp), isNew: entry.isNew })), next: null }),
             decorate: (row) => { if (row.item.isNew) row.classList.add('fresh'); },
         }, scope);

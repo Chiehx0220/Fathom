@@ -140,7 +140,7 @@ const show = async () => {
     try {
         await screen.render(root, params, life.scope);
     } catch (error) {
-        if (life.alive) root.replaceChildren(FT.failure(error.message, FT.reload));
+        if (life.alive) root.replaceChildren(FT.failure(error, FT.reload));
     }
     if (!life.alive) return;
     current.done = true;

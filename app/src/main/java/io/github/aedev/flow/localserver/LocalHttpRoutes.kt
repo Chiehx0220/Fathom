@@ -20,6 +20,7 @@ internal val LOCAL_ROUTES: List<RouteSpec> =
         page("/image-proxy", Access.CROSS_ORIGIN) { reply, params -> handleImageProxy(reply, params) }
         page("/app.css") { reply, _ -> handleAppCss(reply) }
         page("/app.js") { reply, _ -> handleAppJs(reply) }
+        ARTWORK_PATHS.forEach { path -> page(path) { reply, _ -> handleArtwork(reply, path) } }
         page(ICON_PATH) { reply, _ -> handleAppIcon(reply) }
 
         api("/danmaku", Access.CROSS_ORIGIN) { handleDanmaku(it) }
@@ -43,6 +44,7 @@ internal val LOCAL_ROUTES: List<RouteSpec> =
         api("/api/v1/home") { handleApiHome(it) }
         api("/api/v1/channel") { handleApiChannel(it) }
         api("/api/v1/video") { handleApiVideo(it) }
+        api("/api/v1/session/reset", Access.OWN_PAGE) { handleApiSessionReset() }
         api("/api/v1/related") { handleApiRelated(it) }
         api("/api/v1/comments") { handleApiComments(it) }
         api("/api/v1/watch_progress", Access.OWN_PAGE) { handleApiWatchProgress(it) }

@@ -9,8 +9,8 @@ const historyList = (root, { before, continuing }, scope) => {
     return FT.listView(root, {
         before,
         empty: continuing
-            ? { icon: 'play_circle', title: FT.t('nothing_in_progress'), text: FT.t('nothing_in_progress_hint') }
-            : { icon: 'history', title: FT.t('nothing_watched'), text: FT.t('nothing_watched_hint') },
+            ? { art: 'boat', title: FT.t('nothing_in_progress'), text: FT.t('nothing_in_progress_hint') }
+            : { art: 'boat', title: FT.t('nothing_watched'), text: FT.t('nothing_watched_hint') },
         decorate: (row) => { row.fromHistory = true; },
         fetch: async () => {
             const items = (await FT.api.history()).videos || [];
@@ -28,25 +28,25 @@ FT.register('history', {
 });
 
 // Selecting re-renders with ?tab=.
-const tabPills = (route, tabs, active) => h('div', { class: 'pills' }, tabs.map(([id, label, icon]) => FT.pill(label, icon, id === active, () => { location.hash = `#/${route}?tab=${id}`; }, 'pill-' + id)));
+const tabPills = (route, tabs, active) => FT.tabRow(tabs.map(([id, label]) => FT.pill(label, null, id === active, () => { location.hash = `#/${route}?tab=${id}`; }, 'pill-' + id)));
 const ofService = (service) => (item) => item.serviceId === undefined || item.serviceId === service;
 
-const LIBRARY_TABS = [['history', FT.t('tab_history'), 'history'], ['later', FT.t('watch_later'), 'schedule'], ['liked', FT.t('liked_videos'), 'thumb_up'], ['playlists', FT.t('playlists'), 'playlist_play'], ['downloads', FT.t('tab_downloads'), 'download']];
+const LIBRARY_TABS = [['history', FT.t('tab_history')], ['later', FT.t('watch_later')], ['liked', FT.t('liked_videos')], ['playlists', FT.t('playlists')], ['downloads', FT.t('tab_downloads')]];
 
 // Plain video-list tabs.
 const LIBRARY_LISTS = {
     later: {
-        empty: { icon: 'schedule', title: FT.t('nothing_saved'), text: FT.t('nothing_saved_hint') },
+        empty: { art: 'boat', title: FT.t('nothing_saved'), text: FT.t('nothing_saved_hint') },
         load: async (service) => (await FT.api.library(service)).watchLater,
         decorate: (row) => { row.inWatchLater = true; },
     },
     liked: {
-        empty: { icon: 'thumb_up', title: FT.t('no_liked'), text: FT.t('no_liked_hint') },
+        empty: { art: 'boat', title: FT.t('no_liked'), text: FT.t('no_liked_hint') },
         load: async () => (await FT.api.liked()).videos,
         decorate: (row) => { row.fromLiked = true; },
     },
     downloads: {
-        empty: { icon: 'download', title: FT.t('no_downloads'), text: FT.t('no_downloads_hint') },
+        empty: { art: 'calm', title: FT.t('no_downloads'), text: FT.t('no_downloads_hint') },
         load: async () => (await FT.api.downloads()).videos,
     },
 };
@@ -55,7 +55,7 @@ FT.register('library', {
     skeleton: (params) => {
         const tab = LIBRARY_TABS.some((t) => t[0] === params.tab) ? params.tab : 'history';
         const wide = FT.layout.current() === 'grid';
-        const body = tab === 'playlists' ? h('div', { class: 'grid' }, FT.ghost.items(8).map((p) => FT.playlistCard(p))) : FT.ghostBody(wide);
+        const body = tab === 'playlists' ? FT.ghost.screenful('grid', 8, (p) => FT.playlistCard(p)) : FT.ghostBody(wide);
         return [h('div', { class: 'head' }, h('h1', {}, FT.t('tab_library'))), FT.ghost.quiet(tabPills('library', LIBRARY_TABS, tab)), body];
     },
     async render(root, params, scope) {
@@ -94,7 +94,7 @@ FT.register('library', {
         });
         root.replaceChildren(...before, cards.length
             ? h('div', { class: 'grid' }, cards)
-            : FT.empty('playlist_play', FT.t('no_bookmarks'), FT.t('no_bookmarks_hint')));
+            : FT.empty('boat', FT.t('no_bookmarks'), FT.t('no_bookmarks_hint')));
     },
 });
 })();

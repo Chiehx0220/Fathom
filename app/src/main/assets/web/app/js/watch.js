@@ -32,7 +32,7 @@ const comment = (c, service, url) => {
     return box;
 };
 
-const ghostComments = () => h('section', { class: 'comments', data: { zone: 'comments' } }, h('h2', {}, FT.t('comments')), ...FT.ghost.items(3).map((c) => comment(c)));
+const ghostComments = () => FT.ghost.fill(h('section', { class: 'comments', data: { zone: 'comments' } }, h('h2', {}, FT.t('comments')), ...FT.ghost.items(3).map((c) => comment(c))));
 
 // Comments: first page, then pager auto load.
 const loadComments = async (holder, service, url, scope, pagers) => {
@@ -55,14 +55,6 @@ const loadComments = async (holder, service, url, scope, pagers) => {
     } catch (e) {
         if (scope.live()) note(FT.t('could_not_load_comments'));
     }
-};
-
-// Side column: page scroll carry-over; independent scroll past page end.
-const followPage = (aside, scope) => {
-    let last = scrollY;
-    const carry = () => { aside.scrollTop += scrollY - last; last = scrollY; };
-    addEventListener('scroll', carry, { passive: true });
-    scope.dispose(() => removeEventListener('scroll', carry));
 };
 
 // Download button: phone-authoritative state, polling while active.
@@ -251,12 +243,14 @@ const render = async (root, params, scope) => {
     const url = params.u;
     FT.queue.visit(url);
     const slot = playerSlot();
-    const view = h('div', { class: 'watch' }, slot, ...FT.watchSkeleton(), ghostComments());
+    const queue = FT.queue.panel();
+    scope.dispose(queue.stop);
+    const view = h('div', { class: 'watch' }, slot, ...FT.watchSkeleton(queue), ghostComments());
     root.replaceChildren(view);
     FT.player.dock('full');
 
-    const info = await FT.api.video(service, url);
-    if (!scope.live()) return;
+    const info = await FT.blocked.video(root, service, url, scope);
+    if (!info || !scope.live()) return;
     await FT.player.open(service, info);
     if (!scope.live()) return;
     FT.player.dock('full');
@@ -274,8 +268,6 @@ const render = async (root, params, scope) => {
     const commentsHolder = ghostComments();
     const related = FT.related(info);
     const actions = actionRow(service, info, scope);
-    const queue = FT.queue.panel();
-    scope.dispose(queue.stop);
     const heading = h('h1', {}, info.title);
     FT.dearrow.title(heading, info);
     const main = h('div', { class: 'watch-main', data: { zone: 'main' } },
@@ -298,7 +290,6 @@ const render = async (root, params, scope) => {
     scope.onSelect((el) => pagers.forEach((pager) => pager.near(el)));
     slot.classList.remove('ghost');
     view.replaceChildren(slot, main, aside, commentsHolder);
-    followPage(aside, scope);
     loadComments(commentsHolder, service, info.url, scope, pagers);
     // Measure after layout and resize.
     new ResizeObserver(() => { const more = about.classList.contains('open') || aboutText.scrollHeight > aboutText.clientHeight + 1; aboutHint.hidden = !more; about.classList.toggle('foldable', more); }).observe(aboutText);
@@ -315,7 +306,10 @@ const render = async (root, params, scope) => {
 FT.register('watch', {
     render,
     // Keys start on player.
-    ready(root) { FT.focus.select(FT.$('.watch-slot', root), { scroll: false }); },
+    ready(root) {
+        const slot = FT.$('.watch-slot', root);
+        if (slot) FT.focus.select(slot, { scroll: false });
+    },
 });
 
 // Screen-wide keys: up-next; fullscreen (focus movement suspended, Back passthrough).

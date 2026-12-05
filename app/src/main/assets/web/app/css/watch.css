@@ -46,6 +46,8 @@ body.remote-fs .stage { position: fixed; inset: 0; z-index: 2000; width: auto; h
 body.remote-fs .stage.mini { inset: 0; width: auto; aspect-ratio: auto; }
 
 .skip-btn { position: absolute; right: 24px; bottom: 96px; z-index: 12; height: 44px; padding: 0 22px; border: 0; border-radius: 22px; background: var(--acc); color: var(--on-acc); font-weight: 500; }
+/* Mini: corner chip. */
+.stage.mini .skip-btn { right: 8px; bottom: 8px; height: 30px; padding: 0 12px; border-radius: 15px; background: rgba(0, 0, 0, 0.72); color: #fff; font-size: 12px; }
 /* One-time settings-gear callout. */
 .dm-hint { position: absolute; right: 12px; bottom: 72px; z-index: 12; display: flex; align-items: center; gap: 8px; max-width: 260px; padding: 10px 14px; border-radius: 14px; background: rgba(14, 17, 24, 0.94); color: #fff; font-size: 13px; line-height: 1.35; }
 .dm-hint::after { content: ''; position: absolute; right: 89px; bottom: -6px; width: 12px; height: 12px; background: inherit; transform: rotate(45deg); }
@@ -63,13 +65,16 @@ body.remote-fs .stage.mini { inset: 0; width: auto; aspect-ratio: auto; }
 .watch-aside { grid-area: aside; min-width: 0; }
 .watch > .comments { grid-area: comments; }
 .related, .watch-aside .queue:not(:empty) { padding: 26px var(--pad-x) 0; }
-.watch-aside .queue-head { padding: 0; }
+/* Queue card rows (overlay.css). */
+.watch-aside .queue-card .row-item { padding: 6px 4px; border-radius: 12px; }
+.watch-aside .queue-card .row-item .card-title { font-size: 14px; }
+.watch-aside .queue-card .row-item.now { background: var(--s3); }
 .watch-aside .list { gap: 4px; }
 .watch-aside .row-item { gap: 12px; padding: 6px; border-radius: 16px; }
 .watch-aside .row-item .thumb { width: min(220px, 42%); }
 .watch-aside .row-item .card-title { font-size: clamp(14px, 1vw, 17px); }
 /* Stacked: sideways strip (comments within reach). */
-@media (max-width: 1199px) {
+@media (max-width: 1199px), (max-height: 499px) {
   .watch-aside { --card-w: clamp(200px, 36vw, 280px); }
   .watch-aside .strip { display: flex; gap: 10px; margin: 0 calc(-1 * var(--pad-x)); padding: 10px var(--pad-x) 12px; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; }
   .watch-aside .list { display: contents; }
@@ -79,15 +84,21 @@ body.remote-fs .stage.mini { inset: 0; width: auto; aspect-ratio: auto; }
   .watch-aside .row-item { flex: none; width: var(--card-w); min-width: 0; flex-direction: column; align-items: stretch; gap: 8px; }
   .watch-aside .row-item .thumb { width: 100%; }
   .watch-aside .row-item .row-text { flex: none; }
+  .watch-aside .queue-card .strip { margin: 0; padding: 6px 4px; }
+  .watch-aside .queue-card .queue-no { display: none; }
 }
-/* Split: left-column page length; viewport-tall side column, page carry-over (watch.js). */
-@media (min-width: 1200px) {
+/* Split: left-column page length; viewport-tall side column, independent scroll. */
+@media (min-width: 1200px) and (min-height: 500px) {
   :root { --side-w: clamp(340px, 28vw, 460px); --side-gap: 24px; }
   .watch { grid-template: "player aside" auto "main aside" auto "comments aside" 1fr / var(--stage-w) var(--side-w); justify-content: center; column-gap: var(--side-gap); }
   .watch-slot { width: auto; margin: var(--stage-gap) 0 0; }
   .watch-main, .watch > .comments, .watch-aside { --pad-x: 0px; }
-  .watch-aside { position: sticky; top: var(--bar-h); align-self: start; box-sizing: border-box; height: calc(100vh - var(--bar-h)); padding: var(--stage-gap) 6px 0; overflow-y: auto; scrollbar-width: thin; }
-  .watch-aside [data-f] { scroll-margin: 8px; }
+  /* Full-height side column (under the top islands); `.loading` padding override. */
+  .watch-aside, .watch-aside.loading { position: sticky; top: 0; align-self: start; box-sizing: border-box; height: 100vh; height: 100dvh; margin-top: calc(-1 * var(--bar-h)); padding: calc(var(--bar-h) + var(--stage-gap)) 6px 0; overflow-y: auto; overscroll-behavior: contain; }
+  .watch-aside [data-f] { scroll-margin: calc(var(--bar-h) + 8px) 8px 8px; }
+  .watch-aside::-webkit-scrollbar-track { margin-top: var(--bar-h); }
+  .watch-aside .queue-card .row-item { gap: 8px; }
+  .watch-aside .queue-card .row-item .thumb { width: min(128px, 32%); }
   .watch-aside > :first-child:not(:empty), .watch-aside > .queue:empty + .related { padding-top: 0; }
   /* Flush page end: no sticky displacement. */
   body[data-route="watch"] #screen { padding-bottom: 0; }
@@ -163,7 +174,9 @@ body[data-input="keys"] .about.sel { background: var(--s2); box-shadow: 0 0 0 3p
 .comment:hover { background: var(--s1); }
 body[data-input="keys"] .comment.sel { background: var(--s2); box-shadow: 0 0 0 3px var(--acc2); }
 .comment .avatar { width: 40px; height: 40px; font-size: 15px; }
+.comment-body { flex: 1; min-width: 0; }
 .comment-head { display: flex; gap: 10px; align-items: baseline; }
+.comment-head > .gh { flex: 1; }
 .comment-head b { font-weight: 500; }
 .comment-head span { color: var(--mute); font-size: 13px; }
 .comment-text { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -172,8 +185,10 @@ body[data-input="keys"] .comment.sel { background: var(--s2); box-shadow: 0 0 0 
 .replies { margin: 6px 0 0 24px; }
 
 @media (max-width: 720px) {
-  :root { --stage-gap: 0px; --stage-radius: 0px; --mini-w: 60vw; --mini-lift: 96px; --stage-w: min(100%, 64vh * 16 / 9); }
-  .stage.mini { right: 12px; bottom: 80px; }
+  :root { --stage-gap: 0px; --stage-radius: 0px; --mini-w: 60vw; --mini-lift: 110px; --stage-w: min(100%, 64vh * 16 / 9); }
+  .stage.mini { right: 12px; bottom: calc(94px + env(safe-area-inset-bottom, 0px)); }
+  /* Mini player scroll room. */
+  body:has(.stage.mini:not([hidden])) #screen { padding-bottom: calc(var(--mini-w) * 9 / 16 + var(--mini-lift) + 24px); }
 }
 
 /* Danmaku overlay (Bilibili). */

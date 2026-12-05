@@ -30,20 +30,21 @@ body[data-input="keys"] .card.sel .opt { display: flex; }
 
 /* Shelves: titled horizontal row. */
 .shelf { padding: 26px 0 0 var(--pad-x); }
-.shelf-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.shelf-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .shelf-head h2 { font-size: 20px; font-weight: 500; }
+.shelf-head h2 > .gh { width: 8em; }
 .shelf-head span { color: var(--mute); font-size: 13px; }
-/* Title link to full list (home.js `expand`): whole-title hit area, hover/selection tint, "See all" swap; negative-margin padding offset. */
-a.shelf-head.expand { width: fit-content; max-width: 100%; padding: 6px 12px 6px 10px; margin: -6px 0 6px -10px; border-radius: 16px; outline: none; color: inherit; transition: background 0.15s; }
-a.shelf-head.expand .shelf-chev { align-self: center; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: -4px; border-radius: 50%; background: var(--s2); font-size: 20px; color: var(--mute); transition: transform 0.15s, color 0.15s, background 0.15s; }
-a.shelf-head.expand h2, a.shelf-head.expand .shelf-sub { transition: color 0.15s; }
-a.shelf-head.expand .shelf-all { align-self: center; max-width: 0; margin-left: 0; overflow: hidden; white-space: nowrap; opacity: 0; font-style: normal; font-size: 13px; font-weight: 500; color: var(--acc); transition: max-width 0.2s, opacity 0.2s; }
+/* Title link to full list (home.js `expand`): hover/selection tint; subtitle, "See all" cross-fade in one cell (hover-invariant width). */
+a.shelf-head.expand { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; width: fit-content; max-width: 100%; padding: 6px 12px 6px 10px; margin: -6px 0 6px -10px; border-radius: 16px; outline: none; color: inherit; transition: background 0.15s; }
+a.shelf-head.expand .shelf-chev { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: -4px; border-radius: 50%; background: var(--s2); font-size: 20px; color: var(--mute); transition: transform 0.15s, color 0.15s, background 0.15s; }
+a.shelf-head.expand h2 { transition: color 0.15s; }
+a.shelf-head.expand .shelf-sub, a.shelf-head.expand .shelf-all { grid-area: 1 / 3; white-space: nowrap; transition: opacity 0.15s; }
+a.shelf-head.expand .shelf-all { opacity: 0; font-style: normal; font-size: 13px; font-weight: 500; color: var(--acc); }
 a.shelf-head.expand:hover, a.shelf-head.expand:focus-visible, body[data-input="keys"] a.shelf-head.expand.sel { background: color-mix(in srgb, var(--acc) 14%, transparent); }
-a.shelf-head.expand:hover h2, a.shelf-head.expand:focus-visible h2, body[data-input="keys"] a.shelf-head.expand.sel h2,
-a.shelf-head.expand:hover .shelf-sub, a.shelf-head.expand:focus-visible .shelf-sub, body[data-input="keys"] a.shelf-head.expand.sel .shelf-sub { color: var(--acc); }
+a.shelf-head.expand:hover h2, a.shelf-head.expand:focus-visible h2, body[data-input="keys"] a.shelf-head.expand.sel h2 { color: var(--acc); }
 a.shelf-head.expand:hover .shelf-chev, a.shelf-head.expand:focus-visible .shelf-chev, body[data-input="keys"] a.shelf-head.expand.sel .shelf-chev { transform: translateX(3px); background: var(--acc); color: var(--on-acc); }
-a.shelf-head.expand:hover .shelf-sub, a.shelf-head.expand:focus-visible .shelf-sub, body[data-input="keys"] a.shelf-head.expand.sel .shelf-sub { display: none; }
-a.shelf-head.expand:hover .shelf-all, a.shelf-head.expand:focus-visible .shelf-all, body[data-input="keys"] a.shelf-head.expand.sel .shelf-all { max-width: 70px; opacity: 1; }
+a.shelf-head.expand:hover .shelf-sub, a.shelf-head.expand:focus-visible .shelf-sub, body[data-input="keys"] a.shelf-head.expand.sel .shelf-sub { opacity: 0; }
+a.shelf-head.expand:hover .shelf-all, a.shelf-head.expand:focus-visible .shelf-all, body[data-input="keys"] a.shelf-head.expand.sel .shelf-all { opacity: 1; }
 body[data-input="keys"] a.shelf-head.expand.sel { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--acc2); }
 /* Padding for selection ring and zoom (~15px), negative-margin compensation. */
 .row { display: flex; gap: clamp(14px, 1.4vw, 24px); margin: -6px 0 -6px -20px; padding: 16px var(--pad-x) 20px 20px; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; }

@@ -1,18 +1,31 @@
-// Up-next card on ended.
+// Up-next card on ended: shown in full dock, kept through mini.
 (() => {
 const P = FT.playerCore;
 const h = FT.h;
 const UP_NEXT_SECONDS = 8;
-let upNext = null; // { el, fill, secs, timer, endAt }
+const UP_NEXT_MS = UP_NEXT_SECONDS * 1000;
+let upNext = null; // { el, next, play, fill, secs, timer, endAt, shown }
 
-// Idempotent: close card, stop countdown, release focus trap.
+const halt = () => {
+    clearInterval(upNext.timer);
+    upNext.timer = 0;
+};
+
+// Idempotent: stop countdown, release focus trap.
+const hide = () => {
+    if (!upNext || !upNext.shown) return;
+    upNext.shown = false;
+    halt();
+    FT.focus.trap(null);
+    if (upNext.el.contains(FT.focus.el)) FT.focus.clear();
+};
+
+// Idempotent.
 const cancel = () => {
     if (!upNext) return;
-    clearInterval(upNext.timer);
+    hide();
     upNext.el.remove();
     upNext = null;
-    FT.focus.trap(null);
-    FT.focus.clear();
 };
 
 const playNext = (next) => {
@@ -20,12 +33,32 @@ const playNext = (next) => {
     location.hash = FT.link.watch(next);
 };
 
-const tick = (next) => {
+const tick = () => {
     if (!upNext) return;
     const left = Math.max(0, upNext.endAt - performance.now());
     upNext.secs.textContent = String(Math.ceil(left / 1000));
-    upNext.fill.style.width = `${100 * (1 - left / (UP_NEXT_SECONDS * 1000))}%`;
-    if (left <= 0) playNext(next);
+    upNext.fill.style.width = `${100 * (1 - left / UP_NEXT_MS)}%`;
+    if (left <= 0) playNext(upNext.next);
+};
+
+// Full duration from the start; autoplay off: idle.
+const countdown = () => {
+    halt();
+    upNext.fill.style.width = '0';
+    upNext.secs.textContent = String(UP_NEXT_SECONDS);
+    if (!P.prefs.autoplay()) return;
+    upNext.endAt = performance.now() + UP_NEXT_MS;
+    upNext.timer = setInterval(tick, 200);
+};
+
+// Dock follow: full → countdown and focus trap (OK, left/right, Back).
+const sync = () => {
+    if (P.dockMode !== 'full') return hide();
+    if (!upNext || upNext.shown) return;
+    upNext.shown = true;
+    countdown();
+    FT.focus.trap(upNext.el);
+    FT.focus.select(upNext.play, { scroll: false });
 };
 
 const schedule = () => {
@@ -37,8 +70,7 @@ const schedule = () => {
         return;
     }
     const next = queued ? FT.queue.next() : FT.related(P.current ? P.current.info : {})[0];
-    // Full dock only (no mini navigation).
-    if (!next || upNext || !P.tree || P.dockMode !== 'full') return;
+    if (!next || upNext || !P.tree || P.dockMode === 'off') return;
     const counting = P.prefs.autoplay();
     const fill = h('span', { class: 'upnext-fill' });
     const secs = h('b', {}, String(UP_NEXT_SECONDS));
@@ -60,41 +92,32 @@ const schedule = () => {
         text.textContent = FT.t(on ? 'play_now' : 'play_next');
         play.setAttribute('aria-label', text.textContent);
         count.hidden = !on;
-        fill.style.width = '0';
-        if (!upNext) return;
-        clearInterval(upNext.timer);
-        upNext.timer = 0;
-        if (on) {
-            upNext.endAt = performance.now() + UP_NEXT_SECONDS * 1000;
-            upNext.timer = setInterval(() => tick(next), 200);
-        }
+        if (upNext) countdown();
     });
     const byline = [next.channelName, FT.views(next.viewCount)].filter(Boolean).join(' · ');
     const el = h('div', { class: 'upnext', role: 'dialog', 'aria-label': FT.t('up_next') },
         h('div', { class: 'upnext-head' }, h('span', { class: 'upnext-kicker' }, FT.t('up_next')), auto),
         h('div', { class: 'upnext-top' },
             h('div', { class: 'upnext-thumb' },
-                next.thumbnailUrl ? h('img', { src: next.thumbnailUrl, alt: '' }) : null,
+                next.thumbnailUrl ? FT.fullImage(next.thumbnailUrl) : null,
                 next.duration > 0 ? h('span', { class: 'dur' }, FT.duration(next.duration)) : null),
             h('div', { class: 'upnext-text' },
                 h('div', { class: 'upnext-title' }, next.title),
                 h('div', { class: 'upnext-channel' }, byline))),
         h('div', { class: 'upnext-actions' }, play, cancelBtn));
     P.tree.skin.append(el);
-    upNext = { el, fill, secs, endAt: performance.now() + UP_NEXT_SECONDS * 1000, timer: 0 };
-    if (counting) upNext.timer = setInterval(() => tick(next), 200);
-    // Focus trap: OK, left/right, Back.
-    FT.focus.trap(el);
-    FT.focus.select(play, { scroll: false });
+    upNext = { el, next, play, fill, secs, endAt: 0, timer: 0, shown: false };
+    sync();
 };
 
 FT.playerCore.upNext = {
     schedule,
     cancel,
-    active: () => !!upNext,
+    sync,
+    active: () => !!upNext && upNext.shown,
     // Back/Escape: in-place cancel (true: consumed).
     back(name) {
-        if (!upNext || name !== 'back') return false;
+        if (!upNext || !upNext.shown || name !== 'back') return false;
         cancel();
         return true;
     },

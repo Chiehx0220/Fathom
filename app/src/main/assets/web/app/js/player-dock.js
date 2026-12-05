@@ -1,8 +1,9 @@
 // Dock state off | full | mini; P.dock.set: sole P.dockMode writer.
 (() => {
 const P = FT.playerCore;
-// Shared selector: drag suppression, click dispatch.
 const MINI_CTRL = '.mini-ctrl';
+// Own click handler: no drag, no expand.
+const SKIP = '.skip-btn';
 let miniPos = null; // {x, y} over CSS default; not persisted
 let drag = null; // {pointerId, startX, startY, originX, originY, moved}
 let miniDismissed = false; // dismissed from mini on watch page: paused, restored at scroll top
@@ -40,7 +41,7 @@ const expand = () => {
 
 const onPointerDown = (e) => {
     const stage = P.stage();
-    if (!stage.classList.contains('mini') || e.target.closest(MINI_CTRL)) return;
+    if (!stage.classList.contains('mini') || e.target.closest(`${MINI_CTRL}, ${SKIP}`)) return;
     const rect = stage.getBoundingClientRect();
     drag = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, originX: rect.left, originY: rect.top, moved: false };
     try { stage.setPointerCapture(e.pointerId); } catch (err) {}
@@ -61,10 +62,10 @@ const onPointerUp = (e) => {
     stage.classList.remove('dragging');
     if (!drag.moved) drag = null; // kept: onClick swallows trailing click
 };
-// Mini tap dispatch: drag swallowed, #mini-play, #mini-close, else expand.
+// Mini tap: drag and skip ignored; play, close, else expand.
 const onClick = (e) => {
     if (drag && drag.moved) { drag = null; return; }
-    if (!P.stage().classList.contains('mini')) return;
+    if (!P.stage().classList.contains('mini') || e.target.closest(SKIP)) return;
     if (e.target.closest('#mini-play')) FT.player.toggle();
     else if (e.target.closest('#mini-close')) FT.player.dismissMini();
     else expand();
@@ -86,7 +87,6 @@ FT.playerCore.dock = {
         P.dockMode = P.current ? mode : 'off';
         if (P.dockMode === 'mini' && miniDismissed && FT.route.name !== 'watch') return FT.player.close();
         if (P.dockMode !== 'mini') miniDismissed = false;
-        if (P.dockMode !== 'full') P.upNext.cancel();
         const el = P.stage();
         el.hidden = P.dockMode === 'off' || (P.dockMode === 'mini' && miniDismissed);
         el.classList.toggle('mini', P.dockMode === 'mini');
@@ -94,6 +94,8 @@ FT.playerCore.dock = {
         FT.$$(MINI_CTRL).forEach((btn) => { btn.hidden = P.dockMode !== 'mini'; });
         if (P.dockMode === 'mini') paintPlay();
         place();
+        if (P.dockMode === 'off') P.upNext.cancel();
+        else P.upNext.sync();
     },
     // Watch route: stage in place, mini emptied, media paused.
     dismiss() {

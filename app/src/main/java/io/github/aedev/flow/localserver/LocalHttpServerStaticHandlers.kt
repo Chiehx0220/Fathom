@@ -23,6 +23,10 @@ internal fun vendorContentType(path: String): String? =
         else -> null
     }
 
+/** State illustrations (`assets/web/app/img`), one route each. */
+internal val ARTWORK_PATHS =
+    listOf("shipwreck", "lighthouse", "empty-search", "empty-harbor", "empty-boat", "empty-calm").map { "/$it.svg" }
+
 private fun Reply.notFound() = send(404, "Page Not Found", "text/plain; charset=UTF-8")
 
 private fun RequestContext.assetBytes(asset: String): ByteArray? =
@@ -47,6 +51,15 @@ internal fun RequestContext.handleVendorAsset(
         return
     }
     reply.send(200, bytes.toString(Charsets.UTF_8), type, IMMUTABLE)
+}
+
+/** State illustration (self-animating SVG); [path]: file under `app/img`. */
+internal fun RequestContext.handleArtwork(
+    reply: Reply,
+    path: String,
+) {
+    val bytes = assetBytes("web/app/img$path") ?: return reply.notFound()
+    reply.send(200, bytes.toString(Charsets.UTF_8), "image/svg+xml; charset=UTF-8", "public, max-age=3600")
 }
 
 /** /fonts/ asset path; plain `.woff2` names only. */

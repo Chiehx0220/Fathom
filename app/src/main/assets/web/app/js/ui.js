@@ -155,24 +155,43 @@ FT.relatedList = (videos, paging) => {
     return section;
 };
 
-// Button; `variant`: 'primary' | 'round' | ''; focus via data-f.
+// Button; `icon`: glyph name | element; `variant`: 'primary' | 'round' | ''; focus: data-f.
 FT.button = (label, icon, onclick, variant = '', key) => {
     const el = h('button', { type: 'button', class: ('btn ' + variant).trim(), data: { f: '', key: key || label }, onclick, 'aria-label': label },
-        icon ? FT.icon(icon) : null, variant.includes('round') ? null : label);
+        icon && (typeof icon === 'string' ? FT.icon(icon) : icon), variant.includes('round') ? null : label);
     return el;
 };
 
 FT.pill = (label, icon, on, onclick, key) => h('button', { type: 'button', class: 'pill' + (on ? ' on' : ''), data: { f: '', key: key || label }, onclick },
     icon ? FT.icon(icon) : null, label);
 
+// Overflow row: selected pill revealed at the right edge.
+const revealSelected = (row) => {
+    const on = row.querySelector('.pill.on');
+    if (!on || row.scrollWidth <= row.clientWidth) return;
+    row.scrollLeft += on.getBoundingClientRect().right - row.getBoundingClientRect().right + parseFloat(getComputedStyle(row).paddingRight);
+};
+// Page tab row; filters: `.pills.filters`.
+FT.tabRow = (pills) => {
+    const row = h('div', { class: 'pills subtabs' }, pills);
+    FT.afterLayout(() => revealSelected(row));
+    return row;
+};
+
 FT.loading = (text) => h('div', { class: 'loading' }, h('div', { class: 'spinner' }), text ? h('div', { class: 'card-meta', style: 'margin-top:14px' }, text) : null);
 
-FT.empty = (icon, title, text) => h('div', { class: 'empty' }, FT.icon(icon), h('h2', {}, title), text ? h('p', {}, text) : null);
+// Art: `/empty-<art>.svg` (search | harbor | boat | calm).
+FT.empty = (art, title, text) => h('div', { class: 'empty' }, h('img', { class: 'empty-art', src: `/empty-${art}.svg`, alt: '', width: 696, height: 588 }),
+    h('h2', {}, title), text ? h('p', {}, text) : null);
 
-// Fetch network errors: generic message.
-const UNREACHABLE = /failed to fetch|load failed|networkerror|network request failed/i;
+// Illustrated state screen: art, `.notice-info` column.
+FT.art = (src, width, height) => h('img', { class: 'notice-art', src, alt: '', width, height });
+FT.notice = (art, info) => h('div', { class: 'notice' }, art, info);
 
-FT.failure = (message, retry) => h('div', { class: 'empty' }, FT.icon('cloud_off'), h('h2', {}, FT.t('load_failed_title')),
-    h('p', {}, UNREACHABLE.test(message || '') ? FT.t('unreachable') : message || ''),
-    retry ? FT.button(FT.t('try_again'), 'refresh', retry, 'primary') : null);
+FT.failure = (error, retry) => {
+    if (error.unreachable) return FT.offline(retry);
+    return h('div', { class: 'empty' }, FT.icon('cloud_off'), h('h2', {}, FT.t('load_failed_title')),
+        h('p', {}, error.message || ''),
+        retry ? FT.button(FT.t('try_again'), 'refresh', retry, 'primary') : null);
+};
 })();

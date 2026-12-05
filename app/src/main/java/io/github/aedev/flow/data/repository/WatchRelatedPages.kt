@@ -24,6 +24,7 @@ import kotlinx.coroutines.withContext
 internal class WatchRelatedPages(
     private val repository: YouTubeRepository,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val collabLookups: Int = 10,
 ) {
     /** Null when the cached response lists no videos; the caller then takes its older fallback. */
     suspend fun firstPage(videoId: String): WatchRelatedPage? =
@@ -83,7 +84,7 @@ internal class WatchRelatedPages(
             if (compact.isEmpty()) {
                 emptyList()
             } else {
-                repository.enrichLikelyCollabAvatarStacks(WatchMetadataVideoMapper.relatedVideos(responseOf(compact)))
+                repository.enrichLikelyCollabAvatarStacks(WatchMetadataVideoMapper.relatedVideos(responseOf(compact)), collabLookups)
             }
         return WatchRelatedPage(
             videos = videos,

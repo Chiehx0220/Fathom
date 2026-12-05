@@ -53,9 +53,9 @@ const hide = () => {
 };
 
 const lost = () => {
-    const retry = h('button', { type: 'button', class: 'btn primary', data: { f: '', key: 'profile-reload' }, onclick: () => location.reload() }, FT.t('profile_reload'));
-    show(h('strong', {}, FT.t('profile_lost')), h('p', { class: 'hint' }, FT.t('profile_lost_hint')), retry);
-    FT.focus.select(retry, { scroll: false });
+    const view = FT.offline(() => location.reload());
+    show(view);
+    FT.focus.select(view.querySelector('[data-key="offline-retry"]'), { scroll: false });
 };
 
 // Old-profile state drop.

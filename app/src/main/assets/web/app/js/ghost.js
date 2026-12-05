@@ -16,10 +16,33 @@ const quiet = (el) => {
     return el;
 };
 
+// Viewport fill: tail ghost cloned until off screen (page, sideways strip).
+const FILL_MAX = 120;
+const fill = (host) => {
+    FT.afterLayout(() => {
+        for (let n = 0; n < FILL_MAX && host.isConnected; n++) {
+            const last = host.lastElementChild;
+            const r = last && last.getBoundingClientRect();
+            // No tail, hidden host, or covered.
+            if (!r || !r.height || r.top >= innerHeight || r.left >= innerWidth) break;
+            host.append(last.cloneNode(true));
+        }
+    });
+    return host;
+};
+
+// Ghost items for placeholder builds.
+const items = (count) => Array.from({ length: count }, (_, i) => ({ ghost: true, url: 'ghost:' + i, title: '', serviceId: 0 }));
+const line = (cls) => h('i', { class: 'gh ' + (cls || '') });
+// Filled `.grid` / `.list` of ghost items.
+const screenful = (cls, count, build) => fill(h('div', { class: cls }, items(count).map(build)));
+
 FT.ghost = {
     quiet,
-    // Ghost items for placeholder builds.
-    items: (count) => Array.from({ length: count }, (_, i) => ({ ghost: true, url: 'ghost:' + i, title: '', serviceId: 0 })),
+    fill,
+    items,
+    line,
+    screenful,
     // Media, badges, text to bars.
     card: (el) => {
         el.classList.add('ghost');
@@ -29,17 +52,24 @@ FT.ghost = {
         if (meta) lines(meta, 1);
         return quiet(el);
     },
-    line: (cls) => h('i', { class: 'gh ' + (cls || '') }),
 };
+
+// Preview pane ghost (detail layout).
+const pane = () => quiet(h('aside', { class: 'pane ghost' },
+    h('div', { class: 'thumb' }), h('h2', {}, line()), h('p', {}, line('short')),
+    h('div', { class: 'btns' }, FT.button(FT.t('play'), 'play_arrow', null, 'primary'), FT.button(FT.t('watch_later'), 'schedule', null), FT.button(FT.t('channel'), 'account_circle', null))));
+
 // Loaded-page body around ghost items.
 FT.ghostBody = (wide) => (wide
-    ? h('div', {}, h('div', { class: 'grid' }, FT.ghost.items(12).map((v) => FT.videoCard(v))))
-    : h('div', { class: 'split' }, h('div', {}, h('div', { class: 'list' }, FT.ghost.items(6).map((v) => FT.videoRow(v)))), h('aside', { class: 'pane' })));
+    ? h('div', {}, screenful('grid', 12, (v) => FT.videoCard(v)))
+    : h('div', { class: 'split' }, h('div', {}, screenful('list', 6, (v) => FT.videoRow(v))), pane()));
 
-// Watch ghost: main and aside regions.
-FT.watchSkeleton = () => {
+// Watch ghost: main, aside. `queue`: live local-data panel; non-empty: no skeleton fade.
+FT.watchSkeleton = (queue) => {
     const tool = (label, icon, extra) => h('button', { type: 'button', class: 'btn tool ' + extra }, FT.icon(icon), h('span', { class: 'lbl' }, label));
     const about = h('div', { class: 'about' }, h('b', {}, FT.ghost.line('short')), h('div', { class: 'about-text' }, FT.ghost.line(), FT.ghost.line('short')));
+    const related = quiet(FT.relatedList(FT.ghost.items(5)));
+    fill(related.querySelector('.list'));
     return [h('div', { class: 'watch-main loading skel' },
         quiet(h('div', { class: 'watch-info' },
             h('h1', {}, FT.ghost.line()),
@@ -53,7 +83,7 @@ FT.watchSkeleton = () => {
                 tool(FT.t('cast'), 'cast', 'wide-only compact'), tool(FT.t('download'), 'download', 'wide-only compact'),
                 tool(FT.t('more'), 'more_vert', 'narrow-only')))),
         quiet(about)),
-    h('aside', { class: 'watch-aside loading skel' }, quiet(FT.relatedList(FT.ghost.items(5))))];
+    h('aside', { class: 'watch-aside' + (queue.childElementCount ? '' : ' loading skel'), data: { zone: 'aside' } }, queue, related)];
 };
 
 // Tail placeholders after PENDING_MS; per-slot cross-fade, surplus fade-out.
