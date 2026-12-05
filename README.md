@@ -52,12 +52,12 @@ To watch on a computer, enable the server and open it in any browser; no install
 
 <table>
   <tr>
-    <td width="50%" valign="top"><img src="Assets/screenshots/web-home.webp" alt="Pick up where you left off" width="100%"><br><b>Pick up where you left off</b><br>Continue watching, watch later, recommendations and subscriptions on one page.</td>
+    <td width="50%" valign="top"><img src="Assets/screenshots/web-home.webp" alt="Start on the phone, finish on the web" width="100%"><br><b>Start on the phone, finish on the web</b><br>Unfinished videos carry over, next to watch later, recommendations and subscriptions.</td>
     <td width="50%" valign="top"><img src="Assets/screenshots/web-search.webp" alt="Two platforms, one search" width="100%"><br><b>Two platforms, one search</b><br>Search, channels and subscription groups, with YouTube and Bilibili a click apart.</td>
   </tr>
   <tr>
     <td width="50%" valign="top"><img src="Assets/screenshots/web-settings.webp" alt="Settings from the browser" width="100%"><br><b>Settings from the browser</b><br>Live theme preview, top bar style, SponsorBlock, DeArrow and break reminders.</td>
-    <td width="50%" valign="top"><img src="Assets/screenshots/web-themes.webp" alt="Make it yours" width="100%"><br><b>Make it yours</b><br>Eight colour palettes in light, dark and OLED, or the colours of the phone.</td>
+    <td width="50%" valign="top"><img src="Assets/screenshots/web-themes.webp" alt="Pick your colours" width="100%"><br><b>Pick your colours</b><br>Eight colour palettes in light, dark and OLED, or the colours of the phone.</td>
   </tr>
 </table>
 
@@ -106,7 +106,7 @@ The phone can also serve as a remote control for a screen running the Fathom web
 
 ## 📱 The Android app
 
-All of Flow, plus a native Bilibili client, on-device recommendations and the web server.
+All of Flow, plus a native Bilibili client and the web server.
 
 <p align="center">
   <img src="Assets/screenshots/home.png" alt="Home feed tuned to your taste" width="23.5%">
