@@ -6,7 +6,7 @@
 //   node scripts/make-badges.js --release v0.1.5 --downloads 1200   use these values instead
 //
 // glyphs.json = Roboto Bold (Apache-2.0) + the four Noto Sans TC Bold characters of the language chips (OFL-1.1);
-// icons.json = Material Symbols Rounded (Apache-2.0) + GitHub and Obtainium marks from Simple Icons (CC0), cut down to what the badges use.
+// icons.json = Material Symbols Rounded (Apache-2.0), a crescent drawn here, + GitHub and Obtainium marks from Simple Icons (CC0), cut down to what the badges use.
 
 const fs = require('fs');
 const path = require('path');
@@ -117,7 +117,8 @@ function githubValues() {
   const json = execFileSync('gh', ['api', `repos/${REPO}/releases?per_page=100`], { encoding: 'utf8' });
   const releases = JSON.parse(json).filter((r) => !r.draft);
   const downloads = releases.reduce((sum, r) => sum + r.assets.reduce((n, a) => n + a.download_count, 0), 0);
-  return { release: releases[0]?.tag_name, downloads };
+  // Stable channel only: nightly and betas are prereleases.
+  return { release: releases.find((r) => !r.prerelease)?.tag_name, downloads };
 }
 
 function compact(n) {
@@ -133,6 +134,7 @@ const values = given.release && given.downloads ? { release: given.release, down
 const BADGES = [
   { kind: 'pill', file: 'get-github', spec: { small: 'Get it on', big: 'GitHub', icon: 'github' } },
   { kind: 'pill', file: 'get-obtainium', spec: { small: 'Get it on', big: 'Obtainium', icon: 'obtainium' } },
+  { kind: 'pill', file: 'get-nightly', spec: { small: 'Try the', big: 'Nightly', icon: 'bedtime' } },
   { kind: 'lang', file: 'english-current', spec: { label: 'English', current: true } },
   { kind: 'lang', file: 'english', spec: { label: 'English', current: false } },
   { kind: 'lang', file: 'chinese-current', spec: { label: '繁體中文', current: true } },
