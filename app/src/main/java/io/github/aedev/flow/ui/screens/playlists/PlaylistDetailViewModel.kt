@@ -388,7 +388,7 @@ class PlaylistDetailViewModel
                     viewModelScope.launch { watchLaterMetadataMigrator.migrate(videos) }
                     viewModelScope.launch { sweepWatched(videos) }
                 }
-                stubEnrichment.enrichStubs(videos)
+                stubEnrichment.enrichStubs(videos.filterNot { BilibiliRef.isVideoId(it.id) })
             }
         }
 
@@ -447,7 +447,7 @@ class PlaylistDetailViewModel
             }
             repository.getPlaylistVideosWithAddedAtFlow(playlistId).collect { videos ->
                 _uiState.update { it.copy(videos = videos) }
-                stubEnrichment.enrichStubs(videos)
+                stubEnrichment.enrichStubs(videos.filterNot { BilibiliRef.isVideoId(it.id) })
             }
         }
 

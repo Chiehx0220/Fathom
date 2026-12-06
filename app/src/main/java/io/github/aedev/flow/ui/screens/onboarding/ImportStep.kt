@@ -34,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -50,7 +49,6 @@ private val TilePadding = 16.dp
 private val TileContentSpacing = 12.dp
 private val GlyphSize = 40.dp
 private val GlyphIconSize = 24.dp
-private val GlyphGap = 6.dp
 private val DoneSize = 24.dp
 private val DoneIconSize = 16.dp
 private val DoneInset = 10.dp
@@ -184,30 +182,16 @@ private fun SourceTile(
 /** The source app's own icon on a neutral disc; brand icons keep their colours. */
 @Composable
 private fun SourceGlyph(source: ImportSource) {
-    if (source == ImportSource.FLOW) {
-        // Flow backup from Flow or Fathom: tile shows both icons.
-        Row(horizontalArrangement = Arrangement.spacedBy(GlyphGap)) {
-            GlyphDisc(R.drawable.ic_flow_upstream_logo, Color.Unspecified)
-            GlyphDisc(R.drawable.ic_fathom_logo, Color.Unspecified)
-        }
-        return
-    }
-    // Metrolist's icon is light grey artwork that vanishes on a light disc; it reads as a silhouette.
-    val tint = if (source == ImportSource.METROLIST) MaterialTheme.colorScheme.onSurface else Color.Unspecified
-    GlyphDisc(source.iconRes, tint, if (source == ImportSource.SPOTIFY) Icons.Outlined.LibraryMusic else Icons.Outlined.History)
-}
-
-@Composable
-private fun GlyphDisc(
-    iconRes: Int?,
-    tint: Color,
-    fallback: ImageVector = Icons.Outlined.History,
-) {
+    if (source == ImportSource.FLOW) return FlowBackupGlyphs(GlyphSize, GlyphIconSize)
     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface, modifier = Modifier.size(GlyphSize)) {
         Box(contentAlignment = Alignment.Center) {
+            val iconRes = source.iconRes
             if (iconRes != null) {
+                // Metrolist's icon is light grey artwork that vanishes on a light disc; it reads as a silhouette.
+                val tint = if (source == ImportSource.METROLIST) MaterialTheme.colorScheme.onSurface else Color.Unspecified
                 Icon(painterResource(iconRes), contentDescription = null, tint = tint, modifier = Modifier.size(GlyphIconSize))
             } else {
+                val fallback = if (source == ImportSource.SPOTIFY) Icons.Outlined.LibraryMusic else Icons.Outlined.History
                 Icon(fallback, contentDescription = null, modifier = Modifier.size(GlyphIconSize))
             }
         }

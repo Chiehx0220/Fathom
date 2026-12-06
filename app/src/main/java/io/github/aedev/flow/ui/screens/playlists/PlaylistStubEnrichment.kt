@@ -1,6 +1,5 @@
 package io.github.aedev.flow.ui.screens.playlists
 
-import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlaylistRepository
@@ -64,7 +63,6 @@ internal class PlaylistStubEnrichment(
                 stubs.chunked(ENRICHMENT_CHUNK_SIZE).forEach { chunk ->
                     chunk.forEach { video ->
                         try {
-                            if (BilibiliRef.isVideoId(video.id)) return@forEach
                             val refreshed = youTubeRepository.getVideo(video.id) ?: return@forEach
                             repository.updateVideoMetadata(refreshed)
                         } catch (_: Exception) {
