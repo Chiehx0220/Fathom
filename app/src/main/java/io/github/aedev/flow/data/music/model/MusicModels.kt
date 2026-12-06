@@ -27,6 +27,22 @@ fun Video.toMusicTrack(): MusicTrack =
         channelId = channelId,
     )
 
+/** A song as the playlist tables store it: music playlists hold [Video] rows flagged as music. */
+internal fun MusicTrack.toPlaylistVideo(addedAt: Long): Video =
+    Video(
+        id = videoId,
+        title = title,
+        channelName = artist,
+        channelId = channelId,
+        thumbnailUrl = thumbnailUrl,
+        duration = duration,
+        viewCount = 0,
+        uploadDate = "",
+        timestamp = addedAt,
+        description = album,
+        isMusic = true,
+    )
+
 /** A track opened in the video player, carrying what the list already showed for it. */
 fun MusicTrack.toVideo(): Video =
     Video(
@@ -153,6 +169,10 @@ data class ArtistDetails(
     val videos: List<MusicTrack> = emptyList(),
     val relatedArtists: List<ArtistDetails> = emptyList(),
     val featuredOn: List<MusicPlaylist> = emptyList(),
+    val livePerformances: List<MusicTrack> = emptyList(),
+    val artistPlaylists: List<MusicPlaylist> = emptyList(),
+    val latestRelease: ArtistRelease? = null,
+    val totalViewsText: String? = null,
     val isSubscribed: Boolean = false,
     val albumsBrowseId: String? = null,
     val albumsParams: String? = null,
@@ -166,6 +186,14 @@ data class ArtistDetails(
     /** The header's artist mix. */
     val radioPlaylistId: String? = null,
     val radioParams: String? = null,
+)
+
+/** The artist's newest single or album: [playlistId] plays it, [release] opens it. */
+data class ArtistRelease(
+    val release: MusicPlaylist,
+    val playlistId: String,
+    val year: Int,
+    val isSingle: Boolean,
 )
 
 /** A link over the characters of a text from [start] up to [end]. */

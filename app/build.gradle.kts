@@ -373,6 +373,9 @@ dependencies {
     implementation(libs.okhttp)
     implementation("io.ktor:ktor-server-compression:${libs.versions.ktor.get()}")
 
+    // The player script's signature and n functions, run without a WebView or JS engine
+    implementation(libs.quackjs)
+
     // Ktor (Managed in libs.versions.toml)
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)

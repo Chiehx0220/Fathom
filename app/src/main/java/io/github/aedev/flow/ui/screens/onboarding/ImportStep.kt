@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -192,20 +194,21 @@ private fun SourceGlyph(source: ImportSource) {
     }
     // Metrolist's icon is light grey artwork that vanishes on a light disc; it reads as a silhouette.
     val tint = if (source == ImportSource.METROLIST) MaterialTheme.colorScheme.onSurface else Color.Unspecified
-    GlyphDisc(source.iconRes, tint)
+    GlyphDisc(source.iconRes, tint, if (source == ImportSource.SPOTIFY) Icons.Outlined.LibraryMusic else Icons.Outlined.History)
 }
 
 @Composable
 private fun GlyphDisc(
     iconRes: Int?,
     tint: Color,
+    fallback: ImageVector = Icons.Outlined.History,
 ) {
     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface, modifier = Modifier.size(GlyphSize)) {
         Box(contentAlignment = Alignment.Center) {
             if (iconRes != null) {
                 Icon(painterResource(iconRes), contentDescription = null, tint = tint, modifier = Modifier.size(GlyphIconSize))
             } else {
-                Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(GlyphIconSize))
+                Icon(fallback, contentDescription = null, modifier = Modifier.size(GlyphIconSize))
             }
         }
     }

@@ -6,7 +6,6 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.bilibili.BILIBILI_SERVICE_ID
 import io.github.aedev.flow.bilibili.BilibiliChannelSort
 import io.github.aedev.flow.bilibili.BilibiliRef
-import io.github.aedev.flow.data.shorts.withoutShorts
 import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.innertube.pages.channel.ChannelTabKind
 import io.github.aedev.flow.utils.PerformanceDispatcher
@@ -50,19 +49,11 @@ internal class BilibiliChannelLoader(
         youTube.selectFilter(kind, tabParams, groupIndex, optionIndex)
     }
 
-    /** Active tab states; YouTube Shorts gated by [shortsEnabled]. */
-    fun tabStates(
-        youTube: Flow<Map<ChannelTabKind, ChannelTabState>>,
-        shortsEnabled: Flow<Boolean>,
-    ): Flow<Map<ChannelTabKind, ChannelTabState>> {
-        val youTubeStates =
-            combine(youTube, shortsEnabled) { states, enabled ->
-                if (enabled) states else states.mapValues { (_, state) -> state.copy(sections = state.sections.withoutShorts()) }
-            }
-        return combine(uiState, youTubeStates, native.states) { state, youTubeTabs, bilibiliTabs ->
+    /** Active tab states: Bilibili or [youTube] (content filters applied upstream). */
+    fun tabStates(youTube: Flow<Map<ChannelTabKind, ChannelTabState>>): Flow<Map<ChannelTabKind, ChannelTabState>> =
+        combine(uiState, youTube, native.states) { state, youTubeTabs, bilibiliTabs ->
             if (state.serviceId == BILIBILI_SERVICE_ID) bilibiliTabs else youTubeTabs
         }
-    }
 
     /** Bilibili uploader URL load (true: handled); precedes service lookup, no YouTube fallthrough. */
     fun load(channelUrl: String): Boolean {

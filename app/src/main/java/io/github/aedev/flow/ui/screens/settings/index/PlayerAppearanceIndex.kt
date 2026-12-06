@@ -88,6 +88,23 @@ internal object PlayerAppearanceIndex {
             R.string.settings_section_music_player,
             revealVia = musicBackground.key,
         )
+    val immersiveLook =
+        entry(
+            "music_immersive_look",
+            R.string.player_appearance_immersive_look_title,
+            R.string.player_appearance_immersive_look_subtitle,
+            R.string.settings_section_music_player,
+            revealVia = musicBackground.key,
+        )
+    val lyricLine =
+        entry(
+            "music_lyric_line",
+            R.string.player_appearance_lyric_line_title,
+            R.string.player_appearance_lyric_line_subtitle,
+            R.string.settings_section_music_player,
+        )
+    val musicCoverTap =
+        entry("music_cover_tap", R.string.player_appearance_cover_tap_title, section = R.string.settings_section_music_player)
     val hideMusicArtwork =
         entry(
             "hide_music_artwork",
@@ -147,11 +164,11 @@ internal object PlayerAppearanceIndex {
             R.string.player_appearance_split_transport_subtitle,
             R.string.settings_section_music_player,
         )
-    val sleepTimerButton =
+    val playerButtons =
         entry(
-            "music_sleep_timer_button",
-            R.string.player_appearance_sleep_timer_button_title,
-            R.string.player_appearance_sleep_timer_button_subtitle,
+            "music_player_buttons",
+            R.string.player_appearance_player_buttons_title,
+            R.string.player_appearance_player_buttons_subtitle,
             R.string.settings_section_music_player,
         )
     val miniCoverShape =
@@ -393,6 +410,9 @@ internal object PlayerAppearanceIndex {
             musicBackground,
             followLightTheme,
             lyricsOnCover,
+            immersiveLook,
+            lyricLine,
+            musicCoverTap,
             hideMusicArtwork,
             animatedArtwork,
             animatedArtworkSource,
@@ -401,7 +421,7 @@ internal object PlayerAppearanceIndex {
             artworkControlColors,
             plainControlColors,
             splitTransport,
-            sleepTimerButton,
+            playerButtons,
             miniCoverShape,
             miniCoverMotion,
             miniCoverShapes,

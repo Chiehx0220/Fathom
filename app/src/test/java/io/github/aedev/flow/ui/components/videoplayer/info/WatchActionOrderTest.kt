@@ -14,10 +14,29 @@ import org.junit.Test
 
 class WatchActionOrderTest {
     @Test
-    fun `the default is the order the row has always had`() {
+    fun `the default puts sharing ahead of background and note`() {
         assertThat(WatchActionOrder.DEFAULT)
+            .containsExactly(LIKE_DISLIKE, SAVE, DOWNLOAD, SHARE, COPY_LINK, COPY_AT_TIME, BACKGROUND, NOTE, REPORT_AI)
+            .inOrder()
+    }
+
+    @Test
+    fun `the legacy default is the order the row had before`() {
+        assertThat(WatchActionOrder.LEGACY_DEFAULT)
             .containsExactly(LIKE_DISLIKE, SAVE, DOWNLOAD, NOTE, BACKGROUND, SHARE, COPY_LINK, COPY_AT_TIME, REPORT_AI)
             .inOrder()
+    }
+
+    @Test
+    fun `both defaults hold every button once`() {
+        assertThat(WatchActionOrder.DEFAULT).containsExactlyElementsIn(WatchAction.entries)
+        assertThat(WatchActionOrder.LEGACY_DEFAULT).containsExactlyElementsIn(WatchAction.entries)
+    }
+
+    @Test
+    fun `the legacy order survives a save and a read`() {
+        assertThat(WatchActionOrder.ordered(WatchActionOrder.serialize(WatchActionOrder.LEGACY_DEFAULT)))
+            .isEqualTo(WatchActionOrder.LEGACY_DEFAULT)
     }
 
     @Test
@@ -45,7 +64,7 @@ class WatchActionOrderTest {
         val order = WatchActionOrder.ordered("SHARE,LIKE_DISLIKE,SAVE,DOWNLOAD,BACKGROUND,COPY_LINK,COPY_AT_TIME")
 
         assertThat(order)
-            .containsExactly(SHARE, LIKE_DISLIKE, SAVE, DOWNLOAD, NOTE, BACKGROUND, COPY_LINK, COPY_AT_TIME, REPORT_AI)
+            .containsExactly(SHARE, LIKE_DISLIKE, SAVE, DOWNLOAD, BACKGROUND, NOTE, REPORT_AI, COPY_LINK, COPY_AT_TIME)
             .inOrder()
     }
 
@@ -60,7 +79,7 @@ class WatchActionOrderTest {
         val saved = "SHARE,LIKE_DISLIKE,SAVE,DOWNLOAD,NOTE,BACKGROUND,COPY_LINK,COPY_AT_TIME"
 
         assertThat(WatchActionOrder.resolve(saved, setOf("SAVE", "COPY_LINK", "Gone")))
-            .containsExactly(SHARE, LIKE_DISLIKE, DOWNLOAD, NOTE, BACKGROUND, COPY_AT_TIME, REPORT_AI)
+            .containsExactly(SHARE, LIKE_DISLIKE, DOWNLOAD, NOTE, REPORT_AI, BACKGROUND, COPY_AT_TIME)
             .inOrder()
     }
 
@@ -114,16 +133,49 @@ class WatchActionOrderTest {
     }
 
     @Test
-    fun `an order saved before report AI existed gets it at the end`() {
-        val order = WatchActionOrder.ordered("SHARE,LIKE_DISLIKE,SAVE,DOWNLOAD,NOTE,BACKGROUND,COPY_LINK,COPY_AT_TIME")
+    fun `an order saved before report AI existed gets it after note`() {
+        val order = WatchActionOrder.ordered("SHARE,LIKE_DISLIKE,SAVE,DOWNLOAD,BACKGROUND,COPY_LINK,COPY_AT_TIME,NOTE")
 
         assertThat(order.last()).isEqualTo(REPORT_AI)
     }
 
     @Test
-    fun `report AI follows copy at time wherever the user moved it`() {
-        val order = WatchActionOrder.ordered("COPY_AT_TIME,LIKE_DISLIKE,SAVE,DOWNLOAD,NOTE,BACKGROUND,SHARE,COPY_LINK")
+    fun `report AI follows note wherever the user moved it`() {
+        val order = WatchActionOrder.ordered("NOTE,LIKE_DISLIKE,SAVE,DOWNLOAD,BACKGROUND,SHARE,COPY_LINK,COPY_AT_TIME")
 
-        assertThat(order.take(2)).containsExactly(COPY_AT_TIME, REPORT_AI).inOrder()
+        assertThat(order.take(2)).containsExactly(NOTE, REPORT_AI).inOrder()
+    }
+
+    @Test
+    fun `one share button drops both copy buttons and keeps the rest in order`() {
+        assertThat(WatchActionOrder.withShare(WatchActionOrder.DEFAULT, combineShare = true))
+            .containsExactly(LIKE_DISLIKE, SAVE, DOWNLOAD, SHARE, BACKGROUND, NOTE, REPORT_AI)
+            .inOrder()
+        assertThat(WatchActionOrder.withShare(WatchActionOrder.DEFAULT, combineShare = false)).isEqualTo(WatchActionOrder.DEFAULT)
+    }
+
+    @Test
+    fun `reordering the shown buttons keeps the hidden ones in their slots`() {
+        val all = listOf(LIKE_DISLIKE, SAVE, SHARE, COPY_LINK, BACKGROUND, COPY_AT_TIME, NOTE)
+        val shown = listOf(SHARE, LIKE_DISLIKE, NOTE, SAVE, BACKGROUND)
+
+        assertThat(WatchActionOrder.reorderShown(all, shown))
+            .containsExactly(SHARE, LIKE_DISLIKE, NOTE, COPY_LINK, SAVE, COPY_AT_TIME, BACKGROUND)
+            .inOrder()
+    }
+
+    @Test
+    fun `reordering every button is the new order itself`() {
+        val shown = WatchActionOrder.DEFAULT.reversed()
+
+        assertThat(WatchActionOrder.reorderShown(WatchActionOrder.DEFAULT, shown)).isEqualTo(shown)
+    }
+
+    @Test
+    fun `report AI left out of the list keeps its place`() {
+        val all = WatchActionOrder.DEFAULT
+        val shown = WatchActionOrder.available(all, aiReportEnabled = false).reversed()
+
+        assertThat(WatchActionOrder.reorderShown(all, shown).last()).isEqualTo(REPORT_AI)
     }
 }

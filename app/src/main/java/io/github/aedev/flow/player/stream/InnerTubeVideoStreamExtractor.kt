@@ -20,6 +20,7 @@ import io.github.aedev.flow.player.sabr.integration.SabrStreamInfo
 import io.github.aedev.flow.player.sabr.integration.SabrUrlResolver
 import io.github.aedev.flow.utils.cipher.CipherDeobfuscator
 import io.github.aedev.flow.utils.cipher.PipePipeNsigDecoder
+import io.github.aedev.flow.utils.potoken.PagePoToken
 import io.github.aedev.flow.utils.potoken.PlayerWallReroll
 import io.github.aedev.flow.utils.potoken.PoTokenResult
 import io.github.aedev.flow.utils.potoken.WebPoTokenSession
@@ -51,7 +52,6 @@ object InnerTubeVideoStreamExtractor {
     // the pre-fix behavior: the URLs still start instantly, and if GVS cuts them ~60s in the
     // existing 403 -> reload path re-extracts with the (by then cached) token and recovers.
     private const val STREAM_POT_ATTACH_GRACE_MS = 2500L
-    private val N_PARAM_REGEX = Regex("""(?:^|[?&])n=([^&]+)""")
     private val POT_PARAM_REGEX = Regex("""[?&]pot=""")
 
     @Volatile
@@ -102,7 +102,11 @@ object InnerTubeVideoStreamExtractor {
         val isLive: Boolean = false,
         val liveHlsUrl: String? = null,
         val liveDashUrl: String? = null,
-    )
+    ) {
+        /** An attested SABR session with no direct formats, which plays through its session alone. */
+        val isSabrSessionOnly: Boolean
+            get() = !isLive && videoFormats.isEmpty() && audioFormats.isEmpty() && sabrInfo?.videoFormats?.isNotEmpty() == true
+    }
 
     /** InnerTube is YouTube-only; callers racing it against the generic extractor skip non-YouTube ids (client-ladder timeout). */
     fun supportsService(serviceId: Int): Boolean = serviceId.isYouTubeServiceId
@@ -190,6 +194,7 @@ object InnerTubeVideoStreamExtractor {
             // refusals trigger, and a retry would ask again with the same walled visitor (#1354).
             val walled = PlayabilityVerdict.wallExplains(failureReasons)
             val reroll = if (walled) WebPoTokenSession.rerollAfterPlayerWall(walledGeneration) else null
+            if (walled) PagePoToken.discardAll()
             if (reroll == PlayerWallReroll.REROLLED) {
                 PlayerDiagnostics.logWarning(TAG, "bot wall on $videoId, retrying once with a fresh visitor")
                 dropGatesOnIdentityChange()
@@ -250,7 +255,12 @@ object InnerTubeVideoStreamExtractor {
             is PreferredStep.Sabr -> {
                 asked += preferred.client
                 if (!ClientGateTracker.isGated(preferred.client.clientName)) {
-                    tryWebSabr(videoId = videoId, failureReasons = failureReasons, client = preferred.client)?.let {
+                    tryWebSabr(
+                        videoId = videoId,
+                        failureReasons = failureReasons,
+                        client = preferred.client,
+                        allowSessionOnly = true,
+                    )?.let {
                         return sabrOutcome(videoId, it, liveDetected, failureReasons)
                     }
                 }
@@ -780,6 +790,13 @@ object InnerTubeVideoStreamExtractor {
     /**
      * A web-like [client] + a WebView BotGuard PoToken + forced en-US locale. Produces a SABR
      * session (the response is SABR-only). Returns null when no visitorData / PoToken is available.
+     *
+     * WEB and MWEB are minted from their home page's own challenge ([PagePoToken]) and ask /player as that
+     * page's visitor and version, the identity GVS attests for the whole session; the jnn token is
+     * its fallback.
+     *
+     * @param allowSessionOnly return a session with no direct formats, which only a page-attested
+     *   session can play through: one on the jnn token is cut at a minute.
      */
     private suspend fun tryWebSabr(
         videoId: String,
@@ -790,19 +807,25 @@ object InnerTubeVideoStreamExtractor {
         reloadToken: String? = null,
         client: YouTubeClient = YouTubeClient.WEB,
         audioTrackId: String? = null,
+        allowSessionOnly: Boolean = false,
     ): VideoExtractionResult? {
         val label = client.clientName
         try {
-            val visitorData = WebPoTokenSession.sessionVisitorData()
+            val pageToken = PagePoToken.forClient(client.clientName)?.mint(videoId)
+            val visitorData = pageToken?.visitorData ?: WebPoTokenSession.sessionVisitorData()
             if (visitorData.isNullOrEmpty()) {
                 failureReasons.add("$label: no visitorData")
                 Log.w(TAG, "$label+SABR: no visitorData available")
                 return null
             }
             val (poToken, liveClient) =
-                coroutineScope {
-                    val live = async { YouTube.liveWebClient(client) }
-                    WebPoTokenSession.mintForVisitorData(videoId, visitorData) to live.await()
+                if (pageToken != null) {
+                    PoTokenResult(pageToken.token, pageToken.token) to client.copy(clientVersion = pageToken.clientVersion)
+                } else {
+                    coroutineScope {
+                        val live = async { YouTube.liveWebClient(client) }
+                        WebPoTokenSession.mintForVisitorData(videoId, visitorData) to live.await()
+                    }
                 }
             if (poToken == null) {
                 failureReasons.add("$label: PoToken unavailable (WebView missing/broken?)")
@@ -937,10 +960,19 @@ object InnerTubeVideoStreamExtractor {
                     "formats pot=${streamingPot != null}",
             )
 
-            // A SABR session on its own cannot play — the server never sends an init segment, so
-            // ExoPlayer has nothing to sniff. Its direct formats are the whole value of this path,
-            // and without them the ladder is better off trying the next client than returning a
-            // result that only looks playable.
+            // A session plays on its own once GVS attests it, which only a page token achieves;
+            // one on the jnn token is cut at a minute, so the ladder is better off trying the next
+            // client than returning a result that only looks playable.
+            if ((videoFormats.isEmpty() || audioFormats.isEmpty()) && allowSessionOnly && pageToken != null) {
+                PlayerDiagnostics.logWarning(TAG, "$label+SABR $videoId: playing the attested session alone")
+                return VideoExtractionResult(
+                    videoFormats = emptyList(),
+                    audioFormats = emptyList(),
+                    playerResponse = playerResponse,
+                    usedClient = liveClient,
+                    sabrInfo = sabrInfo.copy(videoFormats = rawFormats.filter { !it.isAudio && !it.isText }),
+                )
+            }
             if (videoFormats.isEmpty() || audioFormats.isEmpty()) {
                 failureReasons.add("$label: SABR resolved but no format survived decipher/n-transform")
                 PlayerDiagnostics.logWarning(
@@ -1146,13 +1178,13 @@ object InnerTubeVideoStreamExtractor {
         rawUrl: String,
         label: String,
     ): String? {
-        val rawN = extractNParameter(rawUrl) ?: return rawUrl
+        val rawN = NParameter.extract(rawUrl) ?: return rawUrl
         return try {
             val transformed =
-                localNTransformOrNull(rawUrl, rawN)
+                NParameter.localTransformOrNull(rawUrl, rawN)
                     ?: PipePipeNsigDecoder
                         .deobfuscateUrl(rawUrl)
-                        ?.takeIf { isNParameterTransformed(rawN, it) }
+                        ?.takeIf { NParameter.isTransformed(rawN, it) }
             if (transformed != null) {
                 Log.d(TAG, "Applied n-transform for $videoId $label")
             }
@@ -1164,15 +1196,6 @@ object InnerTubeVideoStreamExtractor {
             null
         }
     }
-
-    /** The player script's own n function. Null when it could not transform [rawN]. */
-    private suspend fun localNTransformOrNull(
-        rawUrl: String,
-        rawN: String,
-    ): String? =
-        CipherDeobfuscator
-            .transformNParamInUrl(rawUrl)
-            .takeIf { isNParameterTransformed(rawN, it) }
 
     /**
      * Batch-primes the remote n decoder, but only once the local decoder has failed on a
@@ -1193,9 +1216,9 @@ object InnerTubeVideoStreamExtractor {
         val urls = adaptiveFormats.mapNotNull { it.url }
         val sample =
             urls.firstNotNullOfOrNull { url ->
-                extractNParameter(url)?.let { url to it }
+                NParameter.extract(url)?.let { url to it }
             } ?: return
-        if (localNTransformOrNull(sample.first, sample.second) != null) return
+        if (NParameter.localTransformOrNull(sample.first, sample.second) != null) return
         Log.w(TAG, "Local n-decoder failed for $videoId; priming remote decoder for ${urls.size} formats")
         PlayerDiagnostics.logWarning(
             TAG,
@@ -1205,20 +1228,4 @@ object InnerTubeVideoStreamExtractor {
         )
         PipePipeNsigDecoder.prefetch(urls)
     }
-
-    private fun isNParameterTransformed(
-        rawN: String,
-        candidateUrl: String,
-    ): Boolean {
-        if (candidateUrl.isBlank()) return false
-        val candidateN = extractNParameter(candidateUrl) ?: return candidateUrl != rawN
-        return candidateN != rawN
-    }
-
-    private fun extractNParameter(url: String): String? =
-        try {
-            Uri.parse(url).getQueryParameter("n")
-        } catch (_: Exception) {
-            N_PARAM_REGEX.find(url)?.groupValues?.getOrNull(1)
-        }
 }

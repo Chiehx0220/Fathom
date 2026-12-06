@@ -120,6 +120,15 @@ internal fun NavGraphBuilder.musicRoutes(
                 navController.navigate("youtube_browse/${item.endpoint.browseId}?params=$encodedParams")
             },
             onMoodsSeeAll = { navController.navigate("moodsAndGenres") },
+            onStartRadio = { track ->
+                musicPlayerViewModel.startRadio(track)
+                onMusicStarted()
+            },
+            onPlayWatchPlaylist = { playlistId, params, shuffle ->
+                musicPlayerViewModel.playWatchPlaylist(playlistId, params, shuffle).also { played ->
+                    if (played) onMusicStarted()
+                }
+            },
         )
     }
 
@@ -127,29 +136,18 @@ internal fun NavGraphBuilder.musicRoutes(
     page("musicRecognize") {
         val musicPlayerViewModel = sharedMusicPlayerViewModel()
 
-        fun playRecognized(result: io.github.aedev.flow.data.recognition.RecognitionResult) {
-            val track =
-                io.github.aedev.flow.ui.screens.recognition.RecognitionViewModel
-                    .toMusicTrack(result) ?: return
-            musicPlayerViewModel.loadAndPlayTrack(track, listOf(track), "Recognized")
-            onMusicStarted()
-        }
-
-        fun searchRecognized(
-            title: String,
-            artist: String,
-        ) {
-            val query =
-                io.github.aedev.flow.ui.screens.recognition.RecognitionViewModel
-                    .searchQueryFor(title, artist)
-            navController.navigate("musicSearch?query=${android.net.Uri.encode(query)}")
-        }
-
         io.github.aedev.flow.ui.screens.recognition.RecognitionScreen(
             onBackClick = { navController.popBackStack() },
             onHistoryClick = { navController.navigate("recognitionHistory") },
-            onPlay = { result -> playRecognized(result) },
-            onSearch = { result -> searchRecognized(result.title, result.artist) },
+            onPlay = { track ->
+                musicPlayerViewModel.loadAndPlayTrack(track, listOf(track), "Recognized")
+                onMusicStarted()
+            },
+            onRadio = { track ->
+                musicPlayerViewModel.startRadio(track)
+                onMusicStarted()
+            },
+            onSearch = { query -> navController.navigate("musicSearch?query=${android.net.Uri.encode(query)}") },
         )
     }
 
@@ -159,27 +157,11 @@ internal fun NavGraphBuilder.musicRoutes(
 
         io.github.aedev.flow.ui.screens.recognition.RecognitionHistoryScreen(
             onBackClick = { navController.popBackStack() },
-            onItemClick = { item ->
-                val videoId = item.youtubeVideoId
-                if (!videoId.isNullOrBlank()) {
-                    val track =
-                        MusicTrack(
-                            videoId = videoId,
-                            title = item.title,
-                            artist = item.artist,
-                            thumbnailUrl = item.coverArtHqUrl ?: item.coverArtUrl ?: "",
-                            duration = 0,
-                            album = item.album.orEmpty(),
-                        )
-                    musicPlayerViewModel.loadAndPlayTrack(track, listOf(track), "Recognized")
-                    onMusicStarted()
-                } else {
-                    val query =
-                        io.github.aedev.flow.ui.screens.recognition.RecognitionViewModel
-                            .searchQueryFor(item.title, item.artist)
-                    navController.navigate("musicSearch?query=${android.net.Uri.encode(query)}")
-                }
+            onPlay = { track ->
+                musicPlayerViewModel.loadAndPlayTrack(track, listOf(track), "Recognized")
+                onMusicStarted()
             },
+            onSearch = { query -> navController.navigate("musicSearch?query=${android.net.Uri.encode(query)}") },
         )
     }
 
@@ -256,6 +238,7 @@ internal fun NavGraphBuilder.musicRoutes(
                 musicPlayerViewModel.startRadio(track)
                 onMusicStarted()
             },
+            onGenreClick = { genre -> navController.navigate("musicSearch?query=${android.net.Uri.encode(genre)}") },
         )
     }
 
@@ -287,17 +270,11 @@ internal fun NavGraphBuilder.musicRoutes(
             params = params,
             onBackClick = { navController.popBackStack() },
             viewModel = musicViewModel,
-            onTrackClick = { songItem ->
-                val track =
-                    MusicTrack(
-                        videoId = songItem.id,
-                        title = songItem.title,
-                        artist = songItem.artists.joinToString(", ") { it.name },
-                        thumbnailUrl = songItem.thumbnail,
-                        duration = songItem.duration ?: 0,
-                    )
-                musicPlayerViewModel.loadAndPlayTrack(track, listOf(track))
-                onMusicStarted()
+            onPlayTracks = { tracks, index ->
+                tracks.getOrNull(index)?.let { track ->
+                    musicPlayerViewModel.loadAndPlayTrack(track, tracks)
+                    onMusicStarted()
+                }
             },
             onAlbumClick = { albumId ->
                 mediaNavigator.openAlbum(albumId)

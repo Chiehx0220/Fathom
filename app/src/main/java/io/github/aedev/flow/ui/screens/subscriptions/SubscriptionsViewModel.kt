@@ -12,17 +12,12 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.local.dao.SubscriptionGroupDao
 import io.github.aedev.flow.data.local.dao.WatchHistoryDao
-import io.github.aedev.flow.data.model.Channel
-import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.toUiModel
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.subscriptions.SubscriptionFeedRepository
 import io.github.aedev.flow.data.subscriptions.SubscriptionRefreshPlan
 import io.github.aedev.flow.data.subscriptions.SubscriptionWatchedVideos
-import io.github.aedev.flow.data.subscriptions.channelsWithNewUploads
 import io.github.aedev.flow.data.subscriptions.parseChannelSeenAt
-import io.github.aedev.flow.data.subscriptions.withHighQualityThumbnails
-import io.github.aedev.flow.data.subscriptions.withPlayerMetadata
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
 import io.github.aedev.flow.utils.formatYouTubeRelativeTime
@@ -36,6 +31,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
@@ -44,7 +40,9 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel as EventChannel
 
@@ -71,14 +69,8 @@ class SubscriptionsViewModel
         private val _uiState = MutableStateFlow(SubscriptionsUiState())
         val uiState: StateFlow<SubscriptionsUiState> = _uiState.asStateFlow()
 
-        private var latestFeedVideos: List<Video> = emptyList()
-        private var watchedVideoIds: Set<String> = emptySet()
-        private var watchedShortIds: Set<String> = emptySet()
-        private var unplayableVideoIds: Set<String> = emptySet()
-        private var excludedShortsChannelIds: Set<String> = emptySet()
-        private var startedVideoIds: Set<String> = emptySet()
-        private var channelSeenAt: Map<String, Long> = emptyMap()
-        private var newVideosSince = 0L
+        private val feed = SubscriptionFeedPresenter(viewModelScope, _uiState) { neuroEngine.feedExclusions() }
+        private val refreshesRunning = AtomicInteger()
         private var hasStarted = false
 
         /**
@@ -139,7 +131,7 @@ class SubscriptionsViewModel
                 playerPreferences.subscriptionShortsExcludedChannels
                     .distinctUntilChanged()
                     .collect { ids ->
-                        excludedShortsChannelIds = ids
+                        feed.excludedShortsChannelIds = ids
                         _uiState.update { it.copy(excludedShortsChannelIds = ids) }
                         refreshVisibleFeed()
                     }
@@ -228,8 +220,8 @@ class SubscriptionsViewModel
 
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
                 combine(subscriptionWatchedVideos.ids, subscriptionWatchedVideos.shortIds, ::Pair).collect { (videoIds, shortIds) ->
-                    watchedVideoIds = videoIds
-                    watchedShortIds = shortIds
+                    feed.watchedVideoIds = videoIds
+                    feed.watchedShortIds = shortIds
                     refreshVisibleFeed()
                 }
             }
@@ -243,9 +235,9 @@ class SubscriptionsViewModel
                     ::Triple,
                 ).distinctUntilChanged()
                     .collect { (started, seenAt, since) ->
-                        startedVideoIds = started
-                        channelSeenAt = seenAt
-                        newVideosSince = since
+                        feed.startedVideoIds = started
+                        feed.channelSeenAt = seenAt
+                        feed.newVideosSince = since
                         refreshVisibleFeed()
                     }
             }
@@ -258,7 +250,7 @@ class SubscriptionsViewModel
                     if (hideUnplayable) ids else emptySet()
                 }.distinctUntilChanged()
                     .collect { ids ->
-                        unplayableVideoIds = ids
+                        feed.unplayableVideoIds = ids
                         refreshVisibleFeed()
                     }
             }
@@ -273,7 +265,10 @@ class SubscriptionsViewModel
 
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
                 FeedInvalidationBus.events.collect { event ->
-                    if (event is FeedInvalidationBus.Event.ChannelBlocked || event is FeedInvalidationBus.Event.NotInterested) {
+                    if (event is FeedInvalidationBus.Event.ChannelBlocked ||
+                        event is FeedInvalidationBus.Event.NotInterested ||
+                        event is FeedInvalidationBus.Event.Restored
+                    ) {
                         refreshVisibleFeed()
                     }
                 }
@@ -284,13 +279,11 @@ class SubscriptionsViewModel
                     _uiState
                         .map { it.selectedGroupScope() }
                         .distinctUntilChanged()
-                        .flatMapLatest { scope -> subscriptionFeedRepository.observeFeed(scope) }
-                        .onEach { latestFeedVideos = it },
+                        .flatMapLatest { scope -> subscriptionFeedRepository.observeFeed(scope).withIndex() }
+                        .onEach { (index, videos) -> feed.show(videos, holdNew = index > 0 && holdsArrivals()) },
                     subscriptions.map { it.toSubscribedChannels() }.distinctUntilChanged(),
                     ::Pair,
-                ).collect { (_, channels) ->
-                    updateVideos(latestFeedVideos, channels)
-                }
+                ).collect { (_, channels) -> feed.showChannels(channels) }
             }
 
             viewModelScope.launch(PerformanceDispatcher.diskIO) {
@@ -306,12 +299,21 @@ class SubscriptionsViewModel
                     }
             }
 
+            viewModelScope.launch(PerformanceDispatcher.diskIO) {
+                playerPreferences.subscriptionRefreshWhenOpened.distinctUntilChanged().collect { enabled ->
+                    _uiState.update { it.copy(refreshWhenOpened = enabled) }
+                    if (enabled) feed.showHeld()
+                }
+            }
+
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
                 subscriptions
                     .map { subs -> subs.map { it.channelId }.sorted() }
                     .distinctUntilChanged()
-                    .collect { channelIds ->
+                    .withIndex()
+                    .collect { (index, channelIds) ->
                         Log.i(TAG, "Channel IDs changed: ${channelIds.size} channels")
+                        if (index == 0 && !refreshesWhenOpened() && subscriptionFeedRepository.hasCachedFeed()) return@collect
                         if (channelIds.isNotEmpty()) {
                             runRefresh(force = false, showLoading = _uiState.value.recentVideos.isEmpty())
                         }
@@ -356,9 +358,9 @@ class SubscriptionsViewModel
             if (showLoading) {
                 _uiState.update { it.copy(isLoading = true) }
             }
+            refreshesRunning.incrementAndGet()
             try {
                 subscriptionFeedRepository.refresh(plan).collect { progress ->
-                    latestFeedVideos = progress.videos
                     _uiState.update {
                         it.copy(
                             // The spinner covers the RSS stage only; the checks keep their own counter.
@@ -370,9 +372,10 @@ class SubscriptionsViewModel
                             refreshTotalChannels = progress.totalChannels,
                         )
                     }
-                    updateVideos(progress.videos)
+                    feed.show(progress.videos)
                 }
             } finally {
+                refreshesRunning.decrementAndGet()
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -383,39 +386,12 @@ class SubscriptionsViewModel
             }
         }
 
-        private suspend fun refreshVisibleFeed() {
-            if (latestFeedVideos.isNotEmpty()) {
-                updateVideos(latestFeedVideos)
-            }
-        }
+        private fun refreshVisibleFeed() = feed.refresh()
 
-        private suspend fun updateVideos(
-            videos: List<Video>,
-            channels: List<Channel> = _uiState.value.subscribedChannels,
-        ) {
-            val state = _uiState.value
-            val filters =
-                SubscriptionFeedFilters(
-                    showVideos = state.showSubscriptionVideos,
-                    showShorts = state.showSubscriptionShorts,
-                    showLive = state.showSubscriptionLive,
-                    showUpcoming = state.showSubscriptionUpcoming,
-                    watchedVideoIds = watchedVideoIds,
-                    watchedShortIds = watchedShortIds,
-                    unplayableVideoIds = unplayableVideoIds,
-                    allowedChannelIds = state.selectedGroupScope(),
-                    excludedShortsChannelIds = excludedShortsChannelIds,
-                    exclusions = neuroEngine.feedExclusions(),
-                )
-            val sections =
-                subscriptionFeedSections(
-                    videos = videos.withHighQualityThumbnails().withSubscriptionAvatars(channels),
-                    filters = filters,
-                    now = System.currentTimeMillis(),
-                )
-            val newUploads = channelsWithNewUploads(videos.filter(filters::admits), channelSeenAt, newVideosSince, startedVideoIds)
-            _uiState.update { it.copy(recentVideos = sections.recentVideos, shorts = sections.shorts, newUploadChannelIds = newUploads) }
-        }
+        private suspend fun refreshesWhenOpened() = playerPreferences.subscriptionRefreshWhenOpened.first()
+
+        /** Arrivals wait only while nothing here is refreshing: a refresh the viewer asked for shows what it finds. */
+        private fun holdsArrivals() = !_uiState.value.refreshWhenOpened && refreshesRunning.get() == 0
 
         private val durationEnricher =
             SubscriptionDurationEnricher(
@@ -423,14 +399,7 @@ class SubscriptionsViewModel
                 playerPreferences = playerPreferences,
                 recentVideos = { _uiState.value.recentVideos },
             ) { enrichedById ->
-                val mergedVideos =
-                    latestFeedVideos
-                        .map { video -> enrichedById[video.id]?.let(video::withPlayerMetadata) ?: video }
-                        .withHighQualityThumbnails()
-                        .withSubscriptionAvatars(_uiState.value.subscribedChannels)
-
-                latestFeedVideos = mergedVideos
-                updateVideos(mergedVideos)
+                feed.applyLookups(enrichedById)
                 subscriptionFeedRepository.updateEnrichedMetadata(enrichedById.values)
                 Log.d(TAG, "Duration enrichment applied to ${enrichedById.size} subscription videos")
             }
@@ -504,14 +473,25 @@ class SubscriptionsViewModel
 
         /** Explicit user refresh: every channel shown, regardless of how recently it was fetched. */
         fun refreshFeed() {
+            feed.showHeld()
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
                 runRefresh(force = true, showLoading = true)
             }
         }
 
-        /** Background top-up: only the channels that have aged out or have a pending upload signal. */
+        /** A pull: shows the uploads waiting behind New videos when it is up (#2574), otherwise refreshes. */
+        fun pullToRefresh() {
+            if (_uiState.value.hasHeldVideos) feed.showHeld() else refreshFeed()
+        }
+
+        fun showNewVideos() {
+            feed.showHeld()
+        }
+
+        /** Background top-up: only the channels that have aged out or have a pending upload signal. Skipped while refresh-when-opened is off. */
         fun refreshIfStaleOrMissedUploads() {
             viewModelScope.launch(PerformanceDispatcher.networkIO) {
+                if (!refreshesWhenOpened()) return@launch
                 runRefresh(force = false, showLoading = false)
             }
         }

@@ -60,6 +60,9 @@ internal fun ContentSettingsScreen(
         onBack = onBack,
         highlight = highlight,
     ) {
+        group(key = "content.everywhere", header = R.string.settings_section_everywhere) {
+            switch(ContentIndex.hideMembersOnly, viewModel.hideMembersOnly, viewModel::setHideMembersOnly)
+        }
         group(key = "content.home", header = R.string.settings_section_home) {
             switch(ContentIndex.homeFeed, viewModel.homeFeed, viewModel::setHomeFeed)
             switch(ContentIndex.refreshOnReselect, viewModel.refreshOnReselect, viewModel::setRefreshOnReselect)
@@ -108,6 +111,7 @@ internal fun ContentSettingsScreen(
             switch(ContentIndex.hideWatchedSubs, viewModel.hideWatchedSubs, viewModel::setHideWatchedSubs)
             switch(ContentIndex.hideUnplayableSubs, viewModel.hideUnplayableSubs, viewModel::setHideUnplayableSubs)
             switch(ContentIndex.subsRefreshOnStartup, viewModel.subsRefreshOnStartup, viewModel::setSubsRefreshOnStartup)
+            switch(ContentIndex.subsRefreshWhenOpened, viewModel.subsRefreshWhenOpened, viewModel::setSubsRefreshWhenOpened)
             switch(ContentIndex.subsCheckedCount, viewModel.subsCheckedCount, viewModel::setSubsCheckedCount)
             switch(ContentIndex.subsSearchGlobal, viewModel.subsSearchGlobal, viewModel::setSubsSearchGlobal)
         }

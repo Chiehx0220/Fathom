@@ -183,6 +183,17 @@
     <string name="lyrics_in_mini_player">Lyrics in mini player</string>
     <string name="player_appearance_lyrics_on_cover_title">Lyrics on the cover</string>
     <string name="player_appearance_lyrics_on_cover_subtitle">The lyrics button shows lyrics in the player instead of a sheet</string>
+    <string name="player_appearance_immersive_look_title">Immersive look</string>
+    <string name="player_appearance_immersive_look_subtitle">Fill the screen or show the whole cover</string>
+    <string name="player_appearance_immersive_look_fill">Fill</string>
+    <string name="player_appearance_immersive_look_whole_cover">Whole cover</string>
+    <string name="player_appearance_lyric_line_title">Lyric line</string>
+    <string name="player_appearance_lyric_line_subtitle">Shows the line being sung under the title</string>
+    <string name="player_appearance_cover_tap_title">Tap the cover</string>
+    <string name="player_appearance_cover_tap_fullscreen">Full screen</string>
+    <string name="player_appearance_cover_tap_nothing">Nothing</string>
+    <string name="music_cover_fullscreen_open">Show the cover full screen</string>
+    <string name="music_cover_fullscreen_close">Close full screen</string>
     <string name="lyrics_in_mini_player_summary">Show the line being sung in place of the artist</string>
     <string name="lyrics_sponsorblock_timing">Fit lyrics to music videos</string>
     <string name="lyrics_sponsorblock_timing_summary">Uses SponsorBlock to skip parts with no music</string>
@@ -202,8 +213,8 @@
     <string name="player_appearance_follow_light_theme_subtitle">Artwork backgrounds turn light</string>
     <string name="player_appearance_split_transport_title">Split buttons</string>
     <string name="player_appearance_split_transport_subtitle">Previous and next sit flat against play/pause</string>
-    <string name="player_appearance_sleep_timer_button_title">Sleep timer button</string>
-    <string name="player_appearance_sleep_timer_button_subtitle">Show it next to the queue button</string>
+    <string name="player_appearance_player_buttons_title">Player buttons</string>
+    <string name="player_appearance_player_buttons_subtitle">Up to five under the controls, in the order you set</string>
     <string name="settings_section_music_mini_player">Music mini player</string>
     <string name="player_appearance_mini_cover_title">Mini player cover</string>
     <string name="player_appearance_mini_cover_subtitle">Shape of the cover in the mini player</string>
@@ -1568,6 +1579,8 @@
     <string name="content_settings_live_chat_enabled_subtitle">Show chat on live streams and their replays</string>
     <string name="content_settings_subs_startup_refresh_title">Refresh subscriptions at startup</string>
     <string name="content_settings_subs_startup_refresh_subtitle">Check your subscription feed when the app opens</string>
+    <string name="content_settings_subs_refresh_when_opened_title">Refresh when opened</string>
+    <string name="content_settings_subs_refresh_when_opened_subtitle">Off: only a pull or a tab tap refreshes</string>
     <string name="content_settings_subs_show_checked_count_title">Checked video count</string>
     <string name="content_settings_subs_show_checked_count_subtitle">Show how many videos were checked on refresh</string>
     <string name="content_settings_subs_search_global_title">Search all of YouTube</string>
@@ -2193,6 +2206,27 @@
     <string name="import_music_apps_section_subtitle">Import your music library from other players</string>
     <string name="import_from_metrolist">Import from Metrolist</string>
     <string name="import_from_metrolist_desc">Import music playlists from a Metrolist backup file (.zip). Playlists appear in your Music Library.</string>
+    <string name="settings_backup_source_spotify">Spotify</string>
+    <string name="import_spotify_playlists">Import Spotify playlists</string>
+    <string name="import_spotify_playlists_desc">CSV or ZIP from Exportify, matched on YouTube Music</string>
+    <string name="spotify_playlist_description">Imported from Spotify</string>
+    <plurals name="spotify_import_result">
+        <item quantity="one">Imported %1$d playlist, %2$d of %3$d songs</item>
+        <item quantity="other">Imported %1$d playlists, %2$d of %3$d songs</item>
+    </plurals>
+    <string name="spotify_import_none_found">None of the %1$d songs were found on YouTube Music</string>
+    <string name="spotify_import_stopped">YouTube Music stopped answering, so the rest was not searched</string>
+    <string name="spotify_import_unreachable">Couldn\'t reach YouTube Music. Nothing was imported</string>
+    <string name="spotify_import_over_limit">Only the first %1$,d songs of a playlist and %2$,d of an import are taken</string>
+    <string name="spotify_import_no_songs">No Spotify songs found in these files</string>
+    <string name="import_report_show">Show</string>
+    <string name="import_report_title">Not found on YouTube Music</string>
+    <plurals name="import_report_count">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <string name="import_report_song_source">%1$s · %2$s</string>
+    <string name="import_report_search">Search for %1$s</string>
     <string name="import_from_youtube">Import from YouTube</string>
     <string name="import_from_youtube_desc">Import subscriptions from YouTube Takeout (CSV).</string>
     <string name="import_label_newpipe_subscriptions">NewPipe subscriptions</string>
@@ -2579,6 +2613,15 @@
     <string name="share_link_cd">Share Link</string>
     <string name="section_singles">Singles</string>
     <string name="section_featured_on">Featured on</string>
+    <string name="section_artist_playlists">Playlists by %1$s</string>
+    <string name="artist_latest_release">Out now</string>
+    <string name="artist_release_album_template">Album · %1$s</string>
+    <string name="artist_total_views">Total views</string>
+    <string name="artist_origin">From</string>
+    <string name="artist_born_template">Born %1$s</string>
+    <string name="artist_formed_template">Formed %1$s</string>
+    <string name="artist_lastfm_listeners">Last.fm listeners</string>
+    <string name="artist_lastfm_scrobbles">Last.fm plays</string>
     <string name="section_fans_also_like">Fans also like</string>
     <string name="artist_views_template">%1$s • %2$s views</string>
     <string name="action_view_all">View all</string>
@@ -2645,6 +2688,8 @@
     <string name="music_prefs_section_title">Music recommendations</string>
     <string name="music_endless_radio_title">Endless radio</string>
     <string name="music_endless_radio_desc">Add similar songs when the queue ends</string>
+    <string name="music_radio_similar_mix_title">Mix in similar songs</string>
+    <string name="music_radio_similar_mix_desc">Endless radio adds songs other listeners pair with this one</string>
     <string name="settings_music_video_switch_title">Song and video switch</string>
     <string name="settings_music_video_switch_summary">Switch between a song and its music video in the player</string>
     <string name="settings_lock_screen_player_title">Lock screen player</string>
@@ -2912,6 +2957,8 @@
     <string name="music_search_section_episodes">Episodes</string>
     <string name="subtitle_song_prefix">Song • %1$s</string>
     <string name="subtitle_artist">Artist</string>
+    <string name="subtitle_video_prefix">Video • %1$s</string>
+    <string name="subtitle_with_detail_template">%1$s • %2$s</string>
     <string name="subtitle_profile">Profile</string>
     <string name="subtitle_album_template">Album • %1$s</string>
     <string name="subtitle_playlist_template">Playlist • %1$s</string>
@@ -2954,6 +3001,8 @@
     <string name="resize_fill">Fill</string>
     <string name="resize_zoom">Zoom</string>
     <string name="player_zoomed_to_fill">Zoomed to fill</string>
+    <string name="player_zoom_original">Original</string>
+    <string name="player_settings_zoom_to_fill">Zoom to fill</string>
     <string name="player_seek_release_to_cancel">Release to cancel</string>
     <!-- Shorts Player Features -->
     <string name="shorts_audio_track">Audio Track</string>
@@ -3042,6 +3091,15 @@
         <item quantity="other">Loading all %1$d videos</item>
     </plurals>
     <string name="playlist_loading_all_unknown">Loading all videos</string>
+    <plurals name="playlist_download_sheet_title">
+        <item quantity="one">Download %1$d video</item>
+        <item quantity="other">Download %1$d videos</item>
+    </plurals>
+    <plurals name="playlist_download_already_downloaded">
+        <item quantity="one">%1$d already downloaded, skipped</item>
+        <item quantity="other">%1$d already downloaded, skipped</item>
+    </plurals>
+    <string name="download_batch_your_quality">Your quality</string>
     <plurals name="playlist_download_new">
         <item quantity="one">Download %1$d new video</item>
         <item quantity="other">Download %1$d new videos</item>
@@ -3103,6 +3161,7 @@
     <string name="subtitle_font_size_template">Font Size: %1$d</string>
     <string name="subtitle_position_template">Position: %1$d</string>
     <string name="subtitle_fullscreen_position_template">Position in fullscreen: %1$d</string>
+    <string name="subtitle_fullscreen_position_top">Position in fullscreen: Top</string>
     <string name="subtitle_fullscreen_landscape">Landscape</string>
     <string name="subtitle_fullscreen_vertical">Vertical</string>
     <string name="subtitle_text_color">Text Color</string>
@@ -3662,6 +3721,12 @@
     <string name="player_action_copy_link">Copy link</string>
     <string name="player_action_copy_link_at_time">Copy at time</string>
     <string name="link_with_timestamp_copied">Link with timestamp copied</string>
+    <string name="share_start_at">Start at %1$s</string>
+    <string name="share_more_apps">More apps</string>
+    <string name="settings_combine_share_title">One Share button</string>
+    <string name="settings_combine_share_summary">Share also copies the link</string>
+    <string name="settings_icon_only_actions_title">Icon-only buttons</string>
+    <string name="settings_icon_only_actions_summary">Labels show when you press and hold</string>
     <string name="player_live_label">LIVE</string>
     <string name="player_live_time_behind">-%1$s</string>
     <string name="player_action_dislike">Dislike</string>
@@ -3943,12 +4008,17 @@
     <string name="recognize_music">Recognize music</string>
     <string name="recognition_history">Recognition history</string>
     <string name="tap_to_recognize">Tap to recognize</string>
+    <string name="recognition_hold_near">Hold your phone near the music</string>
+    <string name="recognition_keep_playing">Keep the music playing</string>
     <string name="listening">Listening…</string>
     <string name="processing">Processing…</string>
     <string name="no_match_found">No match found</string>
     <string name="recognition_error">Recognition failed</string>
     <string name="try_again">Try again</string>
     <string name="search_in_flow">Search in Flow</string>
+    <string name="recognition_finding">Finding it…</string>
+    <string name="recognition_no_match_hint">No match. Try closer to the speaker.</string>
+    <string name="recognition_open_in_shazam">Open in Shazam</string>
     <string name="recognition_search_history">Search recognized songs</string>
     <string name="recognition_history_empty">Recognized songs will appear here</string>
     <string name="recognition_clear_history">Clear history?</string>
@@ -4806,6 +4876,9 @@
     <string name="settings_section_home">Home</string>
     <string name="settings_section_subscriptions">Subscriptions</string>
     <string name="settings_section_watched">Watched videos</string>
+    <string name="settings_section_everywhere">Everywhere</string>
+    <string name="content_settings_hide_members_only_title">Hide members-only videos</string>
+    <string name="content_settings_hide_members_only_subtitle">In search, channels, Home and suggestions</string>
     <string name="settings_section_sharing">Sharing</string>
     <string name="settings_section_links">Links</string>
     <string name="settings_section_channels">Channels</string>
@@ -5447,6 +5520,9 @@
     <string name="scrobbling_needs_key">Add your own API key below to sign in</string>
     <string name="scrobbling_own_key">Use your own API key</string>
     <string name="scrobbling_own_key_summary">Changing it signs you out of Last.fm</string>
+    <string name="scrobbling_lastfm_pro_needed">Recommendations need a Last.fm Pro key.</string>
+    <string name="scrobbling_open_data">Use open music data</string>
+    <string name="scrobbling_open_data_summary">Similar artists and songs from ListenBrainz and MusicBrainz</string>
     <string name="scrobbling_own_key_values">API key and secret</string>
     <string name="scrobbling_own_key_missing">Not set</string>
     <string name="scrobbling_options">Options</string>
@@ -5498,8 +5574,7 @@
     <string name="scrobbling_webhook_name">Name</string>
     <string name="scrobbling_webhook_url">URL</string>
     <string name="scrobbling_webhook_url_note">An http:// or https:// address</string>
-    <string name="music_home_lastfm_discover">Discover with Last.fm</string>
-    <string name="music_home_lastfm_discover_subtitle">Picked by Last.fm listeners from your on repeat</string>
+    <string name="music_home_similar_discover">Similar to what you play</string>
     <string name="keyboard_shortcuts_player">Player</string>
     <string name="keyboard_shortcut_play_pause">Play or pause</string>
     <string name="keyboard_shortcut_seek_back">Back</string>

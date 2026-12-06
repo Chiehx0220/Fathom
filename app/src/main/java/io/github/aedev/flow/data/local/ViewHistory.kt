@@ -271,25 +271,30 @@ class ViewHistory private constructor(
      */
     suspend fun bulkSaveHistoryEntries(entries: List<VideoHistoryEntry>) {
         if (entries.isEmpty()) return
-        val entities =
-            entries.map { entry ->
-                WatchHistoryEntity(
-                    videoId = entry.videoId,
-                    position = entry.position,
-                    duration = entry.duration,
-                    timestamp = entry.timestamp,
-                    title = entry.title,
-                    thumbnailUrl = ThumbnailUrlResolver.normalizeVideoThumbnail(entry.videoId, entry.thumbnailUrl),
-                    channelName = entry.channelName,
-                    channelId = entry.channelId,
-                    isMusic = entry.isMusic,
-                    isShort = entry.isShort,
-                    serviceId = serviceIdOfVideo(entry.videoId, entry.serviceId),
-                )
-            }
-        dao.insertAll(entities)
+        dao.insertAll(entries.map { it.toEntity() })
         announceAll()
     }
+
+    /** Puts [entry] back exactly as it was, over whatever the row holds now. */
+    suspend fun restoreEntry(entry: VideoHistoryEntry) {
+        dao.upsertAll(listOf(entry.toEntity()))
+        announce(entry.videoId)
+    }
+
+    private fun VideoHistoryEntry.toEntity() =
+        WatchHistoryEntity(
+            videoId = videoId,
+            position = position,
+            duration = duration,
+            timestamp = timestamp,
+            title = title,
+            thumbnailUrl = ThumbnailUrlResolver.normalizeVideoThumbnail(videoId, thumbnailUrl),
+            channelName = channelName,
+            channelId = channelId,
+            isMusic = isMusic,
+            isShort = isShort,
+            serviceId = serviceIdOfVideo(videoId, serviceId),
+        )
 
     suspend fun clearVideoHistory(videoId: String) {
         dao.deleteEntry(videoId)

@@ -93,6 +93,7 @@ class PlaybackLoadResolverTest {
                 sponsorBlockRepository = sponsorBlockRepository,
                 networkDispatcher = testDispatcher,
                 ioDispatcher = testDispatcher,
+                context = mockk(relaxed = true),
             )
     }
 

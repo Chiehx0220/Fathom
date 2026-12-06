@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.LabelOff
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Flag
@@ -52,6 +53,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.ui.components.shared.FlowReorderButtons
 import io.github.aedev.flow.ui.components.shared.FlowSheetHeader
 import io.github.aedev.flow.ui.components.shared.FlowSwitch
+import io.github.aedev.flow.ui.components.shared.FlowSwitchRow
 import io.github.aedev.flow.ui.components.shared.LocalDpadNavigation
 import io.github.aedev.flow.ui.components.shared.ReorderHandle
 import io.github.aedev.flow.ui.components.shared.rememberFlowSheetState
@@ -75,6 +77,8 @@ internal fun WatchActionsSheet(
     onDismiss: () -> Unit,
 ) {
     val persisted by viewModel.watchActions.collectAsStateWithLifecycle()
+    val combineShare by viewModel.combineShare.collectAsStateWithLifecycle()
+    val iconOnly by viewModel.iconOnlyActions.collectAsStateWithLifecycle()
     var actions by remember(persisted) { mutableStateOf(persisted) }
     val haptic = LocalHapticFeedback.current
     val moveUp = stringResource(R.string.move_up)
@@ -107,6 +111,20 @@ internal fun WatchActionsSheet(
                     Text(stringResource(R.string.reset))
                 }
             },
+        )
+        FlowSwitchRow(
+            title = stringResource(R.string.settings_combine_share_title),
+            supportingText = stringResource(R.string.settings_combine_share_summary),
+            checked = combineShare,
+            onCheckedChange = viewModel::setCombineShare,
+            leadingIcon = Icons.Outlined.Share,
+        )
+        FlowSwitchRow(
+            title = stringResource(R.string.settings_icon_only_actions_title),
+            supportingText = stringResource(R.string.settings_icon_only_actions_summary),
+            checked = iconOnly,
+            onCheckedChange = viewModel::setIconOnlyActions,
+            leadingIcon = Icons.AutoMirrored.Outlined.LabelOff,
         )
         ReorderableColumn(
             list = actions,
