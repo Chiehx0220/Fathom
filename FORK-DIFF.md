@@ -43,7 +43,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **115** (1130 changed lines). New files: **300**.
+- Modified upstream files: **115** (1113 changed lines). New files: **301**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
@@ -51,24 +51,23 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | ui/screens/categories/CategoriesScreen.kt | 35 | 7 |
 | data/local/SubscriptionRecordCodec.kt | 22 | 15 |
 | data/video/downloader/resolve/DownloadStreamResolver.kt | 30 | 5 |
-| ui/screens/onboarding/ImportStep.kt | 25 | 6 |
 | ui/screens/search/SearchViewModel.kt | 23 | 7 |
 | data/backup/NewPipeSubscriptionCodec.kt | 23 | 5 |
 | data/local/BackupRepository.kt | 18 | 10 |
 | ui/screens/home/HomeViewModel.kt | 26 | 2 |
+| utils/ShareVideo.kt | 14 | 10 |
 | data/repository/YouTubeRepository.kt | 16 | 7 |
 | data/update/UpdateRepository.kt | 14 | 9 |
 | player/resolver/VideoPlaybackResolver.kt | 21 | 2 |
-| ui/screens/channel/ChannelViewModel.kt | 17 | 6 |
+| ui/screens/playlists/PlaylistDetailViewModel.kt | 16 | 7 |
 | data/innertube/RssSubscriptionService.kt | 19 | 3 |
 | data/video/VideoDownloadOptionsLoader.kt | 22 | 0 |
 | data/local/ViewHistory.kt | 21 | 0 |
 | ui/components/videoplayer/settings/PlayerSettingsMainPage.kt | 18 | 3 |
 | ui/screens/player/PlaybackSessionApplier.kt | 21 | 0 |
+| ui/screens/channel/ChannelViewModel.kt | 16 | 4 |
 | ui/screens/home/HomeFeedSources.kt | 17 | 3 |
 | ui/screens/home/HomeScreen.kt | 16 | 4 |
-| ui/screens/playlists/PlaylistDetailViewModel.kt | 15 | 5 |
-| utils/ShareVideo.kt | 13 | 7 |
 | data/local/dao/WatchHistoryDao.kt | 17 | 0 |
 | data/subscriptions/SubscriptionFeedRepository.kt | 17 | 0 |
 | player/EnhancedPlayerManager.kt | 16 | 1 |
@@ -85,6 +84,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | ui/screens/player/WatchSessionTracker.kt | 8 | 3 |
 | data/local/LikedVideosRepository.kt | 9 | 1 |
 | data/local/entity/VideoEntity.kt | 7 | 3 |
+| ui/screens/onboarding/ImportStep.kt | 7 | 3 |
 | ui/screens/player/content/PlayerErrorPanel.kt | 7 | 3 |
 | ui/screens/player/dialogs/PlayerDialogsContainer.kt | 7 | 3 |
 | utils/ThumbnailUrlResolver.kt | 6 | 4 |
