@@ -1,13 +1,11 @@
 package io.github.aedev.flow.localserver
 
 import java.net.InetAddress
-import java.util.concurrent.ExecutorService
 
 // Per-request dependencies for handler extensions.
 internal class RequestContext(
     internal val peer: InetAddress,
     internal val dbHelper: HistoryDbHelper,
-    internal val executor: ExecutorService,
     internal val pairing: Pairing,
     internal val source: ContentSource,
     internal val requestPath: String,

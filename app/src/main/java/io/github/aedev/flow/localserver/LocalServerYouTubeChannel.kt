@@ -24,7 +24,6 @@ internal object LocalServerYouTubeChannel {
         tab: String,
         sort: String?,
         nextPage: Page?,
-        withAbout: Boolean = true,
     ): ChannelPage? {
         if (tab != "videos" || sort != null) return null
         if (nextPage != null && !owns(nextPage)) return null
@@ -32,17 +31,12 @@ internal object LocalServerYouTubeChannel {
         return blockingOrElse(
             "InnerTube channel",
             { nextPage?.takeIf { owns(it) }?.let { ChannelPage(header(ownerOf(it), channelUrl), emptyList(), null) } },
-        ) { load(channelUrl, nextPage, withAbout) }
+        ) { load(channelUrl, nextPage) }
     }
-
-    /** Uploads, newest first; null on InnerTube miss; About omitted. */
-    fun uploads(channelUrl: String): List<InfoItem>? =
-        videos(channelUrl, "videos", null, null, withAbout = false)?.items?.takeIf { it.isNotEmpty() }
 
     private suspend fun load(
         channelUrl: String,
         nextPage: Page?,
-        withAbout: Boolean,
     ): ChannelPage? {
         if (nextPage != null) {
             val owner = ownerOf(nextPage)
@@ -63,7 +57,7 @@ internal object LocalServerYouTubeChannel {
         val browseId =
             youtubeChannelBrowseId(channelUrl)
                 ?: YouTube.resolveChannelId(youtubeChannelUrl(channelUrl) ?: return null).getOrThrow()
-        val landing = (if (withAbout) YouTube.channel(browseId) else YouTube.channelLanding(browseId)).getOrThrow()
+        val landing = YouTube.channel(browseId).getOrThrow()
         val owner =
             FeedItemOwner(
                 id = landing.header.id.ifBlank { browseId },

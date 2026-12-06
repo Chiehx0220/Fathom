@@ -79,18 +79,6 @@ internal object LocalServerBilibili {
         return ListPage(items, Page((page + 1).toString()).takeIf { result.hasMore })
     }
 
-    /** Subscription feed uploads, newest first; subscription name/avatar (single request). */
-    fun uploads(
-        context: Context,
-        channelLink: String,
-        channelName: String,
-        channelAvatarUrl: String,
-    ): List<InfoItem> {
-        val mid = BilibiliRef.Uploader.ofLink(channelLink)?.mid ?: throw IllegalArgumentException("Not a Bilibili channel: $channelLink")
-        val page = runBlocking { bilibiliApi(context).channelVideos(mid, BilibiliChannelPageKey(1, 0L)) }
-        return page.videos.map { it.toStreamItem(channelName, channelAvatarUrl, channelUrl(mid.toString())) }
-    }
-
     fun channel(
         context: Context,
         channelLink: String,

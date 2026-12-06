@@ -62,7 +62,6 @@ internal fun Application.installLocalServer(
             RequestContext(
                 InetAddress.getByName(call.request.local.remoteAddress),
                 dbHelper,
-                executor,
                 pairing,
                 source,
                 call.request.path(),

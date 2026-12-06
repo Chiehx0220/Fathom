@@ -41,9 +41,6 @@ object LocalServerMedia {
     /** Owning service of [url]; default YouTube. */
     internal fun serviceIdOfUrl(url: String): Int = if (BilibiliRef.isBilibiliUrl(url)) BILIBILI_SERVICE_ID else SERVICE_YOUTUBE
 
-    /** YouTube uploads, newest first; empty on InnerTube miss. */
-    internal fun fetchChannelUploads(channelUrl: String): List<InfoItem> = LocalServerYouTubeChannel.uploads(channelUrl).orEmpty()
-
     // Uploader link backfill from channelUrl (empty link: 404).
     internal fun backfillUploaderUrl(
         items: List<InfoItem>,
