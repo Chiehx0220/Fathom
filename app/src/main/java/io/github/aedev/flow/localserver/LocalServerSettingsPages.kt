@@ -5,8 +5,10 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import io.github.aedev.flow.data.local.LocalDataManager
+import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SponsorBlockAction
 import io.github.aedev.flow.data.recommendation.BlockedChannelNames
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
@@ -90,6 +92,9 @@ internal fun RequestContext.handleApiSponsorBlock(params: Query): SponsorBlockDt
     )
 }
 
+internal fun sponsorBlockChangeFlows(preferences: PlayerPreferences): List<Flow<Any?>> =
+    listOf(preferences.sponsorBlockEnabled) + WEB_CATEGORIES.map { preferences.sbActionForCategory(it) }
+
 /** `/api/v1/sponsor` per-category action; `button` when off. */
 internal fun RequestContext.sponsorActions(): Map<String, SponsorBlockAction?> {
     val preferences = dbHelper.playerPreferences()
@@ -109,6 +114,8 @@ internal class WellbeingDto(
 )
 
 private val BREAK_OPTIONS = listOf(5, 10, 15, 20, 30, 45, 60, 90, 120)
+
+internal fun wellbeingChangeFlows(data: LocalDataManager): List<Flow<Any?>> = listOf(data.breakReminder, data.breakFrequency)
 
 /** Break reminder (`breakEnabled`, `breakMinutes`); bedtime and daily limit phone-only. */
 internal fun RequestContext.handleApiWellbeing(params: Query): WellbeingDto {

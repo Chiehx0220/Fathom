@@ -96,6 +96,8 @@
   "filter_hide_watched_hint": "Leave videos you have already watched out of lists.",
   "filter_hide_shorts": "Hide Shorts",
   "filter_hide_shorts_hint": "Leave out vertical videos shorter than two minutes.",
+  "filter_hide_members_only": "Hide members-only videos",
+  "filter_hide_members_only_hint": "Leave out videos only channel members can watch.",
   "settings_remote": "Phone connection",
   "remote_hint_connected": "The phone can control this screen. To continue a video between the phone and this page, tap the {icon} cast button in the player.",
   "remote_taken_over": "The phone is now connected to another device",

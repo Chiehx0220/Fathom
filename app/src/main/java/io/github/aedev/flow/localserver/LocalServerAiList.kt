@@ -2,6 +2,8 @@ package io.github.aedev.flow.localserver
 
 import io.github.aedev.flow.data.contentfilter.aislist.AiVerdict
 import io.github.aedev.flow.data.contentfilter.aislist.AllowedAiChannel
+import io.github.aedev.flow.data.local.PlayerPreferences
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -33,6 +35,9 @@ internal fun AiVerdict.wireName(): String? =
         AiVerdict.BLOCK -> "block"
         AiVerdict.NONE -> null
     }
+
+internal fun aiListChangeFlows(preferences: PlayerPreferences): List<Flow<Any?>> =
+    listOf(preferences.aiListBlockEnabled, preferences.aiListWarnEnabled, preferences.aiListAllowed)
 
 /** Params: `block`/`warn` list switches (download on enable), `allow`+`name`/`disallow` allowlist edit, `channels` verdict query. */
 internal fun RequestContext.handleApiAiList(params: Query): AiListDto {

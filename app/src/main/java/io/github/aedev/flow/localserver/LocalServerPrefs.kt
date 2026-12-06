@@ -3,6 +3,7 @@ package io.github.aedev.flow.localserver
 import io.github.aedev.flow.data.local.DEEP_FLOW_NEVER_EXPIRES_HOURS
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SearchHistoryRepository
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
@@ -30,37 +31,7 @@ fun HistoryDbHelper.deleteSearchQuery(query: String?) {
 
 internal fun HistoryDbHelper.playerPreferences() = PlayerPreferences(appContext)
 
-/** `PlayerPreferences`: `hideWatched` home toggle, `videoQuality` Wi-Fi slot. */
-fun HistoryDbHelper.hideWatched(): Boolean = runBlocking { playerPreferences().hideWatchedVideosFromHome.first() }
-
-fun HistoryDbHelper.setHideWatched(enabled: Boolean) {
-    runBlocking { playerPreferences().setHideWatchedVideosFromHome(enabled) }
-}
-
-fun HistoryDbHelper.hideShorts(): Boolean = runBlocking { !playerPreferences().shortsContentEnabled.first() }
-
-fun HistoryDbHelper.setHideShorts(hide: Boolean) {
-    runBlocking { playerPreferences().setShortsContentEnabled(!hide) }
-}
-
-fun HistoryDbHelper.profileInTopBar(): Boolean = runBlocking { playerPreferences().showProfileInTopBar.first() }
-
-fun HistoryDbHelper.setProfileInTopBar(enabled: Boolean) {
-    runBlocking { playerPreferences().setShowProfileInTopBar(enabled) }
-}
-
-fun HistoryDbHelper.deArrow(): Boolean = runBlocking { playerPreferences().deArrowEnabled.first() }
-
-fun HistoryDbHelper.setDeArrow(enabled: Boolean) {
-    runBlocking { playerPreferences().setDeArrowEnabled(enabled) }
-}
-
-fun HistoryDbHelper.returnYouTubeDislike(): Boolean = runBlocking { playerPreferences().rytdEnabled.first() }
-
-fun HistoryDbHelper.setReturnYouTubeDislike(enabled: Boolean) {
-    runBlocking { playerPreferences().setRytdEnabled(enabled) }
-}
-
+/** `PlayerPreferences`: `videoQuality` Wi-Fi slot; phone toggles in [PhoneToggle]. */
 fun HistoryDbHelper.videoQuality(): String = runBlocking { playerPreferences().defaultQualityWifi.first().label }
 
 /** [endsAt]: timer expiry epoch ms; 0: inactive. */
@@ -78,6 +49,9 @@ fun HistoryDbHelper.deepFlow(): DeepFlowStatus =
             endsAt = deepFlowEndsAt(preferences.deepFlowActivatedAt.first(), preferences.deepFlowExpireHours.first()),
         )
     }
+
+internal fun deepFlowChangeFlows(preferences: PlayerPreferences): List<Flow<Any?>> =
+    listOf(preferences.deepFlowActive, preferences.deepFlowActivatedAt, preferences.deepFlowExpireHours)
 
 fun HistoryDbHelper.setDeepFlow(enabled: Boolean) {
     runBlocking { playerPreferences().setDeepFlowActive(enabled) }

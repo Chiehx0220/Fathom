@@ -16,8 +16,8 @@ private const val DISLIKES_TIMEOUT_MS = 5_000L
 
 /** `id` (video url): count query; `enabled`: toggle. */
 internal fun RequestContext.handleApiDislikes(params: Query): DislikesDto {
-    params.bool("enabled")?.let(dbHelper::setReturnYouTubeDislike)
-    if (!dbHelper.returnYouTubeDislike()) return DislikesDto(enabled = false)
+    params.bool("enabled")?.let { dbHelper.setToggle(PhoneToggle.RETURN_YOUTUBE_DISLIKE, it) }
+    if (!dbHelper.isOn(PhoneToggle.RETURN_YOUTUBE_DISLIKE)) return DislikesDto(enabled = false)
     val videoId = params["id"]?.let(LocalServerMedia::getVideoId).orEmpty()
     if (videoId.isEmpty()) return DislikesDto(enabled = true)
     val repository = localServerEntryPoint(dbHelper.appContext).youTubeRepository()

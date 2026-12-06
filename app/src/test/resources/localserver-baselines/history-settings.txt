@@ -120,51 +120,92 @@ GET /api/v1/history
 GET /api/v1/settings
 => 200 application/json
 {
+  "deArrow": false,
   "deepFlow": false,
   "deepFlowEndsAt": 0,
+  "hideMembersOnly": false,
   "hideShorts": false,
   "hideWatched": false,
-  "profileInTopBar": true
+  "profileInTopBar": true,
+  "returnYouTubeDislike": true
 }
 
 GET /api/v1/settings?hideWatched=true&hideShorts=true
 => 200 application/json
 {
+  "deArrow": false,
   "deepFlow": false,
   "deepFlowEndsAt": 0,
+  "hideMembersOnly": false,
   "hideShorts": true,
   "hideWatched": true,
-  "profileInTopBar": true
+  "profileInTopBar": true,
+  "returnYouTubeDislike": true
 }
 
 GET /api/v1/settings?hideWatched=false&hideShorts=false
 => 200 application/json
 {
+  "deArrow": false,
   "deepFlow": false,
   "deepFlowEndsAt": 0,
+  "hideMembersOnly": false,
   "hideShorts": false,
   "hideWatched": false,
-  "profileInTopBar": true
+  "profileInTopBar": true,
+  "returnYouTubeDislike": true
+}
+
+GET /api/v1/settings?hideMembersOnly=true
+=> 200 application/json
+{
+  "deArrow": false,
+  "deepFlow": false,
+  "deepFlowEndsAt": 0,
+  "hideMembersOnly": true,
+  "hideShorts": false,
+  "hideWatched": false,
+  "profileInTopBar": true,
+  "returnYouTubeDislike": true
+}
+
+GET /api/v1/settings?hideMembersOnly=false
+=> 200 application/json
+{
+  "deArrow": false,
+  "deepFlow": false,
+  "deepFlowEndsAt": 0,
+  "hideMembersOnly": false,
+  "hideShorts": false,
+  "hideWatched": false,
+  "profileInTopBar": true,
+  "returnYouTubeDislike": true
 }
 
 GET /api/v1/settings?profileInTopBar=false
 => 200 application/json
 {
+  "deArrow": false,
   "deepFlow": false,
   "deepFlowEndsAt": 0,
+  "hideMembersOnly": false,
   "hideShorts": false,
   "hideWatched": false,
-  "profileInTopBar": false
+  "profileInTopBar": false,
+  "returnYouTubeDislike": true
 }
 
 GET /api/v1/settings?profileInTopBar=true
 => 200 application/json
 {
+  "deArrow": false,
   "deepFlow": false,
   "deepFlowEndsAt": 0,
+  "hideMembersOnly": false,
   "hideShorts": false,
   "hideWatched": false,
-  "profileInTopBar": true
+  "profileInTopBar": true,
+  "returnYouTubeDislike": true
 }
 
 GET /search-history

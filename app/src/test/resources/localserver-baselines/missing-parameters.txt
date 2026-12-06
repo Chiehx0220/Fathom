@@ -118,11 +118,14 @@ GET /api/v1/search
 GET /api/v1/settings
 => 200 application/json
 {
+  "deArrow": false,
   "deepFlow": false,
   "deepFlowEndsAt": 0,
+  "hideMembersOnly": false,
   "hideShorts": false,
   "hideWatched": false,
-  "profileInTopBar": true
+  "profileInTopBar": true,
+  "returnYouTubeDislike": true
 }
 
 GET /api/v1/state

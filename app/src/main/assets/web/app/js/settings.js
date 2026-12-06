@@ -183,6 +183,7 @@ const filtersSection = (values) => {
     const rows = {
         hideWatched: settingRow(values, 'hideWatched', FT.t('filter_hide_watched'), FT.t('filter_hide_watched_hint'), 'hide-watched'),
         hideShorts: settingRow(values, 'hideShorts', FT.t('filter_hide_shorts'), FT.t('filter_hide_shorts_hint'), 'hide-shorts'),
+        hideMembersOnly: settingRow(values, 'hideMembersOnly', FT.t('filter_hide_members_only'), FT.t('filter_hide_members_only_hint'), 'hide-members-only'),
     };
     return mirrorSettings(FT.settingsCard({ title: FT.t('settings_filters'), scope: 'phone' }, Object.values(rows)), rows);
 };

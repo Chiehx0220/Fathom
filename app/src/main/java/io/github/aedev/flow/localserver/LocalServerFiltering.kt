@@ -7,8 +7,8 @@ private const val SHORTS_MAX_SECONDS = 120L
 
 /** [items] minus watched, shorts and blocked channels per settings. */
 internal fun HistoryDbHelper.withoutHidden(items: List<InfoItem>): List<InfoItem> {
-    val hideWatched = hideWatched()
-    val hideShorts = hideShorts()
+    val hideWatched = isOn(PhoneToggle.HIDE_WATCHED)
+    val hideShorts = isOn(PhoneToggle.HIDE_SHORTS)
     val blockedChannelIds = blockedChannelIds()
     val watchedUrls: Set<String> = if (hideWatched) watchedUrls() else emptySet()
 

@@ -4,6 +4,7 @@ import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.Page
 import io.github.aedev.flow.data.recommendation.InteractionType
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 // `/api/v1/...` handlers.
@@ -211,17 +212,8 @@ internal fun RequestContext.handleApiSponsor(params: Query): SponsorSegments {
 }
 
 // Shared phone settings; query params persisted first.
-internal fun RequestContext.handleApiSettings(params: Query): SettingsDto {
-    params.bool("hideWatched")?.let(dbHelper::setHideWatched)
-    params.bool("hideShorts")?.let(dbHelper::setHideShorts)
-    params.bool("profileInTopBar")?.let(dbHelper::setProfileInTopBar)
+internal fun RequestContext.handleApiSettings(params: Query): JsonObject {
+    PhoneToggle.entries.forEach { toggle -> params.bool(toggle.key)?.let { dbHelper.setToggle(toggle, it) } }
     params.bool("deepFlow")?.let(dbHelper::setDeepFlow)
-    val deepFlowStatus = dbHelper.deepFlow()
-    return SettingsDto(
-        dbHelper.hideWatched(),
-        dbHelper.hideShorts(),
-        dbHelper.profileInTopBar(),
-        deepFlowStatus.active,
-        deepFlowStatus.endsAt,
-    )
+    return dbHelper.settingsJson()
 }

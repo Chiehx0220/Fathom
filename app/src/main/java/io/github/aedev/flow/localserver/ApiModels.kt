@@ -289,15 +289,6 @@ internal class SponsorSegments(
 )
 
 @Serializable
-internal class SettingsDto(
-    val hideWatched: Boolean,
-    val hideShorts: Boolean,
-    val profileInTopBar: Boolean,
-    val deepFlow: Boolean,
-    val deepFlowEndsAt: Long,
-)
-
-@Serializable
 internal class CastDeviceDto(
     val name: String,
     val usn: String,

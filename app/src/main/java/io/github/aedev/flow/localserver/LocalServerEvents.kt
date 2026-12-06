@@ -2,8 +2,6 @@ package io.github.aedev.flow.localserver
 
 import android.content.Context
 import dagger.hilt.android.EntryPointAccessors
-import io.github.aedev.flow.data.local.LocalDataManager
-import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.local.likedVideosDataStore
 import io.ktor.websocket.DefaultWebSocketSession
@@ -50,29 +48,8 @@ internal fun changeTopics(
                 .map { topic }
         }.merge()
 
-/** Page-visible settings; any entry change publishes. */
-private fun settingsValues(context: Context): Flow<List<Any?>> {
-    val preferences = PlayerPreferences(context)
-    val data = LocalDataManager(context)
-    val flows: List<Flow<Any?>> =
-        listOf(
-            preferences.hideWatchedVideosFromHome,
-            preferences.shortsContentEnabled,
-            preferences.deepFlowActive,
-            preferences.deepFlowActivatedAt,
-            preferences.deepFlowExpireHours,
-            preferences.sponsorBlockEnabled,
-            preferences.deArrowEnabled,
-            preferences.rytdEnabled,
-            preferences.aiListBlockEnabled,
-            preferences.aiListWarnEnabled,
-            preferences.aiListAllowed,
-            preferences.showProfileInTopBar,
-            data.breakReminder,
-            data.breakFrequency,
-        ) + WEB_CATEGORIES.map { preferences.sbActionForCategory(it) }
-    return combine(flows) { it.toList() }
-}
+/** Page-visible settings; any section's flow change publishes. */
+private fun settingsValues(context: Context): Flow<List<Any?>> = combine(settingsChangeFlows(context)) { it.toList() }
 
 internal fun appChangeTopics(dbHelper: HistoryDbHelper): Flow<String> {
     val context = dbHelper.appContext
