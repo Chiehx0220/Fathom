@@ -90,14 +90,16 @@ internal object LocalServerYouTubeChannel {
         return ChannelPage(header, itemsOf(content, channelUrl), nextOf(content, owner, header.subscriberCount))
     }
 
-    private fun itemsOf(
+    private suspend fun itemsOf(
         content: ChannelTabContent,
         channelUrl: String,
     ): List<InfoItem> {
         val items =
             content.items
                 .filterIsInstance<FeedItem.VideoItem>()
-                .map { it.video.toStreamInfoItem(YOUTUBE) as InfoItem }
+                .map { it.video }
+                .withoutExcluded(currentFeedExclusions())
+                .map { it.toStreamInfoItem(YOUTUBE) as InfoItem }
         LocalServerMedia.backfillUploaderUrl(items, channelUrl)
         return items
     }

@@ -5,6 +5,7 @@ import io.github.aedev.flow.content.Page
 import io.github.aedev.flow.content.StreamInfo
 import io.github.aedev.flow.content.StreamInfoItem
 import io.github.aedev.flow.data.model.isYouTubeServiceId
+import io.github.aedev.flow.data.recommendation.FeedExclusions
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.recommendation.InteractionType
 import io.github.aedev.flow.data.repository.WatchRelatedPages
@@ -89,7 +90,11 @@ internal fun HistoryDbHelper.youTubeRelated(
     val page = blockingWithin { if (nextPage == null) pages.firstPage(videoId) else pages.nextPage(token.removePrefix(RELATED_MORE)) }
     check(page != null || nextPage == null) { "YouTube related page unavailable" }
     val candidates = page?.videos ?: blockingWithin { repo.getRelatedCandidates(videoId) }.orEmpty()
-    val videos = PlayerRelatedVideosPolicy.sanitize(videoId, candidates, shortsEnabled = !hideShorts())
+    val exclusions = blockingWithin { currentFeedExclusions() } ?: FeedExclusions.NONE
+    val videos =
+        PlayerRelatedVideosPolicy
+            .sanitize(videoId, candidates, shortsEnabled = !isOn(PhoneToggle.HIDE_SHORTS))
+            .withoutExcluded(exclusions)
     return ListPage(
         PlayerRelatedVideosPolicy.upNextFirst(videos, page?.upNextVideoId).map { it.toStreamInfoItem(serviceId) },
         page?.continuation?.let { Page(RELATED_MORE + it) },

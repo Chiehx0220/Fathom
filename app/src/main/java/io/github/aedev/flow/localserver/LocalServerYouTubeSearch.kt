@@ -28,7 +28,12 @@ internal object LocalServerYouTubeSearch {
         // Continuation failure: end; first-page failure: extractor.
         return blockingOrElse("InnerTube search", { if (owns(nextPage)) ListPage(emptyList(), null) else null }) {
             val page = YouTube.videoSearch(query, null, nextPage?.url?.removePrefix(MORE)).getOrThrow()
-            val items = page.toResultItems(shortsEnabled = true).mapNotNull { it.toInfoItem() }
+            val exclusions = currentFeedExclusions()
+            val items =
+                page
+                    .toResultItems(shortsEnabled = true)
+                    .filterNot { it is SearchResultItem.VideoResult && exclusions.hides(it.video) }
+                    .mapNotNull { it.toInfoItem() }
             if (items.isEmpty() && nextPage == null) {
                 null
             } else {
