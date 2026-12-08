@@ -102,6 +102,15 @@ const skinReady = (skin) => new Promise((resolve) => {
     check();
 });
 
+// Control-bar visibility → skin host attribute (light-DOM overlay offset).
+const followControls = (skin) => {
+    const controls = skin.shadowRoot.querySelector('media-controls');
+    if (!controls) return;
+    const paint = () => skin.toggleAttribute('data-controls', controls.hasAttribute('data-visible'));
+    new MutationObserver(paint).observe(controls, { attributes: true, attributeFilter: ['data-visible'] });
+    paint();
+};
+
 // Player replacement; null if superseded.
 const build = async (info, way, owner) => {
     teardown();
@@ -126,6 +135,7 @@ const build = async (info, way, owner) => {
         const style = document.createElement('style');
         style.textContent = SKIN_STYLE;
         skin.shadowRoot.append(style);
+        followControls(skin);
         if (live) addLiveButton(skin.shadowRoot);
         const castButton = skin.shadowRoot.querySelector('media-cast-button');
         if (castButton) {

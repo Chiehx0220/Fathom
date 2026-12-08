@@ -9,6 +9,10 @@
   --pad-x: clamp(20px, 3vw, 48px);
   --card-w: clamp(240px, 19vw, 340px);
   --radius: 16px;
+  /* Control states: selected fill, its hover, outline. */
+  --tint: color-mix(in srgb, var(--acc) 15%, transparent);
+  --tint-hover: color-mix(in srgb, var(--acc) 24%, transparent);
+  --line: color-mix(in srgb, var(--fg) 18%, transparent);
   --ease: cubic-bezier(0.2, 0, 0, 1);
 }
 

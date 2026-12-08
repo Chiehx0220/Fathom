@@ -216,7 +216,7 @@
   "up_next": "接下來播放",
   "pause": "暫停",
   "muted": "靜音",
-  "skip": "略過{label}",
+  "skip": "跳過{label}",
   "segment_sponsor": "贊助",
   "segment_intro": "片頭",
   "segment_outro": "片尾",

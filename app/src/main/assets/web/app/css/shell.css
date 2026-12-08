@@ -52,9 +52,9 @@ body[data-input="keys"] { cursor: none; }
 .chip { display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 8px 0 14px; border: 0; border-radius: 999px; background: none; font-weight: 500; white-space: nowrap; }
 .rbtn { width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--mute); }
 .chip:hover, .rbtn:hover { background: var(--isle-hover); color: var(--fg); }
-.rbtn.on { background: var(--acc); color: var(--on-acc); }
-.dfbadge { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px 0 12px; border-radius: 999px; background: color-mix(in srgb, var(--acc) 16%, transparent); color: var(--acc); font-size: 14px; font-weight: 500; white-space: nowrap; }
-.dfbadge:hover { background: color-mix(in srgb, var(--acc) 26%, transparent); }
+.rbtn.on { background: var(--fg); color: var(--bg); }
+.dfbadge { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px 0 12px; border-radius: 999px; background: var(--tint); color: var(--acc); font-size: 14px; font-weight: 500; white-space: nowrap; }
+.dfbadge:hover { background: var(--tint-hover); }
 
 /* Selection (.sel): key/remote input only; mouse uses hover. */
 [data-f] { outline: none; scroll-margin: calc(var(--bar-h) + 24px) var(--pad-x) 120px var(--pad-x); }
@@ -62,12 +62,16 @@ body[data-input="keys"] .tab.sel, body[data-input="keys"] .dfbadge.sel, body[dat
 body[data-input="keys"] .field.sel, body[data-input="keys"] .row-item.sel { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--acc2); }
 
 /* Buttons */
-.btn { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 22px 0 18px; border: 0; border-radius: 23px; background: var(--s3); color: var(--fg); font-weight: 500; white-space: nowrap; transition: background 0.15s; }
-.btn:hover { background: color-mix(in srgb, var(--s3) 82%, var(--fg)); }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 20px 0 16px; border: 0; border-radius: 20px; background: var(--s2); color: var(--fg); font-weight: 500; white-space: nowrap; transition: background 0.15s; }
+.btn:hover { background: var(--s3); }
 .btn.primary { background: var(--acc); color: var(--on-acc); }
 .btn.primary:hover { background: color-mix(in srgb, var(--acc) 88%, var(--fg)); }
-.btn.on { background: var(--s2); color: var(--acc); }
-.btn.round { width: 46px; padding: 0; justify-content: center; }
+.btn.quiet { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--mute); }
+.btn.quiet:hover { background: var(--s1); color: var(--fg); }
+/* Toggled on; connected-group override. */
+.btn.on, .subscribe.joined .btn.on { background: var(--tint); color: var(--acc); }
+.btn.on:hover, .subscribe.joined .btn.on:hover { background: var(--tint-hover); }
+.btn.round { width: 40px; padding: 0; justify-content: center; }
 .btn .i { font-size: 22px; }
 .btns { display: flex; flex-wrap: wrap; gap: 10px; }
 

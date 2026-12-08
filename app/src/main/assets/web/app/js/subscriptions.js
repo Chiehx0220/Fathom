@@ -20,15 +20,17 @@ const subsGroup = (params, groups) => {
 
 const tabRow = (active, go) => FT.tabRow(SUBSCRIPTIONS_TABS.map(([id, label]) => FT.pill(label, null, id === active, go && go(id), 'pill-' + id)));
 
-const subsPills = (tab, src, used, grp, groups) => {
+const subsPills = (tab, src, used, grp, groups, scoped, serviceOf) => {
     const go = (nextTab, nextSrc, nextGrp = grp) => () => {
         FT.local.set(SOURCE_KEY, nextSrc);
         FT.local.set(GROUP_KEY, nextGrp);
         location.hash = `#/subscriptions?tab=${nextTab}&src=${nextSrc}&grp=${FT.enc(nextGrp)}`;
     };
+    // Source pill: label, group-scoped count.
+    const source = (id, name, count) => FT.pill([name, h('small', {}, String(count))], null, src === id, go(tab, id), 'src-' + id);
     const sets = [
-        used.length > 1 && [FT.pill(FT.t('source_mix'), null, src === 'all', go(tab, 'all'), 'src-all'),
-            ...used.map((s) => FT.pill(s.name, null, src === String(s.id), go(tab, String(s.id)), 'src-' + s.id))],
+        used.length > 1 && [source('all', FT.t('source_mix'), scoped.length),
+            ...used.map((s) => source(String(s.id), s.name, scoped.filter((c) => serviceOf(c) === s.id).length))],
         groups.length > 0 && [FT.pill(FT.t('groups_all'), null, !grp, go(tab, src, ''), 'grp-all'),
             ...groups.map((g) => FT.pill(g.name, null, g.name === grp, go(tab, src, g.name), 'grp:' + g.name))],
     ].filter(Boolean);
@@ -55,7 +57,8 @@ FT.register('subscriptions', {
         const serviceOf = (item) => item.serviceId ?? FT.services[0].id;
         const used = FT.services.filter((s) => (lib.channels || []).some((c) => serviceOf(c) === s.id));
         const src = subsSource(params, used);
-        const pills = subsPills(tab, src, used, grp, groups);
+        const scoped = (lib.channels || []).filter((c) => !members || members.has(c.id));
+        const pills = subsPills(tab, src, used, grp, groups, scoped, serviceOf);
         const head = h('div', { class: 'head' }, h('h1', {}, FT.t('tab_subscriptions')));
         const wanted = (item) => src === 'all' || String(serviceOf(item)) === src;
 
@@ -68,7 +71,7 @@ FT.register('subscriptions', {
             return;
         }
 
-        const channels = (lib.channels || []).filter(wanted).filter((c) => !members || members.has(c.id));
+        const channels = scoped.filter(wanted);
         if (!channels.length) {
             root.replaceChildren(head, pills, FT.empty('harbor', FT.t('no_subscriptions'), FT.t('no_subscriptions_hint')));
             return;

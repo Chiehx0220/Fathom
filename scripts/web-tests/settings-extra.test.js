@@ -130,6 +130,17 @@ test('button segments show the skip button, mark-only and old servers behave as 
   assert.strictEqual(plain.document.querySelector('#skip-btn').hidden, false);
 });
 
+test('the skip button fills and counts down with the segment', async () => {
+  const { P, media, document } = await segments([seg('button')], 5.5);
+  P.segments.watch();
+  const btn = document.querySelector('#skip-btn');
+  assert.strictEqual(btn.querySelector('.skip-fill').style.width, '25%');
+  assert.strictEqual(btn.querySelector('small').textContent, '0:05');
+  media.currentTime = 8.5;
+  P.segments.watch();
+  assert.strictEqual(btn.querySelector('.skip-fill').style.width, '75%');
+});
+
 test('a skip preset sets every category at once and can be undone', async () => {
   const { get, action, document, state, settle } = await opened();
   assert.ok(get('sb-preset-all').classList.contains('on'));

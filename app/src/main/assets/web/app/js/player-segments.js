@@ -44,6 +44,14 @@ const segmentName = (label) => FT.t('segment_' + String(label).replace(/[ -]/g, 
 
 const skippedOnce = new WeakSet();
 
+// Skip button: content per segment, progress per tick.
+const buildSkip = (btn, seg) => btn.replaceChildren(h('span', { class: 'skip-fill' }),
+    h('span', {}, FT.t('skip', { label: segmentName(seg.l) })), h('small', {}), FT.icon('skip_next'));
+const paintSkip = (btn, seg, t) => {
+    btn.querySelector('.skip-fill').style.width = `${(((t - seg.s) / (seg.e - seg.s)) * 100).toFixed(1)}%`;
+    btn.querySelector('small').textContent = FT.duration(Math.ceil(seg.e - t));
+};
+
 // Segment action `a`: skip | once | button | show.
 const watch = () => {
     const btn = FT.$('#skip-btn');
@@ -57,10 +65,12 @@ const watch = () => {
         return;
     }
     const seg = found && (!found.a || found.a === 'button') ? found : null;
-    if (seg === skipTarget) return;
-    skipTarget = seg;
-    btn.hidden = !seg;
-    if (seg) btn.textContent = FT.t('skip', { label: segmentName(seg.l) });
+    if (seg !== skipTarget) {
+        skipTarget = seg;
+        btn.hidden = !seg;
+        if (seg) buildSkip(btn, seg);
+    }
+    if (seg) paintSkip(btn, seg, t);
 };
 
 const index = () => {
