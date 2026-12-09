@@ -81,12 +81,13 @@ test('video actions send the fields the server saves', async () => {
 test('progress is reported without waiting, and tells history listeners only when asked', async () => {
   const { FT, urls } = api();
   let notified = 0;
+  FT.events = { on: () => () => {} };
   FT.api.onHistoryChange(() => { notified++; });
   await FT.api.progress('v', 0, 50, 120);
   assert.strictEqual(notified, 0);
   await FT.api.progress('v', 0, 100, 120, { notify: true });
   assert.strictEqual(notified, 1);
-  assert.match(urls[0], /^\/api\/v1\/watch_progress\?id=v&serviceId=0&percent=50&durationSeconds=120$/);
+  assert.match(urls[0], /^\/api\/v1\/watch_progress\?id=v&serviceId=0&positionSeconds=50&durationSeconds=120$/);
 });
 
 // Contract: every server path the scripts call must be a route the server serves.

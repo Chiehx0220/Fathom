@@ -114,15 +114,17 @@ const hero = (v, resuming) => h('div', { class: 'hero' },
 const render = async (root, params, scope) => {
     const service = FT.store.service;
     const wide = FT.layout.current() === 'grid';
-    const [recs, hist, lib] = await Promise.all([
+    const [recs, shelf, lib] = await Promise.all([
         FT.api.recommendations(service).catch(() => FT.api.home(service)),
-        FT.api.history().catch(() => ({ videos: [] })),
+        FT.api.continueWatching().catch(() => ({ videos: [] })),
         FT.api.library(service).catch(() => ({})),
     ]);
     if (!scope.live()) return;
 
-    const resumable = (history) => (history.videos || []).filter((v) => v.serviceId === service && v.progress > 2 && v.progress < 95);
-    const seen = resumable(hist);
+    let rows = shelf.videos || [];
+    // Phone-filtered; service split.
+    const resumable = () => rows.filter((v) => v.serviceId === service);
+    const seen = resumable();
     const picks = (recs.videos || []).filter((v) => !v.isShort);
     const later = (lib.watchLater || []).filter((v) => v.serviceId === service);
     remember(LATER_KEY, later.length);
@@ -141,7 +143,10 @@ const render = async (root, params, scope) => {
         return (body.videos || []).filter((v) => !v.isShort && !known.has(v.url) && known.add(v.url));
     });
 
+    const stampOf = (list) => list.map((v) => `${v.url}:${v.progress}`).join();
+    let painted = '';
     const paintResume = (resuming) => {
+        painted = stampOf(resuming);
         remember(RESUME_KEY, resuming.length);
         const first = resuming[0] || picks[0];
         slotHero.replaceChildren(...(first && !wide ? [hero(first, resuming[0] === first)] : []));
@@ -159,16 +164,29 @@ const render = async (root, params, scope) => {
     ];
     root.replaceChildren(...page.filter(Boolean));
 
-    const syncResume = () => FT.api.history().then((fresh) => {
-        if (!scope.live()) return;
+    // Repaint on visible change; selection kept.
+    const showResume = () => {
+        const next = resumable();
+        if (stampOf(next) === painted) return;
         const selected = FT.focus.el;
         const key = selected && (slotHero.contains(selected) || slotSeen.contains(selected)) ? selected.dataset.key : null;
-        paintResume(resumable(fresh));
+        paintResume(next);
         if (!key) return;
         const stops = FT.focus.stops();
         FT.focus.select(stops.find((el) => el.dataset.key === key) || stops[0]);
+    };
+    const syncResume = () => FT.api.continueWatching().then((fresh) => {
+        if (!scope.live()) return;
+        rows = fresh.videos || [];
+        showResume();
     }).catch(() => {});
-    scope.subscribe(() => FT.api.onHistoryChange(syncResume));
+    scope.subscribe(() => FT.api.onContinueChange(syncResume));
+    scope.subscribe(() => FT.api.onProgress(({ url, progress }) => {
+        const row = rows.find((v) => v.url === url);
+        if (!row) return;
+        row.progress = progress;
+        showResume();
+    }));
 
     FT.api.feed(service).then((body) => {
         if (!scope.live()) return;

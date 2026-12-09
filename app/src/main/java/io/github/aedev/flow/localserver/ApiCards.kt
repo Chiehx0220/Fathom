@@ -13,8 +13,6 @@ import kotlinx.serialization.json.JsonElement
 
 // Extractor results to wire shapes; `channelId`: full channel URL.
 
-internal const val SHORT_MAX_SECONDS = 120
-
 internal fun BilibiliDanmakuPosition.webName() =
     when (this) {
         BilibiliDanmakuPosition.TOP -> "top"
@@ -50,7 +48,7 @@ internal fun InfoItem.toVideoCard(): VideoCard {
         viewCount = stream?.viewCount?.coerceAtLeast(-1) ?: -1,
         uploadDate = stream?.textualUploadDate ?: "",
         isLive = stream?.streamType.isLive(),
-        isShort = stream != null && stream.duration in 1..SHORT_MAX_SECONDS,
+        isShort = stream?.isShortFormContent == true,
     )
 }
 

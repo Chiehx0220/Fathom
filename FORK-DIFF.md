@@ -43,7 +43,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **115** (1113 changed lines). New files: **301**.
+- Modified upstream files: **116** (1121 changed lines). New files: **302**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
@@ -95,6 +95,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | sync/merge/CollectionMergers.kt | 4 | 4 |
 | ui/PlayerNavigation.kt | 5 | 3 |
 | ui/screens/player/PlaybackPreparer.kt | 6 | 2 |
+| ui/screens/player/effects/WatchProgressSaveEffect.kt | 6 | 2 |
 | utils/YouTubeLink.kt | 8 | 0 |
 | data/video/downloader/work/DownloadTransfer.kt | 7 | 0 |
 | player/stream/InnerTubeVideoStreamExtractor.kt | 7 | 0 |
@@ -106,8 +107,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | ui/screens/channel/ChannelCommunityController.kt | 5 | 1 |
 | ui/screens/player/dialogs/PlayerSettingsSheetHost.kt | 6 | 0 |
 | ui/screens/subscriptions/SubscriptionsFeedContent.kt | 4 | 2 |
-| data/model/Models.kt | 5 | 0 |
-| ... 55 more, each small | | |
+| ... 56 more, each small | | |
 
 ## FlowNeuro (Chinese text handling)
 
@@ -123,7 +123,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Local server (fork-only feature)
 
-- Modified upstream files: **0** (0 changed lines). New files: **162**.
+- Modified upstream files: **0** (0 changed lines). New files: **164**.
 
 ## Build
 
@@ -140,7 +140,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Tests
 
-- Modified upstream files: **17** (130 changed lines). New files: **93**.
+- Modified upstream files: **17** (130 changed lines). New files: **94**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|

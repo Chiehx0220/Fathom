@@ -61,7 +61,7 @@ private data class HomeFeedContext(
 
 private suspend fun HistoryDbHelper.buildHomeFeedContext(): HomeFeedContext {
     val hideWatched = playerPreferences().hideWatchedVideosFromHome.first()
-    val watched = if (hideWatched) viewHistory().getAllWatchedVideoIds() else emptySet()
+    val watched = if (hideWatched) watchedIds() else emptySet()
     val exclusions = runCatching { FlowNeuroEngine.feedExclusions() }.getOrDefault(FeedExclusions.NONE)
     val brain = runCatching { FlowNeuroEngine.getBrainSnapshot() }.getOrElse { UserBrain() }
     val taste = feedTasteProfile(brain, FlowNeuroEngine.getPersona(brain))

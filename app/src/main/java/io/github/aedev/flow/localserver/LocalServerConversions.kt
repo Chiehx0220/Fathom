@@ -49,7 +49,7 @@ fun StreamInfoItem.toFlowVideo(): FlowVideo {
         channelThumbnailUrl = WebFormat.getThumbnailUrl(this.uploaderAvatarUrl),
         tags = emptyList(),
         isLive = this.streamType == StreamType.LIVE_STREAM,
-        isShort = durationSeconds in 1..120,
+        isShort = this.isShortFormContent,
         serviceId = this.serviceId,
     )
 }
@@ -71,7 +71,7 @@ fun StreamInfo.toFlowVideo(): FlowVideo {
         channelThumbnailUrl = WebFormat.getThumbnailUrl(this.uploaderAvatars),
         tags = this.tags,
         isLive = this.streamType == StreamType.LIVE_STREAM,
-        isShort = durationSeconds in 1..120,
+        isShort = this.isShortFormContent,
         serviceId = this.serviceId,
     )
 }
@@ -88,6 +88,7 @@ fun FlowVideo.toStreamInfoItem(serviceId: Int): StreamInfoItem {
         item.uploaderAvatarUrl = this.channelThumbnailUrl
     }
     item.duration = this.duration.toLong()
+    item.isShortFormContent = this.isShort
     item.viewCount = this.viewCount
     item.textualUploadDate = this.uploadDate
     if (this.description.isNotEmpty()) item.shortDescription = this.description

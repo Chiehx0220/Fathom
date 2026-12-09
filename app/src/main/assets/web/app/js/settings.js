@@ -84,6 +84,26 @@ FT.toggleRow = (title, hint, on, save, key) => {
 // Switch on a /api/v1/settings field.
 const settingRow = (values, field, title, hint, key, after) => FT.toggleRow(title, hint, !!values[field], (on) => FT.api.settings({ [field]: on }).then(after), key);
 
+// Segmented control on a /api/v1/settings field.
+const choiceRow = (values, field, title, hint, options, key) => {
+    const guard = FT.editGuard();
+    let chosen = values[field];
+    const seg = FT.segmented(options, () => chosen, (id, label) => {
+        const before = chosen;
+        if (id === before) return;
+        const write = (next) => {
+            const previous = chosen;
+            chosen = next;
+            seg.paint();
+            return FT.settingsSave(guard, FT.api.settings({ [field]: next }), () => { chosen = previous; seg.paint(); });
+        };
+        write(id).then((saved) => { if (saved) FT.settingsChanged(title, label, () => write(before)); });
+    }, key);
+    const row = FT.settingsStack(title, hint, seg);
+    row.sync = (value, since) => { if (!guard.stale(since)) { chosen = value; seg.paint(); } };
+    return row;
+};
+
 // /api/v1/settings mirror: { field: row }.
 const mirrorSettings = (el, rows) => {
     el.refresh = async () => {
@@ -182,6 +202,8 @@ const appearanceSections = (values) => {
 const filtersSection = (values) => {
     const rows = {
         hideWatched: settingRow(values, 'hideWatched', FT.t('filter_hide_watched'), FT.t('filter_hide_watched_hint'), 'hide-watched'),
+        hideWatchedSubscriptions: settingRow(values, 'hideWatchedSubscriptions', FT.t('filter_hide_watched_subscriptions'), FT.t('filter_hide_watched_subscriptions_hint'), 'hide-watched-subscriptions'),
+        hideWatchedSuggestions: settingRow(values, 'hideWatchedSuggestions', FT.t('filter_hide_watched_suggestions'), FT.t('filter_hide_watched_suggestions_hint'), 'hide-watched-suggestions'),
         hideShorts: settingRow(values, 'hideShorts', FT.t('filter_hide_shorts'), FT.t('filter_hide_shorts_hint'), 'hide-shorts'),
         hideMembersOnly: settingRow(values, 'hideMembersOnly', FT.t('filter_hide_members_only'), FT.t('filter_hide_members_only_hint'), 'hide-members-only'),
     };
@@ -189,6 +211,16 @@ const filtersSection = (values) => {
 };
 
 // `el.follow()`: live state subscription; returns unsubscribe.
+const historySection = (values) => {
+    const rows = {
+        continueWatching: settingRow(values, 'continueWatching', FT.t('history_continue'), FT.t('history_continue_hint'), 'continue-watching'),
+        watchedThreshold: choiceRow(values, 'watchedThreshold', FT.t('history_threshold'), FT.t('history_threshold_hint'),
+            [['PERCENT_90', '90%'], ['PERCENT_95', '95%'], ['PERCENT_99', '99%'], ['ALMOST_FINISHED', FT.t('history_threshold_almost')]], 'threshold-'),
+        pauseHistory: settingRow(values, 'pauseHistory', FT.t('history_pause'), FT.t('history_pause_hint'), 'pause-history'),
+    };
+    return mirrorSettings(FT.settingsCard({ title: FT.t('settings_history'), scope: 'phone' }, Object.values(rows)), rows);
+};
+
 const deepFlowSection = (values) => {
     FT.deepFlow.adopt(values);
     const status = h('p', { class: 'set-note' });
@@ -276,7 +308,7 @@ FT.register('settings', {
         const deep = values && deepFlowSection(values);
         const panels = [
             ['appearance', appearanceSections(values)],
-            ['content', [values && filtersSection(values), extra.blocked]],
+            ['content', [values && filtersSection(values), values && historySection(values), extra.blocked]],
             ['services', [extra.sponsorBlock, extra.community, extra.aiList]],
             ['focus', [deep, extra.wellbeing]],
             ['device', deviceSections()],

@@ -18,9 +18,12 @@ const connect = () => {
         if (lost) listeners.forEach((set) => set.forEach((fn) => fn()));
         lost = false;
     };
+    // Frame: topic[ JSON payload]; payload frame: memo kept.
     ws.onmessage = (event) => {
-        FT.api.fresh();
-        (listeners.get(String(event.data)) || []).forEach((fn) => fn());
+        const [, topic, json] = /^(\S+)(?: (.*))?$/.exec(String(event.data)) || [];
+        if (!json) FT.api.fresh();
+        const payload = json ? JSON.parse(json) : undefined;
+        (listeners.get(topic) || []).forEach((fn) => fn(payload));
     };
     ws.onclose = () => {
         up = false;

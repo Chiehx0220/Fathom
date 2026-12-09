@@ -59,7 +59,7 @@ class NetworkRouteBaselineTest {
                 get("/live_chat?room=545068")
                 get("/live_chat?room=545068&since=3")
                 get("/live_chat")
-                get("/api/v1/watch_progress?id=$VIDEO&percent=40&durationSeconds=19&serviceId=0")
+                get("/api/v1/watch_progress?id=$VIDEO&positionSeconds=8&durationSeconds=19&serviceId=0")
                 note(source.calls.joinToString("\n"))
             }
         }

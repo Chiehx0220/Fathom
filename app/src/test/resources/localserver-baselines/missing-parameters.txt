@@ -108,6 +108,13 @@ GET /api/v1/related
   "status": "error"
 }
 
+GET /api/v1/resume
+=> 400 application/json
+{
+  "error": "Missing 'id' parameter",
+  "status": "error"
+}
+
 GET /api/v1/search
 => 400 application/json
 {
@@ -118,14 +125,19 @@ GET /api/v1/search
 GET /api/v1/settings
 => 200 application/json
 {
+  "continueWatching": true,
   "deArrow": false,
   "deepFlow": false,
   "deepFlowEndsAt": 0,
   "hideMembersOnly": false,
   "hideShorts": false,
   "hideWatched": false,
+  "hideWatchedSubscriptions": false,
+  "hideWatchedSuggestions": false,
+  "pauseHistory": false,
   "profileInTopBar": true,
-  "returnYouTubeDislike": true
+  "returnYouTubeDislike": true,
+  "watchedThreshold": "ALMOST_FINISHED"
 }
 
 GET /api/v1/state

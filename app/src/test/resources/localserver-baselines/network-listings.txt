@@ -136,7 +136,7 @@ GET /api/v1/home?serviceId=0
       "duration": 60,
       "id": "uuuuuuuuuuu",
       "isLive": false,
-      "isShort": true,
+      "isShort": false,
       "serviceId": 0,
       "thumbnailUrl": "https:\/\/i.ytimg.example\/uuuuuuuuuuu.jpg",
       "title": "Title uuuuuuuuuuu",

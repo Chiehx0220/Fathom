@@ -1,16 +1,12 @@
 package io.github.aedev.flow.localserver
 
+import io.github.aedev.flow.data.local.VideoHistoryEntry
 import io.github.aedev.flow.data.local.ViewHistory
+import io.github.aedev.flow.player.PlaybackResumePolicy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
 internal fun HistoryDbHelper.viewHistory() = ViewHistory.getInstance(appContext)
-
-/** Watched ids as full watch URLs. */
-fun HistoryDbHelper.watchedUrls(): Set<String> =
-    runBlocking {
-        viewHistory().getAllWatchedVideoIdentities().map { videoIdToUrl(it.videoId, it.serviceId) }.toSet()
-    }
 
 /** History upsert preserving position; `uploaderAvatar` dropped (no column). */
 fun HistoryDbHelper.saveToHistory(
@@ -36,15 +32,6 @@ fun HistoryDbHelper.saveToHistory(
 }
 
 /** Progress-only update (position, duration). */
-fun HistoryDbHelper.updateWatchProgress(
-    videoUrl: String,
-    percentWatched: Int,
-    durationSeconds: Int,
-) {
-    val durationMs = durationSeconds.toLong() * 1000
-    updateWatchPosition(videoUrl, (durationMs * percentWatched.coerceIn(0, 100)) / 100, durationMs)
-}
-
 fun HistoryDbHelper.updateWatchPosition(
     videoUrl: String,
     positionMs: Long,
@@ -53,6 +40,14 @@ fun HistoryDbHelper.updateWatchPosition(
     val videoId = LocalServerMedia.getVideoId(videoUrl)
     if (videoId.isEmpty()) return
     runBlocking { viewHistory().updatePlaybackProgress(videoId, positionMs, durationMs) }
+}
+
+/** Phone resume rule; 0: from start. */
+internal fun HistoryDbHelper.resumePosition(videoUrl: String): Long {
+    val videoId = LocalServerMedia.getVideoId(videoUrl)
+    if (videoId.isEmpty()) return 0L
+    val entry = runBlocking { viewHistory().getVideoHistory(videoId).first() } ?: return 0L
+    return PlaybackResumePolicy.resolveStartPosition(entry.position, entry.duration, resumeAllowed = true)
 }
 
 fun HistoryDbHelper.removeFromHistory(videoUrl: String) {
@@ -66,28 +61,29 @@ fun HistoryDbHelper.clearHistory() {
 }
 
 /** History rows: video fields, progress (0-100). */
-internal fun HistoryDbHelper.historyCards(): List<VideoCard> =
-    runBlocking {
-        // Duplicate rows (legacy whole-link id): latest wins.
-        val seen = HashSet<String>()
-        viewHistory().getAllHistory().first().mapNotNull { entry ->
-            val url = videoIdToUrl(entry.videoId, entry.serviceId)
-            if (!seen.add(url)) return@mapNotNull null
-            VideoCard(
-                id = LocalServerMedia.getVideoId(entry.videoId),
-                url = url,
-                serviceId = entry.serviceId,
-                title = entry.title,
-                channelName = entry.channelName,
-                channelId = if (entry.channelId.isNotEmpty()) channelIdToUrl(entry.channelId, entry.serviceId) else "",
-                thumbnailUrl = WebFormat.getThumbnailUrl(entry.thumbnailUrl),
-                channelThumbnailUrl = "",
-                duration = (entry.duration / 1000).toInt(),
-                viewCount = -1,
-                uploadDate = "",
-                isLive = false,
-                isShort = entry.isShort,
-                progress = entry.progressPercentage.toInt().coerceIn(0, 100),
-            )
-        }
+internal fun HistoryDbHelper.historyCards(): List<VideoCard> = runBlocking { viewHistory().getAllHistory().first().toVideoCards() }
+
+internal fun List<VideoHistoryEntry>.toVideoCards(): List<VideoCard> {
+    // Duplicate rows (legacy whole-link id): latest wins.
+    val seen = HashSet<String>()
+    return mapNotNull { entry ->
+        val url = videoIdToUrl(entry.videoId, entry.serviceId)
+        if (!seen.add(url)) return@mapNotNull null
+        VideoCard(
+            id = LocalServerMedia.getVideoId(entry.videoId),
+            url = url,
+            serviceId = entry.serviceId,
+            title = entry.title,
+            channelName = entry.channelName,
+            channelId = if (entry.channelId.isNotEmpty()) channelIdToUrl(entry.channelId, entry.serviceId) else "",
+            thumbnailUrl = WebFormat.getThumbnailUrl(entry.thumbnailUrl),
+            channelThumbnailUrl = "",
+            duration = (entry.duration / 1000).toInt(),
+            viewCount = -1,
+            uploadDate = "",
+            isLive = false,
+            isShort = entry.isShort,
+            progress = entry.progressPercentage.toInt().coerceIn(0, 100),
+        )
     }
+}

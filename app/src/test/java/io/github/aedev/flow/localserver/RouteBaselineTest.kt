@@ -103,8 +103,9 @@ class RouteBaselineTest {
                 get("/handoff?id=$VIDEO&t=12.5&d=100&title=Me+at+the+zoo")
                 get("/handoff?id=https%3A%2F%2Fexample.com%2F")
                 get("/api/v1/history")
-                get("/api/v1/watch_progress?id=$VIDEO&percent=50&durationSeconds=19")
-                get("/api/v1/watch_progress?id=$VIDEO&percent=x")
+                get("/api/v1/watch_progress?id=$VIDEO&positionSeconds=9&durationSeconds=19")
+                get("/api/v1/watch_progress?id=$VIDEO&positionSeconds=x")
+                get("/api/v1/resume?id=$VIDEO")
                 get("/api/v1/history")
                 get("/history_action?action=remove&url=$VIDEO")
                 get("/api/v1/history")
@@ -113,6 +114,9 @@ class RouteBaselineTest {
                 get("/api/v1/settings?hideWatched=false&hideShorts=false")
                 get("/api/v1/settings?hideMembersOnly=true")
                 get("/api/v1/settings?hideMembersOnly=false")
+                get("/api/v1/settings?continueWatching=false&pauseHistory=true&watchedThreshold=PERCENT_95")
+                get("/api/v1/settings?watchedThreshold=HALF")
+                get("/api/v1/settings?continueWatching=true&pauseHistory=false&watchedThreshold=ALMOST_FINISHED")
                 get("/api/v1/settings?profileInTopBar=false")
                 get("/api/v1/settings?profileInTopBar=true")
                 get("/search-history")
@@ -159,6 +163,7 @@ class RouteBaselineTest {
                 "/api/v1/playlist",
                 "/api/v1/playlists",
                 "/api/v1/related",
+                "/api/v1/resume",
                 "/api/v1/search",
                 "/api/v1/settings",
                 "/api/v1/state",

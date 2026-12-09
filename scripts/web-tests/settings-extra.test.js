@@ -302,3 +302,14 @@ test('top bar shape and glass are kept in this browser and can be undone', async
   assert.strictEqual(window.localStorage.getItem('fathom-glass'), 'off');
   assert.ok(!requests.some((r) => r.params.glass !== undefined || r.params.nav !== undefined));
 });
+
+test('the watched threshold is chosen on the phone and mirrored back', async () => {
+  const values = { hideWatched: false, continueWatching: true, pauseHistory: false, watchedThreshold: 'ALMOST_FINISHED', deepFlow: false, deepFlowEndsAt: 0 };
+  const page = await open({ hash: '#/settings', routes: { ...home, '/api/v1/settings': () => values } });
+  const get = (key) => page.window.document.querySelector(`[data-key="${key}"]`);
+  assert.ok(get('threshold-ALMOST_FINISHED').classList.contains('on'));
+  get('threshold-PERCENT_95').click();
+  await page.settle();
+  assert.ok(get('threshold-PERCENT_95').classList.contains('on'));
+  assert.ok(page.requests.some((r) => r.path === '/api/v1/settings' && String(new URLSearchParams(r.params).get('watchedThreshold')) === 'PERCENT_95'));
+});

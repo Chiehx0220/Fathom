@@ -92,7 +92,7 @@ internal object LocalServerYouTubeChannel {
             content.items
                 .filterIsInstance<FeedItem.VideoItem>()
                 .map { it.video }
-                .withoutExcluded(currentFeedExclusions())
+                .withoutMembersOnly(currentFeedExclusions())
                 .map { it.toStreamInfoItem(YOUTUBE) as InfoItem }
         LocalServerMedia.backfillUploaderUrl(items, channelUrl)
         return items

@@ -15,7 +15,7 @@ internal fun RequestContext.handleApiSearch(params: Query): SearchResult {
     val nextPage = params.page("nextPage")
     if (nextPage == null) dbHelper.addSearchQuery(query)
     val page = source.search(serviceId, query, nextPage)
-    return dbHelper.withoutHidden(page.items).toSearchResult(page.next)
+    return dbHelper.searchVisible(page.items).toSearchResult(page.next)
 }
 
 internal fun RequestContext.handleApiHome(params: Query): SearchResult {
@@ -32,7 +32,7 @@ internal fun RequestContext.handleApiHome(params: Query): SearchResult {
         items = source.trending(serviceId)
         next = null
     }
-    return dbHelper.withoutHidden(items).toSearchResult(next)
+    return dbHelper.homeVisible(items).toSearchResult(next)
 }
 
 // Ranked home (YouTube: FlowNeuro); `more=1`: next discovery round; `hasMore` replaces nextPage.
@@ -60,7 +60,7 @@ internal fun RequestContext.handleApiRecommendations(params: Query): SearchResul
         alreadyRanked = true
         hasMore = more
     }
-    val filtered = dbHelper.withoutHidden(items)
+    val filtered = dbHelper.homeVisible(items)
     val ranked = if (alreadyRanked) filtered else dbHelper.rankWithFlowNeuro(filtered)
     return ranked.toSearchResult(null, hasMore)
 }
@@ -75,7 +75,7 @@ internal fun RequestContext.handleApiChannel(params: Query): ChannelPageDto {
     val channel = source.channel(serviceId, channelUrl, tab, sort, nextPage)
     val isSubscribed = dbHelper.isSubscribed(channel.header.url)
     val header = channel.header.toDto(isSubscribed, isSubscribed && dbHelper.isNotifying(channel.header.url))
-    return ChannelPageDto(header, dbHelper.withoutHidden(channel.items).toCards(), channel.next.token())
+    return ChannelPageDto(header, dbHelper.channelVisible(channel.items).toCards(), channel.next.token())
 }
 
 internal fun RequestContext.handleApiVideo(params: Query): VideoDetail {
@@ -92,7 +92,7 @@ internal fun RequestContext.handleApiVideo(params: Query): VideoDetail {
     dbHelper.saveToHistory(info.name, info.url, info.uploaderName, thumbUrl, serviceId, info.uploaderUrl, uploaderAvatarUrl)
     // FlowNeuro click, best-effort.
     dbHelper.reportFlowNeuroInteraction(info, InteractionType.CLICK)
-    return info.toDetail(serviceId)
+    return info.toDetail(serviceId, dbHelper.suggestionVisible(info.relatedItems))
 }
 
 internal fun RequestContext.handleApiRelated(params: Query): RelatedDto {
@@ -100,7 +100,7 @@ internal fun RequestContext.handleApiRelated(params: Query): RelatedDto {
     val videoUrl = params.required("id")
     val nextPage = params.page("nextPage") ?: throw BadRequestException("Missing or invalid 'nextPage' parameter")
     val page = source.related(serviceId, videoUrl, nextPage)
-    return RelatedDto(page.items.toRelatedCards(), page.next.token())
+    return RelatedDto(dbHelper.suggestionVisible(page.items).toRelatedCards(), page.next.token())
 }
 
 internal fun RequestContext.handleApiComments(params: Query): CommentsDto {
@@ -116,16 +116,17 @@ internal fun RequestContext.handleApiComments(params: Query): CommentsDto {
 
 internal fun RequestContext.handleApiWatchProgress(params: Query): Status {
     val videoUrl = params.required("id")
-    val percent = params.int("percent") ?: throw BadRequestException("Missing or invalid 'percent' parameter")
+    val positionSeconds =
+        params.int("positionSeconds") ?: throw BadRequestException("Missing or invalid 'positionSeconds' parameter")
     val durationSeconds = params.int("durationSeconds") ?: 0
-    dbHelper.updateWatchProgress(videoUrl, percent, durationSeconds)
+    dbHelper.updateWatchPosition(videoUrl, positionSeconds * 1000L, durationSeconds * 1000L)
 
     // FlowNeuro WATCHED signal, best-effort; no serviceId → no-op.
     val serviceId = params.int("serviceId")
     if (serviceId != null) {
         try {
             val info = source.streamInfo(serviceId, videoUrl)
-            dbHelper.reportFlowNeuroInteraction(info, InteractionType.WATCHED, percent / 100f)
+            dbHelper.reportFlowNeuroInteraction(info, InteractionType.WATCHED, watchedFraction(positionSeconds, durationSeconds))
         } catch (e: Exception) {
             serverLog("FlowNeuro watch-signal error: " + e.message)
         }
@@ -134,7 +135,16 @@ internal fun RequestContext.handleApiWatchProgress(params: Query): Status {
     return Status("ok")
 }
 
+internal fun RequestContext.handleApiResume(params: Query) = ResumeDto(dbHelper.resumePosition(params.required("id")))
+
+private fun watchedFraction(
+    positionSeconds: Int,
+    durationSeconds: Int,
+) = if (durationSeconds > 0) (positionSeconds.toFloat() / durationSeconds).coerceIn(0f, 1f) else 0f
+
 internal fun RequestContext.handleApiHistory() = Listing(dbHelper.historyCards())
+
+internal fun RequestContext.handleApiContinue() = Listing(dbHelper.continueCards())
 
 // Library: subscriptions, bookmarked playlists, watch later.
 internal fun RequestContext.handleApiLibrary(): LibraryDto =
@@ -147,7 +157,7 @@ internal fun RequestContext.handleApiLibrary(): LibraryDto =
 
 // Subscription feed: newest uploads, one request per channel.
 internal fun RequestContext.handleApiFeed(params: Query): SearchResult {
-    val items = dbHelper.withoutHidden(subscriptionFeed(groupSubscriptions(params["group"])))
+    val items = dbHelper.subscriptionVisible(subscriptionFeed(groupSubscriptions(params["group"])))
     return items.toSearchResult(null)
 }
 
@@ -165,7 +175,7 @@ internal fun RequestContext.handleApiPlaylist(params: Query): PlaylistPageDto {
             playlist.header.streamCount.coerceAtLeast(-1),
             dbHelper.isPlaylistBookmarked(playlistUrl),
         )
-    return PlaylistPageDto(header, dbHelper.withoutHidden(playlist.items).toCards(), playlist.next.token())
+    return PlaylistPageDto(header, playlist.items.toCards(), playlist.next.token())
 }
 
 // Watch-screen button state: subscribed/blocked, saved/liked/disliked.
@@ -214,6 +224,7 @@ internal fun RequestContext.handleApiSponsor(params: Query): SponsorSegments {
 // Shared phone settings; query params persisted first.
 internal fun RequestContext.handleApiSettings(params: Query): JsonObject {
     PhoneToggle.entries.forEach { toggle -> params.bool(toggle.key)?.let { dbHelper.setToggle(toggle, it) } }
+    PhoneChoice.entries.forEach { choice -> params[choice.key]?.let { dbHelper.setChoice(choice, it) } }
     params.bool("deepFlow")?.let(dbHelper::setDeepFlow)
     return dbHelper.settingsJson()
 }

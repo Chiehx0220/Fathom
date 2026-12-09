@@ -7,6 +7,7 @@ import io.github.aedev.flow.content.PlaylistInfoItem
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.paging.SearchResultItem
 import io.github.aedev.flow.data.paging.toResultItems
+import io.github.aedev.flow.data.paging.withoutHidden
 import io.github.aedev.flow.innertube.YouTube
 
 /** InnerTube search; continuation `yt:s:<token>`, unprefixed: extractor; shelves excluded. */
@@ -32,7 +33,7 @@ internal object LocalServerYouTubeSearch {
             val items =
                 page
                     .toResultItems(shortsEnabled = true)
-                    .filterNot { it is SearchResultItem.VideoResult && exclusions.hides(it.video) }
+                    .withoutHidden(exclusions)
                     .mapNotNull { it.toInfoItem() }
             if (items.isEmpty() && nextPage == null) {
                 null

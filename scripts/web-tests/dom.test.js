@@ -158,7 +158,7 @@ test('a failed save says so', async () => {
 
 test('history that is partly watched becomes the continue shelf and the lead', async () => {
   const seen = video(9, { progress: 40 });
-  const page = await open({ routes: { ...home, '/api/v1/history': { videos: [seen] } } });
+  const page = await open({ routes: { ...home, '/api/v1/continue': { videos: [seen] } } });
   const { document } = page.window;
   assert.strictEqual(document.querySelector('#screen .hero h1').textContent, 'Video 9');
   assert.ok(text(document.querySelectorAll('#screen .shelf-head h2')).includes('Continue watching'));
@@ -248,9 +248,9 @@ test('the continue row refreshed on return leaves the restored offset alone', as
   const { window } = page;
   await leave(page, '#/settings');
   const moves = movements(window);
-  const before = asked(page, '/api/v1/history');
+  const before = asked(page, '/api/v1/continue');
   await leave(page, '#/home');
-  assert.ok(asked(page, '/api/v1/history') > before);
+  assert.ok(asked(page, '/api/v1/continue') > before);
   assert.deepStrictEqual(moves, ['reveal', 0]);
 });
 
@@ -333,7 +333,7 @@ test('search results are restored after going back, and a list that depends on p
 test('a kept home refreshes its continue row on return', async () => {
   const page = await open({ routes: away });
   await leave(page, '#/settings');
-  const before = asked(page, '/api/v1/history');
+  const before = asked(page, '/api/v1/continue');
   await leave(page, '#/home');
-  assert.ok(asked(page, '/api/v1/history') > before);
+  assert.ok(asked(page, '/api/v1/continue') > before);
 });

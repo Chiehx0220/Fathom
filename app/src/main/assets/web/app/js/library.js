@@ -5,7 +5,18 @@ const h = FT.h;
 // `continuing`: unfinished only (Home shelf).
 const historyList = (root, { before, continuing }, scope) => {
     const service = FT.store.service;
-    scope.subscribe(() => FT.api.onHistoryChange(() => { if (scope.live()) FT.reload(); }));
+    const load = async () => {
+        if (!continuing) return (await FT.api.history()).videos || [];
+        return ((await FT.api.continueWatching()).videos || []).filter((v) => v.serviceId === service);
+    };
+    const orderOf = (items) => items.map((v) => v.url).join();
+    let order = '';
+    // Remote change: reload on row or order change.
+    const onChange = continuing ? FT.api.onContinueChange : FT.api.onHistoryChange;
+    scope.subscribe(() => onChange(async (remote) => {
+        if (remote && orderOf(await load().catch(() => [])) === order) return;
+        if (scope.live()) FT.reload();
+    }));
     return FT.listView(root, {
         before,
         empty: continuing
@@ -13,8 +24,9 @@ const historyList = (root, { before, continuing }, scope) => {
             : { art: 'boat', title: FT.t('nothing_watched'), text: FT.t('nothing_watched_hint') },
         decorate: (row) => { row.fromHistory = true; },
         fetch: async () => {
-            const items = (await FT.api.history()).videos || [];
-            return { items: continuing ? items.filter((v) => v.serviceId === service && v.progress > 2 && v.progress < 95) : items, next: null };
+            const items = await load();
+            order = orderOf(items);
+            return { items, next: null };
         },
     }, scope);
 };

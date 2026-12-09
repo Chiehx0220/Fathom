@@ -69,17 +69,23 @@ GET /api/v1/history
   ]
 }
 
-GET /api/v1/watch_progress?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&percent=50&durationSeconds=19
+GET /api/v1/watch_progress?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&positionSeconds=9&durationSeconds=19
 => 200 application/json
 {
   "status": "ok"
 }
 
-GET /api/v1/watch_progress?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&percent=x
+GET /api/v1/watch_progress?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&positionSeconds=x
 => 400 application/json
 {
-  "error": "Missing or invalid 'percent' parameter",
+  "error": "Missing or invalid 'positionSeconds' parameter",
   "status": "error"
+}
+
+GET /api/v1/resume?id=https://www.youtube.com/watch?v=jNQXAC9IVRw
+=> 200 application/json
+{
+  "positionMs": 9000
 }
 
 GET /api/v1/history
@@ -94,7 +100,7 @@ GET /api/v1/history
       "id": "jNQXAC9IVRw",
       "isLive": false,
       "isShort": false,
-      "progress": 50,
+      "progress": 47,
       "serviceId": 0,
       "thumbnailUrl": "http:\/\/t\/z.jpg",
       "title": "Me at the zoo",
@@ -120,92 +126,181 @@ GET /api/v1/history
 GET /api/v1/settings
 => 200 application/json
 {
+  "continueWatching": true,
   "deArrow": false,
   "deepFlow": false,
   "deepFlowEndsAt": 0,
   "hideMembersOnly": false,
   "hideShorts": false,
   "hideWatched": false,
+  "hideWatchedSubscriptions": false,
+  "hideWatchedSuggestions": false,
+  "pauseHistory": false,
   "profileInTopBar": true,
-  "returnYouTubeDislike": true
+  "returnYouTubeDislike": true,
+  "watchedThreshold": "ALMOST_FINISHED"
 }
 
 GET /api/v1/settings?hideWatched=true&hideShorts=true
 => 200 application/json
 {
+  "continueWatching": true,
   "deArrow": false,
   "deepFlow": false,
   "deepFlowEndsAt": 0,
   "hideMembersOnly": false,
   "hideShorts": true,
   "hideWatched": true,
+  "hideWatchedSubscriptions": false,
+  "hideWatchedSuggestions": false,
+  "pauseHistory": false,
   "profileInTopBar": true,
-  "returnYouTubeDislike": true
+  "returnYouTubeDislike": true,
+  "watchedThreshold": "ALMOST_FINISHED"
 }
 
 GET /api/v1/settings?hideWatched=false&hideShorts=false
 => 200 application/json
 {
+  "continueWatching": true,
   "deArrow": false,
   "deepFlow": false,
   "deepFlowEndsAt": 0,
   "hideMembersOnly": false,
   "hideShorts": false,
   "hideWatched": false,
+  "hideWatchedSubscriptions": false,
+  "hideWatchedSuggestions": false,
+  "pauseHistory": false,
   "profileInTopBar": true,
-  "returnYouTubeDislike": true
+  "returnYouTubeDislike": true,
+  "watchedThreshold": "ALMOST_FINISHED"
 }
 
 GET /api/v1/settings?hideMembersOnly=true
 => 200 application/json
 {
+  "continueWatching": true,
   "deArrow": false,
   "deepFlow": false,
   "deepFlowEndsAt": 0,
   "hideMembersOnly": true,
   "hideShorts": false,
   "hideWatched": false,
+  "hideWatchedSubscriptions": false,
+  "hideWatchedSuggestions": false,
+  "pauseHistory": false,
   "profileInTopBar": true,
-  "returnYouTubeDislike": true
+  "returnYouTubeDislike": true,
+  "watchedThreshold": "ALMOST_FINISHED"
 }
 
 GET /api/v1/settings?hideMembersOnly=false
 => 200 application/json
 {
+  "continueWatching": true,
   "deArrow": false,
   "deepFlow": false,
   "deepFlowEndsAt": 0,
   "hideMembersOnly": false,
   "hideShorts": false,
   "hideWatched": false,
+  "hideWatchedSubscriptions": false,
+  "hideWatchedSuggestions": false,
+  "pauseHistory": false,
   "profileInTopBar": true,
-  "returnYouTubeDislike": true
+  "returnYouTubeDislike": true,
+  "watchedThreshold": "ALMOST_FINISHED"
+}
+
+GET /api/v1/settings?continueWatching=false&pauseHistory=true&watchedThreshold=PERCENT_95
+=> 200 application/json
+{
+  "continueWatching": false,
+  "deArrow": false,
+  "deepFlow": false,
+  "deepFlowEndsAt": 0,
+  "hideMembersOnly": false,
+  "hideShorts": false,
+  "hideWatched": false,
+  "hideWatchedSubscriptions": false,
+  "hideWatchedSuggestions": false,
+  "pauseHistory": true,
+  "profileInTopBar": true,
+  "returnYouTubeDislike": true,
+  "watchedThreshold": "PERCENT_95"
+}
+
+GET /api/v1/settings?watchedThreshold=HALF
+=> 200 application/json
+{
+  "continueWatching": false,
+  "deArrow": false,
+  "deepFlow": false,
+  "deepFlowEndsAt": 0,
+  "hideMembersOnly": false,
+  "hideShorts": false,
+  "hideWatched": false,
+  "hideWatchedSubscriptions": false,
+  "hideWatchedSuggestions": false,
+  "pauseHistory": true,
+  "profileInTopBar": true,
+  "returnYouTubeDislike": true,
+  "watchedThreshold": "PERCENT_95"
+}
+
+GET /api/v1/settings?continueWatching=true&pauseHistory=false&watchedThreshold=ALMOST_FINISHED
+=> 200 application/json
+{
+  "continueWatching": true,
+  "deArrow": false,
+  "deepFlow": false,
+  "deepFlowEndsAt": 0,
+  "hideMembersOnly": false,
+  "hideShorts": false,
+  "hideWatched": false,
+  "hideWatchedSubscriptions": false,
+  "hideWatchedSuggestions": false,
+  "pauseHistory": false,
+  "profileInTopBar": true,
+  "returnYouTubeDislike": true,
+  "watchedThreshold": "ALMOST_FINISHED"
 }
 
 GET /api/v1/settings?profileInTopBar=false
 => 200 application/json
 {
+  "continueWatching": true,
   "deArrow": false,
   "deepFlow": false,
   "deepFlowEndsAt": 0,
   "hideMembersOnly": false,
   "hideShorts": false,
   "hideWatched": false,
+  "hideWatchedSubscriptions": false,
+  "hideWatchedSuggestions": false,
+  "pauseHistory": false,
   "profileInTopBar": false,
-  "returnYouTubeDislike": true
+  "returnYouTubeDislike": true,
+  "watchedThreshold": "ALMOST_FINISHED"
 }
 
 GET /api/v1/settings?profileInTopBar=true
 => 200 application/json
 {
+  "continueWatching": true,
   "deArrow": false,
   "deepFlow": false,
   "deepFlowEndsAt": 0,
   "hideMembersOnly": false,
   "hideShorts": false,
   "hideWatched": false,
+  "hideWatchedSubscriptions": false,
+  "hideWatchedSuggestions": false,
+  "pauseHistory": false,
   "profileInTopBar": true,
-  "returnYouTubeDislike": true
+  "returnYouTubeDislike": true,
+  "watchedThreshold": "ALMOST_FINISHED"
 }
 
 GET /search-history

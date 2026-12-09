@@ -28,7 +28,7 @@ GET /api/v1/video?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&serviceId=0
   "hasPreview": false,
   "id": "jNQXAC9IVRw",
   "isLive": false,
-  "isShort": true,
+  "isShort": false,
   "likeCount": 12345,
   "playback": {
     "formats": [
@@ -321,7 +321,7 @@ GET /live_chat
   "status": "error"
 }
 
-GET /api/v1/watch_progress?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&percent=40&durationSeconds=19&serviceId=0
+GET /api/v1/watch_progress?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&positionSeconds=8&durationSeconds=19&serviceId=0
 => 200 application/json
 {
   "status": "ok"

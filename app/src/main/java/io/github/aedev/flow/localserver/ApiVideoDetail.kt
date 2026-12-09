@@ -8,7 +8,10 @@ import io.github.aedev.flow.content.suffix
 import io.github.aedev.flow.player.stream.model.StreamType
 
 /** Watch page: card fields, description, related, playback proxy URLs (`/stream`, `/hlsvod`, `/subtitles`), chapters. */
-internal fun StreamInfo.toDetail(serviceId: Int): VideoDetail {
+internal fun StreamInfo.toDetail(
+    serviceId: Int,
+    related: List<InfoItem> = relatedItems,
+): VideoDetail {
     val encodedUrl = WebFormat.encodeUrl(url)
     return VideoDetail(
         id = LocalServerMedia.getVideoId(url),
@@ -34,8 +37,8 @@ internal fun StreamInfo.toDetail(serviceId: Int): VideoDetail {
         description = description.content ?: "",
         descriptionType = if (description.type == Description.HTML) "html" else "text",
         isLive = streamType == StreamType.LIVE_STREAM,
-        isShort = duration in 1..SHORT_MAX_SECONDS,
-        relatedVideos = relatedItems.toRelatedCards(),
+        isShort = isShortFormContent,
+        relatedVideos = related.toRelatedCards(),
         relatedNextPage = relatedNextPage.token(),
         playback = playback(serviceId, encodedUrl),
         subtitles = subtitleTracks(serviceId, encodedUrl),

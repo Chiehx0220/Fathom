@@ -50,11 +50,11 @@ FT.player = {
                 if (P.current !== owner || P.tree.media !== media) return;
                 FT.toast(FT.t('download_not_playable'));
                 const replay = await start(await P.stream.plan(info, service, false));
-                if (replay) P.progress.resume(owner, replay, info, service);
+                if (replay) P.progress.resume(owner, replay, info);
             }, { once: true });
         }
         P.build.publishMediaSession(info);
-        P.progress.resume(owner, p, info, service);
+        P.progress.resume(owner, p, info);
         P.segments.load(service, info);
         if (info.playback.liveRoom) P.danmaku.start('/live_chat?room=' + info.playback.liveRoom, true);
         else if (service === 5) P.danmaku.start(`/danmaku?serviceId=${service}&id=${FT.enc(info.url)}`);

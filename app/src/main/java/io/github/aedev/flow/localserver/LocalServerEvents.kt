@@ -23,13 +23,23 @@ internal const val EVENTS_PATH = "/events"
 /** WebSocket paths; same-origin only. */
 internal val SOCKET_PATHS = setOf(REMOTE_PATH, EVENTS_PATH)
 
-/** Frame: topic name. */
+/** Frame: topic[ JSON payload]. */
 internal const val TOPIC_SETTINGS = "settings"
 internal const val TOPIC_SUBSCRIPTIONS = "subscriptions"
 internal const val TOPIC_LIKES = "likes"
 internal const val TOPIC_WATCH_LATER = "later"
 internal const val TOPIC_INBOX = "inbox"
 internal const val TOPIC_PROFILES = "profiles"
+internal const val TOPIC_HISTORY = "history"
+
+/** Continue shelf membership or order. */
+internal const val TOPIC_CONTINUE = "continue"
+
+/** Single card percent; payload `{url, progress}`. */
+internal const val TOPIC_PROGRESS = "progress"
+
+/** [TOPIC_HISTORY] window: newest ids. */
+private const val HISTORY_WINDOW = 20
 
 private const val SETTLE_MS = 150L
 
@@ -55,16 +65,19 @@ internal fun appChangeTopics(dbHelper: HistoryDbHelper): Flow<String> {
     val context = dbHelper.appContext
     val inbox = EntryPointAccessors.fromApplication(context, LocalServerInboxEntryPoint::class.java)
     val profiles = EntryPointAccessors.fromApplication(context, LocalServerProfilesEntryPoint::class.java)
-    return changeTopics(
-        listOf(
-            TOPIC_SETTINGS to settingsValues(context),
-            TOPIC_SUBSCRIPTIONS to SubscriptionRepository.getInstance(context).getAllSubscriptions(),
-            TOPIC_LIKES to context.likedVideosDataStore.data.map { it.asMap() },
-            TOPIC_WATCH_LATER to dbHelper.playlistRepository().getWatchLaterIdsFlow(),
-            TOPIC_INBOX to inbox.notificationRepository().allNotifications,
-            TOPIC_PROFILES to profiles.profileRepository().state,
-        ),
-    )
+    val topics =
+        changeTopics(
+            listOf(
+                TOPIC_SETTINGS to settingsValues(context),
+                TOPIC_SUBSCRIPTIONS to SubscriptionRepository.getInstance(context).getAllSubscriptions(),
+                TOPIC_LIKES to context.likedVideosDataStore.data.map { it.asMap() },
+                TOPIC_WATCH_LATER to dbHelper.playlistRepository().getWatchLaterIdsFlow(),
+                TOPIC_INBOX to inbox.notificationRepository().allNotifications,
+                TOPIC_PROFILES to profiles.profileRepository().state,
+                TOPIC_HISTORY to dbHelper.viewHistory().getRecentLibraryHistory(HISTORY_WINDOW).map { rows -> rows.map { it.videoId } },
+            ),
+        )
+    return merge(topics, continueFrames(dbHelper.continueWatching(), SETTLE_MS))
 }
 
 /** Topic stream for connection lifetime. */

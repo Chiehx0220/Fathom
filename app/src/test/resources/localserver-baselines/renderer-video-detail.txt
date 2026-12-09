@@ -20,7 +20,7 @@
   "hasPreview": false,
   "id": "jNQXAC9IVRw",
   "isLive": false,
-  "isShort": true,
+  "isShort": false,
   "likeCount": 12345,
   "playback": {
     "formats": [

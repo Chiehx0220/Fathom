@@ -327,3 +327,8 @@ internal class LiveChat(
     val seq: Long,
     val items: List<Bullet>,
 )
+
+@Serializable
+internal class ResumeDto(
+    val positionMs: Long,
+)

@@ -20,7 +20,7 @@ class RendererBaselineTest {
             listOf(
                 stream("aaaaaaaaaaa"),
                 stream("bbbbbbbbbbb", StreamType.LIVE_STREAM, 0),
-                stream("ccccccccccc", duration = 45),
+                stream("ccccccccccc", duration = 45).apply { isShortFormContent = true },
                 channel(),
                 playlist(),
             )

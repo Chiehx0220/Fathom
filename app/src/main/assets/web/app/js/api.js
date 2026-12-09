@@ -44,6 +44,14 @@ const act = async (path, params) => {
 
 const playlistAction = (params) => getJson('/playlist_action', params);
 
+// Local report; phone push, tab return (`remote`).
+const follow = (topic, handler) => {
+    const remote = () => { if (!document.hidden) handler(true); };
+    const offs = [FT.on('ft:history', () => handler(false)), FT.events.on(topic, remote)];
+    document.addEventListener('visibilitychange', remote);
+    return () => { offs.forEach((off) => off()); document.removeEventListener('visibilitychange', remote); };
+};
+
 FT.api = {
     forget: () => memo.clear(),
     // Probe: any response within timeout.
@@ -61,6 +69,10 @@ FT.api = {
     // count: unread only; listing marks read; clear.
     notifications: (options) => getJson('/api/v1/notifications', options),
     history: () => getJson('/api/v1/history'),
+    // Phone resume rule: { positionMs }.
+    resume: (id) => getJson('/api/v1/resume', { id }),
+    // Phone Home shelf.
+    continueWatching: () => getJson('/api/v1/continue'),
     library: (service) => getJson('/api/v1/library', { serviceId: service }),
     downloads: () => getJson('/api/v1/downloads'),
     search: (service, q, nextPage) => getJson('/api/v1/search', { serviceId: service, q, nextPage }),
@@ -89,9 +101,12 @@ FT.api = {
     download: (action, service, id, choice = {}) => getJson('/api/v1/download', { action, serviceId: service, id, ...choice }),
 
     // notify: settled playback (pause, close, switch) refreshes history; timer reports silent.
-    progress: (id, service, percent, duration, { notify = false } = {}) => fetch('/api/v1/watch_progress?' + new URLSearchParams({ id, serviceId: service, percent, durationSeconds: duration }), { keepalive: true })
+    progress: (id, service, position, duration, { notify = false } = {}) => fetch('/api/v1/watch_progress?' + new URLSearchParams({ id, serviceId: service, positionSeconds: position, durationSeconds: duration }), { keepalive: true })
         .then(() => { if (notify) dispatchEvent(new Event('ft:history')); }).catch(() => {}),
-    onHistoryChange: (handler) => FT.on('ft:history', handler),
+    // Card percent push: { url, progress }; none on reconnect.
+    onProgress: (handler) => FT.events.on('progress', (row) => { if (row && !document.hidden) handler(row); }),
+    onHistoryChange: (handler) => follow('history', handler),
+    onContinueChange: (handler) => follow('continue', handler),
 
     subscribe: (channel, on) => act('/subscribe', { action: on ? 'subscribe' : 'unsubscribe', id: channel.id, name: channel.name || '', avatar: channel.thumbnailUrl || '' }),
     notify: (channel, on) => act('/subscribe', { action: on ? 'notify_on' : 'notify_off', id: channel.id }),

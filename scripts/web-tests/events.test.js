@@ -1,6 +1,6 @@
 const { test, afterEach } = require('node:test');
 const assert = require('node:assert');
-const { open, closeAll } = require('./dom-harness');
+const { open, closeAll, video } = require('./dom-harness');
 
 afterEach(closeAll);
 
@@ -70,4 +70,28 @@ test('pushed profile and settings changes reload the profile list', async () => 
   sockets[0].message('settings');
   await settle();
   assert.strictEqual(count(requests, '/api/v1/profiles'), before + 2);
+});
+
+test('a pushed shelf change re-reads and repaints continue watching', async () => {
+  let rows = [];
+  const page = await open({ routes: { ...routes, '/api/v1/recommendations': { videos: [video(1)], hasMore: false }, '/api/v1/continue': () => ({ videos: rows }) } });
+  const shelves = () => [...page.window.document.querySelectorAll('#screen .shelf-head h2')].map((el) => el.textContent);
+  assert.ok(!shelves().includes('Continue watching'));
+  rows = [video(2, { progress: 40 })];
+  page.sockets[0].message('continue');
+  await page.settle();
+  assert.ok(shelves().includes('Continue watching'));
+});
+
+test('a pushed progress card repaints without re-reading the shelf', async () => {
+  const page = await open({ routes: { ...routes, '/api/v1/recommendations': { videos: [video(1)], hasMore: false }, '/api/v1/continue': { videos: [video(2, { progress: 40 })] } } });
+  const asked = () => page.requests.filter((r) => r.path === '/api/v1/continue').length;
+  const bar = () => page.window.document.querySelector('#screen .shelf [style*="width"]').getAttribute('style');
+  const before = asked();
+  assert.ok(before > 0);
+  assert.match(bar(), /40%/);
+  page.sockets[0].message(`progress ${JSON.stringify({ url: video(2).url, progress: 55 })}`);
+  await page.settle();
+  assert.strictEqual(asked(), before);
+  assert.match(bar(), /55%/);
 });
