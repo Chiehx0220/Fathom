@@ -78,6 +78,7 @@
     <string name="playlist_import_not_a_playlist">Bu fayl Fathom oxutma siyahısı deyil</string>
     <string name="scrobbling_import_offer_body">Fathom son ilin ən çox dinlədiyiniz 20 sənətçisini sevimli sənətçilərinizə əlavə edir. Onlardan istənilən birini daha sonra silə bilərsiniz.</string>
     <string name="discord_presence_playing_fallback">Fathom-da oynadılır</string>
+    <string name="discord_status_text_footer">Fathom-un öz mətnini saxlamaq üçün sətri boş buraxın. {title}, {artist}, {album} və {url} hazırda oynadılan məzmuna əsasən doldurulur.</string>
     <string name="export_watch_history_desc">YouTube tarixçəsi JSON-u kimi ixrac et (LibreTube və Fathom-a idxal olunur)</string>
     <string name="whats_new_in_flow">Fathom-da Nə Yenidir</string>
     <string name="cache_size_applies_on_restart">Fathom növbəti dəfə başladıqda tətbiq olunur.</string>

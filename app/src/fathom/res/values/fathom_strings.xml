@@ -202,6 +202,7 @@
     <string name="playlist_import_not_a_playlist">This file isn\'t a Fathom playlist</string>
     <string name="scrobbling_import_offer_body">Fathom adds your 20 most played artists of the past year to your favourite artists. You can remove any of them later.</string>
     <string name="discord_presence_playing_fallback">Playing in Fathom</string>
+    <string name="discord_status_text_footer">Leave a line empty to keep Fathom\'s own text. {title}, {artist}, {album} and {url} fill in from what is playing.</string>
     <string name="export_watch_history_desc">Export as YouTube-history JSON (imports into LibreTube and Fathom)</string>
     <string name="whats_new_in_flow">What\'s new in Fathom</string>
     <string name="cache_size_applies_on_restart">Applies the next time Fathom starts.</string>
