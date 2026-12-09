@@ -14,6 +14,7 @@ import io.github.aedev.flow.ui.youtubeChannelUrl
 internal object LocalServerYouTubeChannel {
     private const val MORE = "yt:u:"
     private const val YOUTUBE = 0
+    private const val MAX_THIN_READS = 4
 
     /** Own continuation (not forwarded to extractor). */
     fun owns(page: Page?): Boolean = page?.url?.startsWith(MORE) == true
@@ -31,7 +32,21 @@ internal object LocalServerYouTubeChannel {
         return blockingOrElse(
             "InnerTube channel",
             { nextPage?.takeIf { owns(it) }?.let { ChannelPage(header(ownerOf(it), channelUrl), emptyList(), null) } },
-        ) { load(channelUrl, nextPage) }
+        ) { loadNonEmpty(channelUrl, nextPage) }
+    }
+
+    /** Read-on past pages emptied by filtering. */
+    private suspend fun loadNonEmpty(
+        channelUrl: String,
+        nextPage: Page?,
+    ): ChannelPage? {
+        var page = load(channelUrl, nextPage)
+        var reads = 1
+        while (page != null && page.items.isEmpty() && page.next != null && reads < MAX_THIN_READS) {
+            page = load(channelUrl, page.next) ?: return page
+            reads++
+        }
+        return page
     }
 
     private suspend fun load(
