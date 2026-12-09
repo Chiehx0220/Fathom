@@ -3,6 +3,7 @@ package io.github.aedev.flow.data.local
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 // Fork preferences on player store (separate from upstream class, merge isolation).
@@ -11,8 +12,13 @@ private object ForkKeys {
     val EXPLORE_SOURCE = stringPreferencesKey("explore_source")
 }
 
+/** Stored Home source; pinned source when isolated. */
 val PlayerPreferences.homeContentSourceFilter: Flow<HomeContentSourceFilter>
-    get() = context.playerPreferencesDataStore.data.map { HomeContentSourceFilter.fromStoredName(it[ForkKeys.HOME_CONTENT_SOURCE_FILTER]) }
+    get() =
+        IsolatedHomeFeed.source?.let(::flowOf)
+            ?: context.playerPreferencesDataStore.data.map {
+                HomeContentSourceFilter.fromStoredName(it[ForkKeys.HOME_CONTENT_SOURCE_FILTER])
+            }
 
 suspend fun PlayerPreferences.setHomeContentSourceFilter(filter: HomeContentSourceFilter) {
     context.playerPreferencesDataStore.edit { it[ForkKeys.HOME_CONTENT_SOURCE_FILTER] = filter.name }

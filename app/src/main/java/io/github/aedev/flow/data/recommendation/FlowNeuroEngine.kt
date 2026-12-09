@@ -20,6 +20,7 @@ import android.content.res.Configuration
 import android.util.Log
 import io.github.aedev.flow.data.contentfilter.aislist.AiListMatcher
 import io.github.aedev.flow.data.contentfilter.isMembersOnly
+import io.github.aedev.flow.data.local.IsolatedHomeFeed
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.utils.traced
@@ -433,6 +434,9 @@ class FlowNeuroEngine internal constructor(
     // Discovery tree depth: 0 on refresh, +1 per load-more regeneration —
     // each round digs one level deeper into every cluster's branches.
     private var discoveryRound: Int = 0
+
+    // Headless Home depth, apart from the phone's.
+    private var headlessDiscoveryRound: Int = 0
 
     // Channels passively profiled from upload titles this session (once each).
     private val passiveProfiledChannels = HashSet<String>()
@@ -1676,9 +1680,11 @@ class FlowNeuroEngine internal constructor(
 
                 // Tree depth: a refresh starts broad (depth 0); each load-more
                 // regeneration digs one level deeper into every cluster's branches.
-                if (resetDepth) discoveryRound = 0
-                val depth = discoveryRound
-                discoveryRound++
+                val headless = IsolatedHomeFeed.headless
+                if (resetDepth) {
+                    if (headless) headlessDiscoveryRound = 0 else discoveryRound = 0
+                }
+                val depth = if (headless) headlessDiscoveryRound++ else discoveryRound++
 
                 val discoveryQueries =
                     discovery.generateQueries(

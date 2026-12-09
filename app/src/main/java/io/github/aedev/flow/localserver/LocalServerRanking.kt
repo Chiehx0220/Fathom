@@ -1,9 +1,7 @@
 package io.github.aedev.flow.localserver
 
-import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.Page
 import io.github.aedev.flow.content.StreamInfo
-import io.github.aedev.flow.content.StreamInfoItem
 import io.github.aedev.flow.data.model.isYouTubeServiceId
 import io.github.aedev.flow.data.recommendation.FeedExclusions
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
@@ -13,44 +11,6 @@ import io.github.aedev.flow.player.PlayerRelatedVideosPolicy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.Collections
-import java.util.IdentityHashMap
-import io.github.aedev.flow.data.model.Video as FlowVideo
-
-/** FlowNeuro reorder; original order on failure. */
-fun HistoryDbHelper.rankWithFlowNeuro(items: List<InfoItem>): List<InfoItem> {
-    val streamItems = items.filterIsInstance<StreamInfoItem>()
-    if (streamItems.isEmpty()) return items
-    return try {
-        runBlocking {
-            ensureFlowNeuroInitialized()
-            val userSubs = subscriptionRepository().getAllSubscriptionIds()
-
-            val videoById = LinkedHashMap<String, StreamInfoItem>()
-            val videos = ArrayList<FlowVideo>(streamItems.size)
-            for (item in streamItems) {
-                val video = item.toFlowVideo()
-                if (video.id.isNotBlank() && !videoById.containsKey(video.id)) {
-                    videoById[video.id] = item
-                    videos.add(video)
-                }
-            }
-            if (videos.isEmpty()) return@runBlocking items
-
-            val ranked = FlowNeuroEngine.rank(videos, userSubs)
-            val rankedItems: List<InfoItem> = ranked.mapNotNull { videoById[it.id] }
-
-            val rankedSet = Collections.newSetFromMap(IdentityHashMap<InfoItem, Boolean>())
-            rankedSet.addAll(rankedItems)
-            val leftovers = items.filter { it !in rankedSet }
-
-            rankedItems + leftovers
-        }
-    } catch (e: Exception) {
-        serverLog("FlowNeuro ranking failed, falling back to original order: " + e.message)
-        items
-    }
-}
 
 /** Click/watch signal → FlowNeuroEngine. Best-effort. */
 fun HistoryDbHelper.reportFlowNeuroInteraction(

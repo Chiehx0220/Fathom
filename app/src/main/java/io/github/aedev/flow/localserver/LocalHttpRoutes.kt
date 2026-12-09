@@ -50,6 +50,7 @@ internal val LOCAL_ROUTES: List<RouteSpec> =
         api("/api/v1/watch_progress", Access.OWN_PAGE) { handleApiWatchProgress(it) }
         api("/api/v1/download", Access.OWN_PAGE) { handleApiDownload(it) }
         api("/api/v1/recommendations") { handleApiRecommendations(it) }
+        api("/api/v1/impressions", Access.OWN_PAGE) { handleApiImpressions(it) }
         api("/api/v1/cast/devices") { handleCastDevices(it) }
         api("/api/v1/cast/start", Access.OWN_PAGE) { handleCastStart(it) }
         api("/api/v1/cast/stop", Access.OWN_PAGE) { handleCastStop() }

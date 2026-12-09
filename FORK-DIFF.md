@@ -34,16 +34,13 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | Fork code | Mirrors | Note |
 |---|---|---|
 | data/paging/BilibiliSearchPagingSource.kt | `SearchPagingSource.loadPages` | hidden and watched filters, de-duplication, paging limits. |
-| localserver/LocalServerHomeFeed.kt | `HomeFeedLoader.loadFlowFeed` | concurrent FlowNeuro discovery round; [resetDepth] fresh session vs load-more; wave-1 query count. |
-| localserver/LocalServerHomeFeed.kt | `HomeFeedLoader.loadFlowFeed` | wave-1 lanes, YouTube-only, no wave-2 / persistent cache / neighbours; HomeLanesMirrorTest guards the arguments. |
-| localserver/LocalServerHomeFeed.kt | `HomeLoadMorePages` | deeper ranked discovery round, uncached, shared depth. |
 | localserver/LocalServerLibrary.kt | `VideoFeedbackUseCase.toggleWatchLater` | also reports SAVED to FlowNeuroEngine, best-effort. |
 | localserver/LocalServerLibrary.kt | `VideoPlayerViewModel.likeVideo, VideoPlayerViewModel.dislikeVideo` | via `LikedVideosRepository` (DataStore). `-1`/empty as [addWatchLater]. |
 | localserver/LocalServerSubscriptions.kt | `ChannelViewModel.setChannelNotifications` | channel bell, same switch. |
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **116** (1121 changed lines). New files: **302**.
+- Modified upstream files: **117** (1142 changed lines). New files: **303**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
@@ -51,10 +48,10 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | ui/screens/categories/CategoriesScreen.kt | 35 | 7 |
 | data/local/SubscriptionRecordCodec.kt | 22 | 15 |
 | data/video/downloader/resolve/DownloadStreamResolver.kt | 30 | 5 |
+| ui/screens/home/HomeViewModel.kt | 29 | 4 |
 | ui/screens/search/SearchViewModel.kt | 23 | 7 |
 | data/backup/NewPipeSubscriptionCodec.kt | 23 | 5 |
 | data/local/BackupRepository.kt | 18 | 10 |
-| ui/screens/home/HomeViewModel.kt | 26 | 2 |
 | utils/ShareVideo.kt | 14 | 10 |
 | data/repository/YouTubeRepository.kt | 16 | 7 |
 | data/update/UpdateRepository.kt | 14 | 9 |
@@ -78,6 +75,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | ui/FlowNavigation.kt | 7 | 7 |
 | ui/screens/home/HomeFeedLoader.kt | 9 | 5 |
 | ui/screens/player/PlayerSecondaryMetadataLoader.kt | 10 | 4 |
+| data/local/HomeFeedCacheRepository.kt | 9 | 2 |
 | data/video/VideoDownloadManager.kt | 9 | 2 |
 | ui/FlowApp.kt | 2 | 9 |
 | ui/screens/channel/ChannelContent.kt | 7 | 4 |
@@ -105,16 +103,16 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | ui/AppHooks.kt | 2 | 4 |
 | ui/components/videoplayer/settings/PlayerSettingsSheet.kt | 6 | 0 |
 | ui/screens/channel/ChannelCommunityController.kt | 5 | 1 |
-| ui/screens/player/dialogs/PlayerSettingsSheetHost.kt | 6 | 0 |
-| ui/screens/subscriptions/SubscriptionsFeedContent.kt | 4 | 2 |
-| ... 56 more, each small | | |
+| ui/screens/home/HomeFeedCache.kt | 5 | 1 |
+| ... 57 more, each small | | |
 
 ## FlowNeuro (Chinese text handling)
 
-- Modified upstream files: **1** (4 changed lines). New files: **5**.
+- Modified upstream files: **2** (16 changed lines). New files: **5**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
+| data/recommendation/FlowNeuroEngine.kt | 9 | 3 |
 | data/recommendation/NeuroText.kt | 2 | 2 |
 
 ## Bilibili (native client, mappers, player/paging glue)
@@ -123,7 +121,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Local server (fork-only feature)
 
-- Modified upstream files: **0** (0 changed lines). New files: **164**.
+- Modified upstream files: **0** (0 changed lines). New files: **165**.
 
 ## Build
 
@@ -140,7 +138,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Tests
 
-- Modified upstream files: **17** (130 changed lines). New files: **94**.
+- Modified upstream files: **17** (130 changed lines). New files: **95**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|

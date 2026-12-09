@@ -44,6 +44,7 @@ class HomeFeedCacheRepository(
         filters: HomeFeedCacheFilters,
         now: Long = System.currentTimeMillis(),
     ): List<Video> {
+        if (IsolatedHomeFeed.active) return emptyList()
         dao.deleteExpired(now)
         return filterCachedHomeVideos(
             dao.getFreshBucket(BUCKET_LAST_FEED, now).map { it.toCachedHomeVideo() },
@@ -55,6 +56,7 @@ class HomeFeedCacheRepository(
         videos: List<Video>,
         now: Long = System.currentTimeMillis(),
     ) {
+        if (IsolatedHomeFeed.active) return
         dao.clearBucket(BUCKET_LAST_FEED)
         dao.insertAll(
             videos.take(LAST_FEED_CAP).mapIndexed { index, video ->
@@ -76,6 +78,7 @@ class HomeFeedCacheRepository(
         maxRelated: Int = 4,
         maxDiscovery: Int = 4,
     ): List<CachedHomeVideo> {
+        if (IsolatedHomeFeed.active) return emptyList()
         dao.deleteExpired(now)
         val freshReserve =
             dao
@@ -92,7 +95,7 @@ class HomeFeedCacheRepository(
         items: List<CachedHomeVideo>,
         now: Long = System.currentTimeMillis(),
     ) {
-        if (items.isEmpty()) return
+        if (items.isEmpty() || IsolatedHomeFeed.active) return
         dao.insertAll(
             items
                 .distinctBy { it.video.id }
@@ -116,6 +119,7 @@ class HomeFeedCacheRepository(
         filters: HomeFeedCacheFilters,
         now: Long = System.currentTimeMillis(),
     ): List<Video> {
+        if (IsolatedHomeFeed.active) return emptyList()
         dao.deleteExpired(now)
         return filterCachedHomeVideos(
             dao.getFreshRelated(seedId, now).map { it.toCachedHomeVideo() },
@@ -192,7 +196,7 @@ class HomeFeedCacheRepository(
      * reappeared after every pull-to-refresh.
      */
     suspend fun consumeReserve(videoIds: Collection<String>) {
-        if (videoIds.isNotEmpty()) dao.deleteReserveVideos(videoIds.toList())
+        if (videoIds.isNotEmpty() && !IsolatedHomeFeed.active) dao.deleteReserveVideos(videoIds.toList())
     }
 
     /** The reel feed's unserved lane tails: one bucket, replaced whole on every save. */
@@ -200,6 +204,7 @@ class HomeFeedCacheRepository(
         items: List<CachedHomeVideo>,
         now: Long = System.currentTimeMillis(),
     ) {
+        if (IsolatedHomeFeed.active) return
         dao.clearBucket(BUCKET_SHORTS_RESERVE)
         if (items.isEmpty()) return
         dao.insertAll(
@@ -223,6 +228,7 @@ class HomeFeedCacheRepository(
         filters: HomeFeedCacheFilters,
         now: Long = System.currentTimeMillis(),
     ): List<CachedHomeVideo> {
+        if (IsolatedHomeFeed.active) return emptyList()
         dao.deleteExpired(now)
         return filterCachedHomeVideos(dao.getFreshBucket(BUCKET_SHORTS_RESERVE, now).map { it.toCachedHomeVideo() }, filters)
     }

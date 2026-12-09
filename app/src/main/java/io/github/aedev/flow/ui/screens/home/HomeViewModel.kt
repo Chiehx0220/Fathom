@@ -10,6 +10,7 @@ import io.github.aedev.flow.data.engagement.FeedInvalidationBus
 import io.github.aedev.flow.data.engagement.HiddenPositions
 import io.github.aedev.flow.data.feed.FeedPrefetchQueue
 import io.github.aedev.flow.data.local.HomeFeedCacheRepository
+import io.github.aedev.flow.data.local.IsolatedHomeFeed
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.local.WatchProgressStore
@@ -69,7 +70,7 @@ class HomeViewModel
         deviceTier: DeviceTier,
         savedStateHandle: SavedStateHandle,
         @ApplicationContext private val appContext: Context,
-    ) : ViewModel() {
+    ) : ViewModel(IsolatedHomeFeed.viewModelScope()) {
         fun shortsShelfSource(
             shelf: List<io.github.aedev.flow.data.model.Video>,
             tapped: io.github.aedev.flow.data.model.Video,
@@ -205,7 +206,7 @@ class HomeViewModel
 
         init {
             FlowCrashHandler.recordPhase("home", "HomeViewModel init")
-            memoryGauges.register(HOME_FEED_GAUGE, feedSizeGauge)
+            if (!IsolatedHomeFeed.headless) memoryGauges.register(HOME_FEED_GAUGE, feedSizeGauge)
             viewModelScope.launch(PerformanceDispatcher.networkIO) { enricher.enrichLandedChannels() }
             chipFeeds.attach(
                 scope = viewModelScope,

@@ -6,7 +6,7 @@ import io.github.aedev.flow.content.StreamInfoItem
 import io.github.aedev.flow.data.recommendation.FeedExclusions
 import kotlinx.coroutines.runBlocking
 
-// Per-surface list rules, phone parity; playlist unfiltered; subscriptions: subscriptionFeed.
+// Per-surface list rules; playlist unfiltered; subscriptions: subscriptionFeed.
 
 /** Shorts master switch, blocked channels, "Not interested". */
 internal fun HistoryDbHelper.searchVisible(items: List<InfoItem>): List<InfoItem> {

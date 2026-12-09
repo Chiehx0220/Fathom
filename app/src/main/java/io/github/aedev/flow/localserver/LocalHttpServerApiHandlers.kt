@@ -35,34 +35,15 @@ internal fun RequestContext.handleApiHome(params: Query): SearchResult {
     return dbHelper.homeVisible(items).toSearchResult(next)
 }
 
-// Ranked home (YouTube: FlowNeuro); `more=1`: next discovery round; `hasMore` replaces nextPage.
+// Headless HomeViewModel feed; empty first page: source list.
 internal fun RequestContext.handleApiRecommendations(params: Query): SearchResult {
     val serviceId = getServiceId(params)
-    val nextPage = params.page("nextPage")
     val loadMore = params.flag("more")
-    var items: List<InfoItem>
-    var alreadyRanked = false
-    var hasMore = false
-    if (serviceId != LocalServerMedia.SERVICE_YOUTUBE) {
-        // Unranked source: ranked below, nextPage for `more`.
-        val page = source.home(serviceId, nextPage)
-        items = page.items
-        hasMore = page.next != null
-    } else if (loadMore) {
-        val (feedItems, more) = dbHelper.continueDiscoveryFeed(serviceId)
-        items = feedItems
-        alreadyRanked = true
-        hasMore = more
-    } else {
-        // Trending, discovery, subscriptions, ranked; later rounds: continueDiscoveryFeed().
-        val (feedItems, more) = dbHelper.buildAndRankHomeFeed(serviceId)
-        items = feedItems
-        alreadyRanked = true
-        hasMore = more
-    }
-    val filtered = dbHelper.homeVisible(items)
-    val ranked = if (alreadyRanked) filtered else dbHelper.rankWithFlowNeuro(filtered)
-    return ranked.toSearchResult(null, hasMore)
+    val feed = dbHelper.homeVisible(dbHelper.phoneHomeItems(serviceId, loadMore))
+    if (feed.isNotEmpty() || loadMore) return feed.toSearchResult(null, feed.isNotEmpty())
+    val fallback =
+        if (serviceId == LocalServerMedia.SERVICE_YOUTUBE) source.trending(serviceId) else source.home(serviceId, null).items
+    return dbHelper.homeVisible(fallback).toSearchResult(null, false)
 }
 
 internal fun RequestContext.handleApiChannel(params: Query): ChannelPageDto {
@@ -134,6 +115,20 @@ internal fun RequestContext.handleApiWatchProgress(params: Query): Status {
 
     return Status("ok")
 }
+
+/** Viewport impressions; `ids` comma-separated. */
+internal fun RequestContext.handleApiImpressions(params: Query): Status {
+    val ids =
+        params["ids"]
+            .orEmpty()
+            .split(',')
+            .filter(String::isNotBlank)
+            .take(MAX_IMPRESSION_IDS)
+    dbHelper.recordHomeImpressions(params.int("serviceId") ?: 0, ids)
+    return Status("ok")
+}
+
+private const val MAX_IMPRESSION_IDS = 60
 
 internal fun RequestContext.handleApiResume(params: Query) = ResumeDto(dbHelper.resumePosition(params.required("id")))
 

@@ -14,15 +14,11 @@ import io.github.aedev.flow.data.subscriptions.SubscriptionFeedRepository
 import io.github.aedev.flow.data.subscriptions.SubscriptionWatchedVideos
 import io.github.aedev.flow.data.video.VideoDownloadManager
 import io.github.aedev.flow.data.video.downloader.work.DownloadController
-import io.github.aedev.flow.ui.screens.home.HomeFeedSources
-import okhttp3.OkHttpClient
 
 /** Singleton access for non-Hilt HTTP handlers (WidgetEntryPoint pattern). */
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface LocalServerEntryPoint {
-    fun homeFeedSources(): HomeFeedSources
-
     fun subscriptionFeedRepository(): SubscriptionFeedRepository
 
     fun subscriptionWatchedVideos(): SubscriptionWatchedVideos
@@ -30,8 +26,6 @@ interface LocalServerEntryPoint {
     fun videoDownloadManager(): VideoDownloadManager
 
     fun downloadController(): DownloadController
-
-    fun okHttpClient(): OkHttpClient
 
     fun youTubePlaylistRepository(): YouTubePlaylistRepository
 

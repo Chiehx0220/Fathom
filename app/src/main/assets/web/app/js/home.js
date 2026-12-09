@@ -73,20 +73,48 @@ const chunkStrip = (scope, row, items, add) => {
     step();
 };
 
+// Impressions: cards half in view, once each, batched.
+const IMPRESSION_FLUSH_MS = 4000;
+const trackImpressions = (scope, row, service) => {
+    const pending = new Set();
+    const counted = new Set();
+    const flush = () => {
+        if (pending.size) FT.api.impressions(service, [...pending]);
+        pending.clear();
+    };
+    const timer = setInterval(flush, IMPRESSION_FLUSH_MS);
+    const io = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+            const id = entry.target.dataset.vid;
+            if (!entry.isIntersecting || !id || counted.has(id)) continue;
+            counted.add(id);
+            pending.add(id);
+            io.unobserve(entry.target);
+        }
+    }, { threshold: 0.5 });
+    new MutationObserver((records) => {
+        for (const record of records) record.addedNodes.forEach((node) => { if (node.dataset && node.dataset.vid) io.observe(node); });
+    }).observe(row, { childList: true });
+    scope.dispose(() => { clearInterval(timer); flush(); io.disconnect(); });
+};
+
 // Titled shelf; full list behind `expand`.
 // options.expand: full-list hash link
 // options.later: cards already in Watch Later
 // options.rows, options.topUp: grid preview (`previewGrid`)
+// options.impressions: report seen cards
 const shelfOf = (scope, title, sub, items, options = {}) => {
     const wide = FT.layout.current() === 'grid';
     const row = h('div', { class: wide ? 'grid' : 'row' });
     const add = (list) => {
         for (const v of list) {
             const card = FT.videoCard(v, title + ':' + v.url);
+            if (options.impressions && v.id) card.dataset.vid = v.id;
             if (options.later) card.inWatchLater = true;
             row.append(card);
         }
     };
+    if (options.impressions) trackImpressions(scope, row, FT.store.service);
     if (wide) previewGrid(scope, row, items, add, options); else chunkStrip(scope, row, items, add);
     const head = options.expand
         ? h('a', { class: 'shelf-head expand', href: options.expand, 'aria-label': FT.t('see_all_named', { title }), data: { f: '', key: 'shelf:' + title } },
@@ -98,7 +126,7 @@ const shelfOf = (scope, title, sub, items, options = {}) => {
 // Named shelves, shared by page and skeleton.
 const resumeShelf = (scope, items) => shelfOf(scope, FT.t('continue_watching'), FT.t('from_history'), items, { expand: '#/history?filter=continuing' });
 const laterShelf = (scope, items) => shelfOf(scope, FT.t('watch_later'), FT.t('saved_by_you'), items, { expand: '#/library?tab=later', later: true });
-const picksShelf = (scope, items, topUp) => shelfOf(scope, FT.t('recommended'), FT.t('for_you'), items, { expand: '#/recommended', rows: 3, topUp });
+const picksShelf = (scope, items, topUp) => shelfOf(scope, FT.t('recommended'), FT.t('for_you'), items, { expand: '#/recommended', rows: 3, topUp, impressions: true });
 const feedShelf = (scope, items) => shelfOf(scope, FT.t('from_subscriptions'), FT.t('newest_first'), items, { expand: '#/subscriptions?tab=feed', rows: 3 });
 
 const hero = (v, resuming) => h('div', { class: 'hero' },

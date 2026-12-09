@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.screens.home
 
+import io.github.aedev.flow.data.local.IsolatedHomeFeed
 import io.github.aedev.flow.data.model.Video
 
 /**
@@ -22,18 +23,20 @@ internal object HomeFeedCache {
     @Volatile var timestamp: Long = 0L
         private set
 
-    fun isFresh(): Boolean = videos.isNotEmpty() && (System.currentTimeMillis() - timestamp) < CACHE_TTL_MS
+    fun isFresh(): Boolean = !IsolatedHomeFeed.active && videos.isNotEmpty() && (System.currentTimeMillis() - timestamp) < CACHE_TTL_MS
 
     fun update(
         newVideos: List<Video>,
         newShorts: List<Video>,
     ) {
+        if (IsolatedHomeFeed.active) return
         videos = newVideos
         shorts = newShorts
         timestamp = System.currentTimeMillis()
     }
 
     fun clear() {
+        if (IsolatedHomeFeed.active) return
         videos = emptyList()
         shorts = emptyList()
         timestamp = 0L
@@ -47,6 +50,7 @@ internal object HomeFeedCache {
         channelId: String? = null,
         videoId: String? = null,
     ) {
+        if (IsolatedHomeFeed.active) return
         if (channelId != null) {
             videos = videos.filter { it.channelId != channelId }
             shorts = shorts.filter { it.channelId != channelId }

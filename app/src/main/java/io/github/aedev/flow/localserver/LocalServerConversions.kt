@@ -7,8 +7,6 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.player.stream.model.StreamType
-import io.github.aedev.flow.ui.screens.home.HomeFeedSources
-import kotlinx.coroutines.flow.first
 import io.github.aedev.flow.data.model.Video as FlowVideo
 
 // Native `YouTubeRepository`/`FlowNeuroEngine` access; [InfoItem] / [FlowVideo] conversion.
@@ -17,12 +15,6 @@ import io.github.aedev.flow.data.model.Video as FlowVideo
 internal fun HistoryDbHelper.youTubeRepository(): YouTubeRepository = YouTubeRepository.getInstance(PlayerPreferences(appContext))
 
 // Singleton via LocalServerEntryPoint (non-Hilt caller).
-internal fun HistoryDbHelper.homeFeedSources(): HomeFeedSources = localServerEntryPoint(appContext).homeFeedSources()
-
-// Local subscription store (offline).
-internal suspend fun HistoryDbHelper.storedSubscriptionFeed(): List<FlowVideo> =
-    runCatching { localServerEntryPoint(appContext).subscriptionFeedRepository().observeFeed().first() }.getOrDefault(emptyList())
-
 @Volatile
 private var flowNeuroInitialized = false
 
@@ -78,7 +70,13 @@ fun StreamInfo.toFlowVideo(): FlowVideo {
 
 /** [FlowVideo] → [InfoItem]. */
 fun FlowVideo.toStreamInfoItem(serviceId: Int): StreamInfoItem {
-    val item = StreamInfoItem(serviceId, videoIdToUrl(this.id, serviceId), this.title, StreamType.VIDEO_STREAM)
+    val item =
+        StreamInfoItem(
+            serviceId,
+            videoIdToUrl(this.id, serviceId),
+            this.title,
+            if (isLive) StreamType.LIVE_STREAM else StreamType.VIDEO_STREAM,
+        )
     item.uploaderName = this.channelName
     item.uploaderUrl = if (this.channelId.isNotEmpty()) channelIdToUrl(this.channelId, serviceId) else ""
     if (this.thumbnailUrl.isNotEmpty()) {

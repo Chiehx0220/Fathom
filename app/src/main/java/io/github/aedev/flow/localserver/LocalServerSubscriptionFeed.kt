@@ -14,7 +14,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 private const val FEED_LIMIT = 60
 private const val REFRESH_TIMEOUT_MS = 15_000L
 
-/** App feed cache after bounded refresh (stale on timeout), phone Subscriptions sections, newest first. */
+/** Feed cache after bounded refresh (stale on timeout); phone sections; newest first. */
 internal fun RequestContext.subscriptionFeed(group: String?): List<InfoItem> {
     val avatars =
         groupSubscriptions(group)
@@ -40,14 +40,14 @@ internal fun RequestContext.subscriptionFeed(group: String?): List<InfoItem> {
     }
 }
 
-/** [subscriptionFeedSections] with the phone's filters; single list; upcoming omitted (no web card state). */
+/** Phone filters over [subscriptionFeedSections]; upcoming omitted. */
 private suspend fun HistoryDbHelper.visibleUploads(
     videos: List<Video>,
     scope: Set<String>,
     allChip: Boolean,
 ): List<Video> {
     ensureFlowNeuroInitialized()
-    val preferences = PlayerPreferences(appContext)
+    val preferences = appContext.homeGraph().playerPreferences()
     val watched = localServerEntryPoint(appContext).subscriptionWatchedVideos()
     val filters =
         SubscriptionFeedFilters(
@@ -67,7 +67,7 @@ private suspend fun HistoryDbHelper.visibleUploads(
     return (sections.recentVideos + sections.shorts).sortedByDescending { it.timestamp }
 }
 
-/** "All" chip: groups hidden or kept out of All; null: every channel. */
+/** All-chip scope; null: every channel. */
 private suspend fun HistoryDbHelper.allScope(
     preferences: PlayerPreferences,
     subscribed: Set<String>,

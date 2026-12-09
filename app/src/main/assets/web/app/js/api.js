@@ -103,6 +103,8 @@ FT.api = {
     // notify: settled playback (pause, close, switch) refreshes history; timer reports silent.
     progress: (id, service, position, duration, { notify = false } = {}) => fetch('/api/v1/watch_progress?' + new URLSearchParams({ id, serviceId: service, positionSeconds: position, durationSeconds: duration }), { keepalive: true })
         .then(() => { if (notify) dispatchEvent(new Event('ft:history')); }).catch(() => {}),
+    // Home impressions: ids, fire and forget.
+    impressions: (service, ids) => fetch('/api/v1/impressions?' + new URLSearchParams({ serviceId: service, ids: ids.join() }), { keepalive: true }).catch(() => {}),
     // Card percent push: { url, progress }; none on reconnect.
     onProgress: (handler) => FT.events.on('progress', (row) => { if (row && !document.hidden) handler(row); }),
     onHistoryChange: (handler) => follow('history', handler),

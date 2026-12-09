@@ -10,6 +10,7 @@ import io.github.aedev.flow.data.local.WatchProgressStore
 import io.github.aedev.flow.data.local.dao.WatchProgress
 import io.github.aedev.flow.data.local.isWatched
 import io.github.aedev.flow.player.WatchedSuggestions
+import io.github.aedev.flow.ui.screens.home.HomeHistoryFilterResult
 import io.github.aedev.flow.ui.screens.home.filterHomeHistory
 import io.github.aedev.flow.ui.screens.home.orderContinueWatching
 import kotlinx.coroutines.FlowPreview
@@ -48,25 +49,32 @@ internal suspend fun HistoryDbHelper.watchedIds(): Set<String> {
         .mapTo(HashSet()) { it.videoId }
 }
 
-/** Phone Home "Continue watching": shared source, filter, order. */
-internal fun HistoryDbHelper.continueWatching(): Flow<List<VideoHistoryEntry>> {
+/** Phone Home history filter. */
+internal fun HistoryDbHelper.homeHistory(): Flow<HomeHistoryFilterResult> {
     val preferences = PlayerPreferences(appContext)
     return combine(
         watchProgress(),
         preferences.hideWatchedVideosFromHome,
         preferences.watchedThreshold.combine(preferences.countImportedAsWatched, ::Pair),
         preferences.continueWatchingEnabled,
-    ) { history, hideWatched, (threshold, countImported), enabled ->
+        preferences.hideWatchedShorts,
+    ) { history, hideWatched, (threshold, countImported), enabled, hideWatchedShorts ->
         filterHomeHistory(
             history = history,
             hideWatchedVideos = hideWatched,
             watchedThreshold = threshold,
             continueWatchingEnabled = enabled,
-            hideWatchedShorts = false,
+            hideWatchedShorts = hideWatchedShorts,
             countImported = countImported,
-        ).continueWatchingIds
-    }.map { ids -> orderContinueWatching(ids, if (ids.isEmpty()) emptyList() else viewHistory().getEntries(ids)) }
+        )
+    }
 }
+
+/** Phone Home continue shelf. */
+internal fun HistoryDbHelper.continueWatching(): Flow<List<VideoHistoryEntry>> =
+    homeHistory()
+        .map { it.continueWatchingIds }
+        .map { ids -> orderContinueWatching(ids, if (ids.isEmpty()) emptyList() else viewHistory().getEntries(ids)) }
 
 internal fun HistoryDbHelper.continueCards(): List<VideoCard> = runBlocking { continueWatching().first().toVideoCards() }
 
