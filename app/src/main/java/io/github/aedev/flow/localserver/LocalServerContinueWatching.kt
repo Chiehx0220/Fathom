@@ -9,7 +9,6 @@ import io.github.aedev.flow.data.local.VideoHistoryEntry
 import io.github.aedev.flow.data.local.WatchProgressStore
 import io.github.aedev.flow.data.local.dao.WatchProgress
 import io.github.aedev.flow.data.local.isWatched
-import io.github.aedev.flow.data.subscriptions.SubscriptionWatchedVideos
 import io.github.aedev.flow.player.WatchedSuggestions
 import io.github.aedev.flow.ui.screens.home.filterHomeHistory
 import io.github.aedev.flow.ui.screens.home.orderContinueWatching
@@ -29,8 +28,6 @@ import kotlinx.serialization.json.put
 @InstallIn(SingletonComponent::class)
 interface LocalServerWatchEntryPoint {
     fun watchProgressStore(): WatchProgressStore
-
-    fun subscriptionWatchedVideos(): SubscriptionWatchedVideos
 
     fun watchedSuggestions(): WatchedSuggestions
 }

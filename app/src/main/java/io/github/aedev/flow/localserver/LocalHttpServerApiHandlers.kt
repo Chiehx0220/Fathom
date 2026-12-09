@@ -156,10 +156,7 @@ internal fun RequestContext.handleApiLibrary(): LibraryDto =
     )
 
 // Subscription feed: newest uploads, one request per channel.
-internal fun RequestContext.handleApiFeed(params: Query): SearchResult {
-    val items = dbHelper.subscriptionVisible(subscriptionFeed(groupSubscriptions(params["group"])))
-    return items.toSearchResult(null)
-}
+internal fun RequestContext.handleApiFeed(params: Query): SearchResult = subscriptionFeed(params["group"]).toSearchResult(null)
 
 internal fun RequestContext.handleApiPlaylist(params: Query): PlaylistPageDto {
     val serviceId = getServiceId(params)

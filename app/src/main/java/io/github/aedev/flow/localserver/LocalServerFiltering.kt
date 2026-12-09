@@ -4,10 +4,9 @@ import io.github.aedev.flow.content.ChannelInfoItem
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.StreamInfoItem
 import io.github.aedev.flow.data.recommendation.FeedExclusions
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
-// Per-surface list rules, phone parity; playlist unfiltered.
+// Per-surface list rules, phone parity; playlist unfiltered; subscriptions: subscriptionFeed.
 
 /** Shorts master switch, blocked channels, "Not interested". */
 internal fun HistoryDbHelper.searchVisible(items: List<InfoItem>): List<InfoItem> {
@@ -21,16 +20,6 @@ internal fun HistoryDbHelper.homeVisible(items: List<InfoItem>): List<InfoItem> 
     val visible = searchVisible(items)
     if (!isOn(PhoneToggle.HIDE_WATCHED)) return visible
     return visible.without(watchRule(emptySet()) { watchedIds() })
-}
-
-/** Subscription feed: plus Subscriptions hide-watched, videos and Shorts apart. */
-internal fun HistoryDbHelper.subscriptionVisible(items: List<InfoItem>): List<InfoItem> {
-    val (videos, shorts) =
-        watchRule(emptySet<String>() to emptySet()) {
-            val source = watchEntryPoint().subscriptionWatchedVideos()
-            source.ids.first() to source.shortIds.first()
-        }
-    return searchVisible(items).filterNot { it.videoId in if (it.isShort) shorts else videos }
 }
 
 /** Player suggestions: hide-watched alone. */

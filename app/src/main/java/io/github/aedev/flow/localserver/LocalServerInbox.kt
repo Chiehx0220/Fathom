@@ -22,7 +22,7 @@ interface LocalServerInboxEntryPoint {
     fun subscriptionGroupDao(): SubscriptionGroupDao
 }
 
-private fun Context.inbox() = EntryPointAccessors.fromApplication(this, LocalServerInboxEntryPoint::class.java)
+internal fun Context.inbox() = EntryPointAccessors.fromApplication(this, LocalServerInboxEntryPoint::class.java)
 
 @Serializable
 internal class InboxItem(
