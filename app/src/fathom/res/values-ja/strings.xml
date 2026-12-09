@@ -22,7 +22,7 @@
     <string name="content_settings_open_links_title">Fathom で YouTube リンクを開く</string>
     <string name="content_settings_show_app_logo_subtitle">ホームのトップバーに Fathom ロゴを表示する</string>
     <string name="content_settings_nav_order_subtitle">ドラッグして並べ替えます。 Fathom が開くタブを選択します。</string>
-    <string name="player_settings_subtitle_language_dialog_body">利用可能な場合、キャプションはこの言語で開きます。それ以外の場合、Fathom は既存のトラックを変換します。</string>
+    <string name="player_settings_subtitle_language_dialog_body">利用可能な場合、字幕はこの言語で開きます。それ以外の場合、Fathom は既存のトラックを変換します。</string>
     <string name="player_settings_video_codec_dialog_body">コーデック Fathom が最初に選択されます。品質メニューから任意のコーデックを選択することもできます。 H.264 はほとんどのデバイスで最もスムーズに再生されます。 AV1 および VP9 は使用するデータ量が少なくなりますが、より多くの電力を必要とします。</string>
     <string name="stats_disclaimer">Fathom の視聴履歴に基づいています。実際の使用状況とは異なる場合があります。</string>
     <string name="location_internal_app_desc">Fathom にプライベート。アンインストールすると削除されます。</string>
@@ -72,7 +72,7 @@
     <string name="recap_title">Fathom ハイライト</string>
     <string name="recap_total_time">Fathomの時間</string>
     <string name="recap_empty_body">Fathom は、これらの統計をこのデバイス上でのみ保持します。しばらく見たり聞いたりすると、さらに表示されます。</string>
-    <string name="recap_story_intro">Fathom の %1$s</string>
+    <string name="recap_story_intro">%1$s のFathom</string>
     <string name="recap_story_share_text">Fathom の私の %1$s: %2$s</string>
     <string name="recap_story_made_with">Fathomによる作成</string>
     <string name="playlist_import_too_new">この再生リストには新しいバージョンの Fathom が必要です</string>

@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.screens.player.content
 
 import android.content.Context
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
@@ -18,6 +19,8 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.ui.components.shared.FlowNoteEditorDialog
 import io.github.aedev.flow.ui.components.shared.SaveVideoSheet
+import io.github.aedev.flow.ui.components.shared.card.isWatchedProgress
+import io.github.aedev.flow.ui.components.shared.card.rememberWatchProgress
 import io.github.aedev.flow.ui.components.shared.quickactions.AiReportSheet
 import io.github.aedev.flow.ui.components.shared.rememberVideoShareAction
 import io.github.aedev.flow.ui.components.shared.shareMediaFiles
@@ -81,6 +84,7 @@ internal fun VideoInfoContent(
     val videoNote by viewModel.videoNote.collectAsStateWithLifecycle()
     val videoNotesEnabled by viewModel.videoNotesEnabled.collectAsStateWithLifecycle()
     val titleMaxLines by viewModel.videoTitleMaxLines.collectAsStateWithLifecycle()
+    val hashtagsAboveTitle by viewModel.hashtagsAboveTitle.collectAsStateWithLifecycle()
     val watchActions by viewModel.watchActions.collectAsStateWithLifecycle()
     val combineShare by viewModel.combineShareActions.collectAsStateWithLifecycle()
     val iconOnlyActions by viewModel.iconOnlyActions.collectAsStateWithLifecycle()
@@ -92,6 +96,7 @@ internal fun VideoInfoContent(
     val isVideoDownloaded = remember(downloadedVideoIds, video.id) { downloadedVideoIds.contains(video.id) }
     val isVideoSaved by remember(video.id) { viewModel.isVideoSavedToAnyPlaylist(video.id) }
         .collectAsStateWithLifecycle(initialValue = false)
+    val isWatched = isWatchedProgress(rememberWatchProgress(video.id))
 
     if (showAddToPlaylistDialog) {
         SaveVideoSheet(
@@ -104,7 +109,7 @@ internal fun VideoInfoContent(
         video = video,
         title = resolvedVideoTitle,
         titleMaxLines = titleMaxLines,
-        superTitle = uiState.watchHeader?.superTitle,
+        superTitle = uiState.watchHeader?.superTitle?.takeIf { hashtagsAboveTitle },
         viewCount = video.viewCount,
         uploadDate = streamUploadDate ?: video.uploadDate,
         description = video.description,
@@ -214,6 +219,10 @@ internal fun VideoInfoContent(
         onNoteClick = { showNoteEditor = true }.takeIf { videoNotesEnabled },
         hasNote = !videoNote.isNullOrBlank(),
         onReportAiClick = { showAiReport = true }.takeIf { aiReportEnabled && video.channelId.isNotBlank() },
+        isWatched = isWatched,
+        onWatchedClick =
+            { toggleWatched(video, isWatched, viewModel, scope, snackbarHostState, context) }
+                .takeIf { !video.isLive && !uiState.isLive && !video.isUpcoming },
         onBackgroundPlayClick = { viewModel.startBackgroundPlayback() },
         onCopyLinkClick = { copyLinkToClipboard(context, youtubeWatchUrl(video.id), R.string.link_copied) },
         onCopyLinkAtTimeClick = {
@@ -257,5 +266,32 @@ internal fun VideoInfoContent(
             onDismiss = { showNoteEditor = false },
             insertPositionMs = insertPositionMs,
         )
+    }
+}
+
+/** Marks the video watched or takes the mark back, and offers Undo in a snackbar. */
+private fun toggleWatched(
+    video: Video,
+    isWatched: Boolean,
+    viewModel: VideoPlayerViewModel,
+    scope: CoroutineScope,
+    snackbarHostState: SnackbarHostState,
+    context: Context,
+) {
+    viewModel.setWatched(video, watched = !isWatched) { undo ->
+        scope.launch {
+            if (undo == null) {
+                snackbarHostState.showSnackbar(context.getString(R.string.quick_action_failed))
+                return@launch
+            }
+            val message = if (isWatched) R.string.mark_as_unwatched_toast else R.string.mark_as_watched_toast
+            val result =
+                snackbarHostState.showSnackbar(
+                    context.getString(message),
+                    actionLabel = context.getString(R.string.undo),
+                    duration = SnackbarDuration.Short,
+                )
+            if (result == SnackbarResult.ActionPerformed) viewModel.undoWatched(undo, wasMarked = !isWatched)
+        }
     }
 }
