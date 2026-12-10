@@ -23,7 +23,8 @@ internal fun RequestContext.handleHlsVod(
             relayHls(reply, live)
             return
         }
-        val catalog = StreamCatalog.of(extractor, preferredTrack = params["audio_track"], highest = params["prefer"] == "hd")
+        val track = params["audio_track"] ?: dbHelper.preferredAudioTrack(synchronized(extractor) { extractor.audioStreams })
+        val catalog = StreamCatalog.of(extractor, preferredTrack = track, highest = params["prefer"] == "hd")
         catalog.videos.forEach { warmRep(catalog, serviceId, mediaUrl, it.id) }
         catalog.audioTracks.forEach { t -> t.audios.forEach { warmRep(catalog, serviceId, mediaUrl, it.id) } }
         val base = "/hlsvod?serviceId=$serviceId&id=${enc(mediaUrl)}"

@@ -127,3 +127,17 @@ test('the end of an unlooped queue offers nothing, not a related video', async (
   P.upNext.schedule();
   assert.strictEqual(P.tree.skin.querySelector('.upnext'), null);
 });
+
+test('the phone autoplay delay sets the countdown, and none switches at once', async () => {
+  const timed = await ended();
+  timed.P.current.info.autoplayDelaySeconds = 3;
+  timed.P.upNext.schedule();
+  assert.strictEqual(timed.P.tree.skin.querySelector('.upnext-n b').textContent, '3');
+  timed.P.upNext.cancel();
+
+  const { P, FT } = await ended();
+  P.current.info.autoplayDelaySeconds = 0;
+  P.upNext.schedule();
+  assert.strictEqual(P.upNext.active(), false);
+  assert.strictEqual(FT.player.upNextActive, false);
+});

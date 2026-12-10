@@ -2,8 +2,10 @@
 (() => {
 const P = FT.playerCore;
 const h = FT.h;
+// Fallback: detail without a delay.
 const UP_NEXT_SECONDS = 8;
-const UP_NEXT_MS = UP_NEXT_SECONDS * 1000;
+// Phone autoplay delay; 0: immediate.
+const delay = () => P.current?.info?.autoplayDelaySeconds ?? UP_NEXT_SECONDS;
 let upNext = null; // { el, next, play, fill, secs, timer, endAt, shown }
 
 const halt = () => {
@@ -37,7 +39,7 @@ const tick = () => {
     if (!upNext) return;
     const left = Math.max(0, upNext.endAt - performance.now());
     upNext.secs.textContent = String(Math.ceil(left / 1000));
-    upNext.fill.style.width = `${100 * (1 - left / UP_NEXT_MS)}%`;
+    upNext.fill.style.width = `${100 * (1 - left / (delay() * 1000))}%`;
     if (left <= 0) playNext(upNext.next);
 };
 
@@ -45,9 +47,10 @@ const tick = () => {
 const countdown = () => {
     halt();
     upNext.fill.style.width = '0';
-    upNext.secs.textContent = String(UP_NEXT_SECONDS);
+    upNext.secs.textContent = String(delay());
     if (!P.prefs.autoplay()) return;
-    upNext.endAt = performance.now() + UP_NEXT_MS;
+    if (!delay()) { playNext(upNext.next); return; }
+    upNext.endAt = performance.now() + delay() * 1000;
     upNext.timer = setInterval(tick, 200);
 };
 
@@ -57,6 +60,7 @@ const sync = () => {
     if (!upNext || upNext.shown) return;
     upNext.shown = true;
     countdown();
+    if (!upNext) return;
     FT.focus.trap(upNext.el);
     FT.focus.select(upNext.play);
 };
@@ -73,7 +77,7 @@ const schedule = () => {
     if (!next || upNext || !P.tree || P.dockMode === 'off') return;
     const counting = P.prefs.autoplay();
     const fill = h('span', { class: 'upnext-fill' });
-    const secs = h('b', {}, String(UP_NEXT_SECONDS));
+    const secs = h('b', {}, String(delay()));
     const count = h('span', { class: 'upnext-n' }, h('span', { class: 'upnext-dot' }, ' · '), secs);
     count.hidden = !counting;
     const text = h('span', { class: 'upnext-play-text' }, FT.t(counting ? 'play_now' : 'play_next'));

@@ -76,7 +76,7 @@ internal fun RequestContext.handleApiVideo(params: Query): VideoDetail {
     dbHelper.saveToHistory(info.name, info.url, info.uploaderName, thumbUrl, serviceId, info.uploaderUrl, uploaderAvatarUrl)
     // FlowNeuro click, best-effort.
     dbHelper.reportFlowNeuroInteraction(info, InteractionType.CLICK)
-    return info.toDetail(serviceId, dbHelper.suggestionVisible(info.relatedItems))
+    return info.toDetail(serviceId, dbHelper.suggestionVisible(info.relatedItems)).also(dbHelper::applyWatchPreferences)
 }
 
 internal fun RequestContext.handleApiRelated(params: Query): RelatedDto {

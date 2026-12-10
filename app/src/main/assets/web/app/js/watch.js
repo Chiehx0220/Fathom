@@ -285,7 +285,7 @@ const render = async (root, params, scope) => {
             title: info.title, channelName: info.channelName, channelId: info.channelId || '', thumbnailUrl: info.thumbnailUrl || '',
             duration: info.duration || 0, channelAvatarUrl: info.channelThumbnailUrl || '',
         }, scope));
-    const relatedSection = related.length ? FT.relatedList(related, {
+    const relatedSection = related.length && !info.hideRelated ? FT.relatedList(related, {
         next: info.relatedNextPage, scope,
         fetch: (cursor) => FT.api.related(service, info.url, cursor).then((body) => ({ items: FT.related({ relatedVideos: body.videos }), next: body.nextPage })),
     }) : null;
@@ -294,8 +294,9 @@ const render = async (root, params, scope) => {
     const pagers = relatedSection ? [relatedSection.pager] : [];
     scope.onSelect((el) => pagers.forEach((pager) => pager.near(el)));
     slot.classList.remove('ghost');
-    view.replaceChildren(slot, main, aside, commentsHolder);
-    loadComments(commentsHolder, service, info.url, scope, pagers);
+    // Comments off on the phone: section omitted.
+    view.replaceChildren(slot, main, aside, ...(info.hideComments ? [] : [commentsHolder]));
+    if (!info.hideComments) loadComments(commentsHolder, service, info.url, scope, pagers);
     // Measure after layout and resize.
     new ResizeObserver(() => { const more = about.classList.contains('open') || aboutText.scrollHeight > aboutText.clientHeight + 1; aboutHint.hidden = !more; about.classList.toggle('foldable', more); }).observe(aboutText);
 
