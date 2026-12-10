@@ -2,17 +2,9 @@ package io.github.aedev.flow.localserver
 
 import android.content.Context
 import androidx.compose.ui.graphics.toArgb
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.components.SingletonComponent
-import io.github.aedev.flow.data.local.PlayerPreferences
-import io.github.aedev.flow.data.profile.AppProfileSwitchSteps
 import io.github.aedev.flow.data.profile.Profile
 import io.github.aedev.flow.data.profile.ProfileAvatar
-import io.github.aedev.flow.data.profile.ProfileRepository
 import io.github.aedev.flow.data.profile.ProfileSwitchGate
-import io.github.aedev.flow.data.profile.ProfileSwitcher
 import io.github.aedev.flow.data.profile.SwitchResult
 import io.github.aedev.flow.data.profile.displayName
 import io.github.aedev.flow.ui.theme.ProfileColors
@@ -23,18 +15,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
-
-@EntryPoint
-@InstallIn(SingletonComponent::class)
-interface LocalServerProfilesEntryPoint {
-    fun profileRepository(): ProfileRepository
-
-    fun profileSwitcher(): ProfileSwitcher
-
-    fun profileSwitchSteps(): AppProfileSwitchSteps
-
-    fun playerPreferences(): PlayerPreferences
-}
 
 @Serializable
 internal class ProfileDto(
@@ -59,7 +39,7 @@ private val switchScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
 internal fun RequestContext.handleApiProfiles(params: Query): ProfilesDto {
     val context = dbHelper.appContext
-    val entry = EntryPointAccessors.fromApplication(context, LocalServerProfilesEntryPoint::class.java)
+    val entry = localServerEntryPoint(context)
     val repository = entry.profileRepository()
     val refused = params["switch"]?.takeIf { it.isNotEmpty() }?.let { startSwitch(context, entry, it) }
     val profiles = runBlocking { repository.state.first() }.profiles.map { it.toDto(context) }
@@ -70,7 +50,7 @@ internal fun RequestContext.handleApiProfiles(params: Query): ProfilesDto {
 /** Switch start; refusal name on rejection. */
 private fun startSwitch(
     context: Context,
-    entry: LocalServerProfilesEntryPoint,
+    entry: LocalServerEntryPoint,
     target: String,
 ): String? {
     if (ProfileSwitchGate.isSwitching) return null

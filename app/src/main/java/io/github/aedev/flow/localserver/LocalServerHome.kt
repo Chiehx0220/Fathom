@@ -5,34 +5,13 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.components.SingletonComponent
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.data.local.HomeContentSourceFilter
-import io.github.aedev.flow.data.local.HomeFeedCacheRepository
 import io.github.aedev.flow.data.local.IsolatedHomeFeed
-import io.github.aedev.flow.data.local.PlayerPreferences
-import io.github.aedev.flow.data.local.SubscriptionRepository
-import io.github.aedev.flow.data.local.ViewHistory
-import io.github.aedev.flow.data.local.WatchProgressStore
 import io.github.aedev.flow.data.local.homeContentSourceFilter
 import io.github.aedev.flow.data.model.Video
-import io.github.aedev.flow.data.recommendation.ChannelMemoryRepository
-import io.github.aedev.flow.data.recommendation.NeighbourChannelsRepository
-import io.github.aedev.flow.data.repository.YouTubeRepository
-import io.github.aedev.flow.data.shorts.ShortsFeedRepository
-import io.github.aedev.flow.data.shorts.queue.ShortsQueueHandoff
-import io.github.aedev.flow.data.subscriptions.HomeSubscriptionUploads
-import io.github.aedev.flow.data.subscriptions.SubscriptionFeedRepository
-import io.github.aedev.flow.platform.memory.DeviceTier
-import io.github.aedev.flow.platform.memory.MemoryGauges
 import io.github.aedev.flow.ui.screens.home.HomeFeedCache
-import io.github.aedev.flow.ui.screens.home.HomeFeedSources
-import io.github.aedev.flow.ui.screens.home.HomeSnapshotRecorder
 import io.github.aedev.flow.ui.screens.home.HomeViewModel
-import io.github.aedev.flow.ui.screens.home.chips.HomeChipFeeds
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
@@ -52,46 +31,6 @@ private const val FEED_TTL_MS = 30 * 60 * 1000L
 
 /** Phone-side cache write newer than this host's last read: phone refresh. */
 private const val PHONE_REFRESH_MARGIN_MS = 30_000L
-
-@EntryPoint
-@InstallIn(SingletonComponent::class)
-interface LocalServerHomeEntryPoint {
-    fun youTubeRepository(): YouTubeRepository
-
-    fun subscriptionRepository(): SubscriptionRepository
-
-    fun subscriptionFeedRepository(): SubscriptionFeedRepository
-
-    fun shortsRepository(): ShortsFeedRepository
-
-    fun playerPreferences(): PlayerPreferences
-
-    fun shortsQueueHandoff(): ShortsQueueHandoff
-
-    fun homeFeedSources(): HomeFeedSources
-
-    fun homeSubscriptionUploads(): HomeSubscriptionUploads
-
-    fun homeFeedCache(): HomeFeedCacheRepository
-
-    fun viewHistory(): ViewHistory
-
-    fun watchProgressStore(): WatchProgressStore
-
-    fun channelMemory(): ChannelMemoryRepository
-
-    fun chipFeeds(): HomeChipFeeds
-
-    fun snapshotRecorder(): HomeSnapshotRecorder
-
-    fun neighbourChannels(): NeighbourChannelsRepository
-
-    fun memoryGauges(): MemoryGauges
-
-    fun deviceTier(): DeviceTier
-}
-
-internal fun Context.homeGraph() = EntryPointAccessors.fromApplication(this, LocalServerHomeEntryPoint::class.java)
 
 /** Headless [HomeViewModel] per source; [pinned] null: phone source on shared caches, else [IsolatedHomeFeed]. */
 private class LocalServerHome(
@@ -116,7 +55,7 @@ private class LocalServerHome(
     }
 
     private fun build(): HomeViewModel {
-        val graph = app.homeGraph()
+        val graph = localServerEntryPoint(app)
         val factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
@@ -132,7 +71,7 @@ private class LocalServerHome(
         }
     }
 
-    private fun homeViewModel(graph: LocalServerHomeEntryPoint) =
+    private fun homeViewModel(graph: LocalServerEntryPoint) =
         HomeViewModel(
             repository = graph.youTubeRepository(),
             subscriptionRepository = graph.subscriptionRepository(),
@@ -230,8 +169,7 @@ internal fun releaseLocalServerHomes() =
 private suspend fun HistoryDbHelper.homeFor(serviceId: Int): LocalServerHome {
     ensureFlowNeuroInitialized()
     val phone =
-        appContext
-            .homeGraph()
+        localServerEntryPoint(appContext)
             .playerPreferences()
             .homeContentSourceFilter
             .first()

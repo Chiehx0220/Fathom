@@ -76,7 +76,7 @@ internal fun HistoryDbHelper.settingsJson(): JsonObject {
 
 /** Change flows per settings section; section declares its own beside its handler. */
 internal fun settingsChangeFlows(context: Context): List<Flow<Any?>> {
-    val preferences = PlayerPreferences(context)
+    val preferences = localServerEntryPoint(context).playerPreferences()
     return PhoneToggle.entries.map { it.read(preferences) } +
         PhoneChoice.entries.map { it.read(preferences) } +
         deepFlowChangeFlows(preferences) +

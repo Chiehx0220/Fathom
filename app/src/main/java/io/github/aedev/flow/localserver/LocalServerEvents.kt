@@ -1,8 +1,6 @@
 package io.github.aedev.flow.localserver
 
 import android.content.Context
-import dagger.hilt.android.EntryPointAccessors
-import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.local.likedVideosDataStore
 import io.ktor.websocket.DefaultWebSocketSession
 import io.ktor.websocket.Frame
@@ -63,13 +61,13 @@ private fun settingsValues(context: Context): Flow<List<Any?>> = combine(setting
 
 internal fun appChangeTopics(dbHelper: HistoryDbHelper): Flow<String> {
     val context = dbHelper.appContext
-    val inbox = EntryPointAccessors.fromApplication(context, LocalServerInboxEntryPoint::class.java)
-    val profiles = EntryPointAccessors.fromApplication(context, LocalServerProfilesEntryPoint::class.java)
+    val inbox = localServerEntryPoint(context)
+    val profiles = localServerEntryPoint(context)
     val topics =
         changeTopics(
             listOf(
                 TOPIC_SETTINGS to settingsValues(context),
-                TOPIC_SUBSCRIPTIONS to SubscriptionRepository.getInstance(context).getAllSubscriptions(),
+                TOPIC_SUBSCRIPTIONS to localServerEntryPoint(context).subscriptionRepository().getAllSubscriptions(),
                 TOPIC_LIKES to context.likedVideosDataStore.data.map { it.asMap() },
                 TOPIC_WATCH_LATER to dbHelper.playlistRepository().getWatchLaterIdsFlow(),
                 TOPIC_INBOX to inbox.notificationRepository().allNotifications,

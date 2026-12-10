@@ -1,7 +1,9 @@
 package io.github.aedev.flow.localserver
 
-import android.app.Application
 import com.google.common.truth.Truth.assertThat
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.HiltTestApplication
 import io.github.aedev.flow.bilibili.BilibiliBlockedException
 import io.github.aedev.flow.bilibili.BilibiliContentNotAvailableException
 import io.github.aedev.flow.content.StreamInfo
@@ -12,6 +14,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
 import org.json.JSONObject
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -49,8 +52,11 @@ private class WalledSource : ContentSource by NoNetwork {
 
 @RunWith(RobolectricTestRunner::class)
 @ConscryptMode(ConscryptMode.Mode.OFF)
-@Config(application = Application::class)
+@Config(application = HiltTestApplication::class)
+@HiltAndroidTest
 class PlaybackBlockTest {
+    @get:Rule val hilt = HiltAndroidRule(this)
+
     private fun dto(
         block: PlaybackBlock? = null,
         refusal: YouTubeRefusal? = null,

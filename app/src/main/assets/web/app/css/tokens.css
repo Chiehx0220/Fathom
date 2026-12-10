@@ -1,8 +1,7 @@
-/* Colour and size tokens; every colour is one of these roles, a theme = a set of values:
- *   --bg page          --s1..--s3 surfaces (each step lighter)   --fg text   --mute secondary text
- *   --acc accent       --on-acc on accent                        --acc2 marker (focus ring, watched bar; gold of the mark's play arrow)
- * Theme = `data-palette` + `data-scheme` (light/dark; `data-oled` = true black) on <html>. A palette gives, per scheme, a hue for
- * surfaces, text and accent; swatches can carry both attributes. Chosen in theme.js, set before paint by the script in index.html. */
+/* Colour roles (every colour) and size tokens:
+ *   --bg page          --s1..--s3 surfaces, ascending   --fg text   --mute secondary text
+ *   --acc accent       --on-acc on accent               --acc2 marker (focus ring, watched bar)
+ * Theme: <html> `data-palette`, `data-scheme`, `data-oled`; set by theme.js, pre-paint script in index.html. */
 
 :root {
   --bar-h: 80px;
@@ -16,11 +15,9 @@
   --ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* Palettes (light and dark designed separately: ivory paper / deep water):
- *   --hl --sl   hue and saturation (0-100) of the light surfaces     --hd --sd   the same for the dark surfaces
- *   --fg-l --mute-l   text on light      --fg-d --mute-d   text on dark
- *   --acc-l --on-l    accent on light and what sits on it      --acc-d --on-d   the same on dark
- *   --acc2-l --acc2-d   the marker colour on light and on dark */
+/* Palette inputs, -l light / -d dark:
+ *   --hl --sl, --hd --sd   surface hue, saturation (0-100)
+ *   --fg-*, --mute-*       text          --acc-*, --on-*   accent, on-accent          --acc2-*   marker */
 :root, [data-palette="fathom"] {
   --hl: 44; --sl: 42; --fg-l: #0F1D33; --mute-l: #56627A; --acc-l: #3F73D6; --on-l: #FFFFFF; --acc2-l: #C99A34;
   --hd: 214; --sd: 46; --fg-d: #E8EEF6; --mute-d: #92A4BC; --acc-d: #7FA8F0; --on-d: #0A1E45; --acc2-d: #E2B65A;

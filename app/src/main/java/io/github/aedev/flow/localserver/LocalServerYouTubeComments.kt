@@ -4,9 +4,7 @@ import android.content.Context
 import io.github.aedev.flow.content.CommentsInfoItem
 import io.github.aedev.flow.content.Description
 import io.github.aedev.flow.content.Page
-import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.model.Comment
-import io.github.aedev.flow.data.repository.YouTubeRepository
 
 /** InnerTube comments; continuation `yt:c:<token>`, replies `yt:r:<token>`. */
 internal object LocalServerYouTubeComments {
@@ -24,7 +22,7 @@ internal object LocalServerYouTubeComments {
     ): CommentsResult {
         val videoId = LocalServerMedia.getVideoId(videoUrl)
         val token = nextPage?.url.orEmpty()
-        val repo = YouTubeRepository.getInstance(PlayerPreferences(context))
+        val repo = localServerEntryPoint(context).youTubeRepository()
         return blockingOrElse(
             "InnerTube comments",
             { e -> if (nextPage != null) CommentsResult(emptyList(), null) else throw e },

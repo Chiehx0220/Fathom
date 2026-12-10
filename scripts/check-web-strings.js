@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Validates app/src/main/assets/web/app/strings/<language>.json against the web UI.
+// Web UI string validation: app/src/main/assets/web/app/strings/<language>.json.
 //
-//   node scripts/check-web-strings.js           exit 1 on a problem
-//   node scripts/check-web-strings.js --report  also list untranslated keys per language
+//   node scripts/check-web-strings.js           problem: exit 1
+//   node scripts/check-web-strings.js --report  plus untranslated keys per language
 //
-// en.json = base: every key used via FT.t / FT.tn / data-t-label must exist and every key must be used;
-// other languages may only hold en.json keys with identical {placeholders}. Plurals: CLDR suffixes (_one, _other, ...), referenced by stem.
+// Base en.json: used keys (FT.t, FT.tn, data-t-label) = defined keys. Other languages: en.json subset,
+// identical {placeholders}. Plurals: CLDR suffixes, referenced by stem.
 
 const fs = require('fs');
 const path = require('path');

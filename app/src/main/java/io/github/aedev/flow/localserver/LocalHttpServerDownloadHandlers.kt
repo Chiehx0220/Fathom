@@ -1,7 +1,6 @@
 package io.github.aedev.flow.localserver
 
 import io.github.aedev.flow.bilibili.BilibiliRef
-import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.entity.DownloadItemStatus
 import io.github.aedev.flow.data.video.downloader.request.toDownloadRequest
 import kotlinx.coroutines.flow.first
@@ -57,7 +56,7 @@ private fun RequestContext.startNativeDownload(
     choice: DownloadChoice,
 ): String? {
     val info = source.streamInfo(serviceId, mediaUrl)
-    val prefs = PlayerPreferences(dbHelper.appContext)
+    val prefs = localServerEntryPoint(dbHelper.appContext).playerPreferences()
     val targetHeight = choice.height ?: runBlocking { prefs.defaultDownloadQuality.first() }.height
 
     val video =

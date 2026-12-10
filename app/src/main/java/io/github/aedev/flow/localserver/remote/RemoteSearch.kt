@@ -72,7 +72,7 @@ internal fun SearchField(send: (String) -> Unit) {
     LaunchedEffect(focused) {
         if (focused) {
             history =
-                withContext(Dispatchers.IO) { HistoryDbHelper.getInstance(context).searchHistory().take(HISTORY_LOOKBACK) }
+                withContext(Dispatchers.IO) { HistoryDbHelper(context).searchHistory().take(HISTORY_LOOKBACK) }
         }
     }
 

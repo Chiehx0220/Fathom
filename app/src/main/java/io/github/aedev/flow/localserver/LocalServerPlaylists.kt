@@ -2,7 +2,6 @@ package io.github.aedev.flow.localserver
 
 import io.github.aedev.flow.bilibili.serviceIdOfVideo
 import io.github.aedev.flow.content.InfoItem
-import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.model.PlaylistInfo
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -56,7 +55,7 @@ fun HistoryDbHelper.removeFromPlaylist(
 /** Non-music likes, newest first. */
 fun HistoryDbHelper.likedItems(): List<InfoItem> =
     runBlocking {
-        LikedVideosRepository.getInstance(appContext).getLikedVideosFlow().first().map { like ->
+        localServerEntryPoint(appContext).likedVideosRepository().getLikedVideosFlow().first().map { like ->
             FlowVideo(
                 id = like.videoId,
                 title = like.title,

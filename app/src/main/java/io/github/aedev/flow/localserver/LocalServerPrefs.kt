@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
-private fun HistoryDbHelper.searchHistoryRepository() = SearchHistoryRepository(appContext)
+private fun HistoryDbHelper.searchHistoryRepository() = localServerEntryPoint(appContext).searchHistoryRepository()
 
 /** `SearchHistoryRepository` query strings; [deleteSearchQuery] by text. */
 fun HistoryDbHelper.addSearchQuery(query: String?) {
@@ -29,7 +29,7 @@ fun HistoryDbHelper.deleteSearchQuery(query: String?) {
     }
 }
 
-internal fun HistoryDbHelper.playerPreferences() = PlayerPreferences(appContext)
+internal fun HistoryDbHelper.playerPreferences() = localServerEntryPoint(appContext).playerPreferences()
 
 /** `PlayerPreferences`: `videoQuality` Wi-Fi slot; phone toggles in [PhoneToggle]. */
 fun HistoryDbHelper.videoQuality(): String = runBlocking { playerPreferences().defaultQualityWifi.first().label }

@@ -1,7 +1,10 @@
 package io.github.aedev.flow.localserver
 
-import android.app.Application
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.HiltTestApplication
 import org.json.JSONObject
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -14,8 +17,11 @@ private const val CHANNEL = "https://www.youtube.com/channel/UCchan"
 /** Network-backed routes over [FakeSource]: params → source calls → JSON. */
 @RunWith(RobolectricTestRunner::class)
 @ConscryptMode(ConscryptMode.Mode.OFF)
-@Config(application = Application::class)
+@Config(application = HiltTestApplication::class)
+@HiltAndroidTest
 class NetworkRouteBaselineTest {
+    @get:Rule val hilt = HiltAndroidRule(this)
+
     @Test
     fun `listing routes`() {
         val source = FakeSource()

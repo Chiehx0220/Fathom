@@ -3,7 +3,6 @@ package io.github.aedev.flow.localserver
 import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.content.ChannelInfoItem
 import io.github.aedev.flow.content.InfoItem
-import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.local.subscribeOrUpdateInfo
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import kotlinx.coroutines.flow.first
@@ -11,7 +10,7 @@ import kotlinx.coroutines.runBlocking
 
 /** Native storage: bare-id models to URL-keyed [InfoItem]; blocking. */
 
-internal fun HistoryDbHelper.subscriptionRepository() = SubscriptionRepository.getInstance(appContext)
+internal fun HistoryDbHelper.subscriptionRepository() = localServerEntryPoint(appContext).subscriptionRepository()
 
 /** Subscriptions as [InfoItem]s. */
 fun HistoryDbHelper.subscriptions(): List<InfoItem> =

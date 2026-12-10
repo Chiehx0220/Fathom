@@ -47,7 +47,7 @@ private suspend fun HistoryDbHelper.visibleUploads(
     allChip: Boolean,
 ): List<Video> {
     ensureFlowNeuroInitialized()
-    val preferences = appContext.homeGraph().playerPreferences()
+    val preferences = localServerEntryPoint(appContext).playerPreferences()
     val watched = localServerEntryPoint(appContext).subscriptionWatchedVideos()
     val filters =
         SubscriptionFeedFilters(
@@ -75,8 +75,7 @@ private suspend fun HistoryDbHelper.allScope(
     allChipScope(
         subscribedIds = subscribed,
         groups =
-            appContext
-                .inbox()
+            localServerEntryPoint(appContext)
                 .subscriptionGroupDao()
                 .getAllGroupsOnce()
                 .map { it.toUiModel() },

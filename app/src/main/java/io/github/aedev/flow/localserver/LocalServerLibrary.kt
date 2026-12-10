@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import io.github.aedev.flow.data.model.Video as FlowVideo
 
-internal fun HistoryDbHelper.playlistRepository() = PlaylistRepository(appContext)
+internal fun HistoryDbHelper.playlistRepository() = localServerEntryPoint(appContext).playlistRepository()
 
 /** Bookmarks and Watch Later via native PlaylistRepository (internal playlist). */
 fun HistoryDbHelper.isPlaylistBookmarked(playlistUrl: String?): Boolean {
@@ -117,7 +117,7 @@ fun HistoryDbHelper.watchLaterItems(): List<InfoItem> =
         playlistRepository().getVideoOnlyWatchLaterFlow().first().map { it.toStreamInfoItem(0) }
     }
 
-private fun HistoryDbHelper.likedVideosRepository() = LikedVideosRepository.getInstance(appContext)
+private fun HistoryDbHelper.likedVideosRepository() = localServerEntryPoint(appContext).likedVideosRepository()
 
 /** @mirrors VideoPlayerViewModel.likeVideo, VideoPlayerViewModel.dislikeVideo: via `LikedVideosRepository` (DataStore). `-1`/empty as [addWatchLater]. */
 fun HistoryDbHelper.likeState(videoUrl: String): String? {

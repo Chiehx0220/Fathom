@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.localserver.localServerEntryPoint
 import io.github.aedev.flow.ui.components.shared.DeepFlowState
 import io.github.aedev.flow.ui.components.shared.deepFlowStatus
 import kotlinx.coroutines.flow.Flow
@@ -40,7 +41,7 @@ private fun PlayerPreferences.deepFlowState(): Flow<DeepFlowState> =
 @Composable
 internal fun DeepFlowToggle() {
     val context = LocalContext.current
-    val preferences = remember { PlayerPreferences(context) }
+    val preferences = remember { localServerEntryPoint(context).playerPreferences() }
     val scope = rememberCoroutineScope()
     val state by remember(preferences) { preferences.deepFlowState() }.collectAsStateWithLifecycle(initialValue = DeepFlowState())
     val status = deepFlowStatus(state)

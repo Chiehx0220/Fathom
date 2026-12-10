@@ -94,7 +94,7 @@ internal fun serverScenario(
     // uncaught exceptions of earlier tests surface in the next runTest
     runCatching { runTest { } }
     testApplication {
-        val db = HistoryDbHelper.getInstance(ApplicationProvider.getApplicationContext())
+        val db = HistoryDbHelper(ApplicationProvider.getApplicationContext())
         runBlocking { resetPersistedState(db.appContext) }
         val pool = Executors.newCachedThreadPool()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

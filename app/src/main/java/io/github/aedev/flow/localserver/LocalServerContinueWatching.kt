@@ -1,15 +1,8 @@
 package io.github.aedev.flow.localserver
 
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.components.SingletonComponent
-import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.VideoHistoryEntry
-import io.github.aedev.flow.data.local.WatchProgressStore
 import io.github.aedev.flow.data.local.dao.WatchProgress
 import io.github.aedev.flow.data.local.isWatched
-import io.github.aedev.flow.player.WatchedSuggestions
 import io.github.aedev.flow.ui.screens.home.HomeHistoryFilterResult
 import io.github.aedev.flow.ui.screens.home.filterHomeHistory
 import io.github.aedev.flow.ui.screens.home.orderContinueWatching
@@ -25,22 +18,12 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-@EntryPoint
-@InstallIn(SingletonComponent::class)
-interface LocalServerWatchEntryPoint {
-    fun watchProgressStore(): WatchProgressStore
-
-    fun watchedSuggestions(): WatchedSuggestions
-}
-
-internal fun HistoryDbHelper.watchEntryPoint(): LocalServerWatchEntryPoint =
-    EntryPointAccessors.fromApplication(appContext, LocalServerWatchEntryPoint::class.java)
-
-private fun HistoryDbHelper.watchProgress(): Flow<List<WatchProgress>> = watchEntryPoint().watchProgressStore().videoProgress
+private fun HistoryDbHelper.watchProgress(): Flow<List<WatchProgress>> =
+    localServerEntryPoint(appContext).watchProgressStore().videoProgress
 
 /** Watched ids: phone threshold, imported-rows setting. */
 internal suspend fun HistoryDbHelper.watchedIds(): Set<String> {
-    val preferences = PlayerPreferences(appContext)
+    val preferences = localServerEntryPoint(appContext).playerPreferences()
     val threshold = preferences.watchedThreshold.first()
     val countImported = preferences.countImportedAsWatched.first()
     return watchProgress()
@@ -51,7 +34,7 @@ internal suspend fun HistoryDbHelper.watchedIds(): Set<String> {
 
 /** Phone Home history filter. */
 internal fun HistoryDbHelper.homeHistory(): Flow<HomeHistoryFilterResult> {
-    val preferences = PlayerPreferences(appContext)
+    val preferences = localServerEntryPoint(appContext).playerPreferences()
     return combine(
         watchProgress(),
         preferences.hideWatchedVideosFromHome,

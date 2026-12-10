@@ -1,9 +1,12 @@
 package io.github.aedev.flow.localserver
 
-import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.HiltTestApplication
 import io.ktor.http.HttpMethod
 import org.json.JSONObject
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,8 +22,11 @@ private const val CLIP = "title=Me+at+the+zoo&uploader=jawed&thumbnail=http%3A%2
 /** Per-route web-client JSON; UPDATE_BASELINES=1 rewrites. */
 @RunWith(RobolectricTestRunner::class)
 @ConscryptMode(ConscryptMode.Mode.OFF)
-@Config(application = Application::class)
+@Config(application = HiltTestApplication::class)
+@HiltAndroidTest
 class RouteBaselineTest {
+    @get:Rule val hilt = HiltAndroidRule(this)
+
     @Test
     fun guards() =
         serverScenario {
@@ -96,8 +102,7 @@ class RouteBaselineTest {
             record("history-settings") {
                 get("/history_action?action=clear")
                 get("/api/v1/history")
-                HistoryDbHelper
-                    .getInstance(ApplicationProvider.getApplicationContext())
+                HistoryDbHelper(ApplicationProvider.getApplicationContext())
                     .saveToHistory("Me at the zoo", VIDEO, "jawed", "http://t/z.jpg", 0, CHANNEL, null)
                 get("/api/v1/history")
                 get("/handoff?id=$VIDEO&t=12.5&d=100&title=Me+at+the+zoo")

@@ -26,7 +26,9 @@ internal fun HistoryDbHelper.homeVisible(items: List<InfoItem>): List<InfoItem> 
 internal fun HistoryDbHelper.suggestionVisible(items: List<InfoItem>): List<InfoItem> =
     items.without(
         watchRule(emptySet()) {
-            watchEntryPoint().watchedSuggestions().watchedAmong(items.filterIsInstance<StreamInfoItem>().map { it.toFlowVideo() })
+            localServerEntryPoint(
+                appContext,
+            ).watchedSuggestions().watchedAmong(items.filterIsInstance<StreamInfoItem>().map { it.toFlowVideo() })
         },
     )
 

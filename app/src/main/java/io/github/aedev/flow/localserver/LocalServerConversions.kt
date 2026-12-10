@@ -3,7 +3,6 @@ package io.github.aedev.flow.localserver
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.StreamInfo
 import io.github.aedev.flow.content.StreamInfoItem
-import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.player.stream.model.StreamType
@@ -11,10 +10,8 @@ import io.github.aedev.flow.data.model.Video as FlowVideo
 
 // Native `YouTubeRepository`/`FlowNeuroEngine` access; [InfoItem] / [FlowVideo] conversion.
 
-// Native-shared singleton (Hilt instance).
-internal fun HistoryDbHelper.youTubeRepository(): YouTubeRepository = YouTubeRepository.getInstance(PlayerPreferences(appContext))
+internal fun HistoryDbHelper.youTubeRepository(): YouTubeRepository = localServerEntryPoint(appContext).youTubeRepository()
 
-// Singleton via LocalServerEntryPoint (non-Hilt caller).
 @Volatile
 private var flowNeuroInitialized = false
 

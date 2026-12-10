@@ -1,15 +1,13 @@
 #!/usr/bin/env node
-// Builds the Fathom string overlay for every locale from upstream's translations.
+// Fathom string overlay per locale, from upstream translations. Run after every upstream merge.
 //
 //   node scripts/rebrand-strings.js           write app/src/fathom/res/values-*/strings.xml
-//   node scripts/rebrand-strings.js --check   exit 1 if those files are out of date
-//   node scripts/rebrand-strings.js --report  list "Flow" the script does not touch and nobody has decided on
+//   node scripts/rebrand-strings.js --check   stale overlay: exit 1
+//   node scripts/rebrand-strings.js --report  undecided "Flow" occurrences: exit 1
 //
-// app/src/main/res/values*/strings.xml stay identical to upstream (merges never conflict there). Fathom text lives in
-// app/src/fathom/res, laid over main by the build:
-//   fathom_strings.xml   hand-written: Fathom-only strings and fork-specific wording
-//   strings.xml          generated: upstream translation with "Flow" → "Fathom"
-// A hand-written key is never generated. Run after every upstream merge.
+// Upstream strings.xml untouched (conflict-free merges); app/src/fathom/res overlay:
+//   fathom_strings.xml   hand-written, never regenerated
+//   strings.xml          generated, "Flow" → "Fathom"
 
 const fs = require('fs');
 const path = require('path');
@@ -37,8 +35,7 @@ const EXTRA_KEYS = [
   'recap_insight_weekend_body',
 ];
 
-// Keys whose "Flow" stays on purpose (the engine, the original author, the original theme).
-// --report lists every other untouched "Flow", so a new upstream string is noticed instead of shipped as is.
+// Intentional "Flow": engine, original author, original theme.
 const KEEP_KEYS = new Set([
   // the recommendation engine
   'auto_backup_type_brain',

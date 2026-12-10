@@ -1,12 +1,11 @@
 package io.github.aedev.flow.localserver
 
 import io.github.aedev.flow.data.local.VideoHistoryEntry
-import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.player.PlaybackResumePolicy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
-internal fun HistoryDbHelper.viewHistory() = ViewHistory.getInstance(appContext)
+internal fun HistoryDbHelper.viewHistory() = localServerEntryPoint(appContext).viewHistory()
 
 /** History upsert preserving position; `uploaderAvatar` dropped (no column). */
 fun HistoryDbHelper.saveToHistory(

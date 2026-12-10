@@ -1,23 +1,12 @@
 package io.github.aedev.flow.localserver
 
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.components.SingletonComponent
 import io.github.aedev.flow.data.local.LocalDataManager
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SponsorBlockAction
-import io.github.aedev.flow.data.recommendation.BlockedChannelNames
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
-
-@EntryPoint
-@InstallIn(SingletonComponent::class)
-interface LocalServerSettingsEntryPoint {
-    fun blockedChannelNames(): BlockedChannelNames
-}
 
 // ---- Blocked channels ----
 
@@ -35,7 +24,7 @@ internal class BlockedDto(
 /** Blocked channels; `id`: channel URL. */
 internal fun RequestContext.handleApiBlocked(): BlockedDto {
     val ids = dbHelper.blockedChannelIds()
-    val entry = EntryPointAccessors.fromApplication(dbHelper.appContext, LocalServerSettingsEntryPoint::class.java)
+    val entry = localServerEntryPoint(dbHelper.appContext)
     val names = runBlocking { entry.blockedChannelNames().known(ids) }
     return BlockedDto(
         ids

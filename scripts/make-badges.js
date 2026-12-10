@@ -1,12 +1,11 @@
 #!/usr/bin/env node
-// Writes the README badges to Assets/badges as light and dark SVGs, text drawn as paths (identical everywhere).
-// Release and downloads values come from GitHub; run again after a release.
+// README badges: light/dark SVG, text as paths. Values via `gh`; rerun per release.
 //
-//   node scripts/make-badges.js                              read the values with `gh`
-//   node scripts/make-badges.js --release v0.1.5 --downloads 1200   use these values instead
+//   node scripts/make-badges.js
+//   node scripts/make-badges.js --release v0.1.5 --downloads 1200   value override
 //
-// glyphs.json = Roboto Bold (Apache-2.0) + the four Noto Sans TC Bold characters of the language chips (OFL-1.1);
-// icons.json = Material Symbols Rounded (Apache-2.0), a crescent drawn here, + GitHub and Obtainium marks from Simple Icons (CC0), cut down to what the badges use.
+// glyphs.json: Roboto Bold (Apache-2.0), Noto Sans TC Bold subset (OFL-1.1).
+// icons.json: Material Symbols Rounded (Apache-2.0), own crescent, Simple Icons GitHub/Obtainium (CC0); subsets.
 
 const fs = require('fs');
 const path = require('path');

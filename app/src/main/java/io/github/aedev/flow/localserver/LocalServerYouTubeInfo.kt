@@ -9,9 +9,7 @@ import io.github.aedev.flow.content.ServiceIds
 import io.github.aedev.flow.content.StreamInfo
 import io.github.aedev.flow.content.StreamSegment
 import io.github.aedev.flow.content.SubtitlesStream
-import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.model.Video
-import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.innertube.models.response.PlayerResponse
 import io.github.aedev.flow.player.stream.InnerTubeStreamBridge
 import io.github.aedev.flow.player.stream.StoryboardSpec
@@ -28,7 +26,7 @@ internal object LocalServerYouTubeInfo {
     ): StreamInfo {
         val videoId = youtubeVideoIdFromUrl(mediaUrl) ?: LocalServerMedia.getVideoId(mediaUrl)
         require(videoId.isNotBlank()) { "Not a YouTube video: $mediaUrl" }
-        val repo = YouTubeRepository.getInstance(PlayerPreferences(context))
+        val repo = localServerEntryPoint(context).youTubeRepository()
         val video = runBlocking { repo.getVideo(videoId) }
         val extraction = LocalServerYouTubeStreams.extractionFor(videoId)
         val player = extraction?.playerResponse

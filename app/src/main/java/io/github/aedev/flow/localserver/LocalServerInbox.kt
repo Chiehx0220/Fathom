@@ -1,28 +1,12 @@
 package io.github.aedev.flow.localserver
 
 import android.content.Context
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.components.SingletonComponent
 import io.github.aedev.flow.content.InfoItem
-import io.github.aedev.flow.data.local.NotificationRepository
-import io.github.aedev.flow.data.local.dao.SubscriptionGroupDao
 import io.github.aedev.flow.data.local.entity.NotificationEntity
 import io.github.aedev.flow.data.model.toUiModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
-
-@EntryPoint
-@InstallIn(SingletonComponent::class)
-interface LocalServerInboxEntryPoint {
-    fun notificationRepository(): NotificationRepository
-
-    fun subscriptionGroupDao(): SubscriptionGroupDao
-}
-
-internal fun Context.inbox() = EntryPointAccessors.fromApplication(this, LocalServerInboxEntryPoint::class.java)
 
 @Serializable
 internal class InboxItem(
@@ -40,7 +24,7 @@ internal class InboxDto(
 
 /** `count`: unread count, else list (unread flagged) + mark read; `delete`, `clear` first. */
 internal fun RequestContext.handleApiNotifications(params: Query): InboxDto {
-    val repository = dbHelper.appContext.inbox().notificationRepository()
+    val repository = localServerEntryPoint(dbHelper.appContext).notificationRepository()
     params["delete"]?.toIntOrNull()?.let { id ->
         runBlocking {
             repository.allNotifications
@@ -98,8 +82,7 @@ internal class GroupsDto(
 internal fun RequestContext.handleApiGroups(): GroupsDto {
     val groups =
         runBlocking {
-            dbHelper.appContext
-                .inbox()
+            localServerEntryPoint(dbHelper.appContext)
                 .subscriptionGroupDao()
                 .getAllGroupsOnce()
         }

@@ -23,7 +23,7 @@ class LocalHttpServer(
     private var engine: EmbeddedServer<*, *>? = null
     private val threadPool: ExecutorService = Executors.newCachedThreadPool()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val dbHelper: HistoryDbHelper = HistoryDbHelper.getInstance(context)
+    private val dbHelper: HistoryDbHelper = HistoryDbHelper(context)
     private val pairing = Pairing.of(context)
 
     @Throws(IOException::class)
