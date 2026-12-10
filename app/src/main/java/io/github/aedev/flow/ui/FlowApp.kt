@@ -360,7 +360,7 @@ fun FlowApp(
             resolveActiveMiniPlayer(
                 hasVideo = playerUiState.cachedVideo != null,
                 videoVisible = playerVisible,
-                videoInBackground = playerUiState.isBackgroundPlaybackMode,
+                videoInBackground = playerUiState.isBackgroundPlaybackMode && !playerVisible,
                 onShortsPlayer = isShortsPlayerRoute,
                 hasMusic = currentMusicTrack != null,
                 musicSuppressed = suppressMusicMiniAfterVideo,

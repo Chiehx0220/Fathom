@@ -244,6 +244,7 @@ internal class PlaybackLoadController(
         startPositionMs: Long? = null,
     ) {
         val loadToken = nextToken()
+        playerManager.holdSoundOnly(false)
         uiState.value = uiState.value.startLocalPlaybackOf(video, contentUri)
         GlobalPlayerState.setCurrentVideo(video)
         GlobalPlayerState.setExplicitBackgroundPlaybackActive(false)

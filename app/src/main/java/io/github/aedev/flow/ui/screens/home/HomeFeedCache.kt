@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.home
 
 import io.github.aedev.flow.data.local.IsolatedHomeFeed
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.recommendation.featuresAnyChannel
 
 /**
  * Process-lifetime in-memory cache for the Home feed.
@@ -52,8 +53,8 @@ internal object HomeFeedCache {
     ) {
         if (IsolatedHomeFeed.active) return
         if (channelId != null) {
-            videos = videos.filter { it.channelId != channelId }
-            shorts = shorts.filter { it.channelId != channelId }
+            videos = videos.filterNot { it.featuresAnyChannel(setOf(channelId)) }
+            shorts = shorts.filterNot { it.featuresAnyChannel(setOf(channelId)) }
         }
         if (videoId != null) {
             videos = videos.filter { it.id != videoId }

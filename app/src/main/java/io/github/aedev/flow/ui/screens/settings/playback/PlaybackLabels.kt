@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.AudioBarTap
 import io.github.aedev.flow.data.local.SpeedSwipeSide
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.ui.components.shared.playbackSpeedLabel
@@ -78,3 +79,23 @@ internal fun shortsModeLabel(
             stringResource(R.string.player_settings_shorts_playback_mode_loop)
         }
     }
+
+@Composable
+internal fun audioBarTapLabel(tap: AudioBarTap): String =
+    stringResource(
+        when (tap) {
+            AudioBarTap.SOUND_ONLY_PLAYER -> R.string.player_settings_audio_bar_tap_sound_only
+            AudioBarTap.CONTROL_CARD -> R.string.player_settings_audio_bar_tap_card
+            AudioBarTap.VIDEO -> R.string.player_settings_audio_bar_tap_video
+        },
+    )
+
+@Composable
+internal fun audioBarTapDetail(tap: AudioBarTap): String =
+    stringResource(
+        when (tap) {
+            AudioBarTap.SOUND_ONLY_PLAYER -> R.string.player_settings_audio_bar_tap_sound_only_detail
+            AudioBarTap.CONTROL_CARD -> R.string.player_settings_audio_bar_tap_card_detail
+            AudioBarTap.VIDEO -> R.string.player_settings_audio_bar_tap_video_detail
+        },
+    )

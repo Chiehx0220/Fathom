@@ -969,6 +969,7 @@ class EnhancedPlayerManager private constructor() {
                 sponsorBlockHandler?.setEnabled(isEnabled)
             }
         }
+        built.launch { prefs.sbStartOff.collect { sponsorBlockHandler?.setStartsOff(it) } }
         sponsorBlockHandler?.let { handler ->
             built.launch {
                 handler.muteEvent.collect { muted -> if (muted) player?.mute() else player?.unmute() }
@@ -1371,7 +1372,7 @@ class EnhancedPlayerManager private constructor() {
         innerTubeVideoFormats = itVideoFormats
         innerTubeAudioFormats = itAudioFormats
         audioOnlyMode.applyStreams(keepAudioOnly)
-        setVideoTracksDisabled(keepAudioOnly)
+        setVideoTracksDisabled(audioOnlyMode.isActive)
 
         // Reset and load SponsorBlock
         sponsorBlockHandler?.reset()
@@ -2904,14 +2905,13 @@ class EnhancedPlayerManager private constructor() {
     private fun resolveSeekTarget(
         player: ExoPlayer,
         requestedPositionMs: Long,
-    ): Long {
-        val playerDuration =
-            player.duration
-                .takeIf { it > 0L && it != C.TIME_UNSET }
-                ?: return requestedPositionMs.coerceAtLeast(0L)
-
-        return requestedPositionMs.coerceIn(0L, playerDuration)
-    }
+    ): Long =
+        seekTarget(
+            requestedPositionMs = requestedPositionMs,
+            durationMs = player.duration,
+            isLive = currentIsLiveStream || player.isCurrentMediaItemLive,
+            lengthSeconds = currentDurationSeconds,
+        )
 
     fun seekToLiveEdge(resetSpeed: Boolean = true) {
         val p = player ?: return
@@ -3723,6 +3723,12 @@ class EnhancedPlayerManager private constructor() {
     }
 
     fun isInAudioOnlyMode(): Boolean = audioOnlyMode.isActive
+
+    /** Whether the viewer chose sound only; see [AudioOnlyMode.held]. Callers switch the tracks themselves. */
+    fun holdSoundOnly(held: Boolean) {
+        autoNextLog("holdSoundOnly $held")
+        audioOnlyMode.hold(held)
+    }
 
     fun isVideoSurfaceRestorePending(): Boolean = audioOnlyMode.restorePending
 

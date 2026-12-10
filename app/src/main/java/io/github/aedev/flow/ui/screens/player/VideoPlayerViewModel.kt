@@ -315,6 +315,11 @@ class VideoPlayerViewModel
 
         fun showVideoPlayer() = presence.showVideoPlayer()
 
+        fun playSoundOnlyHere() = presence.playSoundOnlyHere()
+
+        /** Opens the full player over the audio bar and leaves playback sound only. */
+        fun openSoundOnly() = requests.expandPlayer()
+
         fun resetSessionAndRetry() = requests.resetSessionAndRetry()
 
         fun retryLoadVideo(reuseLoadedStreams: Boolean = true) = requests.retryLoadVideo(reuseLoadedStreams)
@@ -487,6 +492,11 @@ class VideoPlayerViewModel
                 return
             }
             comments.load(videoId)
+        }
+
+        /** For a surface that shows comments outside the watch page, which loads its own. */
+        fun ensureCommentsLoaded(videoId: String) {
+            if (!LocalMediaIds.isLocal(videoId)) comments.ensureLoaded(videoId)
         }
 
         fun loadMoreComments(videoId: String) = comments.loadMore(videoId)

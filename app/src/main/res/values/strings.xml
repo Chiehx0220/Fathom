@@ -419,6 +419,7 @@
     <string name="channels_label">Channels</string>
     <string name="audio_info_not_available">Audio stream information not available yet.</string>
     <string name="undo">Undo</string>
+    <string name="video_bar_closed">Video closed</string>
     <string name="subscribed_to">Subscribed to %s</string>
     <string name="unsubscribed_from">Unsubscribed from %s</string>
     <string name="unsubscribe">Unsubscribe</string>
@@ -1202,6 +1203,10 @@
     <string name="player_appearance_paid_promotion_subtitle">Say when a creator declared paid promotion</string>
     <string name="paid_promotion_label">Includes paid promotion</string>
     <string name="stats_for_nerds">Stats for nerds</string>
+    <string name="player_frame_save">Save frame</string>
+    <string name="player_frame_saved">Frame saved to Pictures/Flow</string>
+    <string name="player_frame_save_failed">Couldn\'t save the frame</string>
+    <string name="player_frame_not_ready">No frame to capture yet</string>
     <string name="stats_copy">Copy</string>
     <string name="stats_line">%1$s: %2$s</string>
     <string name="stats_device">Device</string>
@@ -1670,6 +1675,13 @@
     <string name="player_settings_mini_player_continue_watching_subtitle">Automatically pop up the last watched video</string>
     <string name="player_settings_minimize_to_audio_bar_title">Minimize to audio bar</string>
     <string name="player_settings_minimize_to_audio_bar_subtitle">Collapsed videos keep playing as sound only</string>
+    <string name="player_settings_audio_bar_tap_title">Tapping the audio bar</string>
+    <string name="player_settings_audio_bar_tap_sound_only">Opens the player, sound only</string>
+    <string name="player_settings_audio_bar_tap_sound_only_detail">Every part of the player, with video still off</string>
+    <string name="player_settings_audio_bar_tap_card">Opens a control card</string>
+    <string name="player_settings_audio_bar_tap_card_detail">Controls, queue, chapters and comments over the page. Swipe up for the player</string>
+    <string name="player_settings_audio_bar_tap_video">Turns video back on</string>
+    <string name="player_settings_audio_bar_tap_video_detail">Opens the player and plays the video</string>
     <string name="player_mini_player_continue_watching_label">Continue watching</string>
     <!-- Player Settings -->
     <string name="player_settings_title">Player Settings</string>
@@ -1842,6 +1854,8 @@
     <string name="sb_action_jump_button_detail">Offers the jump for 10 seconds as the video starts</string>
     <string name="sb_jump_to_highlight">Jump to highlight</string>
     <string name="sb_jump">Jump</string>
+    <string name="sb_start_off_title">Start videos with it off</string>
+    <string name="sb_start_off_summary">Turn it on for a video from the player</string>
     <string name="sb_skip_notice_title">Show skip message</string>
     <string name="sb_skip_notice_summary">Shows a message when a segment is skipped</string>
     <string name="sb_skip_style_title">Skip button style</string>
@@ -1869,6 +1883,7 @@
     <!-- Channel blocking -->
     <string name="dont_show_channel">Don’t show this channel</string>
     <string name="dont_show_channel_desc">Remove from your recommendations</string>
+    <string name="dont_show_which_channel">Don’t show which channel?</string>
     <string name="channel_metadata_unavailable">Channel information is unavailable</string>
     <string name="channel_blocked_toast">%1$s won’t appear in your feed</string>
     <!-- Misc -->
@@ -3719,6 +3734,14 @@
     <string name="player_settings_overlay_controls">Overlay Controls</string>
     <string name="player_settings_overlay_cast">Cast Button</string>
     <string name="player_settings_overlay_cast_subtitle">Show cast button on the video player overlay</string>
+    <string name="player_settings_overlay_audio_only">Sound only button</string>
+    <string name="player_settings_overlay_audio_only_subtitle">Turn the video off and on while it plays</string>
+    <string name="player_sound_only">Sound only</string>
+    <string name="audio_card_open_player">Open the player</string>
+    <string name="audio_card_info">Info</string>
+    <string name="audio_card_speed">Speed</string>
+    <string name="audio_card_queue">Queue</string>
+    <string name="audio_card_sleep">Sleep</string>
     <string name="player_settings_overlay_cc">Closed Captions Button</string>
     <string name="player_settings_overlay_cc_subtitle">Show CC button on the video player overlay</string>
     <string name="player_settings_overlay_pip">Picture-in-Picture Button</string>
@@ -5639,6 +5662,7 @@
     <string name="keyboard_shortcut_exit_fullscreen">Exit fullscreen</string>
     <string name="keyboard_shortcut_faster">Faster</string>
     <string name="keyboard_shortcut_slower">Slower</string>
+    <string name="keyboard_shortcut_hold_faster">Hold to play faster</string>
     <string name="keyboard_shortcut_related_videos">Related videos</string>
     <string name="keyboard_shortcut_back_to_player">Back to the player</string>
     <string name="session_lyric_repeated">%1$s (x%2$d)</string>
