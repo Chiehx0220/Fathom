@@ -16,6 +16,7 @@ FT.playerCore.controls = {
         p.currentTime = Math.max(0, Math.min(limit || Infinity, p.currentTime + delta));
         P.hud(delta > 0 ? 'fast_forward' : 'fast_rewind', FT.t('hud_seconds', { value: (delta > 0 ? '+' : '') + delta }));
     },
+    position: () => (P.current ? P.media().currentTime || 0 : 0),
     seekTo(sec) {
         if (P.current && isFinite(sec)) P.media().currentTime = Math.max(0, sec);
     },

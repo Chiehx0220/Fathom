@@ -5,16 +5,16 @@ const PROBE_MS = 8000;
 // No-response failure: `unreachable` flag.
 const request = (path, init) => fetch(path, init).catch((cause) => { throw Object.assign(new Error(cause.message), { unreachable: true }); });
 
-const getJson = async (path, params) => {
-    const query = new URLSearchParams();
-    for (const [key, value] of Object.entries(params || {})) {
-        if (value !== undefined && value !== null && value !== '') query.set(key, value);
-    }
-    const qs = query.toString();
-    const res = await request(qs ? `${path}?${qs}` : path);
+// Unset parameters dropped.
+const queryOf = (params, unset = [undefined, null]) => new URLSearchParams(Object.entries(params || {}).filter(([, value]) => !unset.includes(value)));
+const readJson = async (res) => {
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw Object.assign(new Error(body.error || `HTTP ${res.status}`), { block: body.block });
     return body;
+};
+const getJson = async (path, params) => {
+    const qs = queryOf(params, [undefined, null, '']).toString();
+    return readJson(await request(qs ? `${path}?${qs}` : path));
 };
 
 // TTL memo for slow lists.
@@ -35,8 +35,7 @@ const videoQuery = (v) => ({
 });
 // Redirect/page responses: status only.
 const act = async (path, params) => {
-    const query = new URLSearchParams();
-    for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== null) query.set(key, value);
+    const query = queryOf(params);
     query.set('back', 'ajax');
     const res = await request(`${path}?${query}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -89,6 +88,18 @@ FT.api = {
     related: (service, id, nextPage) => getJson('/api/v1/related', { serviceId: service, id, nextPage }),
     comments: (service, id, nextPage) => getJson('/api/v1/comments', { serviceId: service, id, nextPage }),
     state: (id, channel) => getJson('/api/v1/state', { id, channel }),
+    shorts: (options) => getJson('/api/v1/shorts', options),
+    shortsPlay: (id) => getJson('/api/v1/shorts/play', { id }),
+    shortsEvent: async (id, event, position, duration) => {
+        const response = await fetch('/api/v1/shorts/event?' + new URLSearchParams({ id, event, position: Math.round(position || 0), duration: Math.round(duration || 0) }), { keepalive: true });
+        if (!response.ok) throw new Error(response.statusText);
+        return response.json();
+    },
+    recap: (period) => getJson('/api/v1/recap', { period }),
+    notes: (options) => getJson('/api/v1/notes', options),
+    note: (kind, id) => getJson('/api/v1/note', { kind, id }),
+    // POST: text out of the address.
+    saveNote: async (fields) => readJson(await request('/api/v1/note', { method: 'POST', body: queryOf(fields) })),
     sponsor: (service, id) => getJson('/api/v1/sponsor', { serviceId: service, id }),
     // Recap time-saved total.
     sponsorSkipped: (category, ms) => fetch('/api/v1/sponsor/skipped?' + new URLSearchParams({ category, ms }), { keepalive: true }).catch(() => {}),

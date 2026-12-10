@@ -43,7 +43,7 @@ FT.register('history', {
 const tabPills = (route, tabs, active) => FT.tabRow(tabs.map(([id, label]) => FT.pill(label, null, id === active, () => { location.hash = `#/${route}?tab=${id}`; }, 'pill-' + id)));
 const ofService = (service) => (item) => item.serviceId === undefined || item.serviceId === service;
 
-const LIBRARY_TABS = [['history', FT.t('tab_history')], ['later', FT.t('watch_later')], ['liked', FT.t('liked_videos')], ['playlists', FT.t('playlists')], ['downloads', FT.t('tab_downloads')]];
+const LIBRARY_TABS = [['history', FT.t('tab_history')], ['later', FT.t('watch_later')], ['liked', FT.t('liked_videos')], ['playlists', FT.t('playlists')], ['downloads', FT.t('tab_downloads')], ['notes', FT.t('notes')]];
 
 // Plain video-list tabs.
 const LIBRARY_LISTS = {
@@ -76,9 +76,15 @@ FT.register('library', {
         const tab = LIBRARY_TABS.some((t) => t[0] === params.tab) ? params.tab : 'history';
         const service = FT.store.service;
         const pills = tabPills('library', LIBRARY_TABS, tab);
-        const head = h('div', { class: 'head' }, h('h1', {}, FT.t('tab_library')));
+        const head = h('div', { class: 'head' }, h('h1', {}, FT.t('tab_library')), h('span', { class: 'grow' }),
+            FT.button(FT.t('recap'), 'history', () => { location.hash = '#/recap'; }, '', 'recap'));
         const sameService = ofService(service);
         const before = [head, pills];
+
+        if (tab === 'notes') {
+            await FT.notes.page(root, before, params, scope);
+            return;
+        }
 
         if (tab === 'history') {
             await historyList(root, { before, continuing: false }, scope);

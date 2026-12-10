@@ -151,5 +151,16 @@ const build = async (info, way, owner) => {
     return P.tree;
 };
 
-FT.playerCore.build = { build, teardown, publishMediaSession };
+// Skinless media element (Shorts).
+const media = async (way) => {
+    await loadPlayer(partsOf(way, false));
+    const el = document.createElement(way.tag);
+    el.setAttribute('playsinline', '');
+    el.setAttribute('crossorigin', '');
+    if (way.tag === 'hlsjs-video') el.source = { src: way.src, engine: { hlsJs: P.stream.HLS_SETTINGS } };
+    else el.src = way.src;
+    return el;
+};
+
+FT.playerCore.build = { build, teardown, publishMediaSession, media };
 })();

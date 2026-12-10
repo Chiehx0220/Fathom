@@ -111,7 +111,7 @@ class ServerService : Service() {
         wifiLock?.let { if (it.isHeld) runCatching { it.release() } }
         server?.stopServer()
         server = null
-        releaseLocalServerHomes()
+        releaseHeadlessViewModels()
         watchSessions.endAll()
         mutableRunning.value = false
         stopForeground(STOP_FOREGROUND_REMOVE)

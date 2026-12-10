@@ -1,6 +1,7 @@
 package io.github.aedev.flow.localserver
 
 import io.ktor.http.ContentType
+import io.ktor.http.HttpMethod
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.ApplicationCallPipeline
@@ -13,6 +14,7 @@ import io.ktor.server.plugins.compression.minimumSize
 import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
 import io.ktor.server.request.queryString
+import io.ktor.server.request.receiveParameters
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
@@ -80,7 +82,8 @@ internal fun Application.installLocalServer(
 
 private fun ApplicationCall.headerMap() = request.headers.entries().associate { (name, values) -> name.lowercase() to values.first() }
 
-private fun ApplicationCall.query() = Query(request.queryParameters.entries().associate { (name, values) -> name to values.last() })
+private fun ApplicationCall.query(form: Map<String, String>) =
+    Query(request.queryParameters.entries().associate { (name, values) -> name to values.last() } + form)
 
 /** True: route; false: answered. */
 private fun admit(
@@ -161,7 +164,14 @@ internal fun Route.mount(
         route(spec.path) {
             handle {
                 val context = call.attributes[CONTEXT]
-                withContext(blocking) { run(call, context, spec.json, spec.handler) }
+                // POST form fields: parameters kept out of the address and the log.
+                val form =
+                    if (call.request.httpMethod == HttpMethod.Post) {
+                        call.receiveParameters().entries().associate { (name, values) -> name to values.last() }
+                    } else {
+                        emptyMap()
+                    }
+                withContext(blocking) { run(call, context, spec.json, spec.handler, form) }
             }
         }
     }
@@ -172,10 +182,11 @@ private fun run(
     context: RequestContext,
     json: Boolean,
     handler: Handler,
+    form: Map<String, String>,
 ) {
     val reply = KtorReply(call)
     try {
-        handler(context, reply, call.query())
+        handler(context, reply, call.query(form))
     } catch (e: ApiFailure) {
         if (!call.response.isCommitted) reply.send(e.code, e.body, "application/json")
     } catch (e: BadRequestException) {

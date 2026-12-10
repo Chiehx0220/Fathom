@@ -1,9 +1,11 @@
 package io.github.aedev.flow.localserver
 
 import android.content.Context
+import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
 import io.github.aedev.flow.data.local.AppDatabase
 import io.github.aedev.flow.data.local.SearchHistoryRepository
+import io.github.aedev.flow.data.local.likedVideosDataStore
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.request
@@ -84,6 +86,7 @@ internal class Recorder(
 private suspend fun resetPersistedState(context: Context) {
     withContext(Dispatchers.IO) { AppDatabase.profile(context).clearAllTables() }
     SearchHistoryRepository(context).clearSearchHistory()
+    context.likedVideosDataStore.edit { it.clear() }
 }
 
 /** [installLocalServer] pipeline, Robolectric, loopback peer. */

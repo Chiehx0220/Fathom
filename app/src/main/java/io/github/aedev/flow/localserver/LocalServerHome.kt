@@ -2,9 +2,6 @@ package io.github.aedev.flow.localserver
 
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelStore
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.data.local.HomeContentSourceFilter
 import io.github.aedev.flow.data.local.IsolatedHomeFeed
@@ -40,36 +37,13 @@ private class LocalServerHome(
     private val app = context.applicationContext
     private val pin = IsolatedHomeFeed.context(pinned)
     private val mutex = Mutex()
-    private var store: ViewModelStore? = null
-
-    @Volatile private var viewModel: HomeViewModel? = null
+    private val host = HeadlessViewModel(HomeViewModel::class.java) { homeViewModel(localServerEntryPoint(app)) }
     private var builtAt = 0L
 
     /** [HomeFeedCache] stamp at this host's last read. */
     private var seenStamp = 0L
 
-    fun release() {
-        store?.clear()
-        store = null
-        viewModel = null
-    }
-
-    private fun build(): HomeViewModel {
-        val graph = localServerEntryPoint(app)
-        val factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T = homeViewModel(graph) as T
-            }
-        store?.clear()
-        val owner = ViewModelStore().also { store = it }
-        return ViewModelProvider(owner, factory)[HomeViewModel::class.java].also {
-            it.initialize(app)
-            viewModel = it
-            builtAt = System.currentTimeMillis()
-            seenStamp = HomeFeedCache.timestamp
-        }
-    }
+    fun release() = host.release()
 
     private fun homeViewModel(graph: LocalServerEntryPoint) =
         HomeViewModel(
@@ -96,17 +70,21 @@ private class LocalServerHome(
 
     /** Rebuild on TTL or phone refresh; the new build adopts the shared cache. */
     private fun current(): HomeViewModel {
-        val existing = viewModel
         val expired = System.currentTimeMillis() - builtAt > FEED_TTL_MS
         val phoneRefreshed = pinned == null && HomeFeedCache.timestamp - seenStamp > PHONE_REFRESH_MARGIN_MS
-        return if (existing == null || expired || phoneRefreshed) build() else existing
+        if (expired || phoneRefreshed) host.release()
+        return host.current ?: host.get().also {
+            it.initialize(app)
+            builtAt = System.currentTimeMillis()
+            seenStamp = HomeFeedCache.timestamp
+        }
     }
 
     /** Current feed; [more]: one load-more page first. */
     suspend fun feed(more: Boolean): List<Video> =
         mutex.withLock {
             withContext(pin) {
-                val firstBuild = viewModel == null
+                val firstBuild = host.current == null
                 val home = current()
                 awaitLoaded(home)
                 if (firstBuild) awaitSettled(home)
@@ -151,7 +129,7 @@ private class LocalServerHome(
     }
 
     suspend fun recordImpressions(ids: List<String>) {
-        withContext(pin) { viewModel?.recordImpressions(ids) }
+        withContext(pin) { host.current?.recordImpressions(ids) }
     }
 }
 

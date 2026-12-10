@@ -1,0 +1,105 @@
+const { test, afterEach } = require('node:test');
+const assert = require('node:assert');
+const { open, closeAll } = require('./dom-harness');
+
+afterEach(closeAll);
+
+const reel = (n) => ({ id: `r${n}`, url: `https://www.youtube.com/shorts/r${n}`, thumbnailUrl: '', title: `Reel ${n}`, channelName: 'Channel' });
+const detail = { title: 'Reel', channelName: 'Channel', channelId: 'UC1', channelThumbnailUrl: '', likeCount: 0, viewCount: 0, uploadDate: '', description: '', descriptionType: 'text', playback: {}, url: 'u' };
+
+// Shorts page on a scripted player: sent events, media of the current reel.
+const reels = async ({ intervalSeconds = 0, autoNext = false } = {}) => {
+    const page = await open({
+        routes: {
+            '/api/v1/recommendations': { videos: [] }, '/api/v1/history': { videos: [] },
+            '/api/v1/shorts': { enabled: true, autoNext, intervalSeconds, items: [reel(1), reel(2), reel(3)] },
+            '/api/v1/shorts/play': detail,
+        },
+    });
+    const { window, FT } = page;
+    const sent = [];
+    FT.api.shortsEvent = async (id, event) => { sent.push(`${event}:${id}`); return { liked: false, saved: false, subscribed: false }; };
+    FT.playerCore.stream.plan = async () => ({});
+    FT.playerCore.build.media = async () => {
+        const media = window.document.createElement('div');
+        Object.assign(media, { className: 'fake', currentTime: 0, duration: 20, paused: false, play: async () => {}, pause: () => {} });
+        return media;
+    };
+    window.location.hash = '#/shorts';
+    await page.settle();
+    const media = () => window.document.querySelector('.reel-frame > .fake');
+    const at = (seconds) => { media().currentTime = seconds; media().dispatchEvent(new window.Event('timeupdate')); };
+    const press = async (key) => { window.document.querySelector(`[data-key="${key}"]`).click(); await page.settle(); };
+    const title = () => window.document.querySelector('.reel-frame > .fake') && window.document.querySelector('.reel-title').textContent;
+    return { page, window, sent, media, at, press, title, only: (event) => sent.filter((entry) => entry.startsWith(event + ':')) };
+};
+
+test('progress at 1.5 s then every 5 s, watched once at nine tenths', async () => {
+    const s = await reels();
+    s.at(1);
+    assert.deepStrictEqual(s.only('progress'), []);
+    s.at(1.6);
+    s.at(4);
+    assert.strictEqual(s.only('progress').length, 1);
+    s.at(7);
+    assert.strictEqual(s.only('progress').length, 2);
+    s.at(18);
+    s.at(19);
+    assert.deepStrictEqual(s.only('watched'), ['watched:r1']);
+});
+
+test('leaving early reports an abandonment, leaving after completion does not', async () => {
+    const s = await reels();
+    s.at(3);
+    await s.press('reel-next');
+    assert.deepStrictEqual(s.only('abandoned'), ['abandoned:r1']);
+    s.at(19);
+    await s.press('reel-next');
+    assert.deepStrictEqual(s.only('abandoned'), ['abandoned:r1']);
+});
+
+test('a loop wrap counts as watched, a seek back by the viewer does not', async () => {
+    const s = await reels();
+    s.at(14);
+    s.window.document.body.dispatchEvent(new s.window.KeyboardEvent('keydown', { key: 'j', bubbles: true }));
+    s.at(2);
+    assert.deepStrictEqual(s.only('watched'), []);
+    s.at(14);
+    s.at(0.2);
+    assert.deepStrictEqual(s.only('watched'), ['watched:r1']);
+});
+
+test('timed mode advances at the interval and counts the reel', async () => {
+    const s = await reels({ intervalSeconds: 5, autoNext: true });
+    s.at(5.1);
+    await s.page.settle();
+    assert.deepStrictEqual(s.only('watched'), ['watched:r1']);
+    assert.ok(s.sent.includes('state:r2'));
+});
+
+test('open comments hold the reel in timed mode', async () => {
+    const s = await reels({ intervalSeconds: 5, autoNext: true });
+    await s.press('reel-comments');
+    s.at(6);
+    await s.page.settle();
+    assert.ok(!s.sent.includes('state:r2'));
+});
+
+test('previous is disabled on the first reel', async () => {
+    const s = await reels();
+    const previous = () => s.window.document.querySelector('[data-key="reel-prev"]');
+    assert.ok(previous().disabled);
+    await s.press('reel-next');
+    assert.ok(!previous().disabled);
+});
+
+test('a reel that ended under the comments advances when they close', async () => {
+    const s = await reels({ autoNext: true });
+    await s.press('reel-comments');
+    s.media().ended = true;
+    s.media().dispatchEvent(new s.window.Event('ended'));
+    await s.page.settle();
+    assert.ok(!s.sent.includes('state:r2'));
+    await s.press('reel-comments-close');
+    assert.ok(s.sent.includes('state:r2'));
+});

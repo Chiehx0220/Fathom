@@ -22,7 +22,7 @@ test('home lists the recommendations without shorts and leads with the first vid
 test('the top bar marks the current tab and the source', async () => {
   const page = await open({ routes: home });
   const { document } = page.window;
-  assert.deepStrictEqual(text(document.querySelectorAll('#top .tab span:last-child')), ['Home', 'Subscriptions', 'Library', 'Settings']);
+  assert.deepStrictEqual(text(document.querySelectorAll('#top .tab span:last-child')), ['Home', 'Shorts', 'Subscriptions', 'Library', 'Settings']);
   assert.strictEqual(document.querySelector('#top .tab.on').dataset.key, 'tab-home');
   assert.strictEqual(document.querySelector('#top [data-key="source"]').textContent.replace('expand_more', ''), 'YouTube');
 });

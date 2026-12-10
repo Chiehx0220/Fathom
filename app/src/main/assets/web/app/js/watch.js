@@ -47,6 +47,7 @@ const loadComments = async (holder, service, url, scope, pagers) => {
         const first = await page(null);
         if (!scope.live()) return;
         if (first.disabled) { note(FT.t('comments_off')); return; }
+        if (!first.items.length && !first.next) { note(FT.t('comments_none')); return; }
         const pager = FT.pager({ list, selector: '.comment', fetch: page, add: rows, auto: true, scope });
         rows(first.items);
         pager.start(first.next);
@@ -259,7 +260,7 @@ const render = async (root, params, scope) => {
     const aboutText = h('div', { class: 'about-text' }, FT.description(info.description, info.descriptionType));
     const aboutHint = h('div', { class: 'about-hint', hidden: true }, FT.icon('expand_more'), h('span', {}, FT.t('show_more')));
     const about = h('div', { class: 'about', tabindex: '-1', data: { f: '', key: 'about' } },
-        h('b', {}, [FT.views(info.viewCount), info.uploadDate].filter(Boolean).join(' · ') || FT.t('about')), aboutText, aboutHint);
+        h('b', {}, [FT.views(info.viewCount), FT.date(info.uploadDate)].filter(Boolean).join(' · ') || FT.t('about')), aboutText, aboutHint);
     about.addEventListener('click', () => {
         if (aboutHint.hidden && !about.classList.contains('open')) return;
         const open = about.classList.toggle('open');
@@ -279,7 +280,11 @@ const render = async (root, params, scope) => {
                 actions.subscribe.el, actions.block.el),
             actions.row),
         info.chapters.length ? FT.shelf(FT.t('chapters'), FT.t('chapters_hint'), chapterCards(info), 'chapters') : null,
-        about);
+        about,
+        FT.notes.panel('video', info.url, {
+            title: info.title, channelName: info.channelName, channelId: info.channelId || '', thumbnailUrl: info.thumbnailUrl || '',
+            duration: info.duration || 0, channelAvatarUrl: info.channelThumbnailUrl || '',
+        }, scope));
     const relatedSection = related.length ? FT.relatedList(related, {
         next: info.relatedNextPage, scope,
         fetch: (cursor) => FT.api.related(service, info.url, cursor).then((body) => ({ items: FT.related({ relatedVideos: body.videos }), next: body.nextPage })),
@@ -302,6 +307,9 @@ const render = async (root, params, scope) => {
     }, { threshold: [0, 0.3, 1] });
     observer.observe(slot);
 };
+
+// Reused by the Shorts side panel.
+FT.comments = { load: loadComments, ghost: ghostComments };
 
 FT.register('watch', {
     render,

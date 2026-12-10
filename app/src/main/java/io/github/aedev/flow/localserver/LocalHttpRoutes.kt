@@ -67,6 +67,12 @@ internal val LOCAL_ROUTES: List<RouteSpec> =
         api("/api/v1/liked") { handleApiLiked() }
         api("/api/v1/mylist") { handleApiMyList(it) }
         api("/api/v1/state") { handleApiState(it) }
+        api("/api/v1/notes", Access.OWN_PAGE) { handleApiNotes(it) }
+        api("/api/v1/note", Access.OWN_PAGE) { handleApiNote(it) }
+        api("/api/v1/recap", Access.OWN_PAGE) { handleApiRecap(it) }
+        api("/api/v1/shorts", Access.OWN_PAGE) { handleApiShorts(it) }
+        api("/api/v1/shorts/play") { handleApiShortsPlay(it) }
+        api("/api/v1/shorts/event", Access.OWN_PAGE) { handleApiShortsEvent(it) }
         api("/api/v1/sponsor") { handleApiSponsor(it) }
         api("/api/v1/sponsor/skipped", Access.OWN_PAGE) { handleApiSponsorSkipped(it) }
         api("/api/v1/settings", Access.OWN_PAGE) { handleApiSettings(it) }

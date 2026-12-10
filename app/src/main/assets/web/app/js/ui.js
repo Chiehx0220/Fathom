@@ -10,7 +10,7 @@ FT.link = {
     playlist: (item) => item.isLocal ? `#/mylist?u=${FT.enc(item.id)}` : `#/playlist?s=${item.serviceId ?? FT.store.service}&u=${FT.enc(item.id)}`,
 };
 
-const meta = (v) => [v.channelName, FT.views(v.viewCount), v.uploadDate].filter(Boolean).join(' · ');
+const meta = (v) => [v.channelName, FT.views(v.viewCount), FT.date(v.uploadDate)].filter(Boolean).join(' · ');
 FT.meta = meta;
 
 const thumb = (v, badge) => {
@@ -174,7 +174,13 @@ const revealSelected = (row) => {
 // Page tab row; filters: `.pills.filters`.
 FT.tabRow = (pills) => {
     const row = h('div', { class: 'pills subtabs' }, pills);
-    FT.afterLayout(() => revealSelected(row));
+    // First width: rows attached after a fetch included.
+    const sized = new ResizeObserver(() => {
+        if (!row.clientWidth) return;
+        sized.disconnect();
+        revealSelected(row);
+    });
+    sized.observe(row);
     return row;
 };
 

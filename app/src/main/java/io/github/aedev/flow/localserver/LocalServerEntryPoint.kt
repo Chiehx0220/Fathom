@@ -19,17 +19,26 @@ import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.local.WatchProgressStore
 import io.github.aedev.flow.data.local.dao.SubscriptionGroupDao
+import io.github.aedev.flow.data.local.dao.WatchHistoryDao
+import io.github.aedev.flow.data.notes.NotesRepository
 import io.github.aedev.flow.data.profile.AppProfileSwitchSteps
 import io.github.aedev.flow.data.profile.ProfileRepository
 import io.github.aedev.flow.data.profile.ProfileSwitcher
 import io.github.aedev.flow.data.recommendation.BlockedChannelNames
 import io.github.aedev.flow.data.recommendation.ChannelMemoryRepository
 import io.github.aedev.flow.data.recommendation.NeighbourChannelsRepository
+import io.github.aedev.flow.data.recommendation.music.MusicBrainEngine
+import io.github.aedev.flow.data.recommendation.music.graph.MusicGraphStore
 import io.github.aedev.flow.data.repository.DeArrowRepository
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.shorts.ShortsFeedRepository
+import io.github.aedev.flow.data.shorts.ShortsMetadataRepository
+import io.github.aedev.flow.data.shorts.ShortsStreamResolver
+import io.github.aedev.flow.data.shorts.ShortsWatchHistory
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueHandoff
+import io.github.aedev.flow.data.shorts.queue.ShortsQueueLoaderFactory
+import io.github.aedev.flow.data.stats.RecapImageResolver
 import io.github.aedev.flow.data.stats.VideoStatsRecorder
 import io.github.aedev.flow.data.subscriptions.HomeSubscriptionUploads
 import io.github.aedev.flow.data.subscriptions.SubscriptionFeedRepository
@@ -42,11 +51,12 @@ import io.github.aedev.flow.player.WatchedSuggestions
 import io.github.aedev.flow.ui.screens.home.HomeFeedSources
 import io.github.aedev.flow.ui.screens.home.HomeSnapshotRecorder
 import io.github.aedev.flow.ui.screens.home.chips.HomeChipFeeds
+import io.github.aedev.flow.ui.screens.notes.NoteBackfill
 
 /** App singletons for the local server (non-Hilt caller): sole graph access. */
 @EntryPoint
 @InstallIn(SingletonComponent::class)
-interface LocalServerEntryPoint {
+internal interface LocalServerEntryPoint {
     fun watchProgressStore(): WatchProgressStore
 
     fun watchedSuggestions(): WatchedSuggestions
@@ -105,6 +115,26 @@ interface LocalServerEntryPoint {
 
     fun notificationRepository(): NotificationRepository
 
+    fun notesRepository(): NotesRepository
+
+    fun noteBackfill(): NoteBackfill
+
+    fun shortsStreams(): ShortsStreamResolver
+
+    fun shortsMetadata(): ShortsMetadataRepository
+
+    fun shortsWatchHistory(): ShortsWatchHistory
+
+    fun shortsQueueFactory(): ShortsQueueLoaderFactory
+
+    fun musicBrain(): MusicBrainEngine
+
+    fun watchHistoryDao(): WatchHistoryDao
+
+    fun recapImages(): RecapImageResolver
+
+    fun musicGraph(): MusicGraphStore
+
     fun subscriptionGroupDao(): SubscriptionGroupDao
 
     fun profileRepository(): ProfileRepository
@@ -122,5 +152,5 @@ interface LocalServerEntryPoint {
     fun searchHistoryRepository(): SearchHistoryRepository
 }
 
-fun localServerEntryPoint(context: Context): LocalServerEntryPoint =
+internal fun localServerEntryPoint(context: Context): LocalServerEntryPoint =
     EntryPointAccessors.fromApplication(context.applicationContext, LocalServerEntryPoint::class.java)

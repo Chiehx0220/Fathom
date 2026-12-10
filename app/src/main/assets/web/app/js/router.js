@@ -25,8 +25,9 @@ const parse = () => {
 
 const TABS = [
     { name: 'home', label: FT.t('tab_home'), icon: 'home', match: ['home'] },
+    { name: 'shorts', label: 'Shorts', icon: 'play_arrow', match: ['shorts'] },
     { name: 'subscriptions', label: FT.t('tab_subscriptions'), icon: 'subscriptions', match: ['subscriptions', 'channel'] },
-    { name: 'library', label: FT.t('tab_library'), icon: 'video_library', match: ['library', 'playlist', 'mylist', 'history'] },
+    { name: 'library', label: FT.t('tab_library'), icon: 'video_library', match: ['library', 'playlist', 'mylist', 'history', 'recap'] },
     { name: 'settings', label: FT.t('tab_settings'), icon: 'settings', match: ['settings'] },
 ];
 

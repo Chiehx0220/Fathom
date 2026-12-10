@@ -124,6 +124,10 @@ FT.tn = (key, n, values) => {
 const compact = new Intl.NumberFormat(BCP47, { notation: 'compact', maximumFractionDigits: 1 });
 FT.count = (n) => (n === undefined || n === null || n < 0 ? '' : compact.format(n));
 
+// ISO timestamp → local date; relative text unchanged.
+const dateFormat = new Intl.DateTimeFormat(BCP47, { dateStyle: 'medium' });
+FT.date = (text) => (/^\d{4}-\d\d-\d\d(T|$)/.test(text || '') ? dateFormat.format(new Date(text)) : text || '');
+
 // 0: count absent.
 FT.views = (n) => (n > 0 ? FT.t('count_views', { count: FT.count(n) }) : '');
 
