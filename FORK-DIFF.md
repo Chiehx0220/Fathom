@@ -33,14 +33,11 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 | Fork code | Mirrors | Note |
 |---|---|---|
-| data/paging/BilibiliSearchPagingSource.kt | `SearchPagingSource.loadPages` | hidden and watched filters, de-duplication, paging limits. |
-| localserver/LocalServerLibrary.kt | `VideoFeedbackUseCase.toggleWatchLater` | also reports SAVED to FlowNeuroEngine, best-effort. |
-| localserver/LocalServerLibrary.kt | `VideoPlayerViewModel.likeVideo, VideoPlayerViewModel.dislikeVideo` | via `LikedVideosRepository` (DataStore). `-1`/empty as [addWatchLater]. |
-| localserver/LocalServerSubscriptions.kt | `ChannelViewModel.setChannelNotifications` | channel bell, same switch. |
+| app/src/main/assets/web/app/js/shorts-signals.js | `ShortsReelEffects, ShortsPagerEffects` | shown, progress, watched, dwell, abandon, timed advance |
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **117** (1142 changed lines). New files: **303**.
+- Modified upstream files: **118** (1144 changed lines). New files: **310**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
@@ -104,7 +101,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | ui/components/videoplayer/settings/PlayerSettingsSheet.kt | 6 | 0 |
 | ui/screens/channel/ChannelCommunityController.kt | 5 | 1 |
 | ui/screens/home/HomeFeedCache.kt | 5 | 1 |
-| ... 57 more, each small | | |
+| ... 58 more, each small | | |
 
 ## FlowNeuro (Chinese text handling)
 
@@ -121,7 +118,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Local server (fork-only feature)
 
-- Modified upstream files: **0** (0 changed lines). New files: **165**.
+- Modified upstream files: **0** (0 changed lines). New files: **179**.
 
 ## Build
 
