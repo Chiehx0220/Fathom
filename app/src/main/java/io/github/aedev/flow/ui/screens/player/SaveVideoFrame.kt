@@ -13,7 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-private const val FRAME_FOLDER = "Flow"
+private const val FRAME_FOLDER = "Fathom"
 
 /** Saves the frame on screen, at the video's resolution, to Pictures/Flow and says how it went. */
 internal fun CoroutineScope.saveVideoFrame(

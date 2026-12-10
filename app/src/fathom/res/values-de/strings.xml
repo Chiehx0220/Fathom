@@ -4,7 +4,7 @@
     <string name="your_interests_desc">Die von dir ausgewählten Themen helfen Fathom dabei, dir passendere Inhalte vorzuschlagen. Tippe unten auf die Themen, um sie hinzuzufügen oder zu entfernen.</string>
     <string name="app_name">Fathom</string>
     <string name="channel_error_log_clip_label">Fathom Kanal-Fehlerprotokoll</string>
-    <string name="local_media_permission_body">Erlauben Sie den Zugriff auf Ihre Medien, damit Fathom lokale Videos und Musik finden und abspielen kann.</string>
+    <string name="local_media_permission_body">Erlaube den Zugriff auf deine Medien, damit Fathom lokale Videos und Musik finden und abspielen kann.</string>
     <string name="link_not_supported">Fathom kann diese Art von Link nicht öffnen</string>
     <string name="update_flow">Fathom Aktualisieren</string>
     <string name="app_name_uppercase">FATHOM</string>

@@ -79,6 +79,7 @@
     <string name="playlist_import_not_a_playlist">Ce fichier n\'est pas une playlist Fathom</string>
     <string name="scrobbling_import_offer_body">Fathom ajoute vos 20 artistes les plus écoutés de l\'année écoulée à vos artistes favoris. Vous pourrez en retirer n\'importe lequel plus tard.</string>
     <string name="discord_presence_playing_fallback">Lecture dans Fathom</string>
+    <string name="player_frame_saved">Image enregistrée dans Images/Fathom</string>
     <string name="discord_status_text_footer">Laissez une ligne vide pour conserver le texte par défaut de Fathom. Les champs {title}, {artist}, {album} et {url} sont remplis en fonction du titre en cours de lecture.</string>
     <string name="export_watch_history_desc">Exporter au format JSON YouTube-history (importable dans LibreTube et Fathom)</string>
     <string name="whats_new_in_flow">Nouveautés de Fathom</string>
