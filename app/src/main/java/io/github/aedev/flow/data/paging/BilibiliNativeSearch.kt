@@ -18,7 +18,7 @@ internal class BilibiliSearchPage(
     val nextKey: String?,
 )
 
-/** Native search; key = next page; dedup and blocked-channel filter in [BilibiliSearchPagingSource]. */
+/** Native search; key = next page; dedup and blocked-channel filter in [SearchPagingSource]. */
 internal object BilibiliNativeSearch {
     private const val SECONDS_PER_HOUR = 3_600L
 
