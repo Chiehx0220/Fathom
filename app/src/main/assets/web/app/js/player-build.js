@@ -63,7 +63,9 @@ const bindMedia = (media) => {
     media.addEventListener('loadedmetadata', () => { P.prefs.restore(media); restored = true; }, { once: true });
     media.addEventListener('durationchange', P.segments.addTrack);
     media.addEventListener('timeupdate', P.segments.watch);
+    media.addEventListener('playing', P.progress.start);
     media.addEventListener('pause', P.progress.report);
+    media.addEventListener('ended', P.progress.finish);
     media.addEventListener('ended', P.upNext.schedule);
     // Replay: card obsolete.
     media.addEventListener('play', P.upNext.cancel);

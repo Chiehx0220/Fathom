@@ -102,7 +102,7 @@ GET /api/v1/liked
 {
   "videos": [
     {
-      "channelId": "",
+      "channelId": "https:\/\/www.youtube.com\/channel\/UC4QobU6STFB0P71PMvOGN5A",
       "channelName": "jawed",
       "channelThumbnailUrl": "",
       "duration": 0,

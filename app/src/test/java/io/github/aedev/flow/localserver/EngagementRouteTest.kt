@@ -1,0 +1,93 @@
+package io.github.aedev.flow.localserver
+
+import androidx.test.core.app.ApplicationProvider
+import com.google.common.truth.Truth.assertThat
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.HiltTestApplication
+import io.ktor.client.request.get
+import kotlinx.coroutines.flow.first
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
+
+private const val VIDEO = "https://www.youtube.com/watch?v=jNQXAC9IVRw"
+private const val CHANNEL = "https://www.youtube.com/channel/UC4QobU6STFB0P71PMvOGN5A"
+private const val CHANNEL_ID = "UC4QobU6STFB0P71PMvOGN5A"
+
+/** Web actions → native engagement writes. */
+@RunWith(RobolectricTestRunner::class)
+@ConscryptMode(ConscryptMode.Mode.OFF)
+@Config(application = HiltTestApplication::class)
+@HiltAndroidTest
+class EngagementRouteTest {
+    @get:Rule val hilt = HiltAndroidRule(this)
+
+    private val graph get() = localServerEntryPoint(ApplicationProvider.getApplicationContext())
+
+    @Test
+    fun `like keeps channel and duration`() {
+        serverScenario {
+            client.get("/rate_video?action=like&url=$VIDEO&title=Zoo&uploader=jawed&uploaderUrl=$CHANNEL&duration=19&serviceId=0")
+            val like =
+                graph
+                    .likedVideosRepository()
+                    .getAllLikedVideos()
+                    .first()
+                    .single()
+            assertThat(like.channelId).isEqualTo(CHANNEL_ID)
+            assertThat(like.durationSeconds).isEqualTo(19)
+        }
+    }
+
+    @Test
+    fun `repeated subscribe keeps the bell`() {
+        serverScenario {
+            client.get("/subscribe?action=subscribe&id=$CHANNEL&name=jawed")
+            client.get("/subscribe?action=notify_on&id=$CHANNEL")
+            client.get("/subscribe?action=subscribe&id=$CHANNEL&name=jawed")
+            val saved = graph.subscriptionRepository().getSubscription(CHANNEL_ID).first()
+            assertThat(saved?.isNotificationEnabled).isTrue()
+            client.get("/subscribe?action=unsubscribe&id=$CHANNEL")
+            assertThat(graph.subscriptionRepository().isSubscribed(CHANNEL_ID).first()).isFalse()
+        }
+    }
+
+    @Test
+    fun `progress reports grade a view once, when it ends`() {
+        val source = FakeSource()
+        serverScenario(source) {
+            val progress = "/api/v1/watch_progress?id=$VIDEO&serviceId=0&durationSeconds=19&positionSeconds="
+            client.get("${progress}0&event=start")
+            client.get("${progress}5")
+            client.get("${progress}10")
+            assertThat(source.calls).isEmpty()
+            client.get("${progress}15&event=end")
+            flushWatchSessions()
+            repeat(100) { if (source.calls.isEmpty()) Thread.sleep(20) }
+            assertThat(source.calls.single()).startsWith("streamInfo")
+            assertThat(client.get("/api/v1/sponsor/skipped?category=sponsor&ms=4000").status.value).isEqualTo(200)
+        }
+    }
+
+    @Test
+    fun `deep flow and paused history are honoured`() {
+        serverScenario {
+            client.get("/api/v1/video?id=$VIDEO&serviceId=0")
+            val history = graph.viewHistory()
+            graph.playerPreferences().setDeepFlowActive(true)
+            client.get("/api/v1/search?q=private&serviceId=0")
+            assertThat(graph.searchHistoryRepository().getSearchHistoryFlow().first()).isEmpty()
+            graph.playerPreferences().setDeepFlowActive(false)
+
+            history.touchHistoryEntry(videoId = "jNQXAC9IVRw", title = "Zoo", duration = 19_000)
+            graph.playerPreferences().setWatchHistoryPaused(true)
+            client.get("/api/v1/watch_progress?id=$VIDEO&positionSeconds=9&durationSeconds=19")
+            assertThat(history.getVideoHistory("jNQXAC9IVRw").first()?.position).isEqualTo(0)
+            graph.playerPreferences().setWatchHistoryPaused(false)
+        }
+    }
+}

@@ -3,11 +3,8 @@ package io.github.aedev.flow.localserver
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.PlaylistInfoItem
 import io.github.aedev.flow.content.StreamInfoItem
-import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlaylistRepository
-import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
-import io.github.aedev.flow.data.recommendation.InteractionType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import io.github.aedev.flow.data.model.Video as FlowVideo
@@ -86,23 +83,15 @@ internal fun buildFlowVideoFromParams(
     uploadDate = "",
 )
 
-/** @mirrors VideoFeedbackUseCase.toggleWatchLater: also reports SAVED to FlowNeuroEngine, best-effort. */
 internal fun HistoryDbHelper.addWatchLater(
     url: String,
     meta: ClientVideoMeta,
+    durationSeconds: Int = 0,
 ) {
     val videoId = LocalServerMedia.getVideoId(url)
     if (videoId.isEmpty()) return
-    val video = buildFlowVideoFromParams(videoId, meta)
-    runBlocking {
-        playlistRepository().addToWatchLater(video)
-        ensureFlowNeuroInitialized()
-        try {
-            FlowNeuroEngine.onVideoInteraction(video, InteractionType.SAVED)
-        } catch (e: Exception) {
-            serverLog("FlowNeuro SAVED signal error: " + e.message)
-        }
-    }
+    val video = buildFlowVideoFromParams(videoId, meta, durationSeconds)
+    runBlocking { localServerEntryPoint(appContext).videoFeedback().saveToWatchLater(video) }
 }
 
 fun HistoryDbHelper.removeWatchLater(url: String) {
@@ -119,62 +108,38 @@ fun HistoryDbHelper.watchLaterItems(): List<InfoItem> =
 
 private fun HistoryDbHelper.likedVideosRepository() = localServerEntryPoint(appContext).likedVideosRepository()
 
-/** @mirrors VideoPlayerViewModel.likeVideo, VideoPlayerViewModel.dislikeVideo: via `LikedVideosRepository` (DataStore). `-1`/empty as [addWatchLater]. */
 fun HistoryDbHelper.likeState(videoUrl: String): String? {
     val videoId = LocalServerMedia.getVideoId(videoUrl)
     if (videoId.isEmpty()) return null
     return runBlocking { likedVideosRepository().getLikeState(videoId).first() }
 }
 
+private fun HistoryDbHelper.engagement() = localServerEntryPoint(appContext).videoEngagement()
+
 internal fun HistoryDbHelper.likeVideo(
     url: String,
     meta: ClientVideoMeta,
     serviceId: Int,
+    durationSeconds: Int = 0,
 ) {
     val videoId = LocalServerMedia.getVideoId(url)
     if (videoId.isEmpty()) return
-    runBlocking {
-        likedVideosRepository().likeVideo(
-            LikedVideoInfo(
-                videoId = videoId,
-                title = meta.title,
-                thumbnail = meta.thumbnail ?: "",
-                channelName = meta.uploader,
-                serviceId = serviceId,
-            ),
-        )
-        reportRatingSignal(videoId, meta, InteractionType.LIKED)
-    }
+    val video = buildFlowVideoFromParams(videoId, meta, durationSeconds).copy(serviceId = serviceId)
+    runBlocking { engagement().like(video, signalVideo = video) }
 }
 
 internal fun HistoryDbHelper.dislikeVideo(
     url: String,
     meta: ClientVideoMeta,
+    durationSeconds: Int = 0,
 ) {
     val videoId = LocalServerMedia.getVideoId(url)
     if (videoId.isEmpty()) return
-    runBlocking {
-        likedVideosRepository().dislikeVideo(videoId)
-        reportRatingSignal(videoId, meta, InteractionType.DISLIKED)
-    }
+    runBlocking { engagement().dislike(videoId, signalVideo = buildFlowVideoFromParams(videoId, meta, durationSeconds)) }
 }
 
 fun HistoryDbHelper.removeLikeState(url: String) {
     val videoId = LocalServerMedia.getVideoId(url)
     if (videoId.isEmpty()) return
-    runBlocking { likedVideosRepository().removeLikeState(videoId) }
-}
-
-private suspend fun HistoryDbHelper.reportRatingSignal(
-    videoId: String,
-    meta: ClientVideoMeta,
-    type: InteractionType,
-) {
-    ensureFlowNeuroInitialized()
-    try {
-        val video = buildFlowVideoFromParams(videoId, meta)
-        FlowNeuroEngine.onVideoInteraction(video, type)
-    } catch (e: Exception) {
-        serverLog("FlowNeuro $type signal error: " + e.message)
-    }
+    runBlocking { engagement().removeLike(videoId) }
 }

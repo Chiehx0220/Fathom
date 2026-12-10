@@ -12,7 +12,10 @@ private fun HistoryDbHelper.searchHistoryRepository() = localServerEntryPoint(ap
 /** `SearchHistoryRepository` query strings; [deleteSearchQuery] by text. */
 fun HistoryDbHelper.addSearchQuery(query: String?) {
     if (query.isNullOrBlank()) return
-    runBlocking { searchHistoryRepository().saveSearchQuery(query.trim()) }
+    runBlocking {
+        // Deep Flow: no search history.
+        if (localServerEntryPoint(appContext).privacyGate().allowsSearchHistory()) searchHistoryRepository().saveSearchQuery(query.trim())
+    }
 }
 
 fun HistoryDbHelper.searchHistory(): List<String> =

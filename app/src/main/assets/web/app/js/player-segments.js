@@ -44,6 +44,12 @@ const segmentName = (label) => FT.t('segment_' + String(label).replace(/[ -]/g, 
 
 const skippedOnce = new WeakSet();
 
+const skipPast = (seg) => {
+    const media = P.media();
+    FT.api.sponsorSkipped(seg.c, Math.max(0, Math.round((seg.e - media.currentTime) * 1000)));
+    media.currentTime = seg.e;
+};
+
 // Skip button: content per segment, progress per tick.
 const buildSkip = (btn, seg) => btn.replaceChildren(h('span', { class: 'skip-fill' }),
     h('span', {}, FT.t('skip', { label: segmentName(seg.l) })), h('small', {}), FT.icon('skip_next'));
@@ -60,7 +66,7 @@ const watch = () => {
     const found = P.current.segments.find((s) => t >= s.s && t < s.e) || null;
     if (found && (found.a === 'skip' || (found.a === 'once' && !skippedOnce.has(found)))) {
         skippedOnce.add(found);
-        P.media().currentTime = found.e;
+        skipPast(found);
         FT.toast(FT.t('skipped', { label: segmentName(found.l) }));
         return;
     }
@@ -99,7 +105,7 @@ FT.playerCore.segments = {
     },
     skip() {
         if (!skipTarget) return false;
-        P.media().currentTime = skipTarget.e;
+        skipPast(skipTarget);
         FT.$('#skip-btn').hidden = true;
         skipTarget = null;
         return true;

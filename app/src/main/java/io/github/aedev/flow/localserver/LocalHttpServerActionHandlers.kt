@@ -44,10 +44,23 @@ internal fun RequestContext.handleVideoFeedbackAction(params: Query): Status {
     val meta = ClientVideoMeta.of(params)
     val video = buildFlowVideoFromParams(videoId, meta, params.int("duration") ?: 0)
     when (params["action"]) {
-        "not_interested" -> dbHelper.markNotInterested(video)
-        "watched" -> dbHelper.markWatched(video)
-        "unwatched" -> dbHelper.markUnwatched(video)
-        else -> unknownAction()
+        "not_interested" -> {
+            dbHelper.markNotInterested(video)
+        }
+
+        "watched" -> {
+            watchSessions.hold(videoId)
+            dbHelper.markWatched(video)
+        }
+
+        "unwatched" -> {
+            watchSessions.release(videoId)
+            dbHelper.markUnwatched(video)
+        }
+
+        else -> {
+            unknownAction()
+        }
     }
     return SUCCESS
 }
@@ -76,7 +89,7 @@ internal fun RequestContext.handleWatchLaterAction(params: Query): Status {
     when (params["action"]) {
         "add" -> {
             val meta = ClientVideoMeta.of(params)
-            dbHelper.addWatchLater(url, meta)
+            dbHelper.addWatchLater(url, meta, params.int("duration") ?: 0)
         }
 
         "remove" -> {
@@ -94,8 +107,8 @@ internal fun RequestContext.handleRateVideoAction(params: Query): Status {
     val url = params.required("url")
     val meta = ClientVideoMeta.of(params)
     when (params["action"]) {
-        "like" -> dbHelper.likeVideo(url, meta, getServiceId(params))
-        "dislike" -> dbHelper.dislikeVideo(url, meta)
+        "like" -> dbHelper.likeVideo(url, meta, getServiceId(params), params.int("duration") ?: 0)
+        "dislike" -> dbHelper.dislikeVideo(url, meta, params.int("duration") ?: 0)
         "remove" -> dbHelper.removeLikeState(url)
         else -> unknownAction()
     }

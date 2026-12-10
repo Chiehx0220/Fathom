@@ -38,7 +38,10 @@ fun HistoryDbHelper.updateWatchPosition(
 ) {
     val videoId = LocalServerMedia.getVideoId(videoUrl)
     if (videoId.isEmpty()) return
-    runBlocking { viewHistory().updatePlaybackProgress(videoId, positionMs, durationMs) }
+    runBlocking {
+        // Paused history, Deep Flow: rows untouched (`ViewHistory` writers' rule).
+        if (!playerPreferences().isWatchHistorySavingBlocked()) viewHistory().updatePlaybackProgress(videoId, positionMs, durationMs)
+    }
 }
 
 /** Phone resume rule; 0: from start. */

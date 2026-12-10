@@ -1,11 +1,13 @@
 package io.github.aedev.flow.localserver
 
-import io.github.aedev.flow.bilibili.BilibiliRef
+import io.github.aedev.flow.bilibili.serviceIdOfChannel
 import io.github.aedev.flow.content.ChannelInfoItem
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.data.local.subscribeOrUpdateInfo
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 /** Native storage: bare-id models to URL-keyed [InfoItem]; blocking. */
@@ -29,21 +31,19 @@ fun HistoryDbHelper.isSubscribed(channelUrl: String?): Boolean {
     return runBlocking { subscriptionRepository().isSubscribed(channelId).first() }
 }
 
-/** Subscribe or refresh name/avatar; tracked state preserved. */
+/** Native subscribe (engine signals); existing row: info refresh only. */
 fun HistoryDbHelper.addSubscription(
     channelUrl: String,
     channelName: String?,
     channelAvatar: String?,
 ) {
     val channelId = channelUrlToId(channelUrl) ?: return
-    val serviceId =
-        if (BilibiliRef.isBilibiliUrl(channelUrl)) {
-            LocalServerBilibili.serviceId
-        } else {
-            LocalServerMedia.serviceIdOfUrl(channelUrl)
-        }
-    runBlocking {
-        subscriptionRepository().subscribeOrUpdateInfo(channelId, channelName ?: "", channelAvatar ?: "", serviceId)
+    val name = channelName.orEmpty()
+    val avatar = channelAvatar.orEmpty()
+    if (runBlocking { subscriptionRepository().isSubscribed(channelId).first() }) {
+        runBlocking { subscriptionRepository().subscribeOrUpdateInfo(channelId, name, avatar, serviceIdOfChannel(channelId)) }
+    } else {
+        applySubscription(channelId, name, avatar, subscribed = true)
     }
 }
 
@@ -52,18 +52,36 @@ fun HistoryDbHelper.isNotifying(channelUrl: String?): Boolean {
     return channelId in runBlocking { subscriptionRepository().notifyingChannelIds().first() }
 }
 
-/** @mirrors ChannelViewModel.setChannelNotifications: channel bell, same switch. */
 fun HistoryDbHelper.setNotifying(
     channelUrl: String,
     enabled: Boolean,
 ) {
     val channelId = channelUrlToId(channelUrl) ?: return
-    runBlocking { subscriptionRepository().updateNotificationState(channelId, enabled) }
+    runBlocking { engagement().setNotificationEnabled(channelId, enabled) }
 }
 
 fun HistoryDbHelper.removeSubscription(channelUrl: String) {
     val channelId = channelUrlToId(channelUrl) ?: return
-    runBlocking { subscriptionRepository().unsubscribe(channelId) }
+    val saved = runBlocking { subscriptionRepository().getSubscription(channelId).first() } ?: return
+    applySubscription(channelId, saved.channelName, saved.channelThumbnail, subscribed = false)
+}
+
+private fun HistoryDbHelper.engagement() = localServerEntryPoint(appContext).videoEngagement()
+
+/** Returns once written (`onApplied`). */
+private fun HistoryDbHelper.applySubscription(
+    channelId: String,
+    name: String,
+    avatar: String,
+    subscribed: Boolean,
+) {
+    val written = CompletableDeferred<Unit>()
+    // Detached: tag learning (network) after the write.
+    serverScope.launch {
+        runCatching { engagement().applySubscription(channelId, name, avatar, subscribed) { written.complete(Unit) } }
+            .onFailure { written.completeExceptionally(it) }
+    }
+    runBlocking { written.await() }
 }
 
 /** FlowNeuroEngine block list (excluded from ranking). */

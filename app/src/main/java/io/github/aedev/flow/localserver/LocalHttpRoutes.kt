@@ -68,6 +68,7 @@ internal val LOCAL_ROUTES: List<RouteSpec> =
         api("/api/v1/mylist") { handleApiMyList(it) }
         api("/api/v1/state") { handleApiState(it) }
         api("/api/v1/sponsor") { handleApiSponsor(it) }
+        api("/api/v1/sponsor/skipped", Access.OWN_PAGE) { handleApiSponsorSkipped(it) }
         api("/api/v1/settings", Access.OWN_PAGE) { handleApiSettings(it) }
         api("/api/v1/profiles", Access.OWN_PAGE) { handleApiProfiles(it) }
         api("/api/v1/blocked") { handleApiBlocked() }

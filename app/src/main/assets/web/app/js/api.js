@@ -31,7 +31,7 @@ const remembered = (key, ttlMs, load) => {
 
 // Server-required video fields (save, like, list).
 const videoQuery = (v) => ({
-    url: v.url, title: v.title, uploader: v.channelName || '', thumbnail: v.thumbnailUrl || '', uploaderUrl: v.channelId || '',
+    url: v.url, title: v.title, uploader: v.channelName || '', thumbnail: v.thumbnailUrl || '', uploaderUrl: v.channelId || '', duration: v.duration || 0,
 });
 // Redirect/page responses: status only.
 const act = async (path, params) => {
@@ -90,6 +90,8 @@ FT.api = {
     comments: (service, id, nextPage) => getJson('/api/v1/comments', { serviceId: service, id, nextPage }),
     state: (id, channel) => getJson('/api/v1/state', { id, channel }),
     sponsor: (service, id) => getJson('/api/v1/sponsor', { serviceId: service, id }),
+    // Recap time-saved total.
+    sponsorSkipped: (category, ms) => fetch('/api/v1/sponsor/skipped?' + new URLSearchParams({ category, ms }), { keepalive: true }).catch(() => {}),
     settings: (changes) => changes
         ? getJson('/api/v1/settings', changes).finally(() => memo.delete('settings'))
         : remembered('settings', BURST_MS, () => getJson('/api/v1/settings')),
@@ -101,7 +103,7 @@ FT.api = {
     download: (action, service, id, choice = {}) => getJson('/api/v1/download', { action, serviceId: service, id, ...choice }),
 
     // notify: settled playback (pause, close, switch) refreshes history; timer reports silent.
-    progress: (id, service, position, duration, { notify = false } = {}) => fetch('/api/v1/watch_progress?' + new URLSearchParams({ id, serviceId: service, positionSeconds: position, durationSeconds: duration }), { keepalive: true })
+    progress: (id, service, position, duration, { notify = false, event } = {}) => fetch('/api/v1/watch_progress?' + new URLSearchParams({ id, serviceId: service, positionSeconds: position, durationSeconds: duration, ...(event && { event }) }), { keepalive: true })
         .then(() => { if (notify) dispatchEvent(new Event('ft:history')); }).catch(() => {}),
     // Home impressions: ids, fire and forget.
     impressions: (service, ids) => fetch('/api/v1/impressions?' + new URLSearchParams({ serviceId: service, ids: ids.join() }), { keepalive: true }).catch(() => {}),
@@ -114,7 +116,7 @@ FT.api = {
     notify: (channel, on) => act('/subscribe', { action: on ? 'notify_on' : 'notify_off', id: channel.id }),
     block: (channelUrl, on, name) => act('/block_channel', { action: on ? 'block' : 'unblock', id: channelUrl, name }).finally(() => memo.delete('blocked')),
     // action: not_interested | watched | unwatched
-    feedback: (video, action) => act('/video_feedback', { action, ...videoQuery(video), duration: video.duration || 0 }),
+    feedback: (video, action) => act('/video_feedback', { action, ...videoQuery(video) }),
     // { videos: [{ id, duration }], enabled } → { enabled, items: { id: { title?, thumbnailUrl? } } }
     dearrow: ({ videos, enabled } = {}) => getJson('/api/v1/dearrow', { ids: videos && videos.map((v) => `${v.id}:${v.duration || 0}`).join(','), enabled }),
     // { id: video url, enabled } → { enabled, dislikes?, likes? }

@@ -337,5 +337,4 @@ danmaku service=5 url=https://www.youtube.com/watch?v=jNQXAC9IVRw
 danmaku service=0 url=https://www.youtube.com/watch?v=jNQXAC9IVRw
 liveChat room=545068 since=null
 liveChat room=545068 since=3
-streamInfo service=0 url=https://www.youtube.com/watch?v=jNQXAC9IVRw
 

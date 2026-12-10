@@ -70,11 +70,11 @@ test('actions carry back=ajax and fail on a bad status', async () => {
 
 test('video actions send the fields the server saves', async () => {
   const { FT, urls } = api();
-  await FT.api.watchLater({ url: 'U', title: 'T', channelName: 'C', thumbnailUrl: 'th', channelId: 'ch', serviceId: 5 }, true);
+  await FT.api.watchLater({ url: 'U', title: 'T', channelName: 'C', thumbnailUrl: 'th', channelId: 'ch', duration: 19, serviceId: 5 }, true);
   const query = new URLSearchParams(urls[0].split('?')[1]);
   assert.strictEqual(urls[0].split('?')[0], '/watch_later_action');
   assert.deepStrictEqual(Object.fromEntries(query), {
-    action: 'add', url: 'U', title: 'T', uploader: 'C', thumbnail: 'th', uploaderUrl: 'ch', type: 'video', serviceId: '5', back: 'ajax',
+    action: 'add', url: 'U', title: 'T', uploader: 'C', thumbnail: 'th', uploaderUrl: 'ch', duration: '19', type: 'video', serviceId: '5', back: 'ajax',
   });
 });
 

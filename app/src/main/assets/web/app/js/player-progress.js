@@ -2,18 +2,35 @@
 (() => {
 const P = FT.playerCore;
 let lastReported = -1;
+// Server view session: start → progress → end.
+let viewing = false;
+
+const send = (event, notify) => {
+    const p = P.media();
+    // Live: duration 0.
+    const live = P.isLive();
+    if (!P.current || (!live && (!p.duration || !isFinite(p.duration)))) return false;
+    lastReported = Math.round(p.currentTime);
+    FT.api.progress(P.current.url, P.current.service, lastReported, live ? 0 : Math.round(p.duration), { notify, event });
+    return true;
+};
+const moved = () => Math.round(P.media().currentTime) !== lastReported;
 
 // History notify: pause, close, switch.
 const report = (quiet) => {
-    const p = P.media();
-    if (!P.current || !p.duration || !isFinite(p.duration)) return;
-    const position = Math.round(p.currentTime);
-    if (position === lastReported) return;
-    lastReported = position;
-    FT.api.progress(P.current.url, P.current.service, position, Math.round(p.duration), { notify: quiet !== true });
+    // Ended: `pause` precedes `ended`; [finish] reports.
+    if (!P.media().ended && moved() && send(undefined, quiet !== true)) viewing = true;
+};
+const start = () => {
+    if (!viewing) viewing = send('start', false);
+};
+// Close, switch, ended, page left.
+const finish = () => {
+    if (!viewing && (!moved() || (lastReported < 0 && !P.media().currentTime))) return;
+    if (send('end', true)) viewing = false;
 };
 setInterval(() => report(true), 15000);
-addEventListener('pagehide', report);
+addEventListener('pagehide', finish);
 
 const sameVideo = (a, b) => a === b || (new URL(a, location.href).searchParams.get('v') || a) === (new URL(b, location.href).searchParams.get('v') || b);
 
@@ -45,5 +62,5 @@ const resume = (owner, media, info) => {
     }).catch(() => {});
 };
 
-FT.playerCore.progress = { report, resume, reset: () => { lastReported = -1; } };
+FT.playerCore.progress = { report, start, finish, resume, reset: () => { lastReported = -1; viewing = false; } };
 })();

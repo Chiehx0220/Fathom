@@ -21,7 +21,7 @@ FT.player = {
         if (P.current && P.current.url === info.url) return;
         P.upNext.cancel();
         P.danmaku.stop();
-        P.progress.report();
+        P.progress.finish();
         P.progress.reset();
         const owner = { service, url: info.url, info, chapters: info.chapters || [], segments: [], chapterTrack: false };
         P.current = owner;
@@ -64,7 +64,7 @@ FT.player = {
     close() {
         P.upNext.cancel();
         P.danmaku.stop();
-        P.progress.report();
+        P.progress.finish();
         P.build.teardown();
         P.current = null;
         resetStage();

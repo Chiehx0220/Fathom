@@ -13,7 +13,10 @@ internal fun RequestContext.handleApiSearch(params: Query): SearchResult {
     val serviceId = getServiceId(params)
     val query = params.required("q")
     val nextPage = params.page("nextPage")
-    if (nextPage == null) dbHelper.addSearchQuery(query)
+    if (nextPage == null) {
+        dbHelper.addSearchQuery(query)
+        dbHelper.recordSearch(query)
+    }
     val page = source.search(serviceId, query, nextPage)
     return dbHelper.searchVisible(page.items).toSearchResult(page.next)
 }
@@ -100,17 +103,17 @@ internal fun RequestContext.handleApiWatchProgress(params: Query): Status {
     val positionSeconds =
         params.int("positionSeconds") ?: throw BadRequestException("Missing or invalid 'positionSeconds' parameter")
     val durationSeconds = params.int("durationSeconds") ?: 0
-    dbHelper.updateWatchPosition(videoUrl, positionSeconds * 1000L, durationSeconds * 1000L)
-
-    // FlowNeuro WATCHED signal, best-effort; no serviceId → no-op.
-    val serviceId = params.int("serviceId")
-    if (serviceId != null) {
-        try {
-            val info = source.streamInfo(serviceId, videoUrl)
-            dbHelper.reportFlowNeuroInteraction(info, InteractionType.WATCHED, watchedFraction(positionSeconds, durationSeconds))
-        } catch (e: Exception) {
-            serverLog("FlowNeuro watch-signal error: " + e.message)
-        }
+    val videoId = LocalServerMedia.getVideoId(videoUrl)
+    val event = params["event"]
+    // "start": playback begins, session only.
+    // No duration: live, recap only.
+    if (event != "start" && durationSeconds > 0 && !watchSessions.isHeld(videoId)) {
+        dbHelper.updateWatchPosition(videoUrl, positionSeconds * 1000L, durationSeconds * 1000L)
+    }
+    // No serviceId: history only.
+    params.int("serviceId")?.let { serviceId ->
+        trackWatch(serviceId, videoUrl, positionSeconds * 1000L, durationSeconds * 1000L)
+        if (event == "end") watchSessions.end(videoId)
     }
 
     return Status("ok")
@@ -131,11 +134,6 @@ internal fun RequestContext.handleApiImpressions(params: Query): Status {
 private const val MAX_IMPRESSION_IDS = 60
 
 internal fun RequestContext.handleApiResume(params: Query) = ResumeDto(dbHelper.resumePosition(params.required("id")))
-
-private fun watchedFraction(
-    positionSeconds: Int,
-    durationSeconds: Int,
-) = if (durationSeconds > 0) (positionSeconds.toFloat() / durationSeconds).coerceIn(0f, 1f) else 0f
 
 internal fun RequestContext.handleApiHistory() = Listing(dbHelper.historyCards())
 
@@ -211,6 +209,11 @@ internal fun RequestContext.handleApiSponsor(params: Query): SponsorSegments {
         }
     }
     return SponsorSegments(segments)
+}
+
+internal fun RequestContext.handleApiSponsorSkipped(params: Query): Status {
+    dbHelper.recordSponsorSkip(params.required("category"), (params.int("ms") ?: 0).coerceAtLeast(0).toLong())
+    return SUCCESS
 }
 
 // Shared phone settings; query params persisted first.

@@ -112,6 +112,7 @@ class ServerService : Service() {
         server?.stopServer()
         server = null
         releaseLocalServerHomes()
+        watchSessions.endAll()
         mutableRunning.value = false
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()

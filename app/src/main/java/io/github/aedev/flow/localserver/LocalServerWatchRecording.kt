@@ -1,0 +1,79 @@
+package io.github.aedev.flow.localserver
+
+import android.os.SystemClock
+import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
+import io.github.aedev.flow.data.stats.ViewFormat
+import io.github.aedev.flow.ui.screens.player.viewEventFor
+import io.github.aedev.flow.ui.screens.player.watchSignalFor
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+// Web activity → engine and recap ledger, native rules.
+
+internal val watchSessions = WatchSessions(serverScope, SystemClock::elapsedRealtime)
+
+private const val FLUSH_TIMEOUT_MS = 3_000L
+
+/** Open views graded before process exit; bounded. */
+internal suspend fun flushWatchSessions() {
+    withTimeoutOrNull(FLUSH_TIMEOUT_MS) { watchSessions.endAll().joinAll() }
+}
+
+internal fun RequestContext.trackWatch(
+    serviceId: Int,
+    videoUrl: String,
+    positionMs: Long,
+    durationMs: Long,
+) {
+    val db = dbHelper
+    val content = source
+    watchSessions.report(LocalServerMedia.getVideoId(videoUrl), positionMs, durationMs) { result ->
+        runCatching { db.recordWatch(content, serviceId, videoUrl, result) }
+            .onFailure { serverLog("Watch record failed: ${it.message}") }
+    }
+}
+
+private fun HistoryDbHelper.recordWatch(
+    source: ContentSource,
+    serviceId: Int,
+    videoUrl: String,
+    result: WatchResult,
+) {
+    val info = source.streamInfo(serviceId, videoUrl)
+    val video = info.toFlowVideo()
+    val format =
+        when {
+            result.durationMs <= 0L -> ViewFormat.LIVE
+            video.isShort -> ViewFormat.SHORT
+            else -> ViewFormat.LONG
+        }
+    val signal = watchSignalFor(result.maxPositionMs, result.durationMs)
+    viewEventFor(video, format, result.watchedMs, signal, viewAlreadySent = result.alreadyCounted)
+        ?.let { localServerEntryPoint(appContext).videoStats().onView(it, video) }
+    serverLog("View graded: ${signal?.type} ${result.watchedMs / 1000}s watched, teach=${result.teach}")
+    // Shorts: classifier rules, no watch signal.
+    if (format == ViewFormat.LONG && signal != null && result.teach) {
+        reportFlowNeuroInteraction(info, signal.type, signal.fractionWatched)
+    }
+}
+
+@Volatile
+private var lastSearched: String? = null
+
+/** New query: engine interest, recap count (text only with search history on). */
+internal fun HistoryDbHelper.recordSearch(query: String) {
+    val normalized = query.trim().lowercase()
+    if (normalized.isEmpty() || normalized == lastSearched) return
+    lastSearched = normalized
+    val graph = localServerEntryPoint(appContext)
+    serverScope.launch {
+        runCatching { FlowNeuroEngine.onSearchQuery(appContext, query) }
+        runCatching { graph.videoStats().onSearch(query.takeIf { graph.searchHistoryRepository().isSearchHistoryEnabled() }) }
+    }
+}
+
+internal fun HistoryDbHelper.recordSponsorSkip(
+    category: String,
+    skippedMs: Long,
+) = localServerEntryPoint(appContext).videoStats().onSponsorSkip(category, skippedMs)

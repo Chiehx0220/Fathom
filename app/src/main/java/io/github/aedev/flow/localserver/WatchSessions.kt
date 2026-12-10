@@ -1,0 +1,120 @@
+package io.github.aedev.flow.localserver
+
+import io.github.aedev.flow.data.recommendation.InteractionType
+import io.github.aedev.flow.ui.screens.player.watchSignalFor
+import io.github.aedev.flow.ui.screens.player.watchedStep
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** One finished web view; [teach]: engine signal still due, [alreadyCounted]: recap view recorded. */
+internal class WatchResult(
+    val maxPositionMs: Long,
+    val durationMs: Long,
+    val watchedMs: Long,
+    val teach: Boolean,
+    val alreadyCounted: Boolean,
+)
+
+private typealias Grade = suspend (WatchResult) -> Unit
+
+private const val IDLE_END_MS = 10 * 60_000L
+
+/** `viewEventFor` live threshold. */
+private const val LIVE_VIEW_MS = 60_000L
+
+/**
+ * Progress reports → one grading per view (`WatchSessionTracker` rules), per video: several browsers.
+ * End: client report, [idleMs] silence, server stop.
+ */
+internal class WatchSessions(
+    private val scope: CoroutineScope,
+    private val now: () -> Long,
+    private val idleMs: Long = IDLE_END_MS,
+) {
+    private class Session(
+        var positionMs: Long,
+        var durationMs: Long,
+        var wallMs: Long,
+        var grade: Grade,
+    ) {
+        var maxPositionMs = positionMs
+        var watchedMs = 0L
+        var timer: Job? = null
+    }
+
+    private val open = HashMap<String, Session>()
+    private var taught: String? = null
+    private var counted: String? = null
+
+    // Marked watched mid-play: no progress write, no second signal.
+    private var held: String? = null
+
+    @Synchronized
+    fun report(
+        videoId: String,
+        positionMs: Long,
+        durationMs: Long,
+        grade: Grade,
+    ) {
+        if (videoId == held) return
+        held = null
+        val session = open.getOrPut(videoId) { Session(positionMs, durationMs, now(), grade) }
+        session.watchedMs += watchedStep(now() - session.wallMs, positionMs - session.positionMs)
+        session.wallMs = now()
+        session.positionMs = positionMs
+        session.maxPositionMs = maxOf(session.maxPositionMs, positionMs)
+        session.durationMs = maxOf(session.durationMs, durationMs)
+        session.grade = grade
+        session.timer?.cancel()
+        session.timer =
+            scope.launch {
+                delay(idleMs)
+                end(videoId)
+            }
+    }
+
+    @Synchronized
+    fun isHeld(videoId: String): Boolean = videoId == held
+
+    @Synchronized
+    fun hold(videoId: String) {
+        open.remove(videoId)?.timer?.cancel()
+        held = videoId
+        taught = videoId
+        counted = videoId
+    }
+
+    @Synchronized
+    fun release(videoId: String) {
+        if (held != videoId) return
+        held = null
+        taught = null
+        counted = null
+    }
+
+    @Synchronized
+    fun end(videoId: String): Job? {
+        val session = open.remove(videoId) ?: return null
+        val signal = watchSignalFor(session.maxPositionMs, session.durationMs)
+        val result =
+            WatchResult(
+                maxPositionMs = session.maxPositionMs,
+                durationMs = session.durationMs,
+                watchedMs = session.watchedMs,
+                teach = signal != null && taught != videoId,
+                alreadyCounted = counted == videoId,
+            )
+        if (signal != null) taught = videoId
+        val countsAsView =
+            if (session.durationMs > 0) signal?.type == InteractionType.WATCHED else session.watchedMs >= LIVE_VIEW_MS
+        if (countsAsView) counted = videoId
+        val grading = scope.launch { session.grade(result) }
+        session.timer?.cancel()
+        return grading
+    }
+
+    @Synchronized
+    fun endAll(): List<Job> = open.keys.toList().mapNotNull(::end)
+}
