@@ -3,6 +3,8 @@ name: Web strings
 # Web UI strings (assets/web/app/strings/*.json) against the scripts that use them, plus the web tests.
 #   node scripts/check-web-strings.js --report
 #   npm ci --prefix scripts/web-tests && node --test scripts/web-tests/*.test.js
+#   node scripts/web-tests/node_modules/eslint/bin/eslint.js -c scripts/web-tests/eslint.config.mjs app/src/main/assets/web/app/js
+#   tsc -p scripts/web-types   (type-checks every web script)
 
 on:
   push:
@@ -33,5 +35,11 @@ jobs:
       - name: Install the web test dependencies
         run: npm ci --prefix scripts/web-tests --no-audit --no-fund
 
+      - name: Lint the web scripts
+        run: node scripts/web-tests/node_modules/eslint/bin/eslint.js -c scripts/web-tests/eslint.config.mjs app/src/main/assets/web/app/js
+
       - name: Run the web tests
         run: node --test scripts/web-tests/*.test.js
+
+      - name: Type-check the web scripts
+        run: npx --yes -p typescript@7 tsc -p scripts/web-types
