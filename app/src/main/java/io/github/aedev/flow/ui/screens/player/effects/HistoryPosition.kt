@@ -29,15 +29,18 @@ internal fun historyPosition(
         else -> playerPositionMs?.coerceAtLeast(0L) ?: screenPositionMs
     }
 
-/** [saveWatchProgress] at [historyPosition]; live: screen timeline. */
+/** [saveWatchProgress] at [historyPosition]; live: screen timeline. [playerOnly]: no write without a player position. */
 internal fun saveFromPlayer(
     viewModel: VideoPlayerViewModel,
     video: Video,
     uiState: VideoPlayerUiState,
     position: Long,
     duration: Long,
+    playerOnly: Boolean = false,
 ) {
     val manager = EnhancedPlayerManager.getInstance()
+    val playerPosition = manager.getPlayer()?.takeIf { it.playbackState != Player.STATE_IDLE }?.currentPosition
+    if (playerOnly && playerPosition == null) return
     val resolved =
         if (uiState.isCurrentLiveStream()) {
             position
@@ -45,7 +48,7 @@ internal fun saveFromPlayer(
             historyPosition(
                 videoId = video.id,
                 playingId = manager.playerState.value.currentVideoId,
-                playerPositionMs = manager.getPlayer()?.takeIf { it.playbackState != Player.STATE_IDLE }?.currentPosition,
+                playerPositionMs = playerPosition,
                 screenPositionMs = position,
             )
         } ?: return

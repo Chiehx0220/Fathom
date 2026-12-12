@@ -167,6 +167,6 @@ internal fun WatchProgressSaveEffect(
     }
 
     PauseEdgeEffect(video.id, isPlaying) {
-        saveFromPlayer(viewModel, video, currentUi, currentPosProvider(), currentDurProvider())
+        saveFromPlayer(viewModel, video, currentUi, currentPosProvider(), currentDurProvider(), playerOnly = true)
     }
 }
