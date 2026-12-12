@@ -2,21 +2,21 @@
 .reel { --reel-h: calc(100dvh - var(--bar-h) - 24px); position: relative; display: flex; justify-content: center; align-items: stretch; gap: 14px; height: calc(100dvh - var(--bar-h)); padding: 4px 72px 20px; overflow: clip; }
 body[data-route="shorts"] #screen { min-height: 0; padding-bottom: 0; }
 .reel-view { position: relative; flex: none; width: min(calc(var(--reel-h) * 9 / 16), 100%); height: var(--reel-h); }
-/* Poster light spill behind the stage. */
-.reel-glow { position: absolute; inset: 4% -14%; width: 128%; height: 92%; object-fit: cover; filter: blur(64px) saturate(1.5); opacity: 0.38; pointer-events: none; }
-.reel-glow:not([src]) { display: none; }
 .reel-screen { position: absolute; inset: 0; overflow: hidden; border-radius: 20px; background: #000; color: #fff; }
-.reel-frame, .reel-frame > * { width: 100%; height: 100%; }
-.reel-frame > img, .reel-frame > video, .reel-frame > hlsjs-video { display: block; object-fit: contain; }
-.reel-frame > hlsjs-video { --media-object-fit: contain; }
-.reel-frame > .loading { position: absolute; inset: 0; }
-.reel-frame.from-below { animation: reel-up 0.28s var(--ease); }
-.reel-frame.from-above { animation: reel-down 0.28s var(--ease); }
-@keyframes reel-up { from { transform: translateY(14%); opacity: 0; } }
-@keyframes reel-down { from { transform: translateY(-14%); opacity: 0; } }
+/* Feed: one reel per viewport, native snapping. */
+.reel-feed { width: 100%; height: 100%; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; touch-action: pan-y; outline: none; }
+.reel-slide { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+.reel-slide > * { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+.reel-slide > hlsjs-video { --media-object-fit: contain; }
+.reel-slide > video, .reel-slide > hlsjs-video { opacity: 0; }
+.reel-slide > .ready { opacity: 1; }
+.reel-slide > .reel-error { display: grid; place-content: center; background: #000; }
+.reel-spin { position: absolute; inset: 0; pointer-events: none; }
+.reel-spin[hidden] { display: none; }
 .reel-flash { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 84px; height: 84px; margin: -42px; border-radius: 50%; background: rgb(0 0 0 / 0.5); opacity: 0; pointer-events: none; }
 .reel-flash .i { font-size: 44px; }
 .reel-flash.go { animation: reel-flash 0.6s var(--ease); }
+.reel-flash.held { opacity: 1; }
 @keyframes reel-flash { 0% { opacity: 0; transform: scale(0.7); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.15); } }
 .reel-top { position: absolute; top: 12px; right: 12px; }
 .btn.reel-glass { background: rgb(0 0 0 / 0.45); color: #fff; }
@@ -34,6 +34,8 @@ body[data-route="shorts"] #screen { min-height: 0; padding-bottom: 0; }
 .reel-about { overflow-y: auto; overscroll-behavior: contain; font-size: 13px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 .reel-about a { color: #fff; text-decoration: underline; }
 .reel-about-meta { margin-bottom: 6px; opacity: 0.75; white-space: normal; }
+.reel-time { position: absolute; left: 50%; bottom: 28px; z-index: 1; transform: translateX(-50%); padding: 6px 14px; border-radius: 12px; background: rgb(0 0 0 / 0.7); font-size: 18px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.reel-time[hidden] { display: none; }
 /* Progress: bottom edge, thicker under pointer. */
 .reel-seek { --at: 0%; position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 16px; margin: 0; padding: 0; appearance: none; background: none; cursor: pointer; }
 .reel-seek::-webkit-slider-runnable-track { height: 4px; margin-top: 12px; background: linear-gradient(to right, var(--acc) var(--at), rgb(255 255 255 / 0.28) var(--at)); transition: height 0.12s, margin 0.12s; }
@@ -45,12 +47,17 @@ body[data-route="shorts"] #screen { min-height: 0; padding-bottom: 0; }
 .reel-actions { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 14px; width: 68px; height: var(--reel-h); padding-bottom: 8px; }
 .reel-tool { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .reel-tool .btn { width: 48px; height: 48px; border-radius: 50%; }
+.reel-tool .btn.pop { animation: reel-pop 0.32s var(--ease); }
+@keyframes reel-pop { 45% { transform: scale(1.22); } }
 .reel-cap { max-width: 68px; overflow: hidden; color: var(--mute); font-size: 12px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .reel-nav { position: absolute; right: var(--pad-x); top: 50%; display: flex; flex-direction: column; gap: 14px; transform: translateY(-50%); }
 .reel-nav .btn { width: 52px; height: 52px; border-radius: 50%; }
 .reel-nav .btn:disabled { opacity: 0.35; cursor: default; }
 .reel-nav .i.up { transform: rotate(180deg); }
 .reel-panel { position: relative; display: flex; flex-direction: column; width: min(400px, 34vw); height: var(--reel-h); overflow: hidden; border-radius: 20px; background: var(--s1); }
+/* Open. */
+.reel-panel { transition: opacity 0.2s, translate 0.55s var(--spring); }
+@starting-style { .reel-panel { opacity: 0; translate: 64px 0; } }
 .reel-panel-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 10px 18px; border-bottom: 1px solid var(--line); }
 .reel-panel-head h2 { font-size: 17px; font-weight: 500; }
 .reel-panel-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px 20px; }
@@ -65,8 +72,11 @@ body[data-route="shorts"] #screen { min-height: 0; padding-bottom: 0; }
   .reel-actions { position: absolute; right: 12px; top: 0; z-index: 2; width: 60px; padding-bottom: 96px; gap: 10px; pointer-events: none; }
   .reel-tool { pointer-events: auto; }
   .reel-tool .btn:not(.primary) { background: rgb(0 0 0 / 0.45); color: #fff; }
-  .reel-cap { color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / 0.8); }
+  .reel-tool .btn.pop { animation: reel-pop 0.32s var(--ease); }
+@keyframes reel-pop { 45% { transform: scale(1.22); } }
+.reel-cap { color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / 0.8); }
   .reel-text { padding-right: 76px; }
   .reel-nav { display: none; }
   .reel-panel { position: absolute; left: 8px; right: 8px; bottom: 0; z-index: 3; width: auto; height: 68%; box-shadow: 0 -12px 32px rgb(0 0 0 / 0.35); }
+  @starting-style { .reel-panel { translate: 0 70%; } }
 }

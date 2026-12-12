@@ -1,6 +1,6 @@
 /* Floating layers: toast, options menu, remote pointer, connection banner, key hints. */
 #layer { position: relative; z-index: 3000; }
-.toast { position: fixed; left: 50%; bottom: 90px; z-index: 3100; width: max-content; max-width: 88vw; padding: 12px 22px; border-radius: 22px; background: var(--s3); color: var(--fg); font-weight: 500; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); opacity: 0; pointer-events: none; transform: translate(-50%, 12px); transition: opacity 0.2s, transform 0.2s var(--ease); }
+.toast { position: fixed; left: 50%; bottom: 90px; z-index: 3100; width: max-content; max-width: 88vw; padding: 12px 22px; border-radius: 22px; background: var(--s3); color: var(--fg); font-weight: 500; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); opacity: 0; pointer-events: none; transform: translate(-50%, 48px); transition: opacity 0.2s, transform 0.5s var(--spring); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.actionable.show { pointer-events: auto; }
 .toast-undo { margin-left: 18px; padding: 0; border: 0; background: none; color: var(--acc); font: inherit; font-weight: 500; }
@@ -9,6 +9,13 @@
 .menu-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.5); }
 .menu-panel { position: absolute; width: 270px; padding: 8px; border-radius: 22px; background: var(--s3); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5); }
 .menu-panel.wide { left: 50%; top: 50%; width: min(460px, 92vw); max-height: 86vh; overflow: auto; transform: translate(-50%, -50%); }
+/* Open. */
+.menu-scrim { transition: opacity 0.18s; }
+.menu-panel { transition: opacity 0.16s, scale 0.45s var(--spring); }
+@starting-style {
+  .menu-scrim { opacity: 0; }
+  .menu-panel { opacity: 0; scale: 0.8; }
+}
 .shortcuts { padding: 4px 6px 8px; }
 .shortcut { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 7px 8px; font-size: 15px; }
 .shortcut-keys { display: flex; flex: none; gap: 4px; }

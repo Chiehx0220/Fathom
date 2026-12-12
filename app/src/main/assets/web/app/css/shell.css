@@ -106,12 +106,13 @@ body[data-input="keys"] .field.sel, body[data-input="keys"] .row-item.sel { box-
 #screen > :not(.loading) { animation: fade-in 0.2s var(--ease); }
 @keyframes fade-in { from { opacity: 0; } }
 
-@media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
-  /* Danmaku exempt (animationend required to clear). */
-  .danmaku-item.scroll { animation: danmaku-scroll var(--dur, 8s) linear forwards !important; }
-  .danmaku-item.top, .danmaku-item.bottom { animation: danmaku-fade 4s linear forwards !important; }
-}
+/* Motion off (setting or system preference: FT.motion). */
+[data-motion="off"] *, [data-motion="off"] *::before, [data-motion="off"] *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+html[data-motion="off"] { scroll-behavior: auto !important; }
+/* Exempt: progress spinner; danmaku (animationend required to clear). */
+[data-motion="off"] .spinner { animation: spin 0.8s linear infinite !important; }
+[data-motion="off"] .danmaku-item.scroll { animation: danmaku-scroll var(--dur, 8s) linear forwards !important; }
+[data-motion="off"] .danmaku-item.top, [data-motion="off"] .danmaku-item.bottom { animation: danmaku-fade 4s linear forwards !important; }
 
 @media (max-width: 1100px) {
   .tab span:not(.i) { display: none; }

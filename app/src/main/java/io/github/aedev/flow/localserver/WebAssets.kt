@@ -17,6 +17,7 @@ object WebAssets {
             "app/css/settings.css",
             "app/css/watch.css",
             "app/css/overlay.css",
+            "app/css/motion.css",
         )
     private val APP_JS_FILES =
         listOf(
@@ -66,7 +67,10 @@ object WebAssets {
             "app/js/blocked.js",
             "app/js/watch.js",
             "app/js/shorts-signals.js",
-            "app/js/shorts-preload.js",
+            "app/js/shorts-pool.js",
+            "app/js/shorts-feed.js",
+            "app/js/shorts-controls.js",
+            "app/js/shorts-details.js",
             "app/js/shorts-comments.js",
             "app/js/shorts.js",
             "app/js/channel.js",

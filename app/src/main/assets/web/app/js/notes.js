@@ -31,6 +31,9 @@ const editor = (kind, id, subject, note, { close, changed }) => {
         FT.button(FT.t('cancel'), 'close', close, '', 'note-cancel')));
 };
 
+// Material `edit`.
+const PENCIL = 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z';
+
 FT.notes = {
     // Hidden until loaded; disabled: stays hidden.
     panel(kind, id, subject, scope) {
@@ -43,7 +46,7 @@ FT.notes = {
                 ? [h('h2', {}, FT.t('notes')), h('p', { class: 'note-text' }, note.text), kind === 'video' ? moments(note, jump) : null,
                     h('div', { class: 'btns' }, FT.button(FT.t('edit'), 'edit', edit, '', 'note-edit'),
                         FT.button(FT.t('remove'), 'delete', () => remove(kind, id, note, subject, () => FT.api.note(kind, id).then((s) => { note = s.note; show(); })), '', 'note-remove'))]
-                : [FT.button(FT.t('note_add'), 'edit', edit, '', 'note-add')]).filter(Boolean));
+                : [FT.button(FT.t('note_add'), FT.pathIcon(PENCIL), edit, '', 'note-add')]).filter(Boolean));
         };
         FT.api.note(kind, id).then((state) => {
             if (!scope.live() || !state.enabled) return;

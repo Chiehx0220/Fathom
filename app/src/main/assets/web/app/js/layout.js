@@ -34,4 +34,15 @@ FT.topBar = {
 };
 root.dataset.nav = FT.local.get('fathom-nav') === 'bar' ? 'bar' : 'island';
 root.dataset.glass = FT.local.get('fathom-glass') === 'off' ? 'off' : 'on';
+
+// Animations: <html> `data-motion`; per browser, off under system reduced motion.
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const paintMotion = () => { root.dataset.motion = FT.local.get('fathom-motion') === 'off' || reduced.matches ? 'off' : 'on'; };
+FT.motion = {
+    enabled: () => FT.local.get('fathom-motion') !== 'off',
+    still: () => root.dataset.motion === 'off',
+    set(on) { FT.local.set('fathom-motion', on ? 'on' : 'off'); paintMotion(); },
+};
+reduced.addEventListener?.('change', paintMotion);
+paintMotion();
 })();

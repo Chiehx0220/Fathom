@@ -27,7 +27,8 @@ const previewGrid = (scope, row, items, add, { rows = 1, topUp }) => {
     let ghosts = [];
     const fit = () => {
         const template = getComputedStyle(row).gridTemplateColumns;
-        if (template === 'none') return;
+        // Detached (kept screen): empty template; card visibility unchanged.
+        if (!template || template === 'none') return;
         const columns = template.split(' ').length;
         const room = columns * rows;
         if (round && row.children.length < room) fill(room - row.children.length);

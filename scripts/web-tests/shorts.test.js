@@ -8,7 +8,7 @@ const reel = (n) => ({ id: `r${n}`, url: `https://www.youtube.com/shorts/r${n}`,
 const detail = { title: 'Reel', channelName: 'Channel', channelId: 'UC1', channelThumbnailUrl: '', likeCount: 0, viewCount: 0, uploadDate: '', description: '', descriptionType: 'text', playback: {}, url: 'u' };
 
 // Shorts page on a scripted player: sent events, media of the current reel.
-const reels = async ({ intervalSeconds = 0, autoNext = false } = {}) => {
+const reels = async ({ intervalSeconds = 0, autoNext = false, play = async () => {} } = {}) => {
     const page = await open({
         routes: {
             '/api/v1/recommendations': { videos: [] }, '/api/v1/history': { videos: [] },
@@ -22,15 +22,15 @@ const reels = async ({ intervalSeconds = 0, autoNext = false } = {}) => {
     FT.playerCore.stream.plan = async () => ({});
     FT.playerCore.build.media = async () => {
         const media = window.document.createElement('div');
-        Object.assign(media, { className: 'fake', currentTime: 0, duration: 20, paused: false, play: async () => {}, pause: () => {} });
+        Object.assign(media, { className: 'fake', currentTime: 0, duration: 20, paused: false, play, pause: () => {} });
         return media;
     };
     window.location.hash = '#/shorts';
     await page.settle();
-    const media = () => window.document.querySelector('.reel-frame > .fake');
+    const media = () => window.document.querySelector('.reel-slide.current > .fake');
     const at = (seconds) => { media().currentTime = seconds; media().dispatchEvent(new window.Event('timeupdate')); };
     const press = async (key) => { window.document.querySelector(`[data-key="${key}"]`).click(); await page.settle(); };
-    const title = () => window.document.querySelector('.reel-frame > .fake') && window.document.querySelector('.reel-title').textContent;
+    const title = () => window.document.querySelector('.reel-slide.current > .fake') && window.document.querySelector('.reel-title').textContent;
     return { page, window, sent, media, at, press, title, only: (event) => sent.filter((entry) => entry.startsWith(event + ':')) };
 };
 
@@ -102,4 +102,66 @@ test('a reel that ended under the comments advances when they close', async () =
     assert.ok(!s.sent.includes('state:r2'));
     await s.press('reel-comments-close');
     assert.ok(s.sent.includes('state:r2'));
+});
+
+test('every queued reel has a slide, the neighbour is buffered in its own', async () => {
+    const s = await reels();
+    const slides = s.window.document.querySelectorAll('.reel-slide');
+    assert.strictEqual(slides.length, 3);
+    assert.ok(slides[0].classList.contains('current'));
+    assert.ok(slides[1].querySelector('.fake'));
+    await s.press('reel-next');
+    assert.ok(slides[1].classList.contains('current'));
+    assert.ok(slides[0].querySelector('.fake'), 'the previous reel keeps its frame');
+    await s.press('reel-next');
+    assert.ok(!slides[0].querySelector('.fake'), 'two back is released');
+});
+
+test('a like shows at once and is restored when saving fails', async () => {
+    const s = await reels();
+    const like = () => s.window.document.querySelector('[data-key="reel-like"]');
+    let fail;
+    s.window.FT.api.shortsEvent = () => new Promise((resolve, reject) => { fail = reject; });
+    like().click();
+    assert.strictEqual(like().getAttribute('aria-pressed'), 'true');
+    fail(new Error('offline'));
+    await s.page.settle();
+    assert.strictEqual(like().getAttribute('aria-pressed'), 'false');
+});
+
+test('one wheel notch moves one reel', async () => {
+    const s = await reels();
+    const wheel = () => s.window.document.querySelector('.reel-feed').dispatchEvent(new s.window.WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true }));
+    wheel();
+    wheel();
+    await s.page.settle();
+    assert.ok(s.window.document.querySelectorAll('.reel-slide')[1].classList.contains('current'));
+});
+
+test('only a refused autoplay falls back to muted playback', async () => {
+    const rejecting = (name) => async () => { throw Object.assign(new Error(name), { name }); };
+    const refused = await reels({ play: rejecting('NotAllowedError') });
+    assert.strictEqual(refused.media().muted, true);
+    const interrupted = await reels({ play: rejecting('AbortError') });
+    assert.strictEqual(interrupted.media().muted, false);
+});
+
+test('a smooth scroll that never arrives is finished at once', async () => {
+    const s = await reels();
+    const feed = s.window.document.querySelector('.reel-feed');
+    const calls = [];
+    Object.defineProperty(feed, 'clientHeight', { value: 600 });
+    feed.scrollTo = (options) => calls.push(options.behavior);
+    await s.press('reel-next');
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    assert.deepStrictEqual(calls, ['smooth', 'instant']);
+
+    // Under way: left alone.
+    calls.length = 0;
+    let top = 600;
+    Object.defineProperty(feed, 'scrollTop', { get: () => top });
+    await s.press('reel-next');
+    top = 800;
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    assert.deepStrictEqual(calls, ['smooth']);
 });

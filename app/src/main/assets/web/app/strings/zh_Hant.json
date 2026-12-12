@@ -419,6 +419,8 @@
   "nav_bar": "整條",
   "settings_glass": "玻璃效果",
   "settings_glass_hint": "頂端列與主打影片說明框呈半透明模糊。關閉後改為實色，舊裝置較順。",
+  "settings_motion": "動畫效果",
+  "settings_motion_hint": "換頁、卡片浮現、按下回饋等動畫。關閉後直接切換，舊裝置較順。系統開啟「減少動態效果」時一律關閉。",
   "notes": "筆記",
   "note_add": "新增筆記",
   "note_placeholder": "寫給自己的話，存在手機上。像 1:23 這樣的時間會變成跳轉按鈕。",

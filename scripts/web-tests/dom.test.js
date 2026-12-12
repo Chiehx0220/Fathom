@@ -337,3 +337,51 @@ test('a kept home refreshes its continue row on return', async () => {
   await leave(page, '#/home');
   assert.ok(asked(page, '/api/v1/continue') > before);
 });
+
+test('a kept home screen keeps its grid cards while detached', async () => {
+  const many = Array.from({ length: 9 }, (_, i) => video(i + 1));
+  const page = await open({ routes: { ...home, '/api/v1/recommendations': { videos: many, hasMore: false } }, hash: '#/settings', pointer: true });
+  const { window } = page;
+  const sized = [];
+  window.ResizeObserver = class { constructor(fn) { this.fn = fn; } observe() { sized.push(this.fn); } unobserve() {} disconnect() {} };
+  const real = window.getComputedStyle.bind(window);
+  window.getComputedStyle = (el, pseudo) => (el.classList.contains('grid') ? { gridTemplateColumns: el.isConnected ? '200px 200px 200px' : '' } : real(el, pseudo));
+  window.location.hash = '#/home';
+  await page.settle();
+  const shown = () => window.document.querySelectorAll('#screen .grid > :not([hidden])').length;
+  sized.forEach((fn) => fn());
+  const before = shown();
+  const grids = [...window.document.querySelectorAll('#screen .grid')];
+  window.location.hash = '#/settings';
+  await page.settle();
+  sized.forEach((fn) => fn());
+  assert.strictEqual(before, 9);
+  assert.strictEqual(grids.reduce((n, grid) => n + grid.querySelectorAll(':scope > :not([hidden])').length, 0), before);
+});
+
+test('a route change runs inside a view transition', async () => {
+  const page = await open({ routes: { ...home, '/api/v1/settings': { deepFlow: false, hideWatched: false, hideShorts: false } } });
+  const { window } = page;
+  const frames = [];
+  window.document.startViewTransition = (update) => { frames.push(update); };
+  window.Element.prototype.getAnimations = () => [];
+  window.location.hash = '#/settings';
+  await page.settle();
+  assert.strictEqual(frames.length, 1);
+  assert.notStrictEqual(window.document.body.dataset.route, 'settings');
+  frames[0]();
+  assert.strictEqual(window.document.body.dataset.route, 'settings');
+  assert.strictEqual(window.document.documentElement.dataset.slide, 'next');
+  // Bar shape attribute untouched by the slide direction.
+  assert.strictEqual(window.document.documentElement.dataset.nav, 'island');
+
+  // Setting off: immediate switch.
+  await page.settle();
+  window.document.querySelector('[data-key="motion"]').click();
+  await page.settle();
+  assert.strictEqual(window.document.documentElement.dataset.motion, 'off');
+  window.location.hash = '#/home';
+  await page.settle();
+  assert.strictEqual(frames.length, 1);
+  assert.strictEqual(window.document.body.dataset.route, 'home');
+});

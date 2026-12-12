@@ -27,6 +27,8 @@ body:not(.remote-fs) .stage.fills { background: transparent; }
 
 /* Corner mini player (off-screen or scrolled); drag sets left/top, undock resets right/bottom. */
 .stage.mini { position: fixed; top: auto; left: auto; right: 24px; bottom: 24px; width: var(--mini-w); height: auto; aspect-ratio: 16 / 9; border-radius: 16px; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.5); cursor: grab; touch-action: none; user-select: none; }
+/* Route change: full and mini morph. */
+.stage { view-transition-name: stage; }
 .stage.mini.dragging { cursor: grabbing; transition: none; }
 /* Mini controls: .mini-ctrl only (SKIN_STYLE hides skin controls via data-mini). */
 /* Shared mini-control chrome (close, expand, play; MINI_CTRL); subclass position and icon size; hover reveal. */
@@ -34,6 +36,8 @@ body:not(.remote-fs) .stage.fills { background: transparent; }
 .mini-ctrl .i { font-size: 20px; }
 .stage:not(.mini) .mini-ctrl { display: none; }
 .stage.mini:hover .mini-ctrl { opacity: 1; pointer-events: auto; }
+/* Touch: no hover, controls persistent. */
+@media (hover: none), (pointer: coarse) { .stage.mini .mini-ctrl { opacity: 1; pointer-events: auto; } }
 .mini-close { top: 8px; right: 8px; }
 .mini-expand { top: 8px; left: 8px; }
 .mini-expand .i { font-size: 18px; }

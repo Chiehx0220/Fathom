@@ -175,14 +175,16 @@ const themeCard = (preview) => {
         preview, dots, h('div', { class: 'setting stack' }, h('div', { class: 'set-label' }, name, note), modes));
 };
 
-// Layout, bar shape, glass (browser); top-bar profile (phone, row-level scope).
+// Layout, bar shape, glass, animations (browser); top-bar profile (phone, row-level scope).
 const layoutCard = (preview, values) => {
     const arrange = browserChoice(FT.t('settings_layout'), FT.layouts, FT.layout.mode, (id) => { FT.layout.setMode(id); preview.paint(FT.layout.current()); }, 'layout-');
     const shapes = browserChoice(FT.t('settings_nav'), FT.topBar.shapes, FT.topBar.shape, (id) => { FT.topBar.setShape(id); preview.peek(); }, 'nav-');
     const glass = FT.toggleRow(FT.t('settings_glass'), FT.t('settings_glass_hint'), FT.topBar.glass(),
         (on) => { FT.topBar.setGlass(on); preview.peek(); return Promise.resolve(); }, 'glass');
+    const motion = FT.toggleRow(FT.t('settings_motion'), FT.t('settings_motion_hint'), FT.motion.enabled(),
+        (on) => { FT.motion.set(on); return Promise.resolve(); }, 'motion');
     const el = FT.settingsCard({ title: FT.t('settings_layout'), scope: 'browser' },
-        FT.settingsStack(FT.t('settings_arrange'), FT.t('settings_layout_hint'), arrange), FT.settingsStack(FT.t('settings_nav'), null, shapes), glass);
+        FT.settingsStack(FT.t('settings_arrange'), FT.t('settings_layout_hint'), arrange), FT.settingsStack(FT.t('settings_nav'), null, shapes), glass, motion);
     if (!values) return el;
     const profile = settingRow(values, 'profileInTopBar', FT.t('settings_top_bar_profile'), FT.t('settings_top_bar_profile_hint'), 'top-bar-profile', () => FT.profiles.load());
     profile.onpaint = preview.profile;

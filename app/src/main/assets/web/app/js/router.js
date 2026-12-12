@@ -138,7 +138,7 @@ const build = async (root) => {
     if (screen.ready) screen.ready(root, params);
 };
 
-const show = async () => {
+const swap = () => {
     const reload = fresh;
     const { name, params } = parse();
     const screen = screens[name] || screens.home;
@@ -162,11 +162,53 @@ const show = async () => {
     if (entry && Date.now() - entry.at <= entry.ttl) {
         current = { screen, params, key, life: entry.life, done: true };
         revive(root, entry);
-        return;
+        return null;
     }
     dropKept(key);
     current = { screen, params, key, life: lifeOf(), done: false };
-    await build(root);
+    return build(root);
+};
+
+// Slide direction: tab order, sub-pages after their tab, others last.
+const rank = (name) => {
+    const i = TABS.findIndex((tab) => tab.match.includes(name));
+    return i < 0 ? TABS.length : i + (TABS[i].name === name ? 0 : 0.5);
+};
+
+// Clicked thumbnail: morph source into the watch slot.
+let picked = null;
+addEventListener('click', (event) => { picked = event.target.closest?.('.card, .row-item')?.querySelector('.thumb') || null; }, true);
+
+// Back swipe already animated by the browser.
+let swiped = false;
+addEventListener('popstate', (event) => { swiped = !!event.hasUAVisualTransition; });
+
+// Route change: View Transition; elsewise immediate (redraw, motion off, unsupported).
+const show = () => {
+    const still = !current || fresh || swiped || !document.startViewTransition || FT.motion.still();
+    swiped = false;
+    if (still) return swap();
+    const { name } = parse();
+    const step = rank(name) - rank(FT.route.name);
+    document.documentElement.dataset.slide = step > 0 ? 'next' : step < 0 ? 'prev' : '';
+    // Visible player: own morph instead.
+    const from = name === 'watch' && picked?.isConnected && FT.$('.stage')?.hidden !== false ? picked : null;
+    picked = null;
+    if (from) from.style.viewTransitionName = 'morph';
+    let slot = null;
+    // Render promise not returned: screen frozen until the callback settles.
+    const transition = document.startViewTransition(() => {
+        swap();
+        if (from) {
+            from.style.viewTransitionName = '';
+            slot = FT.$('.watch-slot');
+            if (slot) slot.style.viewTransitionName = 'morph';
+        }
+        // Whole-screen fades superseded.
+        FT.$('#screen').getAnimations({ subtree: true }).forEach((a) => { if (a.animationName === 'fade-in') a.finish(); });
+    });
+    transition?.finished.finally(() => { if (slot) slot.style.viewTransitionName = ''; });
+    return null;
 };
 // Full redraw (scroll, selection kept); refresh: top.
 FT.reload = () => { fresh = true; return show(); };

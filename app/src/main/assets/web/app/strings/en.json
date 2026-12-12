@@ -421,6 +421,8 @@
   "nav_bar": "Full bar",
   "settings_glass": "Glass effect",
   "settings_glass_hint": "Frosted top bar and featured-video caption. Off: solid colour, easier on slow devices.",
+  "settings_motion": "Animations",
+  "settings_motion_hint": "Page transitions, card entrances and press feedback. Off: instant switching, easier on slow devices. Always off when the system asks for reduced motion.",
   "notes": "Notes",
   "note_add": "Add a note",
   "note_placeholder": "Your own words, kept on this phone. A time like 1:23 becomes a jump button.",

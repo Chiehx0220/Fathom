@@ -32,7 +32,7 @@
 .set-card .btn { flex: none; }
 
 .switch { position: relative; width: 52px; height: 30px; flex: none; border: 0; border-radius: 15px; background: var(--s3); transition: background 0.15s; }
-.switch::after { content: ''; position: absolute; top: 5px; left: 5px; width: 20px; height: 20px; border-radius: 50%; background: var(--mute); transition: transform 0.15s var(--ease), background 0.15s; }
+.switch::after { content: ''; position: absolute; top: 5px; left: 5px; width: 20px; height: 20px; border-radius: 50%; background: var(--mute); transition: transform 0.45s var(--spring), background 0.15s; }
 .switch.on { background: var(--acc); }
 .switch.on::after { transform: translateX(22px); background: var(--on-acc); }
 
