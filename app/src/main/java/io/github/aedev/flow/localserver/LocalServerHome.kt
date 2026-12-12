@@ -10,7 +10,9 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.ui.screens.home.HomeFeedCache
 import io.github.aedev.flow.ui.screens.home.HomeViewModel
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
@@ -22,12 +24,27 @@ import kotlinx.coroutines.withTimeoutOrNull
 private const val LOAD_TIMEOUT_MS = 45_000L
 private const val MORE_START_MS = 2_000L
 private const val MORE_TIMEOUT_MS = 15_000L
-private const val SETTLE_QUIET_MS = 2_500L
+private const val SETTLE_QUIET_MS = 1_000L
+
+/** Quiet window for a still-empty list. */
+private const val SETTLE_EMPTY_QUIET_MS = 2_500L
 private const val SETTLE_TIMEOUT_MS = 10_000L
 private const val FEED_TTL_MS = 30 * 60 * 1000L
 
 /** Phone-side cache write newer than this host's last read: phone refresh. */
 private const val PHONE_REFRESH_MARGIN_MS = 30_000L
+
+internal data class FeedProgress(
+    val size: Int,
+    val loading: Boolean,
+)
+
+/** First loaded state stable over quiet window. */
+@OptIn(FlowPreview::class)
+internal suspend fun Flow<FeedProgress>.awaitQuiet(): FeedProgress =
+    distinctUntilChanged()
+        .debounce { if (it.size == 0) SETTLE_EMPTY_QUIET_MS else SETTLE_QUIET_MS }
+        .first { !it.loading }
 
 /** Headless [HomeViewModel] per source; [pinned] null: phone source on shared caches, else [IsolatedHomeFeed]. */
 private class LocalServerHome(
@@ -101,14 +118,10 @@ private class LocalServerHome(
         withTimeoutOrNull(LOAD_TIMEOUT_MS) { home.uiState.first { !it.isLoading && !it.isRefreshing } }
     }
 
-    /** Late merges land after wave 1: wait for the list size to go quiet. */
-    @OptIn(FlowPreview::class)
+    /** Quiescence wait (post-wave-1 merges). */
     private suspend fun awaitSettled(home: HomeViewModel) {
         withTimeoutOrNull(SETTLE_TIMEOUT_MS) {
-            home.uiState
-                .map { it.videos.size }
-                .debounce(SETTLE_QUIET_MS)
-                .first()
+            home.uiState.map { FeedProgress(it.videos.size, it.isLoading || it.isRefreshing) }.awaitQuiet()
         }
     }
 
