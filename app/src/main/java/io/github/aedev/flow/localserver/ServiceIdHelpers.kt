@@ -41,7 +41,7 @@ fun videoIdToUrl(
     videoId: String,
     serviceId: Int = ServiceIds.YOUTUBE,
 ): String {
-    // Legacy whole-link Bilibili id.
+    // Bare id or whole link (Bilibili `BV…?p=`, `live:`).
     val id = LocalServerMedia.getVideoId(videoId)
     val isYouTube = serviceIdOfVideo(id, serviceId).isYouTubeServiceId
     return if (isYouTube) "https://www.youtube.com/watch?v=$id" else LocalServerBilibili.videoUrl(id)

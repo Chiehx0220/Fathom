@@ -12,10 +12,7 @@ object WebFormat {
         return if (serviceId == ServiceIds.YOUTUBE) "YouTube" else "Fathom"
     }
 
-    // Legacy stock placeholder: treated as absent.
-    private const val LEGACY_PLACEHOLDER_ID = "photo-1611162617213-7d7a39e9b1d7"
-
-    private fun isUsableImageUrl(url: String?): Boolean = !url.isNullOrBlank() && !url.contains(LEGACY_PLACEHOLDER_ID)
+    private fun isUsableImageUrl(url: String?): Boolean = !url.isNullOrBlank()
 
     private fun normalizeImageUrl(url: String): String {
         val trimmed = url.trim()

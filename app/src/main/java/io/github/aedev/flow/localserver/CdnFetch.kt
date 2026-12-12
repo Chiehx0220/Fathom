@@ -78,7 +78,7 @@ private fun cachedOrGuessedUserAgent(
     cacheKey: String,
 ): String {
     LocalServerCaches.streamUaCache.get(cacheKey)?.let { return it }
-    // Uncached User-Agent (legacy entry): inferred from URL client marker.
+    // Cache miss: User-Agent inferred from URL client marker.
     return try {
         when {
             "c=IOS" in directUrl || "c=ios" in directUrl -> YouTubeClient.IOS.userAgent

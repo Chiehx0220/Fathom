@@ -66,7 +66,7 @@ fun HistoryDbHelper.clearHistory() {
 internal fun HistoryDbHelper.historyCards(): List<VideoCard> = runBlocking { viewHistory().getAllHistory().first().toVideoCards() }
 
 internal fun List<VideoHistoryEntry>.toVideoCards(): List<VideoCard> {
-    // Duplicate rows (legacy whole-link id): latest wins.
+    // Duplicate rows (bare and whole-link ids): latest wins.
     val seen = HashSet<String>()
     return mapNotNull { entry ->
         val url = videoIdToUrl(entry.videoId, entry.serviceId)

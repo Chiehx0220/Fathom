@@ -5,9 +5,6 @@ import io.github.aedev.flow.content.Image
 import org.junit.Test
 
 class NoThumbnailTest {
-    private val legacyPlaceholder =
-        "https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?q=80&w=300&auto=format&fit=crop"
-
     private fun image(url: String) = Image(url)
 
     @Test
@@ -17,13 +14,6 @@ class NoThumbnailTest {
         assertThat(WebFormat.getThumbnailUrl(emptyList<Image>())).isEqualTo("")
         assertThat(WebFormat.hasThumbnail(null as String?)).isFalse()
         assertThat(WebFormat.hasThumbnail(emptyList<Image>())).isFalse()
-    }
-
-    @Test
-    fun `the placeholder saved by earlier builds also reads as no image`() {
-        assertThat(WebFormat.getThumbnailUrl(legacyPlaceholder)).isEqualTo("")
-        assertThat(WebFormat.hasThumbnail(legacyPlaceholder)).isFalse()
-        assertThat(WebFormat.getThumbnailUrl(listOf(image(legacyPlaceholder)))).isEqualTo("")
     }
 
     @Test
