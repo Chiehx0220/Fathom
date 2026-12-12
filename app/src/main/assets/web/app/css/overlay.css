@@ -86,6 +86,6 @@ body[data-input="keys"] .confirm-acts .btn.sel { box-shadow: 0 0 0 3px var(--s3)
 .queue-card .btn.off { opacity: 0.4; }
 .queue-no { display: grid; flex: none; width: 20px; place-items: center; align-self: center; color: var(--mute); font-size: 13px; }
 .queue-no .i { color: var(--acc); font-size: 20px; }
-.queue-start { padding: 0 var(--pad-x) 12px; }
+.queue-start { padding: 14px var(--pad-x) 12px; }
 /* Path glyph: optical size match. */
 .queue-start svg.i { width: 20px; height: 20px; }

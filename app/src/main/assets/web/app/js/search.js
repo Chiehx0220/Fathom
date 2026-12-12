@@ -50,9 +50,9 @@ register('search', {
             .filter(([id, , list]) => id === 'videos' || list?.length);
         const firstKind = kinds.find((k) => k[2] && k[2].length);
         const type = kinds.some((k) => k[0] === params.type) ? params.type : firstKind ? firstKind[0] : 'videos';
-        const pills = kinds.length > 1 ? tabRow(kinds.map(([id, label]) => pill(label, null, id === type,
-            () => { location.hash = '#/search?q=' + enc(q) + (id === 'videos' ? '' : '&type=' + id); }, 'kind-' + id))) : null;
-        const before = [field, pills].filter(Boolean);
+        const pills = tabRow(kinds.map(([id, label]) => pill(label, null, id === type,
+            () => { location.hash = '#/search?q=' + enc(q) + (id === 'videos' ? '' : '&type=' + id); }, 'kind-' + id)));
+        const before = [field, pills];
         if (type !== 'videos') {
             const cards = (type === 'channels' ? first.channels : first.playlists).map(type === 'channels' ? channelCard : playlistCard);
             root.replaceChildren(...before, h('div', { class: 'grid' }, cards));

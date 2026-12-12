@@ -25,8 +25,8 @@ const ownPlaylistHead = (id, meta) => {
 };
 
 // Header placeholder with real buttons (layout parity).
-const ghostHead = (...buttons) => ghost.quiet(h('div', { class: 'head' },
-    h('h1', { style: 'min-width:200px' }, ghost.line()), h('span', { class: 'card-meta', style: 'min-width:120px' }, ghost.line('short')), h('span', { class: 'grow' }), ...buttons));
+const ghostHead = (...buttons) => ghost.quiet(h('div', { class: 'head', style: 'flex-wrap:nowrap' },
+    h('h1', { style: 'flex:0 1 200px' }, ghost.line()), h('span', { class: 'card-meta', style: 'flex:0 1 120px' }, ghost.line('short')), h('span', { class: 'grow' }), ...buttons));
 
 register('mylist', {
     async render(root, params, scope) {

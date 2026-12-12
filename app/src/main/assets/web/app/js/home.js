@@ -20,8 +20,8 @@ const PREVIEW_MAX = 36;
 // Recommendation grace period before early paint (cold build: seconds).
 const PICKS_GRACE_MS = 400;
 // Optional shelves of the last visit (skeleton layout).
-const RESUME_KEY = 'ft.home.resume';
-const LATER_KEY = 'ft.home.later';
+const RESUME_KEY = 'fathom.home.resume';
+const LATER_KEY = 'fathom.home.later';
 const remember = (key, present) => local.set(key, present ? '1' : '0');
 const recall = (key) => local.get(key) === '1';
 

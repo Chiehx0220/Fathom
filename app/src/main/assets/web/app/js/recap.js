@@ -1,6 +1,7 @@
 // Recap: figures, single-series bars, ranked lists.
 import { api } from './api.js';
 import { register } from './screens.js';
+import { ghost } from './ghost.js';
 import { pill, empty, link } from './ui.js';
 import { t, h } from './util.js';
 
@@ -93,7 +94,16 @@ const cards = (body) => {
     return out;
 };
 
+const skeleton = () => {
+    const card = (wide, count) => h('section', { class: 'stat-card' + (wide ? ' wide' : '') }, Array.from({ length: count }, (_, i) => ghost.line(i ? 'short' : '')));
+    return [h('div', { class: 'head' }, h('h1', {}, t('recap'))),
+        ghost.quiet(h('div', { class: 'pills' }, [t('recap_month'), t('recap_year'), t('recap_all')].map((label, i) => pill(label, null, i === 0, null)))),
+        ghost.quiet(h('div', { class: 'pills filters' }, [1, 2, 3].map(() => pill('          ', null, false, null)))),
+        ghost.quiet(h('div', { class: 'stat-grid' }, [card(true, 3), card(false, 5), card(false, 5)]))];
+};
+
 register('recap', {
+    skeleton,
     async render(root, params, scope) {
         const body = await api.recap(params.p);
         if (!scope.live()) return;
