@@ -52,14 +52,19 @@ const chooseService = (anchor) => {
 // Watch route: origin tab active.
 let origin = 'home';
 
+// Lit tab memo: pop on change.
+let litTab = '';
 export const renderTop = () => {
     const shown = route.name === 'watch' ? origin : route.name;
+    const lit = TABS.find((tab) => tab.match.includes(shown))?.name || '';
+    const moved = lit !== litTab;
+    litTab = lit;
     const top = $('#top');
     const searching = shown === 'search';
     top.replaceChildren(
         h('a', { class: 'brand', href: '#/home', 'aria-label': t('brand_home') }, brandMark(), h('span', {}, appName())),
         h('nav', { class: 'tabs' }, TABS.map((tab) => h('a', {
-            class: 'tab' + (tab.match.includes(shown) ? ' on' : ''), href: '#/' + tab.name, data: { f: '', key: 'tab-' + tab.name },
+            class: 'tab' + (tab.match.includes(shown) ? ' on' + (moved ? ' pop' : '') : ''), href: '#/' + tab.name, data: { f: '', key: 'tab-' + tab.name },
         }, icon(tab.icon, tab.match.includes(shown) ? 'fill' : ''), h('span', {}, tab.label)))),
         h('div', { class: 'tools' },
             h('button', { type: 'button', class: 'chip', data: { f: '', key: 'source' }, onclick: (e) => chooseService(e.currentTarget) },
@@ -128,6 +133,7 @@ const arrive = (key) => {
 const revive = (root, { nodes, at }) => {
     const { key, life } = current;
     kept.delete(key);
+    root.classList.add('calm');
     root.replaceChildren(...nodes);
     screenSelect = life.select;
     arrive(key);
@@ -150,9 +156,16 @@ const build = async (root) => {
     if (screen.ready) screen.ready(root, params);
 };
 
+// Same screen, other tab or filter (watch: morph instead).
+const sameScreen = (name) => name === route.name && name !== 'watch';
+
 const swap = () => {
     const reload = fresh;
     const { name, params } = parse();
+    const calm = !!current && sameScreen(name);
+    $('#screen').classList.toggle('calm', calm);
+    $('#screen').dataset.dir = calm && tabStep ? (tabStep > 0 ? 'next' : 'prev') : '';
+    tabStep = 0;
     const screen = screens[name] || screens.home;
     const key = name + '?' + Object.keys(params).sort().map((k) => k + '=' + params[k]).join('&');
     if (current) {
@@ -193,16 +206,26 @@ const rank = (name) => {
 let picked = null;
 addEventListener('click', (event) => { picked = /** @type {Element} */ (event.target).closest?.('.card, .row-item')?.querySelector('.thumb') || null; }, true);
 
+// Tab step: clicked pill versus lit pill, slide direction.
+let tabStep = 0;
+addEventListener('click', (event) => {
+    const pill = /** @type {Element} */ (event.target).closest?.('.pills .pill');
+    const row = pill?.parentElement?.closest('.pills');
+    const pills = row ? [...row.querySelectorAll('.pill')] : [];
+    const lit = pills.findIndex((el) => el.classList.contains('on'));
+    tabStep = pill && lit >= 0 ? pills.indexOf(pill) - lit : 0;
+}, true);
+
 // Browser-animated back swipe.
 let swiped = false;
 addEventListener('popstate', (event) => { swiped = !!event.hasUAVisualTransition; });
 
 // Route change: View Transition; elsewise immediate (redraw, motion off, unsupported).
 const show = () => {
-    const still = !current || fresh || swiped || !document.startViewTransition || motion.still();
+    const { name } = parse();
+    const still = !current || fresh || swiped || !document.startViewTransition || motion.still() || sameScreen(name);
     swiped = false;
     if (still) return swap();
-    const { name } = parse();
     const step = rank(name) - rank(route.name);
     document.documentElement.dataset.slide = step > 0 ? 'next' : step < 0 ? 'prev' : '';
     // Visible player: own morph instead.

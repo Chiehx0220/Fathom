@@ -1,16 +1,19 @@
 /* Shared motion: route change, entrance, press, hover. Component open states: owning stylesheet. Motion off: shell.css, motion in layout.js. */
 
-/* Route change. `data-slide` (router): slide direction by tab order. Top bar, tab pill, player (watch.css): own groups. */
+/* Route change. `data-slide` (router): slide direction by tab order. Top bar, tab bar, tab pill, player (watch.css): own groups. */
 #top { view-transition-name: top; }
 .tab.on { view-transition-name: tab-on; }
 html[data-slide="next"] { --dir: 1; }
 html[data-slide="prev"] { --dir: -1; }
 ::view-transition { pointer-events: none; }
 ::view-transition-group(*) { animation-duration: 0.5s; animation-timing-function: var(--spring); }
+/* Bars: no geometry tween (scrollbar width change). */
+::view-transition-group(top), ::view-transition-group(tabs) { animation-duration: 0s; }
 ::view-transition-old(root) { animation: 0.18s var(--ease) both page-out; }
-::view-transition-new(root) { animation: 0.5s var(--spring) both page-in; }
+::view-transition-new(root) { animation: 0.4s var(--ease) both page-in; }
 @keyframes page-out { to { opacity: 0; translate: calc(var(--dir, 0) * -56px) 0; scale: 0.98; } }
-@keyframes page-in { from { opacity: 0; translate: calc(var(--dir, 0) * 72px) 16px; } }
+/* Tab step: sideways; else lift. */
+@keyframes page-in { from { opacity: 0; translate: calc(var(--dir, 0) * 72px) calc((1 - max(var(--dir, 0), -1 * var(--dir, 0))) * 16px); } }
 
 /* Entrance: staggered rise. */
 :is(.card, .row-item):not(.ghost), :is(.set-card, .menu-item, .pill, .shelf-head, .channel-head, .hero:not(.ghost), .empty) { animation: rise-in 0.55s var(--spring) backwards; }
@@ -25,6 +28,16 @@ html[data-slide="prev"] { --dir: -1; }
   &:nth-child(8) { animation-delay: 280ms; }
   &:nth-child(n + 9) { animation-delay: 320ms; }
 }
+
+/* Calm swap (restored screen, same-screen tab or filter): no entrance replay. */
+#screen.calm :is(.card, .row-item, .set-card, .menu-item, .pill, .shelf-head, .channel-head, .hero, .empty):not(.ghost) { animation: none; }
+#screen.calm > :is(.head, .pills, .pill-rows, .searchbar, .channel-head, .queue-start, .set-head) { animation: none; }
+/* Tab content slide, direction by tab order (`data-dir`, `--tab-dir`). */
+#screen[data-dir="next"] { --tab-dir: 1; }
+#screen[data-dir="prev"] { --tab-dir: -1; }
+#screen.calm > :not(.head, .pills, .pill-rows, .searchbar, .channel-head, .queue-start, .set-head, .loading, .ghost) { animation: tab-in 0.3s var(--ease) backwards; }
+.tab-in { animation: tab-in 0.3s var(--ease) backwards; }
+@keyframes tab-in { from { opacity: 0; translate: calc(var(--tab-dir, 0) * 28px) 0; } }
 
 /* Scroll-linked unfold. */
 @supports (animation-timeline: view()) {
@@ -47,5 +60,5 @@ html[data-slide="prev"] { --dir: -1; }
 }
 
 /* Switched on. */
-:is(.tab, .btn, .pill).on .i { animation: pop-in 0.55s var(--spring); }
+:is(.btn, .pill).on .i, .tab.on.pop .i { animation: pop-in 0.55s var(--spring); }
 @keyframes pop-in { from { scale: 0.3; rotate: -30deg; } }

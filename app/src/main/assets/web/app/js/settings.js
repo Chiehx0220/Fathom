@@ -277,6 +277,7 @@ const frame = (panels) => {
     let query = '';
     const none = h('p', { class: 'set-none', hidden: true }, t('settings_no_match'));
     const tabs = panels.map((panel) => pill(t('settings_group_' + panel.id), null, false, () => { input.value = ''; query = ''; lastPanel = panel.id; apply(); }, 'panel-' + panel.id));
+    let shown = null;
     const apply = () => {
         const current = panels.some((panel) => panel.id === lastPanel) ? lastPanel : panels[0].id;
         let any = false;
@@ -290,6 +291,17 @@ const frame = (panels) => {
             if (selected) tabs[i].setAttribute('aria-current', 'page'); else tabs[i].removeAttribute('aria-current');
         });
         none.hidden = !query || any;
+        // Tab change: panel slide-in.
+        if (!query && shown && shown !== current) {
+            const panel = panels.find((p) => p.id === current);
+            if (panel) {
+                panel.el.style.setProperty('--tab-dir', String(Math.sign(panels.indexOf(panel) - panels.findIndex((p) => p.id === shown))));
+                panel.el.classList.remove('tab-in');
+                void panel.el.offsetWidth;
+                panel.el.classList.add('tab-in');
+            }
+        }
+        shown = query ? null : current;
     };
     const input = h('input', { type: 'search', placeholder: t('search_settings'), 'aria-label': t('search_settings'),
         oninput: () => { query = input.value.trim().toLowerCase(); apply(); } });

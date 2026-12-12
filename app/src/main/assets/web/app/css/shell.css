@@ -1,6 +1,6 @@
 /* App shell: page base, top bar, focus, shared pieces. */
 * { box-sizing: border-box; margin: 0; }
-html { background: var(--bg); scroll-behavior: smooth; }
+html { background: var(--bg); scroll-behavior: smooth; overflow-x: clip; }
 body { min-height: 100vh; background: var(--bg); color: var(--fg); font: 400 15px/1.4 Roboto, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
 button, a, input { font: inherit; color: inherit; }
 a { text-decoration: none; }
@@ -27,7 +27,7 @@ button { cursor: pointer; }
     .watch-aside:hover { transition-duration: 0.2s; }
   }
 }
-#screen { min-height: calc(100vh - var(--bar-h)); outline: none; padding-bottom: 96px; }
+#screen { min-height: calc(100vh - var(--bar-h)); outline: none; overflow-x: clip; padding-bottom: 96px; }
 body[data-input="pointer"] { cursor: auto; }
 .row [data-f] { scroll-margin-top: calc(var(--bar-h) + 84px); }
 body[data-input="keys"] { cursor: none; }
@@ -44,7 +44,7 @@ body[data-input="keys"] { cursor: none; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .brand, .tabs, .tools { background: var(--s1); } }
 .brand { justify-self: start; display: flex; align-items: center; gap: 10px; padding: 0 18px 0 11px; font-size: 18px; font-weight: 500; color: var(--fg); }
 .brand-mark { width: 32px; height: 32px; display: block; flex: none; }
-.tabs { display: flex; align-items: center; gap: 4px; padding: 0 6px; }
+.tabs { display: flex; align-items: center; gap: 4px; padding: 0 6px; view-transition-name: tabs; }
 .tab { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: var(--mute); font-weight: 500; white-space: nowrap; transition: background 0.15s, color 0.15s; }
 .tab:hover { background: var(--isle-hover); color: var(--fg); }
 .tab.on { background: var(--fg); color: var(--bg); }
@@ -97,6 +97,8 @@ body[data-input="keys"] .field.sel, body[data-input="keys"] .row-item.sel { box-
 .card-meta .gh::before { width: 42%; height: 0.7em; top: calc(0.5lh - 0.35em); }
 .ghost .thumb, .hero.ghost, .gh::before, [inert] .avatar { background: linear-gradient(100deg, var(--s2) 30%, color-mix(in srgb, var(--fg) 7%, var(--s2)) 50%, var(--s2) 70%) 0 0 / 300% 100%; animation: ghost-sweep 1.4s linear infinite; }
 @keyframes ghost-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+/* Placeholder entry delay 200 ms. */
+.ghost:not(.sk-out, .sk-gone) { animation: fade-in 0.2s 0.2s backwards; }
 /* Placeholder exit: sk-out over item, sk-gone surplus. */
 .ghost.sk-gone, .ghost.sk-out { pointer-events: none; animation: fade-out 0.2s var(--ease) forwards; }
 .ghost.sk-out { position: absolute; inset: 0; }
