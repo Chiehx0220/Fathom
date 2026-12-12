@@ -333,6 +333,7 @@ class PlayerPreferences(
         val MINI_PLAYER_SHOW_SKIP_CONTROLS = booleanPreferencesKey("mini_player_show_skip_controls")
         val MINI_PLAYER_SHOW_NEXT_PREV_CONTROLS = booleanPreferencesKey("mini_player_show_next_prev_controls")
         val MINI_PLAYER_CONTINUE_WATCHING_ENABLED = booleanPreferencesKey("mini_player_continue_watching_enabled")
+        val CONTINUE_WATCHING_DISMISSED = stringPreferencesKey("continue_watching_dismissed")
         val MINIMIZE_TO_AUDIO_BAR = booleanPreferencesKey("minimize_to_audio_bar")
         val SHOW_RESTORED_MUSIC_MINI_PLAYER = booleanPreferencesKey("show_restored_music_mini_player")
         val OPEN_MUSIC_PLAYER_ON_PLAY = booleanPreferencesKey("open_music_player_on_play")
@@ -645,6 +646,8 @@ class PlayerPreferences(
         // Remember playback speed
         val PAUSE_MUSIC_WHEN_MUTED = device(booleanPreferencesKey("pause_music_when_muted"))
         val PAUSE_VIDEO_WHEN_MUTED = device(booleanPreferencesKey("pause_video_when_muted"))
+        val RESUME_REWIND_SECONDS = device(intPreferencesKey("resume_rewind_seconds"))
+        val RESUME_REWIND_MIN_PAUSE_SECONDS = device(intPreferencesKey("resume_rewind_min_pause_seconds"))
         val MUSIC_SIDE_SWIPES = device(booleanPreferencesKey("music_side_swipes"))
         val MUSIC_SPEED_SWIPE = device(booleanPreferencesKey("music_speed_swipe"))
         val MUSIC_VOLUME_SWIPE = device(booleanPreferencesKey("music_volume_swipe"))
@@ -3569,6 +3572,30 @@ class PlayerPreferences(
         }
     }
 
+    /** Seconds a video jumps back when it plays again after a pause; 0 turns it off (#2731). */
+    val resumeRewindSeconds: Flow<Int> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> (preferences[DeviceKeys.RESUME_REWIND_SECONDS] ?: 0).coerceAtLeast(0) }
+            .distinctUntilChanged()
+
+    suspend fun setResumeRewindSeconds(seconds: Int) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.RESUME_REWIND_SECONDS] = seconds.coerceAtLeast(0)
+        }
+    }
+
+    /** How long the pause must have lasted before [resumeRewindSeconds] applies. */
+    val resumeRewindMinPauseSeconds: Flow<Int> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> (preferences[DeviceKeys.RESUME_REWIND_MIN_PAUSE_SECONDS] ?: 30).coerceAtLeast(0) }
+            .distinctUntilChanged()
+
+    suspend fun setResumeRewindMinPauseSeconds(seconds: Int) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.RESUME_REWIND_MIN_PAUSE_SECONDS] = seconds.coerceAtLeast(0)
+        }
+    }
+
     /** Whether a song blends into the next (#1675). Before the switch, a length above 0 seconds meant on. */
     val musicCrossfadeEnabled: Flow<Boolean> =
         context.playerPreferencesDataStore.data
@@ -5834,6 +5861,17 @@ class PlayerPreferences(
     suspend fun setMiniPlayerContinueWatchingEnabled(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.MINI_PLAYER_CONTINUE_WATCHING_ENABLED] = enabled
+        }
+    }
+
+    /** The restored mini player the viewer closed, as `videoId@positionMs`; it stays away until that video moves on. */
+    val continueWatchingDismissed: Flow<String?> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.CONTINUE_WATCHING_DISMISSED] }
+
+    suspend fun setContinueWatchingDismissed(key: String) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.CONTINUE_WATCHING_DISMISSED] = key
         }
     }
 

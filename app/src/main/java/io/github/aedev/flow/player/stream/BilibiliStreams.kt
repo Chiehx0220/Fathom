@@ -1,6 +1,7 @@
 package io.github.aedev.flow.player.stream
 
 import io.github.aedev.flow.bilibili.BilibiliRef
+import io.github.aedev.flow.player.quality.VideoDecoderSupport
 import io.github.aedev.flow.player.stream.model.AudioStream
 import io.github.aedev.flow.player.stream.model.VideoStream
 
@@ -24,6 +25,7 @@ internal fun VodFromBilibili.buildStreams(): BilibiliStreams {
             preferredQuality = preferredQuality,
             preferredAudioLanguage = preferredAudioLanguage,
             preferredCodecKey = preferredCodecKey,
+            offered = VideoDecoderSupport::offers,
         )
     return BilibiliStreams(videoStreams, audioStreams, selected.first, selected.second)
 }

@@ -46,6 +46,7 @@ import io.github.aedev.flow.player.audio.AudioEffectsEntryPoint
 import io.github.aedev.flow.player.audio.AudioFeaturesManager
 import io.github.aedev.flow.player.audio.AudioSessionAnnouncer
 import io.github.aedev.flow.player.audio.VideoMutePause
+import io.github.aedev.flow.player.audio.VideoResumeRewind
 import io.github.aedev.flow.player.audio.eq.EqualizerAudioProcessor
 import io.github.aedev.flow.player.cache.DiskReadAhead
 import io.github.aedev.flow.player.cache.PlayerCacheManager
@@ -54,6 +55,8 @@ import io.github.aedev.flow.player.config.VideoSizeCap
 import io.github.aedev.flow.player.config.resetVideoSizeTo
 import io.github.aedev.flow.player.error.PlayerDiagnostics
 import io.github.aedev.flow.player.error.PlayerErrorHandler
+import io.github.aedev.flow.player.error.ReloadBackoff
+import io.github.aedev.flow.player.error.awaitReloadTurn
 import io.github.aedev.flow.player.factory.BandwidthSeedRecorder
 import io.github.aedev.flow.player.factory.LoadControlFactory
 import io.github.aedev.flow.player.factory.PlayerFactory
@@ -113,9 +116,11 @@ import io.github.aedev.flow.player.surface.SurfaceManager
 import io.github.aedev.flow.player.surface.VideoSurfacePolicy
 import io.github.aedev.flow.player.tracker.PlaybackTracker
 import io.github.aedev.flow.utils.FlowCrashHandler
+import io.github.aedev.flow.utils.NetworkConnectivityObserver
 import io.github.aedev.flow.utils.NetworkState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -131,6 +136,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -278,6 +284,10 @@ class EnhancedPlayerManager private constructor() {
     @Volatile
     var watchedSuggestionsSource: WatchedSuggestionsSource? = null
 
+    /** Set by the DI graph; null until then, when a background handoff starts from the beginning as before. */
+    @Volatile
+    var resumePositionSource: ResumePositionSource? = null
+
     // Coroutine scope
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val sabrStall = SabrStallWatcher(scope)
@@ -361,6 +371,7 @@ class EnhancedPlayerManager private constructor() {
         )
     private val mainHandler = Handler(Looper.getMainLooper())
     private var pendingReloadJob: Job? = null
+    private val reloadBackoff = ReloadBackoff()
     private var advanceWakeLock: PowerManager.WakeLock? = null
 
     private fun isOnMainThread(): Boolean = Looper.myLooper() == Looper.getMainLooper()
@@ -963,7 +974,10 @@ class EnhancedPlayerManager private constructor() {
 
         val prefs = PlayerPreferences(context)
         built.launch { prefs.videoStableVolume.collect(::applyStableVolume) }
-        player?.let { VideoMutePause.attach(it, prefs.pauseVideoWhenMuted, built) }
+        player?.let {
+            val rewind = VideoResumeRewind.attach(it, prefs.resumeRewindSeconds, prefs.resumeRewindMinPauseSeconds, built)
+            VideoMutePause.attach(it, prefs.pauseVideoWhenMuted, built, onPausedForMute = rewind::forget)
+        }
         built.launch {
             prefs.sponsorBlockEnabled.collect { isEnabled ->
                 sponsorBlockHandler?.setEnabled(isEnabled)
@@ -2265,9 +2279,11 @@ class EnhancedPlayerManager private constructor() {
         autoplayCountdownController.stop()
     }
 
+    /** @param resume start where history left the video; a queue advance starts from the beginning. */
     private fun playVideoFromServiceLayer(
         video: Video,
         reason: String,
+        resume: Boolean = false,
     ) {
         val context = appContext ?: return
         val resumeInAudioOnly = audioOnlyMode.isActive
@@ -2299,6 +2315,7 @@ class EnhancedPlayerManager private constructor() {
                             error = null,
                         )
 
+                    val startPositionMs = if (resume) resumePositionSource?.resumePositionMs(video.id) ?: 0L else 0L
                     val localCopyPath = localCopySource?.localCopyPath(video.id)
                     if (localCopyPath != null) {
                         if (shouldAbortServicePlaybackLoad(video.id, reason, checkpoint = "local-copy")) {
@@ -2313,7 +2330,7 @@ class EnhancedPlayerManager private constructor() {
                             videoId = video.id,
                             filePath = localCopyPath,
                             savedSegments = null,
-                            preservePosition = null,
+                            preservePosition = startPositionMs.takeIf { it > 0L },
                             subtitles = local?.captions.orEmpty(),
                         )
                         local?.offsetMs?.takeIf { it != 0L }?.let(::setSubtitleOffset)
@@ -2379,7 +2396,7 @@ class EnhancedPlayerManager private constructor() {
                         prepareExtractedStreams(
                             videoId = enrichedVideo.id,
                             extracted = extraction,
-                            startPositionMs = 0L,
+                            startPositionMs = startPositionMs,
                             keepAudioOnly = resumeInAudioOnly,
                             beforeCommit = { !shouldAbortServicePlaybackLoad(video.id, reason, checkpoint = "before-commit") },
                         )
@@ -2461,6 +2478,7 @@ class EnhancedPlayerManager private constructor() {
                 preferredQuality = preferredQuality,
                 preferredAudioLanguage = preferredAudioLanguage,
                 preferredCodecKey = preferredCodecKey,
+                offered = VideoDecoderSupport::offers,
             )
         if (!beforeCommit()) return false
         setStreams(
@@ -2611,6 +2629,7 @@ class EnhancedPlayerManager private constructor() {
                     preferredQuality = preferredQuality,
                     preferredAudioLanguage = preferredAudioLanguage,
                     preferredCodecKey = preferredCodecKey,
+                    offered = VideoDecoderSupport::offers,
                 )
             ResolvedStreamData(
                 enrichedVideo = enrichedVideo,
@@ -3601,7 +3620,7 @@ class EnhancedPlayerManager private constructor() {
             )
         ) {
             autoNextLog("continueVideoPlaybackInBackground service-load current=${current.id}")
-            playVideoFromServiceLayer(current, reason = "background-handoff-unprepared")
+            playVideoFromServiceLayer(current, reason = "background-handoff-unprepared", resume = true)
             return
         }
         resumePlaybackIfStalled(p)
@@ -3918,10 +3937,20 @@ class EnhancedPlayerManager private constructor() {
 
     private fun reloadPlaybackManager() {
         pendingReloadJob?.cancel()
-        pendingReloadJob =
-            scope.launch {
+        val videoId = currentVideoId
+        val waitMs = reloadBackoff.nextDelayMs(SystemClock.elapsedRealtime(), videoId)
+        val job =
+            scope.launch(start = CoroutineStart.LAZY) {
                 try {
-                    delay(PlayerConfig.ERROR_RETRY_DELAY_MS)
+                    if (reloadBackoff.isFirst(waitMs)) {
+                        delay(waitMs)
+                    } else {
+                        PlayerDiagnostics.logWarning(TAG, "Reloads keep failing; the next waits ${waitMs}ms or for the connection")
+                        awaitReloadTurn(waitMs, connectivityChanges())
+                        // A stream loaded meanwhile, by the user or another recovery, has done this reload's job.
+                        val loadedMeanwhile = player?.let { it.playbackState != Player.STATE_IDLE } == true
+                        if (currentVideoId != videoId || loadedMeanwhile) return@launch
+                    }
 
                     val pos = player?.currentPosition ?: 0L
                     player?.stop()
@@ -3949,14 +3978,21 @@ class EnhancedPlayerManager private constructor() {
                     }
 
                     currentVideoStream?.let { loadMediaInternal(it, currentAudioStream, pos) }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Error reloading", e)
                     onPlaybackShutdown()
                 } finally {
-                    pendingReloadJob = null
+                    if (pendingReloadJob === coroutineContext[Job]) pendingReloadJob = null
                 }
             }
+        pendingReloadJob = job
+        job.start()
     }
+
+    private fun connectivityChanges(): Flow<Boolean> =
+        appContext?.let { NetworkConnectivityObserver(it).observeReachability() } ?: emptyFlow()
 
     private fun attemptQualityDowngrade() {
         val newStream = qualityManager?.attemptQualityDowngrade()

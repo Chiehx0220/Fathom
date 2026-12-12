@@ -37,7 +37,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **118** (1144 changed lines). New files: **316**.
+- Modified upstream files: **118** (1145 changed lines). New files: **317**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
@@ -92,10 +92,10 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | ui/screens/player/PlaybackPreparer.kt | 6 | 2 |
 | ui/screens/player/effects/WatchProgressSaveEffect.kt | 6 | 2 |
 | utils/YouTubeLink.kt | 8 | 0 |
+| data/local/migrations/Migrations.kt | 7 | 0 |
 | data/video/downloader/work/DownloadTransfer.kt | 7 | 0 |
 | player/stream/InnerTubeVideoStreamExtractor.kt | 7 | 0 |
 | ui/screens/player/PlaybackLoadController.kt | 6 | 1 |
-| data/local/migrations/Migrations.kt | 6 | 0 |
 | sync/mapping/SimpleMappers.kt | 6 | 0 |
 | ui/AppHooks.kt | 2 | 4 |
 | ui/components/videoplayer/settings/PlayerSettingsSheet.kt | 6 | 0 |

@@ -25,6 +25,20 @@ private const val NIGHTLY_CHANNEL = "nightly"
 private const val GITHUB_JSON = "application/vnd.github+json"
 private const val HTTP_NOT_FOUND = 404
 
+/**
+ * Asks GitHub every time, but lets it answer "unchanged": a stored copy is never trusted without
+ * asking, and when the release has not changed its JSON is not downloaded again.
+ */
+private val ALWAYS_REVALIDATE = CacheControl.Builder().maxAge(0, TimeUnit.SECONDS).build()
+
+internal fun releaseRequest(url: String): Request =
+    Request
+        .Builder()
+        .url(url)
+        .header("Accept", GITHUB_JSON)
+        .cacheControl(ALWAYS_REVALIDATE)
+        .build()
+
 /** How the automatic checks space themselves out and which releases they may show. */
 internal object UpdateSchedule {
     val COOLDOWN_MS: Long = TimeUnit.HOURS.toMillis(12)
@@ -117,13 +131,7 @@ class UpdateRepository
         private suspend fun fetchLocked(): AppRelease? {
             val body =
                 withContext(Dispatchers.IO) {
-                    val request =
-                        Request
-                            .Builder()
-                            .url(if (isNightly) NIGHTLY_RELEASE_API else STABLE_RELEASE_API)
-                            .header("Accept", GITHUB_JSON)
-                            .cacheControl(CacheControl.FORCE_NETWORK)
-                            .build()
+                    val request = releaseRequest(if (isNightly) NIGHTLY_RELEASE_API else STABLE_RELEASE_API)
                     client.newCall(request).execute().use { response ->
                         when {
                             response.code == HTTP_NOT_FOUND -> null

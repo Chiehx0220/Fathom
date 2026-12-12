@@ -11,6 +11,19 @@ import io.github.aedev.flow.ui.components.shared.playbackSpeedLabel
 import io.github.aedev.flow.utils.LanguageCatalog
 import io.github.aedev.flow.utils.formatMultiplierLabel
 
+/** How long a pause must last before a video rewinds on resume: seconds, then minutes and seconds. */
+@Composable
+internal fun resumeRewindPauseLabel(seconds: Int): String {
+    val minutes = seconds / 60
+    val rest = seconds % 60
+    return when {
+        seconds <= 0 -> stringResource(R.string.settings_resume_rewind_any_pause)
+        minutes == 0 -> pluralStringResource(R.plurals.player_settings_autoplay_countdown_seconds_template, seconds, seconds)
+        rest == 0 -> pluralStringResource(R.plurals.duration_minutes, minutes, minutes)
+        else -> stringResource(R.string.duration_minutes_seconds, minutes, rest)
+    }
+}
+
 @Composable
 internal fun countdownLabel(seconds: Int): String =
     if (seconds <= 0) {
@@ -59,25 +72,6 @@ internal fun subtitleLanguageLabel(code: String): String =
         stringResource(R.string.player_settings_subtitle_language_none)
     } else {
         LanguageCatalog.displayName(code)
-    }
-
-@Composable
-internal fun shortsModeLabel(
-    mode: String,
-    seconds: Int,
-): String =
-    when (mode) {
-        ShortsPlaybackModes.AUTO_NEXT -> {
-            stringResource(R.string.player_settings_shorts_playback_mode_auto_next)
-        }
-
-        ShortsPlaybackModes.AUTO_INTERVAL -> {
-            pluralStringResource(R.plurals.player_settings_shorts_playback_mode_auto_interval_summary, seconds, seconds)
-        }
-
-        else -> {
-            stringResource(R.string.player_settings_shorts_playback_mode_loop)
-        }
     }
 
 @Composable

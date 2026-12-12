@@ -1717,6 +1717,7 @@
     <string name="player_settings_shorts_continue_into_feed">Continue with recommendations</string>
     <string name="player_settings_shorts_continue_into_feed_subtitle">Keep playing recommended Shorts when a queue ends</string>
     <string name="player_settings_shorts_playback_mode_title">Shorts Playback Mode</string>
+    <string name="shorts_playback_mode">Playback mode</string>
     <string name="player_settings_shorts_playback_mode_loop">Loop (repeat current short)</string>
     <string name="player_settings_shorts_playback_mode_auto_next">Auto Play Next (advance to next short)</string>
     <string name="player_settings_shorts_playback_mode_auto_interval">Auto-scroll after custom time</string>
@@ -1908,6 +1909,7 @@
     <string name="player_settings_auto_enable_subtitles">Turn Captions On Automatically</string>
     <string name="player_settings_auto_enable_subtitles_subtitle">Turn on captions in your preferred language</string>
     <string name="player_settings_video_codec">Default Video Codec</string>
+    <string name="quality_codec_av1_no_hardware">%1$s. No hardware AV1 here, so another codec plays</string>
     <string name="player_settings_video_codec_dialog_title">Default Video Codec</string>
     <string name="player_settings_video_codec_dialog_body">The codec Flow picks first. You can still choose any codec from the quality menu. H.264 plays smoothest on most devices. AV1 and VP9 use less data but need more power.</string>
     <string name="player_settings_video_codec_auto_desc">Let the app choose (prefers H.264)</string>
@@ -2355,6 +2357,7 @@
     <string name="location_label">Location</string>
     <string name="video_download_location_label">Video download location</string>
     <string name="music_download_location_label">Music download location</string>
+    <string name="music_download_location_summary">Songs and audio-only downloads</string>
     <string name="internal_app_storage_label">Internal App Storage</string>
     <string name="preferences_header">Preferences</string>
     <string name="default_video_quality_label">Default Video Quality</string>
@@ -2741,6 +2744,12 @@
     <string name="settings_pause_music_muted_title">Pause music when muted</string>
     <string name="settings_pause_video_muted_title">Pause video when muted</string>
     <string name="settings_pause_music_muted_summary">Resume when the volume comes back</string>
+    <string name="settings_resume_rewind_title">Rewind on resume</string>
+    <string name="settings_resume_rewind_summary">Jump back when a paused video plays again</string>
+    <string name="settings_resume_rewind_min_pause_title">Minimum pause</string>
+    <string name="settings_resume_rewind_min_pause_summary">Rewind only after a pause this long</string>
+    <string name="settings_resume_rewind_any_pause">Any pause</string>
+    <string name="duration_minutes_seconds">%1$d min %2$d s</string>
     <string name="settings_music_resume_title">Resume podcasts and long tracks</string>
     <string name="settings_music_resume_summary">Start tracks over 10 minutes where you left off</string>
     <string name="home_new_videos">New videos</string>
@@ -3385,6 +3394,7 @@
     <string name="linked_store_webdav">WebDAV folder</string>
     <string name="linked_store_lan">This network</string>
     <string name="linked_synced_at">Synced %1$s</string>
+    <string name="linked_tried_no_device">Tried %1$s, no device on this network</string>
     <string name="linked_group">Group</string>
     <string name="linked_where_it_syncs">Where it syncs</string>
     <string name="linked_recovery_words">Recovery words</string>
@@ -5401,6 +5411,16 @@
         <item quantity="other">Imported %d playlists</item>
     </plurals>
     <string name="playlist_share_failed">Couldn\'t share the playlist</string>
+    <string name="playlist_cover">Playlist cover</string>
+    <string name="playlist_cover_automatic">Automatic</string>
+    <string name="playlist_cover_first_song">The first song\'s cover</string>
+    <string name="playlist_cover_first_video">The first video\'s thumbnail</string>
+    <string name="playlist_cover_from_song">Use a song\'s cover</string>
+    <string name="playlist_cover_from_video">Use a video\'s thumbnail</string>
+    <string name="playlist_cover_from_playlist">Pick one from this playlist</string>
+    <string name="playlist_cover_image">Choose an image</string>
+    <string name="playlist_cover_image_supporting">From your device</string>
+    <string name="playlist_cover_image_failed">Couldn\'t use that image</string>
     <string name="playlist_import_not_a_playlist">This file isn\'t a Flow playlist</string>
     <string name="playlist_import_too_new">This playlist needs a newer version of Flow</string>
     <string name="playlist_import_empty">This playlist has no videos to import</string>
