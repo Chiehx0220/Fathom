@@ -76,6 +76,7 @@
     <string name="playlist_import_not_a_playlist">Bu dosya bir Fathom oynatma listesi değil</string>
     <string name="scrobbling_import_offer_body">Fathom, geçen yıl en çok dinlediğin 20 sanatçıyı favori sanatçılarına ekler. Bunlardan herhangi birini daha sonra kaldırabilirsin.</string>
     <string name="discord_presence_playing_fallback">Fathom\'da oynatılıyor</string>
+    <string name="player_frame_saved">Kare, Pictures/Fathom klasörüne kaydedildi</string>
     <string name="discord_status_text_footer">Fathom\'un kendi metnini korumak için bir satırı boş bırakın. {title}, {artist}, {album} ve {url} çalan içerikten doldurulur.</string>
     <string name="export_watch_history_desc">YouTube geçmişini JSON dosyası olarak dışa aktar (LibreTube ve Fathom\'a içe aktarılabilir)</string>
     <string name="whats_new_in_flow">Fathom\'daki yenilikler</string>
