@@ -1,5 +1,5 @@
 // Recap: figures, single-series bars, ranked lists.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 
 const spent = (ms) => {
@@ -8,6 +8,7 @@ const spent = (ms) => {
 };
 const readable = (name) => name.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 const locale = () => document.documentElement.lang || 'en';
+/** @param {string} key @param {Intl.DateTimeFormatOptions} [options] */
 const monthName = (key, options = { year: 'numeric', month: 'short' }) => new Date(key + '-01T00:00:00').toLocaleDateString(locale(), options);
 
 const card = (title, wide, ...body) => h('section', { class: 'stat-card' + (wide ? ' wide' : '') }, h('h2', {}, title), body);
@@ -107,4 +108,3 @@ FT.register('recap', {
             body.periodEmpty ? FT.empty('calm', FT.t('recap_period_empty')) : h('div', { class: 'stat-grid' }, cards(body)));
     },
 });
-})();

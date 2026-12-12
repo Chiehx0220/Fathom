@@ -1,18 +1,22 @@
 // Shorts: queue and playback flow, keys, route; queue state and actions phone-side.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 
 const MORE_WHEN_LEFT = 6;
 const SEEK_STEP = 5;
 
+/** @type {any} */
 let view = null;
 // Reel resumed on return.
+/** @type {any} */
 let lastId = null;
 
 const stage = (scope) => {
     let items = [];
     let at = 0;
+    /** @type {any} */
     let media = null;
+    /** @type {any} */
     let reel = null; // { item, info, signals, events }
     let autoNext = false;
     let interval = 0;
@@ -79,10 +83,10 @@ const stage = (scope) => {
         details.commentsOpen(open);
         if (reel) comments.load(reel.item.url);
         // Advance deferred while open (phone sheet parity).
-        if (!open && autoNext && media && media.ended) step(1);
+        if (!open && autoNext && media?.ended) step(1);
     };
 
-    // Element stays pooled: previous slide keeps its frame.
+    // Pooled element: last frame retained.
     const leave = () => {
         if (!reel || !media) return;
         reel.signals.left((media.currentTime || 0) * 1000, (media.duration || 0) * 1000);
@@ -237,4 +241,3 @@ FT.command.hook = (name) => {
     if (name === 'back') return view.back();
     return false;
 };
-})();

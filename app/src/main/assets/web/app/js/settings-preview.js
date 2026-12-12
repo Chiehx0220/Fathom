@@ -1,5 +1,5 @@
 // Theme preview: home-screen miniature on a 1280×780 grid; unit `--u` (css/settings.css).
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 
 const u = (n) => `calc(${n} * var(--u))`;
@@ -56,7 +56,7 @@ const top = (profile) => [
     box('pv-ink', 92, 34, 62, 12),
     box('pv-isle', 420, 12, 425, 56, 28),
     box('pv-active', 427, 19, 96, 42),
-    [[427, 28, 'pv-on'], [527, 28, 'pv-soft'], [627, 42, 'pv-soft'], [741, 28, 'pv-soft']].map(([x, label, cls]) => [
+    /** @type {[number, number, string][]} */ ([[427, 28, 'pv-on'], [527, 28, 'pv-soft'], [627, 42, 'pv-soft'], [741, 28, 'pv-soft']]).map(([x, label, cls]) => [
         box(cls, x + 21, 31, 18, 18, 6),
         box(cls, x + 47, 35, label, 10),
     ]),
@@ -84,4 +84,3 @@ FT.themePreview = () => {
     el.paint(FT.layout.current());
     return el;
 };
-})();

@@ -1,9 +1,9 @@
-// jsdom page: real shell (index.html) + script bundle; `open(options)` → { window, FT, requests, settle }; `closeAll()` after each test.
+// jsdom page: real shell (index.html) + modules bundled by esbuild; `open(options)` → { window, FT, requests, settle }; `closeAll()` after each test.
 
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
-const { ROOT, bundleFiles } = require('./harness');
+const { ROOT, bundle: bundleOf } = require('./harness');
 
 const WEB = path.join(ROOT, 'app/src/main/assets/web');
 const read = (file) => fs.readFileSync(path.join(WEB, file), 'utf8');
@@ -22,15 +22,17 @@ const shell = (services) =>
     .replace('{{services}}', JSON.stringify(services))
     .replace('{{strings}}', strings());
 
-const bundle = () => bundleFiles().map(read).join('\n');
+const bundle = () => bundleOf(['main.js']);
 
 // routes: { '/api/v1/home': body | (params) => body | { status, body } }; unknown paths answer 404.
-const respond = (routes, requests) => async (input) => {
+const respond = (routes, requests) => async (input, init) => {
   const url = new URL(String(input), 'http://localhost');
   const params = Object.fromEntries(url.searchParams);
-  requests.push({ path: url.pathname, params });
+  requests.push({ path: url.pathname, params, signal: init && init.signal });
   let answer = routes[url.pathname];
   if (typeof answer === 'function') answer = answer(params);
+  const aborted = init && init.signal && new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
+  if (aborted) answer = await Promise.race([aborted, answer]);
   const failed = answer && answer.status;
   const status = failed ? answer.status : answer === undefined ? 404 : 200;
   const body = failed ? answer.body : answer;
@@ -87,8 +89,6 @@ const open = async ({
     },
   });
   const { window } = dom;
-  // The bundle reads its own `?v=` from the script tag that loads it.
-  Object.defineProperty(window.document, 'currentScript', { value: { src: 'http://localhost/app.js?v=test' }, configurable: true });
   window.eval(bundle());
   // Pending fetches and the renders they unlock.
   const settle = async (rounds = 12) => { for (let i = 0; i < rounds; i++) await new Promise((resolve) => setTimeout(resolve, 2)); };

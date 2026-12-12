@@ -1,8 +1,9 @@
 // Platform refusal: watch-page substitute, reset and retry flow.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 
 // Pending reload intent: { url, reset }.
+/** @type {{ url: string, reset: boolean } | null} */
 let intent = null;
 
 const hintOf = (block) => {
@@ -72,15 +73,14 @@ const show = (root, url, block, still, scope) => {
 FT.blocked = {
     // Video detail; null: refusal rendered.
     async video(root, service, url, scope) {
-        const pending = intent && intent.url === url ? intent : null;
+        const pending = intent?.url === url ? intent : null;
         intent = null;
         try {
-            return await FT.api.video(service, url, !!pending);
+            return await scope.api.video(service, url, !!pending);
         } catch (error) {
             if (!error.block) throw error;
-            if (scope.live()) show(root, url, error.block, !!(pending && pending.reset), scope);
+            if (scope.live()) show(root, url, error.block, !!pending?.reset, scope);
             return null;
         }
     },
 };
-})();

@@ -1,5 +1,5 @@
 // AiSList flagged-channel labels and notices; phone-side matching.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 
 // channel url → 'warn' | 'block' | null
@@ -12,7 +12,7 @@ const verdict = (channel) => (channel ? verdicts.get(channel) : Promise.resolve(
 
 FT.aiList = {
     card(el) {
-        const meta = el.item && el.item.channelId && FT.$('.card-meta', el);
+        const meta = el.item?.channelId && FT.$('.card-meta', el);
         if (!meta) return;
         verdict(el.item.channelId).then((kind) => {
             if (kind && !FT.$('.ai-tag', meta)) meta.prepend(h('span', { class: 'ai-tag' }, FT.t('ai_suspected')));
@@ -38,4 +38,3 @@ FT.aiList = {
 };
 
 FT.events.on('settings', () => FT.aiList.reset());
-})();

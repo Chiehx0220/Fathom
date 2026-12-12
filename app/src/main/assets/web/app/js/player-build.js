@@ -1,9 +1,9 @@
 // Per-video player build: modules, skin, media, bindings.
-(() => {
+import { FT } from './ft.js';
 const P = FT.playerCore;
 
-// Lazy player modules (1.8 MB), versioned by /app.js ?v=.
-const APP_VERSION = new URL(document.currentScript.src).searchParams.get('v') || '';
+// Lazy player modules (1.8 MB), versioned by FT_CONFIG.version.
+const APP_VERSION = window.FT_CONFIG.version || '';
 const vendor = (path) => `/vendor/videojs/${path}?v=${APP_VERSION}`;
 const SKIN_TAG = 'video-skin';
 const LIVE_BUTTON = 'media-live-button';
@@ -49,7 +49,7 @@ const publishMediaSession = (info) => {
         navigator.mediaSession.metadata = new MediaMetadata({
             title: info.title || '', artist: info.channelName || '', artwork: info.thumbnailUrl ? [{ src: info.thumbnailUrl }] : [],
         });
-    } catch (e) {}
+    } catch {}
 };
 
 // 16:9 frame within bleed tolerance: no letterbox.
@@ -82,7 +82,7 @@ const teardown = () => {
     P.menu.stop();
     if (P.tree) {
         // Stop before removal (audio leak).
-        try { P.tree.media.pause(); P.tree.media.removeAttribute('src'); } catch (e) {}
+        try { P.tree.media.pause(); P.tree.media.removeAttribute('src'); } catch {}
         if (P.tree.chapterUrl) URL.revokeObjectURL(P.tree.chapterUrl);
         P.tree.host.remove();
         P.tree = null;
@@ -98,9 +98,9 @@ const addLiveButton = (root) => {
 };
 
 // Post-connect shadow-root injection.
-const skinReady = (skin) => new Promise((resolve) => {
+const skinReady = (skin) => new Promise((/** @type {(value?: any) => void} */ resolve) => {
     const started = performance.now();
-    const check = () => ((skin.shadowRoot && skin.shadowRoot.firstElementChild) || performance.now() - started > 3000 ? resolve() : requestAnimationFrame(check));
+    const check = () => (skin.shadowRoot?.firstElementChild || performance.now() - started > 3000 ? resolve() : requestAnimationFrame(check));
     check();
 });
 
@@ -143,7 +143,7 @@ const build = async (info, way, owner) => {
         if (castButton) {
             const open = (e) => { e.preventDefault(); e.stopImmediatePropagation(); FT.cast.open(info); };
             castButton.addEventListener('click', open, true);
-            castButton.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') open(e); }, true);
+            castButton.addEventListener('keydown', (e) => { if (/** @type {KeyboardEvent} */ (e).key === 'Enter' || /** @type {KeyboardEvent} */ (e).key === ' ') open(e); }, true);
         }
     }
     P.menu.watch();
@@ -163,4 +163,3 @@ const media = async (way) => {
 };
 
 FT.playerCore.build = { build, teardown, publishMediaSession, media };
-})();

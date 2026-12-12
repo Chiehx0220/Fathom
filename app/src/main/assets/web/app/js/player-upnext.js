@@ -1,11 +1,12 @@
 // Up-next card on ended: shown in full dock, kept through mini.
-(() => {
+import { FT } from './ft.js';
 const P = FT.playerCore;
 const h = FT.h;
 // Fallback: detail without a delay.
 const UP_NEXT_SECONDS = 8;
 // Phone autoplay delay; 0: immediate.
 const delay = () => P.current?.info?.autoplayDelaySeconds ?? UP_NEXT_SECONDS;
+/** @type {any} */
 let upNext = null; // { el, next, play, fill, secs, timer, endAt, shown }
 
 const halt = () => {
@@ -118,7 +119,7 @@ FT.playerCore.upNext = {
     schedule,
     cancel,
     sync,
-    active: () => !!upNext && upNext.shown,
+    active: () => !!upNext?.shown,
     // Back/Escape: in-place cancel (true: consumed).
     back(name) {
         if (!upNext || !upNext.shown || name !== 'back') return false;
@@ -126,4 +127,3 @@ FT.playerCore.upNext = {
         return true;
     },
 };
-})();

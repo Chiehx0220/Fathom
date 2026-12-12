@@ -1,5 +1,6 @@
-// Focus engine: geometric key/remote selection; data-f stops, optional [data-zone] regions, per-stop `el.command(name)`.
-(() => {
+// Focus engine: geometric key/remote selection; `data-f` stops, `[data-zone]` regions, `el.command(name)`.
+import { FT } from './ft.js';
+/** @type {{ el: any, trap: any, memory: Map<string, string>, routeKey: string }} */
 const state = { el: null, trap: null, memory: new Map(), routeKey: '' };
 
 const visible = (el) => {
@@ -24,6 +25,7 @@ const neighbour = (from, all, dir) => {
     const c = box(from);
     const horizontal = dir === 'left' || dir === 'right';
     const sign = dir === 'right' || dir === 'down' ? 1 : -1;
+    /** @type {any} */
     let best = null;
     let bestScore = Infinity;
     for (const el of all) {
@@ -71,6 +73,7 @@ const entry = (inside, target, from, dir) => {
 const across = (from, all, dir) => {
     const zone = zoneOf(from);
     const here = box(zone);
+    /** @type {any} */
     let target = null;
     let best = Infinity;
     for (const other of new Set(all.map(zoneOf))) {
@@ -79,7 +82,7 @@ const across = (from, all, dir) => {
         if (d !== null && d < best) { best = d; target = other; }
     }
     const back = wayBack.get(zone);
-    const returning = back && back.dir === dir && all.includes(back.el) && reachable(back.el, dir) && gap(here, box(zoneOf(back.el)), dir) !== null ? back.el : null;
+    const returning = back?.dir === dir && all.includes(back.el) && reachable(back.el, dir) && gap(here, box(zoneOf(back.el)), dir) !== null ? back.el : null;
     let next = returning;
     if (!next && target) next = entry(all.filter((el) => zoneOf(el) === target), target, from, dir);
     // Unzoned stops (top bar): vertical only (tall region row tolerance).
@@ -118,15 +121,15 @@ FT.focus = {
         const content = all.filter((el) => !inTop(el));
         const lead = content[0];
         // Pill row: active tab focus
-        const current = lead && lead.matches('.pill') ? content.find((el) => el.matches('.pill.on')) : null;
-        const pick = current || (lead && lead.matches('.field') ? content.find((el) => el.matches('.row-item, .card')) || lead : lead || all[0]);
+        const current = lead?.matches('.pill') ? content.find((el) => el.matches('.pill.on')) : null;
+        const pick = current || (lead?.matches('.field') ? content.find((el) => el.matches('.row-item, .card')) || lead : lead || all[0]);
         if (pick) FT.focus.select(pick, options);
         return pick || null;
     },
 
     // Remember selection per screen.
     remember() {
-        if (state.routeKey && state.el && state.el.dataset.key && !inTop(state.el)) state.memory.set(state.routeKey, state.el.dataset.key);
+        if (state.routeKey && state.el?.dataset.key && !inTop(state.el)) state.memory.set(state.routeKey, state.el.dataset.key);
     },
 
     // Post-draw selection: restored, else first control.
@@ -191,7 +194,7 @@ const DIRECTIONS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowR
 FT.command = (name) => {
     setInput('keys');
     if (FT.command.hook && FT.command.hook(name)) return;
-    if (state.el && state.el.command && state.el.command(name)) return;
+    if (state.el?.command?.(name)) return;
     if (name === 'ok') FT.focus.activate();
     else if (name === 'menu') FT.menu.forSelected();
     else if (name === 'back') FT.back();
@@ -201,12 +204,12 @@ FT.command = (name) => {
 document.addEventListener('keydown', (e) => {
     // Focused player consumed shortcut: skip.
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-    const inField = e.target && e.target.matches && e.target.matches('input, textarea, select');
+    const inField = /** @type {any} */ (e.target)?.matches?.('input, textarea, select');
     const dir = DIRECTIONS[e.key];
     if (inField) {
         // Text field keys retained; up/down leave, Escape releases.
-        if (e.key === 'Escape') { e.target.blur(); FT.focus.select(e.target.closest('[data-f]'), { reveal: true }); e.preventDefault(); }
-        else if (dir === 'up' || dir === 'down') { e.target.blur(); FT.command(dir); e.preventDefault(); }
+        if (e.key === 'Escape') { const t = /** @type {HTMLElement} */ (e.target); t.blur(); FT.focus.select(t.closest('[data-f]'), { reveal: true }); e.preventDefault(); }
+        else if (dir === 'up' || dir === 'down') { /** @type {HTMLElement} */ (e.target).blur(); FT.command(dir); e.preventDefault(); }
         return;
     }
     if (dir) { FT.command(dir); e.preventDefault(); }
@@ -228,7 +231,6 @@ document.addEventListener('mousemove', (e) => {
 document.addEventListener('mouseover', (e) => {
     // Scroll-induced mouseover ignored.
     if (document.body.dataset.input !== 'pointer') return;
-    const stop = e.target.closest && e.target.closest('[data-f]');
+    const stop = /** @type {Element | null} */ (e.target)?.closest?.('[data-f]');
     if (stop && stop !== state.el && (!state.trap || state.trap.contains(stop))) FT.focus.select(stop);
 });
-})();

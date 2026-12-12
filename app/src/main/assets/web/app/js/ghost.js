@@ -1,5 +1,5 @@
 // Placeholders from real builders over ghost items.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 
 const lines = (box, count) => box.replaceChildren(...Array.from({ length: count }, () => h('i', { class: 'gh' })));
@@ -22,7 +22,7 @@ const fill = (host) => {
     FT.afterLayout(() => {
         for (let n = 0; n < FILL_MAX && host.isConnected; n++) {
             const last = host.lastElementChild;
-            const r = last && last.getBoundingClientRect();
+            const r = last?.getBoundingClientRect();
             // No tail, hidden host, or covered.
             if (!r || !r.height || r.top >= innerHeight || r.left >= innerWidth) break;
             host.append(last.cloneNode(true));
@@ -115,4 +115,3 @@ FT.pending = (host, count, rows) => {
         },
     };
 };
-})();

@@ -19,7 +19,7 @@ internal val LOCAL_ROUTES: List<RouteSpec> =
         page("/thumbnails", Access.CROSS_ORIGIN) { reply, params -> handleThumbnailsProxy(reply, params) }
         page("/image-proxy", Access.CROSS_ORIGIN) { reply, params -> handleImageProxy(reply, params) }
         page("/app.css") { reply, _ -> handleAppCss(reply) }
-        page("/app.js") { reply, _ -> handleAppJs(reply) }
+        page("/js/{file...}") { reply, _ -> handleAppModule(reply, requestPath) }
         ARTWORK_PATHS.forEach { path -> page(path) { reply, _ -> handleArtwork(reply, path) } }
         page(ICON_PATH) { reply, _ -> handleAppIcon(reply) }
 

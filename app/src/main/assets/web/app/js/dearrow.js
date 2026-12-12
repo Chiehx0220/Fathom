@@ -1,5 +1,5 @@
 // DeArrow titles and thumbnails on YouTube cards; phone lookup.
-(() => {
+import { FT } from './ft.js';
 const YOUTUBE_ID = /^[\w-]{11}$/;
 
 // id → { title?, thumbnailUrl? } | null
@@ -39,4 +39,3 @@ FT.dearrow = {
 };
 
 FT.events.on('settings', () => FT.dearrow.reset());
-})();

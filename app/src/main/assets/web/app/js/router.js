@@ -1,5 +1,5 @@
 // No-reload router: screen = { render(root, params, scope), skeleton?(params, scope), keepFor?(params), ready? }.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 const screens = {};
 // Per-key offset; manual restoration: browser's precedes `hashchange`.
@@ -11,6 +11,7 @@ const kept = new Map();
 const KEPT_MAX = 4;
 // Kept-page lifetime.
 FT.KEEP_MS = 30 * 60 * 1000;
+/** @type {any} */
 let current = null;
 let fresh = false;
 
@@ -66,9 +67,11 @@ FT.renderTop = renderTop;
 
 // Screen scope: disposal, subscriptions (paused while kept), selection, resume.
 const lifeOf = () => {
-    const life = { alive: true, disposers: [], subs: [], resumes: [], select: null };
+    /** @type {{ alive: boolean, disposers: Function[], subs: any[], resumes: Function[], select: any, abort: AbortController, scope?: any }} */
+    const life = { alive: true, disposers: [], subs: [], resumes: [], select: null, abort: new AbortController() };
     life.scope = {
         live: () => life.alive,
+        api: FT.api.under(life.abort.signal),
         dispose: (fn) => { life.disposers.push(fn); },
         subscribe: (start) => { if (life.alive) life.subs.push({ start, stop: start() }); },
         onSelect: (fn) => { life.select = fn; FT.screenSelect = fn; },
@@ -83,6 +86,7 @@ const unpause = (life, age) => {
 };
 const end = (life) => {
     life.alive = false;
+    life.abort.abort();
     pause(life);
     life.disposers.splice(0).forEach((fn) => fn());
 };
@@ -175,11 +179,13 @@ const rank = (name) => {
     return i < 0 ? TABS.length : i + (TABS[i].name === name ? 0 : 0.5);
 };
 
-// Clicked thumbnail: morph source into the watch slot.
+// Morph source: clicked thumbnail.
+/** @type {any} */
+/** @type {any} */
 let picked = null;
-addEventListener('click', (event) => { picked = event.target.closest?.('.card, .row-item')?.querySelector('.thumb') || null; }, true);
+addEventListener('click', (event) => { picked = /** @type {Element} */ (event.target).closest?.('.card, .row-item')?.querySelector('.thumb') || null; }, true);
 
-// Back swipe already animated by the browser.
+// Browser-animated back swipe.
 let swiped = false;
 addEventListener('popstate', (event) => { swiped = !!event.hasUAVisualTransition; });
 
@@ -195,8 +201,9 @@ const show = () => {
     const from = name === 'watch' && picked?.isConnected && FT.$('.stage')?.hidden !== false ? picked : null;
     picked = null;
     if (from) from.style.viewTransitionName = 'morph';
+    /** @type {any} */
     let slot = null;
-    // Render promise not returned: screen frozen until the callback settles.
+    // Render promise unreturned (else frozen frame until resolve).
     const transition = document.startViewTransition(() => {
         swap();
         if (from) {
@@ -218,7 +225,7 @@ FT.forgetScreens = () => [...kept.keys()].forEach(dropKept);
 
 // Selection funnel: player ring state.
 FT.onSelect = (el) => {
-    document.body.classList.toggle('player-mode', !!el && el.matches('.watch-slot'));
+    document.body.classList.toggle('player-mode', !!el?.matches('.watch-slot'));
     if (FT.screenSelect) FT.screenSelect(el);
 };
 
@@ -237,7 +244,7 @@ FT.setService = (id) => {
 // Back: menu, fullscreen, history.
 FT.back = () => {
     if (FT.menu.isOpen()) { FT.menu.close(); return; }
-    if (FT.player && FT.player.isFullscreen()) { FT.player.fullscreen(false); return; }
+    if (FT.player?.isFullscreen()) { FT.player.fullscreen(false); return; }
     if (FT.route.name === 'home') return;
     if (history.length > 1) history.back();
     else location.hash = '#/home';
@@ -248,4 +255,3 @@ FT.start = () => {
     addEventListener('hashchange', show);
     show();
 };
-})();

@@ -1,8 +1,7 @@
 // FT.playerCore: shared player state and helpers.
 // Module-private state excluded.
-// Order: WebAssets APP_JS_FILES.
-(() => {
 // Placeholder media while idle.
+import { FT } from './ft.js';
 const IDLE = {
     paused: true, currentTime: 0, duration: 0, volume: 1, muted: false,
     play: () => Promise.resolve(), pause() {}, addEventListener() {}, removeEventListener() {},
@@ -12,14 +11,16 @@ let hudTimer = 0;
 
 const P = FT.playerCore = {
     // { host, skin, media, chapterUrl }; host.store: fullscreen, renditions, tracks
+    /** @type {any} */
     tree: null,
     // { service, url, info, chapters, segments, chapterTrack }
+    /** @type {any} */
     current: null,
     // 'off' | 'full' | 'mini'; written only by P.dock.set
     dockMode: 'off',
 
     // Live room stream (no time slider, seeking or speed).
-    isLive: () => !!(P.tree && P.tree.skin.hasAttribute('data-live')),
+    isLive: () => !!P.tree?.skin.hasAttribute('data-live'),
 
     stage: () => FT.$('#stage'),
     media: () => (P.tree ? P.tree.media : IDLE),
@@ -33,8 +34,8 @@ const P = FT.playerCore = {
         hudTimer = setTimeout(() => { box.hidden = true; }, 1100);
     },
 
-    isFullscreen: () => document.body.classList.contains('remote-fs') || !!document.fullscreenElement || !!document.webkitFullscreenElement
-        || !!(P.tree && P.tree.host.store && P.tree.host.store.isFullscreen),
+    isFullscreen: () => document.body.classList.contains('remote-fs') || !!document.fullscreenElement || !!(/** @type {any} */ (document)).webkitFullscreenElement
+        || !!P.tree?.host.store?.isFullscreen,
 
     track(kind, label, lang, src, isDefault) {
         const el = document.createElement('track');
@@ -46,4 +47,3 @@ const P = FT.playerCore = {
         return el;
     },
 };
-})();

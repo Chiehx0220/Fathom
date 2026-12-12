@@ -1,5 +1,5 @@
 // Theme = palette + mode, attributes on <html> (FT_setTheme, index.html); styles in tokens.css; per-browser.
-(() => {
+import { FT } from './ft.js';
 
 const root = document.documentElement;
 
@@ -18,6 +18,7 @@ FT.palettes = [
 FT.modes = [['light', FT.t('mode_light')], ['dark', FT.t('mode_dark')], ['oled', FT.t('mode_oled')], ['auto', FT.t('mode_auto')]];
 
 // Chosen palette while another is previewed.
+/** @type {any} */
 let chosen = null;
 
 FT.theme = {
@@ -43,8 +44,6 @@ FT.theme = {
 };
 
 // Auto follows browser scheme changes.
-const preference = window.matchMedia && matchMedia('(prefers-color-scheme: dark)');
-if (preference && preference.addEventListener) {
-    preference.addEventListener('change', () => { if (FT.theme.mode() === 'auto') window.FT_setTheme(FT.theme.palette(), 'auto'); });
-}
-})();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    if (FT.theme.mode() === 'auto') window.FT_setTheme(FT.theme.palette(), 'auto');
+});

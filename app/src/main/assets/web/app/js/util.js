@@ -1,5 +1,5 @@
 // Shared helpers on FT.
-const FT = (window.FT = window.FT || {});
+import { FT } from './ft.js';
 
 FT.$ = (selector, root = document) => root.querySelector(selector);
 FT.$$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
@@ -32,11 +32,14 @@ FT.h = (tag, props, ...kids) => {
 };
 
 // Browser storage; blocked: read null, write ignored.
-FT.local = {
-    get: (key) => { try { return localStorage.getItem(key); } catch (e) { return null; } },
-    set: (key, value) => { try { localStorage.setItem(key, value); } catch (e) {} },
-    remove: (key) => { try { localStorage.removeItem(key); } catch (e) {} },
-};
+const storage = (area) => ({
+    get: (key) => { try { return area().getItem(key); } catch (e) { return null; } },
+    set: (key, value) => { try { area().setItem(key, value); } catch {} },
+    remove: (key) => { try { area().removeItem(key); } catch {} },
+});
+FT.local = storage(() => localStorage);
+// Per tab.
+FT.session = storage(() => sessionStorage);
 
 // Material icon by name (bundled font); transport glyphs: filled.
 const FILLED = new Set(['play_arrow', 'pause']);
@@ -55,15 +58,15 @@ FT.pathIcon = (d) => {
 };
 
 // Build-specific app name (server-filled meta).
-FT.appName = () => document.querySelector('meta[name="application-name"]').content;
+FT.appName = () => /** @type {HTMLMetaElement} */ (document.querySelector('meta[name="application-name"]')).content;
 
 // Fathom mark from <link rel=icon>: header = tab.
-FT.brandMark = () => FT.h('img', { class: 'brand-mark', src: document.querySelector('link[rel="icon"]').href, alt: '', width: 32, height: 32 });
+FT.brandMark = () => FT.h('img', { class: 'brand-mark', src: /** @type {HTMLLinkElement} */ (document.querySelector('link[rel="icon"]')).href, alt: '', width: 32, height: 32 });
 
 FT.enc = encodeURIComponent;
 
 // Load fade-in (capture phase; load does not bubble).
-for (const type of ['load', 'error']) document.addEventListener(type, (e) => { if (e.target.tagName === 'IMG') e.target.classList.add('ld'); }, true);
+for (const type of ['load', 'error']) document.addEventListener(type, (e) => { const t = /** @type {Element} */ (e.target); if (t.tagName === 'IMG') t.classList.add('ld'); }, true);
 
 // Card picture: YouTube hq720 → hqdefault (480x360, cover-cropped, ~90% fewer bytes); other hosts unchanged.
 FT.cardThumb = (url) => (url || '').replace(/^(https:\/\/i\.ytimg\.com\/vi\/[\w-]+\/)hq720\.jpg$/, '$1hqdefault.jpg');
@@ -97,7 +100,7 @@ const codesFor = (tag) => {
     return [parts.join('_'), base];
 };
 const pickLang = () => {
-    const tags = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+    const tags = navigator.languages?.length ? navigator.languages : [navigator.language || 'en'];
     for (const tag of tags) {
         const found = codesFor(tag).find((code) => STRINGS[code]);
         if (found) return found;
@@ -165,6 +168,7 @@ FT.frame = (fn) => {
 FT.phoneLookup = (load, { max = 50, wait = 40 } = {}) => {
     const cache = new Map();
     let waiting = new Map();
+    /** @type {any} */
     let active = null; // null until the phone answers
     let timer = 0;
     const flush = async () => {
@@ -197,7 +201,7 @@ FT.phoneLookup = (load, { max = 50, wait = 40 } = {}) => {
 // Clipboard copy: execCommand fallback (navigator.clipboard needs secure context).
 FT.copyText = async (text) => {
     try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
+        if (navigator.clipboard?.writeText) {
             await navigator.clipboard.writeText(text);
             return true;
         }
@@ -217,7 +221,7 @@ FT.copyText = async (text) => {
     return false;
 };
 
-// Description/comment text by ApiRenderer type: YouTube HTML, Bilibili plain; plain '<' never markup; links in new tab.
+// Description/comment text by ApiRenderer type (YouTube HTML, Bilibili plain); links in new tab.
 FT.description = (text, type) => {
     const box = FT.h('div');
     if (type === 'html' && text) {

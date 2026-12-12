@@ -1,5 +1,5 @@
 // Search: suggestions, result kinds, video list.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 
 const searchField = (value) => {
@@ -15,7 +15,10 @@ const suggestions = (history, onChange) => {
     return h('div', { class: 'suggest' }, history.map((q) => {
         const row = h('div', { class: 'suggest-row' },
             h('button', { type: 'button', class: 'suggest-item', data: { f: '', key: 'q:' + q }, onclick: () => { location.hash = '#/search?q=' + FT.enc(q); } }, FT.icon('history'), h('span', {}, q)),
-            h('button', { type: 'button', class: 'suggest-del', 'aria-label': FT.t('remove_query', { query: q }), data: { f: '', key: 'del:' + q }, onclick: () => FT.api.forgetSearch(q).then(() => { row.remove(); onChange(); }) }, FT.icon('close')));
+            h('button', {
+                type: 'button', class: 'suggest-del', 'aria-label': FT.t('remove_query', { query: q }), data: { f: '', key: 'del:' + q },
+                onclick: () => FT.api.forgetSearch(q).then(() => { row.remove(); onChange(); }),
+            }, FT.icon('close')));
         return row;
     }));
 };
@@ -35,10 +38,10 @@ FT.register('search', {
         root.replaceChildren(field, FT.ghost.quiet(FT.tabRow(['videos', 'channels', 'playlists']
             .map((id, i) => FT.pill(FT.t(id), null, i === 0, null, 'ghost-' + id)))), FT.ghostBody(FT.layout.current() === 'grid'));
         // Result kinds from first page, videos first.
-        const first = await FT.api.search(service, q, null);
+        const first = await scope.api.search(service, q, null);
         if (!scope.live()) return;
         const kinds = [['videos', FT.t('videos'), first.videos], ['channels', FT.t('channels'), first.channels], ['playlists', FT.t('playlists'), first.playlists]]
-            .filter(([id, , list]) => id === 'videos' || (list && list.length));
+            .filter(([id, , list]) => id === 'videos' || list?.length);
         const firstKind = kinds.find((k) => k[2] && k[2].length);
         const type = kinds.some((k) => k[0] === params.type) ? params.type : firstKind ? firstKind[0] : 'videos';
         const pills = kinds.length > 1 ? FT.tabRow(kinds.map(([id, label]) => FT.pill(label, null, id === type,
@@ -55,10 +58,9 @@ FT.register('search', {
             empty: { art: 'search', title: FT.t('no_results'), text: FT.t('no_results_hint', { query: q }) },
             async fetch(cursor) {
                 if (!cursor && !served) { served = true; return { items: first.videos || [], next: first.nextPage }; }
-                const body = await FT.api.search(service, q, cursor);
+                const body = await scope.api.search(service, q, cursor);
                 return { items: body.videos || [], next: body.nextPage };
             },
         }, scope);
     },
 });
-})();

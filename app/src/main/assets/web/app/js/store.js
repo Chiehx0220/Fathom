@@ -1,7 +1,7 @@
 // Persisted: chosen source.
-(() => {
+import { FT } from './ft.js';
 
-const services = (window.FT_CONFIG && window.FT_CONFIG.services) || [[0, 'YouTube']];
+const services = (window.FT_CONFIG?.services) || [[0, 'YouTube']];
 FT.services = services.map(([id, name]) => ({ id, name }));
 
 FT.store = {
@@ -21,4 +21,3 @@ FT.store = {
 FT.remote = { active: false };
 // Phone-local browser flag.
 FT.onPhone = () => ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-})();

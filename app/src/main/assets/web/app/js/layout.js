@@ -1,8 +1,8 @@
 // Layout: "tv" = shelves + detail pane, "grid" = grids, "auto" follows (hover: hover) and (pointer: fine); persisted per browser.
-(() => {
+import { FT } from './ft.js';
 
 const KEY = 'fathom-layout';
-const pointer = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)');
+const pointer = matchMedia('(hover: hover) and (pointer: fine)');
 
 FT.layouts = [['auto', FT.t('layout_auto')], ['grid', FT.t('layout_grid')], ['tv', FT.t('layout_tv')]];
 
@@ -14,7 +14,7 @@ FT.layout = {
     current() {
         const mode = FT.layout.mode();
         if (mode !== 'auto') return mode;
-        return pointer && pointer.matches ? 'grid' : 'tv';
+        return pointer.matches ? 'grid' : 'tv';
     },
     setMode(id) {
         if (!FT.layouts.some(([mode]) => mode === id)) return;
@@ -45,4 +45,3 @@ FT.motion = {
 };
 reduced.addEventListener?.('change', paintMotion);
 paintMotion();
-})();

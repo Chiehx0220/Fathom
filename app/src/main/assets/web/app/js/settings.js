@@ -1,8 +1,9 @@
 // Settings: tabbed card panels, cross-tab search, undoable changes; scope: browser (look) / phone.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 
 const PANELS = ['appearance', 'content', 'services', 'focus', 'device'];
+/** @type {any} */
 let lastPanel = null;
 
 // `{icon}` placeholder → glyph.
@@ -314,7 +315,7 @@ FT.register('settings', {
             ['services', [extra.sponsorBlock, extra.community, extra.aiList]],
             ['focus', [deep, extra.wellbeing]],
             ['device', deviceSections()],
-        ].map(([id, sections]) => [id, sections.filter(Boolean)])
+        ].map(([id, sections]) => [id, /** @type {any[]} */ (sections).filter(Boolean)])
             .filter(([, sections]) => sections.length)
             .map(([id, sections]) => panelOf(id, sections));
 
@@ -330,4 +331,3 @@ FT.register('settings', {
         if (deep) scope.subscribe(deep.follow);
     },
 });
-})();

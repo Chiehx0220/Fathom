@@ -1,7 +1,8 @@
 // Chapters, SponsorBlock segments, skip button.
-(() => {
+import { FT } from './ft.js';
 const P = FT.playerCore;
 const h = FT.h;
+/** @type {any} */
 let skipTarget = null;
 
 const vttTime = (sec) => {
@@ -31,7 +32,7 @@ const addTrack = () => {
 const placeMarks = () => {
     const p = P.media();
     if (!P.tree || !P.current || !P.current.segments.length || !p.duration) return;
-    const slider = P.tree.skin.shadowRoot && P.tree.skin.shadowRoot.querySelector('media-time-slider');
+    const slider = P.tree.skin.shadowRoot?.querySelector('media-time-slider');
     if (!slider) return;
     slider.querySelectorAll('.sb-mark').forEach((m) => m.remove());
     for (const seg of P.current.segments) {
@@ -127,4 +128,3 @@ FT.playerCore.segments = {
         if (target) P.media().currentTime = target.s;
     },
 };
-})();

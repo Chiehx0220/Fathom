@@ -78,7 +78,7 @@ internal fun RequestContext.handleAppFont(
     reply.sendBytes(200, bytes, "font/woff2", mapOf("Cache-Control" to IMMUTABLE))
 }
 
-// SPA shell, CSS, JS: ?v= cache busting ([WebAssets.appVersion]), immutable max-age.
+// SPA shell, CSS, ES modules: ?v= cache busting ([WebAssets.appVersion]), immutable max-age.
 internal fun RequestContext.handleAppShell(reply: Reply) {
     reply.send(200, WebShell.appPage(), "text/html; charset=UTF-8")
 }
@@ -87,6 +87,17 @@ internal fun RequestContext.handleAppCss(reply: Reply) {
     reply.send(200, WebAssets.appCss, "text/css; charset=UTF-8", IMMUTABLE)
 }
 
-internal fun RequestContext.handleAppJs(reply: Reply) {
-    reply.send(200, WebAssets.appJs, "application/javascript; charset=UTF-8", IMMUTABLE)
+private val MODULE_NAME = Regex("""/js/([A-Za-z0-9._-]+\.js)""")
+
+/** ES module [path] (`/js/<name>.js`); imports carry the same `?v=`. */
+internal fun RequestContext.handleAppModule(
+    reply: Reply,
+    path: String,
+) {
+    val source = MODULE_NAME.matchEntire(path)?.let { WebAssets.module(it.groupValues[1]) }
+    if (source == null) {
+        reply.notFound()
+        return
+    }
+    reply.send(200, source, "text/javascript; charset=UTF-8", IMMUTABLE)
 }

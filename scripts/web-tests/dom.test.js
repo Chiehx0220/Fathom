@@ -67,6 +67,42 @@ test('changing the hash swaps the screen, the route and the highlighted tab', as
   assert.strictEqual(document.querySelector('#top .tab.on').dataset.key, 'tab-library');
 });
 
+test('home paints the local shelves while recommendations are still on the way', async () => {
+  let arrive;
+  const slow = new Promise((done) => { arrive = done; });
+  const page = await open({ routes: { ...home, '/api/v1/continue': { videos: [video(8, { progress: 40 })] }, '/api/v1/recommendations': () => slow } });
+  await new Promise((done) => setTimeout(done, 600));
+  const { document } = page.window;
+  const titles = () => [...document.querySelectorAll('#screen .shelf:not([aria-hidden]) h2')].map((el) => el.textContent);
+  assert.deepStrictEqual(titles(), ['Continue watching']);
+  assert.ok(document.querySelector('#screen .shelf[aria-hidden]'), 'placeholder shelf');
+  arrive({ videos: picks, hasMore: false });
+  await page.settle();
+  assert.deepStrictEqual(titles(), ['Continue watching', 'Recommended']);
+  assert.strictEqual(document.querySelector('#screen .shelf[aria-hidden]'), null);
+});
+
+test('placeholder shelves report no impressions, the real recommendations do', async () => {
+  let arrive;
+  const slow = new Promise((done) => { arrive = done; });
+  const page = await open({ hash: '#/library', routes: { ...home, '/api/v1/recommendations': () => slow, '/api/v1/continue': { videos: [video(8, { progress: 40 })] } } });
+  let trackers = 0;
+  const every = page.window.setInterval.bind(page.window);
+  page.window.setInterval = (run, ms, ...rest) => { if (ms === 4000) trackers++; return every(run, ms, ...rest); };
+  page.window.location.hash = '#/home';
+  await new Promise((done) => setTimeout(done, 600));
+  assert.strictEqual(trackers, 0);
+  arrive({ videos: picks, hasMore: false });
+  await page.settle();
+  assert.strictEqual(trackers, 1);
+});
+
+test('a phone that answers a pairing request with an error says it could not connect', async () => {
+  const page = await open({ routes: { ...home, '/send-link': { status: 500, body: { error: 'busy phone' } } } });
+  await page.FT.remote.pair({ silent: false });
+  assert.strictEqual(page.window.document.querySelector('#toast').textContent, 'Could not connect');
+});
+
 test('an unknown route shows home', async () => {
   const page = await open({ hash: '#/nowhere', routes: home });
   assert.strictEqual(page.window.document.querySelectorAll('#screen .card').length, 3);
@@ -384,4 +420,23 @@ test('a route change runs inside a view transition', async () => {
   await page.settle();
   assert.strictEqual(frames.length, 1);
   assert.strictEqual(window.document.body.dataset.route, 'home');
+});
+
+test('leaving a screen cancels its in-flight reads, and leaving a kept one does not', async () => {
+  const search = { '/api/v1/search': () => new Promise(() => {}), '/search-history': [], '/api/v1/settings': { deepFlow: false, hideWatched: false, hideShorts: false } };
+  const page = await open({ routes: { ...home, ...search }, hash: '#/search?q=cats' });
+  await page.settle();
+  const read = page.requests.find((r) => r.path === '/api/v1/search');
+  assert.ok(read.signal, 'read carries a signal');
+  assert.strictEqual(read.signal.aborted, false);
+  page.window.location.hash = '#/settings';
+  await page.settle();
+  assert.strictEqual(read.signal.aborted, true);
+});
+
+test('memoized and write requests carry no screen signal', async () => {
+  const page = await open({ routes: home });
+  await page.settle();
+  assert.ok(page.requests.length > 0);
+  assert.ok(page.requests.every((r) => !r.signal), 'home loads share memoized reads');
 });

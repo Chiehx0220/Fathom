@@ -1,13 +1,13 @@
 // Library tabs, continue-watching list.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 
 // `continuing`: unfinished only (Home shelf).
 const historyList = (root, { before, continuing }, scope) => {
     const service = FT.store.service;
     const load = async () => {
-        if (!continuing) return (await FT.api.history()).videos || [];
-        return ((await FT.api.continueWatching()).videos || []).filter((v) => v.serviceId === service);
+        if (!continuing) return (await scope.api.history()).videos || [];
+        return ((await scope.api.continueWatching()).videos || []).filter((v) => v.serviceId === service);
     };
     const orderOf = (items) => items.map((v) => v.url).join();
     let order = '';
@@ -71,8 +71,6 @@ FT.register('library', {
         return [h('div', { class: 'head' }, h('h1', {}, FT.t('tab_library'))), FT.ghost.quiet(tabPills('library', LIBRARY_TABS, tab)), body];
     },
     async render(root, params, scope) {
-        // Legacy ?tab=feed|channels.
-        if (params.tab === 'feed' || params.tab === 'channels') { location.replace('#/subscriptions?tab=' + params.tab); return; }
         const tab = LIBRARY_TABS.some((t) => t[0] === params.tab) ? params.tab : 'history';
         const service = FT.store.service;
         const pills = tabPills('library', LIBRARY_TABS, tab);
@@ -103,7 +101,7 @@ FT.register('library', {
             return;
         }
 
-        const lib = await FT.api.library(service);
+        const lib = await scope.api.library(service);
         if (!scope.live()) return;
         const cards = [...(lib.mine || []), ...(lib.playlists || []).filter(sameService)].map((item) => {
             const card = FT.playlistCard(item);
@@ -115,4 +113,3 @@ FT.register('library', {
             : FT.empty('boat', FT.t('no_bookmarks'), FT.t('no_bookmarks_hint')));
     },
 });
-})();

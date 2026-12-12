@@ -1,12 +1,14 @@
 // Shorts: comments panel (side; bottom sheet at phone width).
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 
 FT.shorts.comments = (scope, close) => {
     const body = h('div', { class: 'reel-panel-body reel-scroll' });
     const el = h('aside', { class: 'reel-panel', hidden: true },
         h('div', { class: 'reel-panel-head' }, h('h2', {}, FT.t('comments')), FT.button(FT.t('close'), 'close', close, 'round', 'reel-comments-close')), body);
+    /** @type {any} */
     let shownFor = null;
+    /** @type {any} */
     let own = null;
     const drop = () => {
         if (own) own.end();
@@ -43,4 +45,3 @@ FT.shorts.comments = (scope, close) => {
         },
     };
 };
-})();

@@ -1,5 +1,5 @@
 // Video list: rows with selection detail pane, auto load-more.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 
 // Detail pane of selected row.
@@ -11,7 +11,12 @@ const paneFor = (el) => {
         h('p', {}, FT.meta(v)),
         h('div', { class: 'btns' },
             FT.button(FT.t('play'), 'play_arrow', () => { location.hash = FT.link.watch(v); }, 'primary', 'pane-play'),
-            FT.button(FT.t(el.inWatchLater ? 'saved' : 'watch_later'), 'schedule', () => FT.api.watchLater(v, !el.inWatchLater).then(() => { el.inWatchLater = !el.inWatchLater; FT.toast(FT.t(el.inWatchLater ? 'saved_to_later' : 'removed_from_later')); }).catch(() => FT.toast(FT.t('could_not_save'))), '', 'pane-later'),
+            FT.button(FT.t(el.inWatchLater ? 'saved' : 'watch_later'), 'schedule', () => FT.api.watchLater(v, !el.inWatchLater)
+                .then(() => {
+                    el.inWatchLater = !el.inWatchLater;
+                    FT.toast(FT.t(el.inWatchLater ? 'saved_to_later' : 'removed_from_later'));
+                })
+                .catch(() => FT.toast(FT.t('could_not_save'))), '', 'pane-later'),
             v.channelId ? FT.button(FT.t('channel'), 'account_circle', () => { location.hash = FT.link.channel(v.channelId, v.serviceId); }, '', 'pane-channel') : null),
     ];
 };
@@ -24,9 +29,10 @@ FT.listView = async (root, options, scope) => {
     const list = h('div', { class: wide ? 'grid' : 'list' });
     const pane = h('aside', { class: 'pane' });
     const loaded = [];
+    /** @type {any} */
     let pager = null;
 
-    const showPane = (el) => { if (el && el.item && el.kind === 'video') pane.replaceChildren(...paneFor(el)); };
+    const showPane = (el) => { if (el?.item && el.kind === 'video') pane.replaceChildren(...paneFor(el)); };
     scope.onSelect((el) => {
         if (!list.contains(el)) return;
         showPane(el);
@@ -57,7 +63,7 @@ FT.listView = async (root, options, scope) => {
     root.replaceChildren(...[...(options.before || []), ...(options.lead || []), ghostStart, FT.ghostBody(wide)].filter(Boolean));
     const first = await options.fetch(null);
     if (!scope.live()) return;
-    if (!first.items.length && !(first.extra && first.extra.length)) {
+    if (!first.items.length && !first.extra?.length) {
         root.replaceChildren(...(options.before || []), FT.empty(options.empty.art, options.empty.title, options.empty.text));
         return;
     }
@@ -69,4 +75,3 @@ FT.listView = async (root, options, scope) => {
     const firstRow = FT.$(itemSelector, list);
     if (firstRow && !wide) showPane(firstRow);
 };
-})();

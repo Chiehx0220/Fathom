@@ -1,5 +1,5 @@
 // Subscriptions: feed and channel tabs, service and group filters.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 
 const SUBSCRIPTIONS_TABS = [['feed', FT.t('tab_feed')], ['channels', FT.t('channels')]];
@@ -91,4 +91,3 @@ FT.register('subscriptions', {
         root.replaceChildren(head, pills, ...sections.filter(Boolean));
     },
 });
-})();

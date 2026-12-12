@@ -1,8 +1,8 @@
 // Shorts: per-reel reporting, phone pager rules.
 // @mirrors ShortsReelEffects, ShortsPagerEffects: shown, progress, watched, dwell, abandon, timed advance
 // Drift guard: ShortsMirrorTest.
-(() => {
 // Timings (ms).
+import { FT } from './ft.js';
 const SHOWN_AFTER = 1000;
 const HISTORY_FIRST = 1500;
 const HISTORY_EVERY = 5000;
@@ -59,4 +59,3 @@ FT.shorts.signals = (id, current) => {
         },
     };
 };
-})();

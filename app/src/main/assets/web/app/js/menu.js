@@ -1,6 +1,7 @@
 // Card options menu (Menu key, `m`, wheel long press, button); focus trap.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
+/** @type {HTMLElement | null} */
 let opener = null;
 
 const root = () => FT.$('#menu');
@@ -92,7 +93,7 @@ FT.menu = {
         root().hidden = true;
         root().replaceChildren();
         FT.focus.trap(null);
-        if (opener && opener.isConnected) FT.focus.select(opener);
+        if (opener?.isConnected) FT.focus.select(opener);
         opener = null;
     },
 
@@ -148,4 +149,3 @@ FT.menu = {
         return items;
     },
 };
-})();

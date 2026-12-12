@@ -1,5 +1,5 @@
 // Home: featured video and shelves; slow shelf (subscriptions) late-filled.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 // Change-detection sample size.
 const NEW_CHECK = 10;
@@ -9,6 +9,8 @@ const STALE_MS = 5 * 60 * 1000;
 const SHELF_CHUNK = 14;
 // Grid preview: card cap (widest layout, full rows).
 const PREVIEW_MAX = 36;
+// Recommendation grace period before early paint (cold build: seconds).
+const PICKS_GRACE_MS = 400;
 // Optional shelves of the last visit (skeleton layout).
 const RESUME_KEY = 'ft.home.resume';
 const LATER_KEY = 'ft.home.later';
@@ -22,6 +24,7 @@ const visibleCards = (columns, rows, count) => {
 };
 
 // Grid preview: rows cap, single top-up round on shortfall, placeholders meanwhile.
+/** @param {any} scope @param {any} row @param {any} items @param {any} add @param {{ rows?: number, topUp?: any }} options */
 const previewGrid = (scope, row, items, add, { rows = 1, topUp }) => {
     let round = topUp;
     let ghosts = [];
@@ -86,7 +89,7 @@ const trackImpressions = (scope, row, service) => {
     const timer = setInterval(flush, IMPRESSION_FLUSH_MS);
     const io = new IntersectionObserver((entries) => {
         for (const entry of entries) {
-            const id = entry.target.dataset.vid;
+            const id = /** @type {HTMLElement} */ (entry.target).dataset.vid;
             if (!entry.isIntersecting || !id || counted.has(id)) continue;
             counted.add(id);
             pending.add(id);
@@ -94,7 +97,7 @@ const trackImpressions = (scope, row, service) => {
         }
     }, { threshold: 0.5 });
     new MutationObserver((records) => {
-        for (const record of records) record.addedNodes.forEach((node) => { if (node.dataset && node.dataset.vid) io.observe(node); });
+        for (const record of records) record.addedNodes.forEach((node) => { if (node instanceof HTMLElement && node.dataset.vid) io.observe(node); });
     }).observe(row, { childList: true });
     scope.dispose(() => { clearInterval(timer); flush(); io.disconnect(); });
 };
@@ -115,7 +118,8 @@ const shelfOf = (scope, title, sub, items, options = {}) => {
             row.append(card);
         }
     };
-    if (options.impressions) trackImpressions(scope, row, FT.store.service);
+    // Placeholders report nothing.
+    if (options.impressions && !items[0]?.ghost) trackImpressions(scope, row, FT.store.service);
     if (wide) previewGrid(scope, row, items, add, options); else chunkStrip(scope, row, items, add);
     const head = options.expand
         ? h('a', { class: 'shelf-head expand', href: options.expand, 'aria-label': FT.t('see_all_named', { title }), data: { f: '', key: 'shelf:' + title } },
@@ -143,34 +147,35 @@ const hero = (v, resuming) => h('div', { class: 'hero' },
 const render = async (root, params, scope) => {
     const service = FT.store.service;
     const wide = FT.layout.current() === 'grid';
-    const [recs, shelf, lib] = await Promise.all([
-        FT.api.recommendations(service).catch(() => FT.api.home(service)),
+    // Settled recommendations: { body } | { error }; null: pending.
+    /** @type {any} */
+    let recs = null;
+    const arriving = FT.api.recommendations(service).catch(() => FT.api.home(service))
+        .then((body) => { recs = { body }; }, (error) => { recs = { error }; });
+    const [shelf, lib] = await Promise.all([
         FT.api.continueWatching().catch(() => ({ videos: [] })),
         FT.api.library(service).catch(() => ({})),
     ]);
-    if (!scope.live()) return;
 
     let rows = shelf.videos || [];
     // Phone-filtered; service split.
     const resumable = () => rows.filter((v) => v.serviceId === service);
     const seen = resumable();
-    const picks = (recs.videos || []).filter((v) => !v.isShort);
     const later = (lib.watchLater || []).filter((v) => v.serviceId === service);
+    // Early paint: local shelves present; row layout: hero source required.
+    const early = seen.length || (wide && later.length);
+    await (early ? Promise.race([arriving, new Promise((done) => { setTimeout(done, PICKS_GRACE_MS); })]) : arriving);
+    if (!scope.live()) return;
+    if (recs?.error && !early) throw recs.error;
+    let picks = [];
     remember(LATER_KEY, later.length);
-    const lead = seen[0] || picks[0];
-    if (!lead) { root.replaceChildren(FT.empty('search', FT.t('nothing_yet'), FT.t('nothing_yet_hint'))); return; }
 
     // Ordered slots for late or repainted blocks.
     const slotNew = h('div', { class: 'newbar', hidden: true });
     const slotHero = h('div', { style: 'display:contents' });
     const slotSeen = h('div', { style: 'display:contents' });
+    const slotPicks = h('div', { style: 'display:contents' });
     const slotSubs = h('div', { hidden: true });
-
-    // One discovery round (more=1) per render; unseen items only.
-    const topUp = recs.hasMore !== true ? null : () => FT.api.recommendations(service, true).then((body) => {
-        const known = new Set(picks.map((v) => v.url));
-        return (body.videos || []).filter((v) => !v.isShort && !known.has(v.url) && known.add(v.url));
-    });
 
     const stampOf = (list) => list.map((v) => `${v.url}:${v.progress}`).join();
     let painted = '';
@@ -181,14 +186,32 @@ const render = async (root, params, scope) => {
         slotHero.replaceChildren(...(first && !wide ? [hero(first, resuming[0] === first)] : []));
         slotSeen.replaceChildren(...(resuming.length ? [resumeShelf(scope, resuming)] : []));
     };
+    // One discovery round (more=1) per render; unseen items only.
+    const topUp = () => FT.api.recommendations(service, true).then((body) => {
+        const known = new Set(picks.map((v) => v.url));
+        return (body.videos || []).filter((v) => !v.isShort && !known.has(v.url) && known.add(v.url));
+    });
+    const paintPicks = () => {
+        const { body, error } = recs;
+        if (error) { slotPicks.replaceChildren(FT.failure(error, FT.reload)); return; }
+        picks = (body.videos || []).filter((v) => !v.isShort);
+        slotPicks.replaceChildren(...(picks.length ? [picksShelf(scope, picks, body.hasMore === true ? topUp : null)] : []));
+    };
+    const pending = !recs;
+    if (pending) slotPicks.replaceChildren(FT.ghost.quiet(picksShelf(scope, FT.ghost.items(SHELF_CHUNK))));
+    else paintPicks();
     paintResume(seen);
+    if (recs?.body && !seen.length && !picks.length) {
+        root.replaceChildren(FT.empty('search', FT.t('nothing_yet'), FT.t('nothing_yet_hint')));
+        return;
+    }
 
     const page = [
         slotNew,
         slotHero,
         slotSeen,
         later.length ? laterShelf(scope, later) : null,
-        picks.length ? picksShelf(scope, picks, topUp) : null,
+        slotPicks,
         slotSubs,
     ];
     root.replaceChildren(...page.filter(Boolean));
@@ -217,6 +240,13 @@ const render = async (root, params, scope) => {
         showResume();
     }));
 
+    if (pending) arriving.then(() => {
+        if (!scope.live()) return;
+        paintPicks();
+        // Hero fallback.
+        if (!resumable().length) paintResume([]);
+    });
+
     FT.api.feed(service).then((body) => {
         if (!scope.live()) return;
         const items = (body.videos || []).filter((v) => v.serviceId === service);
@@ -231,7 +261,7 @@ const render = async (root, params, scope) => {
         if (away < STALE_MS) return;
         FT.api.forget();
         FT.api.recommendations(service).then((body) => {
-            if (!scope.live()) return;
+            if (!scope.live() || !recs?.body) return;
             const urls = (list) => list.filter((v) => !v.isShort).slice(0, NEW_CHECK).map((v) => v.url).join();
             if (urls(body.videos || []) === urls(picks)) return;
             slotNew.replaceChildren(FT.button(FT.t('new_content'), 'refresh', () => FT.refresh(), 'primary', 'new-content'));
@@ -277,4 +307,3 @@ FT.register('recommended', {
         }, scope);
     },
 });
-})();

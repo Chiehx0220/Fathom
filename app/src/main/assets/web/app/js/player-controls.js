@@ -1,5 +1,5 @@
 // Key/remote transport controls, remote state snapshot.
-(() => {
+import { FT } from './ft.js';
 const P = FT.playerCore;
 
 FT.playerCore.controls = {
@@ -40,15 +40,15 @@ FT.playerCore.controls = {
     async fullscreen(want) {
         if (!P.current) return;
         const enter = want === undefined ? !P.isFullscreen() : want;
-        const store = P.tree && P.tree.host.store;
+        const store = P.tree?.host.store;
         if (!enter) {
             document.body.classList.remove('remote-fs');
             if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-            try { const left = store && store.isFullscreen && store.exitFullscreen(); if (left && left.catch) left.catch(() => {}); } catch (e) {}
+            try { const left = store?.isFullscreen && store.exitFullscreen(); left?.catch?.(() => {}); } catch {}
             return;
         }
         // Fullscreen gesture requirement (remote): window fill fallback.
-        try { const asked = store && store.requestFullscreen(); if (asked && asked.catch) asked.catch(() => {}); } catch (e) {}
+        try { const asked = store?.requestFullscreen(); asked?.catch?.(() => {}); } catch {}
         setTimeout(() => { if (!P.isFullscreen()) document.body.classList.add('remote-fs'); }, 300);
     },
     snapshot() {
@@ -66,4 +66,3 @@ FT.playerCore.controls = {
         };
     },
 };
-})();

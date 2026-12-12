@@ -1,5 +1,5 @@
 // Shorts: stream detail cache, media element pool (previous, current, next; phone preload parity).
-(() => {
+import { FT } from './ft.js';
 const P = FT.playerCore;
 const DETAIL_AHEAD = 2;
 
@@ -19,7 +19,7 @@ FT.shorts.pool = () => {
         const element = await P.build.media(await P.stream.plan(await detail(id), 0, false));
         element.preload = 'auto';
         element.muted = true;
-        // Poster until the first frame.
+        // Poster until first frame.
         element.addEventListener('loadeddata', () => element.classList.add('ready'), { once: true });
         return element;
     };
@@ -45,4 +45,3 @@ FT.shorts.pool = () => {
         warm(items) { items.slice(0, DETAIL_AHEAD).forEach((item) => { detail(item.id).catch(() => {}); }); },
     };
 };
-})();

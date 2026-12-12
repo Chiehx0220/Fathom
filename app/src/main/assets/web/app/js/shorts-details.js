@@ -1,12 +1,12 @@
 // Shorts: reel text (channel, title, description) and action rail.
-(() => {
+import { FT } from './ft.js';
+const h = FT.h;
 // New reel: staggered spring entrance (WAAPI; replays per switch).
 const rise = (nodes) => {
     if (FT.motion.still()) return;
     nodes.forEach((node, i) => node.animate?.([{ opacity: 0, translate: '0 28px', scale: 0.85 }, {}],
         { duration: 480, delay: i * 45, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)', fill: 'backwards' }));
 };
-const h = FT.h;
 
 // Rail entry: round button, caption.
 const tool = (icon, label, run, key) => {
@@ -33,7 +33,7 @@ FT.shorts.details = ({ reel, onComments, onDrop }) => {
         subscribe.classList.toggle('primary', !state.subscribed);
         subscribe.textContent = FT.t(state.subscribed ? 'subscribed' : 'subscribe');
     };
-    // Late answers: ignored after a switch.
+    // Stale responses discarded.
     const act = (event, restore) => {
         const own = reel();
         FT.api.shortsEvent(own.item.id, event).then((state) => { if (reel() === own) paint(state); }).catch(() => {
@@ -79,7 +79,7 @@ FT.shorts.details = ({ reel, onComments, onDrop }) => {
             showAbout(false);
             return true;
         },
-        // Queue fields until the stream detail arrives.
+        // Queue fields: pre-detail placeholder.
         reset(item) {
             showAbout(false);
             title.textContent = item.title;
@@ -102,4 +102,3 @@ FT.shorts.details = ({ reel, onComments, onDrop }) => {
         },
     };
 };
-})();

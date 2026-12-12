@@ -1,5 +1,5 @@
 // Profile menu; switch restarts app (cover until reconnect).
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 const POLL_MS = 1000;
 const POLL_TIMEOUT_MS = 3000;
@@ -16,6 +16,7 @@ const refusal = (reason) => {
 let list = [];
 let running = '';
 let shown = true;
+/** @type {any} */
 let cover = null;
 
 const initial = (name) => Array.from(name.trim())[0] || '?';
@@ -68,8 +69,8 @@ const wait = async (target, from) => {
     const started = Date.now();
     while (Date.now() - started < GIVE_UP_MS) {
         await sleep(POLL_MS);
-        let body = null;
-        try { body = await timeout(FT.api.profiles()); } catch (e) { continue; }
+        const body = await timeout(FT.api.profiles()).catch(() => null);
+        if (!body) continue;
         if (body.running === target.id) return arrived();
         if (!body.switching && body.running === from && Date.now() - started > SETTLE_MS) {
             hide();
@@ -134,4 +135,3 @@ FT.profiles = {
 // Profile list / top-bar setting changes.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !cover) FT.profiles.load(); });
 for (const topic of ['profiles', 'settings']) FT.events.on(topic, () => { if (!document.hidden && !cover) FT.profiles.load(); });
-})();

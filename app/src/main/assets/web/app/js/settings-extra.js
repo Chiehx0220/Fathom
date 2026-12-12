@@ -1,5 +1,5 @@
 // Phone-backed cards; endpoint failure: omitted. `refresh()`: in-place reread; `pushed`: settings-topic driven.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 
 // ---- SponsorBlock ----
@@ -185,6 +185,7 @@ const blocked = async () => {
 
 // DeArrow, dislike counts: shared card, per-switch endpoint.
 const community = async () => {
+    /** @type {any[]} */
     const services = [
         { name: 'DeArrow', hint: FT.t('settings_dearrow_title'), key: 'dearrow', call: FT.api.dearrow, after: (on) => FT.dearrow.reset(on) },
         { name: 'Return YouTube Dislike', hint: FT.t('settings_rytd_title'), key: 'rytd', call: FT.api.dislikes },
@@ -215,6 +216,7 @@ const aiList = async () => {
     const warn = switchFor(FT.t('ai_warn_title'), FT.t('ai_warn_hint'), state.warn, 'ai-warn', 'warn');
     const status = h('span', {});
     const el = FT.settingsCard({ title: 'AiSList', scope: 'phone', note: h('span', {}, status, h('br'), FT.t('ai_footer')) }, block, warn);
+    /** @type {any} */
     let shown = null;
     const show = (next) => {
         status.textContent = next.channelCount != null ? FT.t('ai_status', { count: next.channelCount.toLocaleString(), date: new Date(next.updatedAt).toLocaleDateString() }) : FT.t('ai_status_none');
@@ -247,4 +249,3 @@ FT.settingsExtra = {
         return Object.fromEntries(names.map((name, i) => [name, built[i]]));
     },
 };
-})();

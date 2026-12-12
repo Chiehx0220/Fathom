@@ -1,5 +1,5 @@
 // Stream plan + rendition selection.
-(() => {
+import { FT } from './ft.js';
 const P = FT.playerCore;
 
 // hls.js: 60 s buffer, 6 Mbit/s start rung.
@@ -7,6 +7,7 @@ const HLS_SETTINGS = { maxBufferLength: 60, maxMaxBufferLength: 120, backBufferL
 
 // 1440p/4K AV1: smooth decode gives &prefer=hd, else H.264 up to 1080p; cached.
 // decodingInfo() advisory; isTypeSupported() enforced.
+/** @type {any} */
 let highestQuality = null;
 const canPlayHighest = () => highestQuality || (highestQuality = (async () => {
     try {
@@ -35,8 +36,8 @@ const qualityLabel = (r) => (r.height ? r.height + 'p' + (r.frameRate > 30 ? Mat
 
 // Remote quality choices: per label, descending; under 2: none.
 const snapshot = () => {
-    const store = P.tree && P.tree.host.store;
-    const list = (store && store.videoRenditionList) || [];
+    const store = P.tree?.host.store;
+    const list = store?.videoRenditionList || [];
     const seen = new Map();
     list.forEach((r) => {
         const label = qualityLabel(r);
@@ -45,7 +46,7 @@ const snapshot = () => {
     const options = [...seen.entries()]
         .sort((a, b) => (b[1].height || 0) - (a[1].height || 0) || (b[1].frameRate || 0) - (a[1].frameRate || 0))
         .map(([label, r]) => [String(r.id), label]);
-    const active = store && store.activeVideoRendition;
+    const active = store?.activeVideoRendition;
     return {
         qualities: options.length > 1 ? options : [],
         quality: active ? qualityLabel(active) : '',
@@ -59,10 +60,9 @@ FT.playerCore.stream = {
     snapshot,
     reset: () => { chosenQuality = 'auto'; },
     setQuality(id) {
-        const store = P.tree && P.tree.host.store;
+        const store = P.tree?.host.store;
         if (!store || typeof store.selectVideoRendition !== 'function') return;
         chosenQuality = id === 'auto' ? 'auto' : String(id);
-        try { store.selectVideoRendition(chosenQuality); } catch (e) {}
+        try { store.selectVideoRendition(chosenQuality); } catch {}
     },
 };
-})();

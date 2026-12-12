@@ -27,10 +27,10 @@ const reels = async ({ intervalSeconds = 0, autoNext = false, play = async () =>
     };
     window.location.hash = '#/shorts';
     await page.settle();
-    const media = () => window.document.querySelector('.reel-slide.current > .fake');
+    const media = () => window.document.querySelector('.reel-slide[aria-current] > .fake');
     const at = (seconds) => { media().currentTime = seconds; media().dispatchEvent(new window.Event('timeupdate')); };
     const press = async (key) => { window.document.querySelector(`[data-key="${key}"]`).click(); await page.settle(); };
-    const title = () => window.document.querySelector('.reel-slide.current > .fake') && window.document.querySelector('.reel-title').textContent;
+    const title = () => window.document.querySelector('.reel-slide[aria-current] > .fake') && window.document.querySelector('.reel-title').textContent;
     return { page, window, sent, media, at, press, title, only: (event) => sent.filter((entry) => entry.startsWith(event + ':')) };
 };
 
@@ -108,10 +108,10 @@ test('every queued reel has a slide, the neighbour is buffered in its own', asyn
     const s = await reels();
     const slides = s.window.document.querySelectorAll('.reel-slide');
     assert.strictEqual(slides.length, 3);
-    assert.ok(slides[0].classList.contains('current'));
+    assert.ok(slides[0].hasAttribute('aria-current'));
     assert.ok(slides[1].querySelector('.fake'));
     await s.press('reel-next');
-    assert.ok(slides[1].classList.contains('current'));
+    assert.ok(slides[1].hasAttribute('aria-current'));
     assert.ok(slides[0].querySelector('.fake'), 'the previous reel keeps its frame');
     await s.press('reel-next');
     assert.ok(!slides[0].querySelector('.fake'), 'two back is released');
@@ -135,7 +135,7 @@ test('one wheel notch moves one reel', async () => {
     wheel();
     wheel();
     await s.page.settle();
-    assert.ok(s.window.document.querySelectorAll('.reel-slide')[1].classList.contains('current'));
+    assert.ok(s.window.document.querySelectorAll('.reel-slide')[1].hasAttribute('aria-current'));
 });
 
 test('only a refused autoplay falls back to muted playback', async () => {

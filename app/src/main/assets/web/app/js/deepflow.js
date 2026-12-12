@@ -1,5 +1,5 @@
 // Deep Flow mirror; phone owns state/timer; pushed, polled only as fallback.
-(() => {
+import { FT } from './ft.js';
 const SYNC_MS = 3000;
 const SVG = 'http://www.w3.org/2000/svg';
 // Material "visibility_off" path (absent from subset icon font).
@@ -54,6 +54,7 @@ FT.deepFlow = {
 
     // Sync: settings topic, visibility; polling only without push.
     watch() {
+        /** @type {number | null} */
         let timer = null;
         const start = () => {
             if (timer) return;
@@ -61,9 +62,8 @@ FT.deepFlow = {
             timer = setInterval(() => { if (!FT.events.connected()) FT.deepFlow.sync(); }, SYNC_MS);
         };
         FT.events.on('settings', () => { if (!document.hidden) FT.deepFlow.sync(); });
-        const stop = () => { clearInterval(timer); timer = null; };
+        const stop = () => { clearInterval(timer ?? undefined); timer = null; };
         document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
         if (!document.hidden) start();
     },
 };
-})();

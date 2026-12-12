@@ -1,11 +1,17 @@
 // Watch screen: focus regions player, main, aside (queue, related), comments; placement in watch.css.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
+/** @type {MutationObserver | IntersectionObserver | null} */
 let observer = null;
 let downloadTimer = 0;
 
 const comment = (c, service, url) => {
-    if (c.ghost) return FT.ghost.quiet(h('div', { class: 'comment' }, h('span', { class: 'avatar' }), h('div', { class: 'comment-body' }, h('div', { class: 'comment-head' }, FT.ghost.line('short')), h('div', { class: 'comment-text' }, FT.ghost.line(), FT.ghost.line('short')))));
+    if (c.ghost) {
+        return FT.ghost.quiet(h('div', { class: 'comment' }, h('span', { class: 'avatar' }),
+            h('div', { class: 'comment-body' },
+                h('div', { class: 'comment-head' }, FT.ghost.line('short')),
+                h('div', { class: 'comment-text' }, FT.ghost.line(), FT.ghost.line('short')))));
+    }
     const box = h('div', { class: 'comment', tabindex: '-1', data: { f: '', key: 'c:' + c.id } },
         FT.avatar(c.author, c.authorThumbnail),
         h('div', { class: 'comment-body' },
@@ -39,7 +45,7 @@ const loadComments = async (holder, service, url, scope, pagers) => {
     const list = h('div', {});
     const rows = (items) => items.map((c) => list.appendChild(comment(c, service, url)));
     const page = async (cursor) => {
-        const body = await FT.api.comments(service, url, cursor);
+        const body = await scope.api.comments(service, url, cursor);
         return { items: body.comments || [], next: body.nextPage, disabled: body.commentsDisabled };
     };
     const note = (text) => holder.replaceChildren(h('h2', {}, FT.t('comments')), h('p', { class: 'card-meta' }, text));
@@ -89,7 +95,7 @@ const downloadButton = (service, info) => {
     const refresh = () => call('status').then(paint).catch(() => {});
     const run = (action, choice) => call(action, choice).then(paint).catch((e) => FT.toast(e.message || FT.t('download_failed')));
     // [{ height, codecs }] tallest first; empty (combined stream only) → default quality
-    const qualities = (info.playback && info.playback.qualities) || [];
+    const qualities = info.playback?.qualities || [];
     const CODEC_LABEL = { h264: FT.t('codec_h264'), vp9: FT.t('codec_vp9'), av1: FT.t('codec_av1'), hevc: 'HEVC', vp8: 'VP8' };
     const pickCodec = (height, codecs) => FT.menu.open(
         codecs.map((codec) => ({ icon: 'download', label: CODEC_LABEL[codec] || codec.toUpperCase(), run: () => run('start', { height, codec }) })),
@@ -160,7 +166,7 @@ const actionRow = (service, info, scope) => {
     const share = tool(FT.t('share'), 'share', async () => {
         const link = info.url;
         if (navigator.share) {
-            try { await navigator.share({ title: info.title, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+            try { await navigator.share({ title: info.title, url: link }); return; } catch (/** @type {any} */ e) { if (e?.name === 'AbortError') return; }
         }
         FT.toast(await FT.copyText(link) ? FT.t('link_copied') : link);
     }, 'share', 'tier-mid compact');
@@ -287,7 +293,7 @@ const render = async (root, params, scope) => {
         }, scope));
     const relatedSection = related.length && !info.hideRelated ? FT.relatedList(related, {
         next: info.relatedNextPage, scope,
-        fetch: (cursor) => FT.api.related(service, info.url, cursor).then((body) => ({ items: FT.related({ relatedVideos: body.videos }), next: body.nextPage })),
+        fetch: (cursor) => scope.api.related(service, info.url, cursor).then((body) => ({ items: FT.related({ relatedVideos: body.videos }), next: body.nextPage })),
     }) : null;
     const aside = h('aside', { class: 'watch-aside', data: { zone: 'aside' } }, queue, relatedSection);
     // Key selection near a list tail: next page.
@@ -359,7 +365,7 @@ FT.shortcuts = {
 document.addEventListener('keydown', (e) => {
     // Focused-player shortcut dedupe.
     if (e.defaultPrevented || FT.route.name !== 'watch' || e.ctrlKey || e.metaKey || e.altKey || FT.menu.isOpen()) return;
-    if (e.target && e.target.matches && e.target.matches('input, textarea, select')) return;
+    if (/** @type {any} */ (e.target)?.matches?.('input, textarea, select')) return;
     const key = e.key.toLowerCase();
     if (key === ' ' || key === 'k') FT.player.toggle();
     else if (key === 'f') FT.player.fullscreen();
@@ -372,4 +378,3 @@ document.addEventListener('keydown', (e) => {
     else return;
     e.preventDefault();
 });
-})();

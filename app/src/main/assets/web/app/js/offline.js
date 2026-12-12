@@ -1,8 +1,9 @@
 // Unreachable phone: screen substitute, manual recheck.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 // Minimum busy display.
 const MIN_BUSY_MS = 600;
+/** @type {Intl.DateTimeFormatOptions} */
 const CLOCK = { hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit' };
 // Art preload (unfetchable offline).
 const art = FT.art('/lighthouse.svg', 696, 588);
@@ -34,4 +35,3 @@ FT.offline = (retry) => {
         h('ol', { class: 'notice-steps' }, steps.map((text) => h('li', {}, text))),
         h('div', { class: 'notice-acts' }, FT.button(FT.t('try_again'), 'refresh', check, 'primary', 'offline-retry'))));
 };
-})();

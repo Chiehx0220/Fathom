@@ -1,5 +1,5 @@
 // Own and followed playlists.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 
 const ownPlaylistHead = (id, meta) => {
@@ -34,7 +34,7 @@ FT.register('mylist', {
             empty: { art: 'boat', title: FT.t('playlist_empty'), text: FT.t('playlist_empty_hint') },
             decorate: (row) => { row.fromPlaylist = id; },
             fetch: async () => {
-                const body = await FT.api.myList(id);
+                const body = await scope.api.myList(id);
                 return { items: body.videos, next: null, extra: [ownPlaylistHead(id, body.playlist)] };
             },
         }, scope);
@@ -46,6 +46,7 @@ FT.register('playlist', {
     async render(root, params, scope) {
         const service = parseInt(params.s, 10);
         const id = params.u;
+        /** @type {any} */
         let meta = null;
         await FT.listView(root, {
             before: [],
@@ -53,7 +54,7 @@ FT.register('playlist', {
             queue: true,
             empty: { art: 'boat', title: FT.t('playlist_empty'), text: FT.t('playlist_empty_hint') },
             fetch: async (cursor) => {
-                const body = await FT.api.playlist(service, id, cursor);
+                const body = await scope.api.playlist(service, id, cursor);
                 if (!meta) {
                     meta = body.playlist;
                     const bookmark = FT.button(FT.t(meta.isBookmarked ? 'bookmarked' : 'bookmark'), 'star', () => {
@@ -64,11 +65,12 @@ FT.register('playlist', {
                             bookmark.classList.toggle('on', on);
                         }).catch(() => FT.toast(FT.t('could_not_change')));
                     }, meta.isBookmarked ? 'on' : '', 'bookmark');
-                    return { items: body.videos, next: body.nextPage, extra: [h('div', { class: 'head' }, h('h1', {}, meta.name), h('span', { class: 'card-meta' }, [meta.uploaderName, meta.videoCount >= 0 ? meta.videoCount + ' videos' : ''].filter(Boolean).join(' · ')), h('span', { class: 'grow' }), bookmark)] };
+                    const detail = [meta.uploaderName, meta.videoCount >= 0 ? FT.tn('count_videos', meta.videoCount) : ''].filter(Boolean).join(' · ');
+                    const head = h('div', { class: 'head' }, h('h1', {}, meta.name), h('span', { class: 'card-meta' }, detail), h('span', { class: 'grow' }), bookmark);
+                    return { items: body.videos, next: body.nextPage, extra: [head] };
                 }
                 return { items: body.videos, next: body.nextPage };
             },
         }, scope);
     },
 });
-})();

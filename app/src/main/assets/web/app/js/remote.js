@@ -1,8 +1,9 @@
 // Phone-remote endpoint: pairing, WebSocket commands, HTTP state reports; per-tab code (sessionStorage), takeover by newest tab.
-(() => {
+import { FT } from './ft.js';
 const KEY = 'server_play_release_code';
 // Explicit disconnect; suppresses auto-pair until a manual connect.
 const OPT_OUT = 'fathom_remote_opt_out';
+/** @type {WebSocket | null} */
 let socket = null;
 let pairing = false;
 let reportTimer = 0;
@@ -11,8 +12,8 @@ let pointerIdleTimer = 0;
 let pointerX = innerWidth / 2;
 let pointerY = innerHeight / 2;
 
-const code = () => { try { return sessionStorage.getItem(KEY); } catch (e) { return null; } };
-const setCode = (value) => { try { if (value) sessionStorage.setItem(KEY, value); else sessionStorage.removeItem(KEY); } catch (e) {} };
+const code = () => FT.session.get(KEY);
+const setCode = (value) => (value ? FT.session.set(KEY, value) : FT.session.remove(KEY));
 const optedOut = () => FT.local.get(OPT_OUT) === '1';
 const setOptOut = (value) => (value ? FT.local.set(OPT_OUT, '1') : FT.local.remove(OPT_OUT));
 
@@ -22,7 +23,6 @@ const HINTS = [['open_with', FT.t('hint_move')], ['OK', FT.t('open')], ['menu', 
 
 const paintState = () => {
     const on = FT.remote.active;
-    document.body.classList.toggle('remote-active', on);
     const hints = FT.$('#keyhints');
     hints.hidden = !on;
     if (on) {
@@ -60,7 +60,7 @@ const clickPointer = () => {
     p.classList.add('press');
     setTimeout(() => p.classList.remove('press'), 150);
     const target = document.elementFromPoint(pointerX, pointerY);
-    if (target && target !== p) target.click();
+    if (target && target !== p) /** @type {HTMLElement} */ (target).click();
 };
 
 // Phone commands
@@ -76,7 +76,7 @@ const handle = (cmd) => {
         const split = rest.indexOf(':');
         const url = rest.slice(split + 1);
         const at = { url, sec: parseFloat(rest.slice(0, split)) || 0 };
-        if (FT.player.current && FT.player.current.url === url) {
+        if (FT.player.current?.url === url) {
             FT.player.seekTo(at.sec);
             if (FT.player.snapshot().paused) FT.player.toggle();
         } else {
@@ -154,10 +154,10 @@ const report = () => {
     const snap = FT.player.snapshot();
     const watching = FT.route.name === 'watch' && snap.open;
     // Mini-player video controllable.
-    const q = new URLSearchParams({
+    const q = /** @type {any} */ (new URLSearchParams(/** @type {any} */ ({
         release_code: lock, watching: watching ? 1 : 0, mini: snap.open && !watching ? 1 : 0, fs: snap.fs ? 1 : 0,
         svc: FT.store.service, svcs: FT.services.map((s) => s.id + ':' + s.name).join(','),
-    });
+    })));
     if (snap.open) {
         q.set('title', snap.title);
         q.set('t', snap.t);
@@ -176,7 +176,7 @@ const report = () => {
             q.set('qchosen', snap.qchosen);
         }
     }
-    fetch('/remote-state?' + q).then((res) => res.json()).then((body) => {
+    FT.api.remoteState(q).then((body) => {
         // Phone-side release: end; re-pair on wake.
         if (body.status === 'error') FT.remote.end();
     }).catch(() => {});
@@ -221,8 +221,7 @@ Object.assign(FT.remote, {
         if (pairing) return;
         pairing = true;
         try {
-            const res = await fetch('/send-link?' + new URLSearchParams({ id: '__connect_only__', release_code: code() || '', title: document.title, takeover: takeover ? 1 : 0 }));
-            const body = await res.json();
+            const body = await FT.api.sendLink({ id: '__connect_only__', release_code: code() || '', title: document.title, takeover: takeover ? 1 : 0 });
             if (body.status === 'success') {
                 const fresh = !FT.remote.active;
                 setCode(body.release_code);
@@ -238,7 +237,7 @@ Object.assign(FT.remote, {
                 FT.toast(body.message || FT.t('remote_could_not_connect'));
             }
         } catch (e) {
-            if (!silent) FT.toast(FT.t('remote_unreachable'));
+            if (!silent) FT.toast(FT.t(e.unreachable ? 'remote_unreachable' : 'remote_could_not_connect'));
         } finally {
             pairing = false;
         }
@@ -250,7 +249,7 @@ Object.assign(FT.remote, {
     async release() {
         setOptOut(true);
         const lock = code();
-        if (lock) { try { await fetch('/release-lock?release_code=' + FT.enc(lock)); } catch (e) {} }
+        if (lock) { try { await FT.api.releaseLock(lock); } catch {} }
         FT.remote.end();
     },
 
@@ -292,4 +291,3 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('online', () => FT.remote.auto());
 addEventListener('hashchange', () => { if (FT.remote.active) setTimeout(report, 300); });
-})();

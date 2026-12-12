@@ -1,5 +1,5 @@
 // Notification inbox: bell, unread count, upload list.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 let unread = 0;
 
@@ -49,4 +49,3 @@ FT.register('notifications', {
         }, scope);
     },
 });
-})();

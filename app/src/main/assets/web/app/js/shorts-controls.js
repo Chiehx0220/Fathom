@@ -1,5 +1,5 @@
 // Shorts: playback chrome over the video (seek, sound, pause mark, buffering).
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 const MUTE_KEY = 'ft.shortsMuted';
 
@@ -95,4 +95,3 @@ FT.shorts.controls = ({ media, onSeek }) => {
         },
     };
 };
-})();

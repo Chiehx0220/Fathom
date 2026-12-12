@@ -1,10 +1,12 @@
 // Dock state off | full | mini; P.dock.set: sole P.dockMode writer.
-(() => {
+import { FT } from './ft.js';
 const P = FT.playerCore;
 const MINI_CTRL = '.mini-ctrl';
 // Own click handler: no drag, no expand.
 const SKIP = '.skip-btn';
+/** @type {{ x: number, y: number } | null} */
 let miniPos = null; // {x, y} over CSS default; not persisted
+/** @type {{ pointerId: number, startX: number, startY: number, originX: number, originY: number, moved: boolean } | null} */
 let drag = null; // {pointerId, startX, startY, originX, originY, moved}
 let miniDismissed = false; // dismissed from mini on watch page: paused, restored at scroll top
 
@@ -44,7 +46,7 @@ const onPointerDown = (e) => {
     if (!stage.classList.contains('mini') || e.target.closest(`${MINI_CTRL}, ${SKIP}`)) return;
     const rect = stage.getBoundingClientRect();
     drag = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, originX: rect.left, originY: rect.top, moved: false };
-    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+    try { stage.setPointerCapture(e.pointerId); } catch {}
 };
 const onPointerMove = (e) => {
     if (!drag || drag.pointerId !== e.pointerId) return;
@@ -58,13 +60,13 @@ const onPointerMove = (e) => {
 const onPointerUp = (e) => {
     if (!drag || drag.pointerId !== e.pointerId) return;
     const stage = P.stage();
-    try { stage.releasePointerCapture(e.pointerId); } catch (err) {}
+    try { stage.releasePointerCapture(e.pointerId); } catch {}
     stage.classList.remove('dragging');
     if (!drag.moved) drag = null; // kept: onClick swallows trailing click
 };
 // Mini tap: drag and skip ignored; play, close, else expand.
 const onClick = (e) => {
-    if (drag && drag.moved) { drag = null; return; }
+    if (drag?.moved) { drag = null; return; }
     if (!P.stage().classList.contains('mini') || e.target.closest(SKIP)) return;
     if (e.target.closest('#mini-play')) FT.player.toggle();
     else if (e.target.closest('#mini-close')) FT.player.dismissMini();
@@ -106,4 +108,3 @@ FT.playerCore.dock = {
         P.dock.set('mini');
     },
 };
-})();

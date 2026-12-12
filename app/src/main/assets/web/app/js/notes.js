@@ -1,9 +1,9 @@
 // Notes: video/channel panel, library tab.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 
 // Time buttons: seek on the watch page.
-const moments = (note, jump) => (note && note.moments.length
+const moments = (note, jump) => (note?.moments.length
     ? h('div', { class: 'note-times' }, note.moments.map((m) => FT.pill([FT.duration(m.seconds), m.label].filter(Boolean).join(' '), null, false, () => jump(m.seconds), 'moment-' + m.seconds)))
     : null);
 
@@ -38,6 +38,7 @@ FT.notes = {
     // Hidden until loaded; disabled: stays hidden.
     panel(kind, id, subject, scope) {
         const box = h('section', { class: 'note-panel', hidden: true });
+        /** @type {any} */
         let note = null;
         const jump = (seconds) => { FT.player.seekTo(seconds); scrollTo({ top: 0 }); };
         const show = () => {
@@ -84,4 +85,3 @@ FT.notes = {
             : FT.empty('calm', FT.t('notes_empty'), FT.t('notes_empty_hint')));
     },
 };
-})();

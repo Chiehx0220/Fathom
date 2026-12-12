@@ -1,5 +1,5 @@
 // Screen builders: cards, rows, shelves, buttons; item on `el.item`.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 
 // Video/channel/playlist link target (native anchors).
@@ -56,7 +56,9 @@ FT.channelCard = (c) => {
 };
 
 FT.playlistCard = (p) => {
-    const box = h('div', { class: 'thumb' }, p.thumbnailUrl ? h('img', { src: p.thumbnailUrl, alt: '', loading: 'lazy', decoding: 'async' }) : null, p.videoCount ? h('span', { class: 'dur' }, FT.tn('count_videos', p.videoCount)) : null);
+    const box = h('div', { class: 'thumb' },
+        p.thumbnailUrl ? h('img', { src: p.thumbnailUrl, alt: '', loading: 'lazy', decoding: 'async' }) : null,
+        p.videoCount ? h('span', { class: 'dur' }, FT.tn('count_videos', p.videoCount)) : null);
     const el = h('a', { class: 'card', href: FT.link.playlist(p), tabindex: '-1', data: { f: '', key: p.id } }, box, h('div', { class: 'card-title' }, p.name));
     el.item = p;
     el.kind = 'playlist';
@@ -89,6 +91,7 @@ FT.pager = ({ list, selector, fetch, add, ghosts, auto, scope }) => {
     const note = h('p', { class: 'more-note', hidden: true }, FT.t('could_not_load_more'));
     const button = FT.button(FT.t('load_more'), 'expand_more', () => load(), '', 'load-more');
     const more = h('div', { class: auto ? 'more auto' : 'more', hidden: true }, note, button);
+    /** @type {any} */
     let cursor = null;
     let loading = false;
     const nearEnd = auto ? new IntersectionObserver(([entry]) => { if (entry.isIntersecting) load(); }, { rootMargin: '150%' }) : null;
@@ -140,6 +143,7 @@ FT.relatedList = (videos, paging) => {
     const seen = new Set();
     const rows = (items) => items.filter((v) => !seen.has(v.url) && seen.add(v.url)).map((v) => FT.videoRow(v));
     const list = h('div', { class: 'list' }, rows(videos));
+    /** @type {any} */
     let pager = null;
     if (paging) {
         pager = FT.pager({
@@ -150,7 +154,7 @@ FT.relatedList = (videos, paging) => {
     }
     const section = h('section', { class: 'related' },
         h('div', { class: 'shelf-head' }, h('h2', {}, FT.t('related')), h('span', {}, FT.t('related_hint'))),
-        FT.sideList(list, pager && pager.more));
+        FT.sideList(list, pager?.more));
     section.pager = pager;
     return section;
 };
@@ -200,4 +204,3 @@ FT.failure = (error, retry) => {
         h('p', {}, error.message || ''),
         retry ? FT.button(FT.t('try_again'), 'refresh', retry, 'primary') : null);
 };
-})();

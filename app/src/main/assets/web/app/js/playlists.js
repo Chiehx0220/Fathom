@@ -1,5 +1,5 @@
 // Playlist picker with create field.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 
 const choiceRow = (choice, video) => {
@@ -51,4 +51,3 @@ FT.playlistPicker = async (video) => {
         FT.toast(FT.t('could_not_load_playlists'));
     }
 };
-})();

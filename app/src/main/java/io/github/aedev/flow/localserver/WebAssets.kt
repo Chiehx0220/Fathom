@@ -3,7 +3,7 @@ package io.github.aedev.flow.localserver
 import android.content.Context
 import io.github.aedev.flow.R
 
-/** Ordered `assets/web/app` CSS/JS bundle (`/app.css`, `/app.js`) with embedded `strings/<language>.json`. */
+/** `assets/web/app` stylesheet bundle (`/app.css`), ES modules (`/js/<name>.js`), embedded `strings/<language>.json`. */
 object WebAssets {
     // SPA assets: stylesheet, script, HTML shell.
     private val APP_CSS_FILES =
@@ -19,70 +19,14 @@ object WebAssets {
             "app/css/overlay.css",
             "app/css/motion.css",
         )
-    private val APP_JS_FILES =
-        listOf(
-            "app/js/util.js",
-            "app/js/store.js",
-            "app/js/theme.js",
-            "app/js/layout.js",
-            "app/js/api.js",
-            "app/js/events.js",
-            "app/js/dearrow.js",
-            "app/js/ailist.js",
-            "app/js/rating.js",
-            "app/js/ghost.js",
-            "app/js/ui.js",
-            "app/js/offline.js",
-            "app/js/queue.js",
-            "app/js/deepflow.js",
-            "app/js/focus.js",
-            "app/js/menu.js",
-            "app/js/subscribe.js",
-            "app/js/profiles.js",
-            "app/js/cast.js",
-            "app/js/playlists.js",
-            "app/js/router.js",
-            "app/js/inbox.js",
-            "app/js/player-state.js",
-            "app/js/player-prefs.js",
-            "app/js/player-progress.js",
-            "app/js/player-segments.js",
-            "app/js/player-stream.js",
-            "app/js/player-menu.js",
-            "app/js/player-danmaku.js",
-            "app/js/player-upnext.js",
-            "app/js/player-dock.js",
-            "app/js/player-controls.js",
-            "app/js/player-build.js",
-            "app/js/player.js",
-            "app/js/remote.js",
-            "app/js/home.js",
-            "app/js/list.js",
-            "app/js/search.js",
-            "app/js/subscriptions.js",
-            "app/js/notes.js",
-            "app/js/recap.js",
-            "app/js/library.js",
-            "app/js/playlist-view.js",
-            "app/js/blocked.js",
-            "app/js/watch.js",
-            "app/js/shorts-signals.js",
-            "app/js/shorts-pool.js",
-            "app/js/shorts-feed.js",
-            "app/js/shorts-controls.js",
-            "app/js/shorts-details.js",
-            "app/js/shorts-comments.js",
-            "app/js/shorts.js",
-            "app/js/channel.js",
-            "app/js/settings-preview.js",
-            "app/js/settings-extra.js",
-            "app/js/settings.js",
-            "app/js/boot.js",
-        )
+    private const val JS_DIR = "app/js"
+
+    /** `import` statements naming a sibling module: `from './x.js'`, `import './x.js'`. */
+    private val MODULE_IMPORT = Regex("""(\bfrom\s+|\bimport\s+)(['"])(\./[A-Za-z0-9._-]+\.js)\2""")
 
     private class Bundle(
         val appCss: String,
-        val appJs: String,
+        val modules: Map<String, String>,
         val appShell: String,
         val appStrings: String,
         val appVersion: String,
@@ -99,22 +43,24 @@ object WebAssets {
             if (bundle != null) return
             val app = context.applicationContext
             val appCss = join(app, APP_CSS_FILES)
-            val appJs = join(app, APP_JS_FILES)
+            val sources = moduleSources(app)
             val appName = app.getString(R.string.app_name)
             val appShell = join(app, listOf("app/index.html")).fillAppName(appName)
             val appStrings = stringsObject(app)
             // Player vendor files in version hash.
             val vendorVersion = join(app, listOf("vendor/videojs/VERSION"))
+            // Content hash for `?v=` busting.
+            val version =
+                Integer.toHexString(
+                    ((appCss.hashCode() * 31 + sources.hashCode()) * 31 + vendorVersion.hashCode()) * 31 + appStrings.hashCode(),
+                )
             bundle =
                 Bundle(
                     appCss,
-                    appJs,
+                    sources.mapValues { (_, source) -> versioned(source, version) },
                     appShell,
                     appStrings,
-                    // Content hash for `?v=` busting.
-                    Integer.toHexString(
-                        ((appCss.hashCode() * 31 + appJs.hashCode()) * 31 + vendorVersion.hashCode()) * 31 + appStrings.hashCode(),
-                    ),
+                    version,
                     join(app, listOf("pair/index.html"))
                         .fillAppName(appName)
                         .replace("{{tokens}}", join(app, listOf("app/css/tokens.css"))),
@@ -123,7 +69,6 @@ object WebAssets {
     }
 
     val appCss: String get() = requireBundle().appCss
-    val appJs: String get() = requireBundle().appJs
     val appShell: String get() = requireBundle().appShell
 
     /** Unpaired pairing page. */
@@ -132,7 +77,7 @@ object WebAssets {
     /** Script-safe combined language JSON. */
     val appStrings: String get() = requireBundle().appStrings
 
-    /** Cache-busting tag for /app.css, /app.js. */
+    /** Cache-busting tag for /app.css and the /js modules. */
     val appVersion: String get() = requireBundle().appVersion
 
     private fun stringsObject(context: Context): String =
@@ -147,6 +92,31 @@ object WebAssets {
                         .use { it.readText() }
                 "\"${name.removeSuffix(".json")}\":${words.trim().replace("</", "<\\/")}"
             }
+
+    /** Module [name] (`main.js`), imports tagged with the cache-busting version; null if unknown. */
+    fun module(name: String): String? = requireBundle().modules[name]
+
+    /** `assets/web/app/js` sources by file name. */
+    private fun moduleSources(context: Context): Map<String, String> =
+        (context.assets.list("web/$JS_DIR") ?: emptyArray())
+            .filter { it.endsWith(".js") }
+            .sorted()
+            .associateWith { name ->
+                context.assets
+                    .open("web/$JS_DIR/$name")
+                    .bufferedReader(Charsets.UTF_8)
+                    .use { it.readText() }
+            }
+
+    /** Sibling imports gain `?v=`: one immutable cache entry per module and release. */
+    internal fun versioned(
+        source: String,
+        version: String,
+    ): String =
+        MODULE_IMPORT.replace(source) { match ->
+            val (prefix, quote, target) = match.destructured
+            "$prefix$quote$target?v=$version$quote"
+        }
 
     /** Build-specific name (nightly superscript) in page templates. */
     private fun String.fillAppName(name: String) = replace("{{appName}}", name)

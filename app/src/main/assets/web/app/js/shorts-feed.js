@@ -1,9 +1,15 @@
 // Shorts: slide per queued reel; native snapping (touch), stepped wheel, tap gestures.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 const DOUBLE_TAP = 220;
 // Smooth scroll start allowance; unrendered page: no animation frames.
 const ARRIVE_MS = 700;
+// scrollend fallback: quiet interval.
+const REST_MS = 120;
+// Wheel: gesture lockout, momentum gap, minimum delta.
+const LOCK_MS = 400;
+const MOMENTUM_MS = 150;
+const MIN_DELTA = 20;
 
 // onSettle(index): swipe landed; onStep(delta): wheel.
 FT.shorts.feed = ({ onSettle, onStep, onTap, onDoubleTap }) => {
@@ -31,14 +37,16 @@ FT.shorts.feed = ({ onSettle, onStep, onTap, onDoubleTap }) => {
         at = index;
         sync(items);
         const chosen = slide(items[index]);
-        for (const node of el.children) node.classList.toggle('current', node === chosen);
+        for (const node of el.children) {
+            if (node === chosen) node.setAttribute('aria-current', 'true'); else node.removeAttribute('aria-current');
+        }
         const top = index * el.clientHeight;
         if (!el.scrollTo || Math.abs(el.scrollTop - top) < 1) return;
         target = index;
         const start = el.scrollTop;
         el.scrollTo({ top, behavior: smooth ? 'smooth' : 'instant' });
         clearTimeout(overdue);
-        // Unstarted only: a jump over a running animation overshoots.
+        // Unstarted scroll only (overshoot over running animation).
         overdue = setTimeout(() => { if (target === index && Math.abs(el.scrollTop - start) < 1) el.scrollTo({ top, behavior: 'instant' }); }, ARRIVE_MS);
     };
 
@@ -52,9 +60,9 @@ FT.shorts.feed = ({ onSettle, onStep, onTap, onDoubleTap }) => {
     if ('onscrollend' in window) el.addEventListener('scrollend', settled);
     else {
         let rest = 0;
-        el.addEventListener('scroll', () => { clearTimeout(rest); rest = setTimeout(settled, 120); });
+        el.addEventListener('scroll', () => { clearTimeout(rest); rest = setTimeout(settled, REST_MS); });
     }
-    // Viewer gesture overrides a scroll in flight.
+    // Gesture override of in-flight scroll.
     for (const type of ['touchstart', 'pointerdown']) el.addEventListener(type, () => { target = null; }, { passive: true });
 
     let tapTimer = 0;
@@ -67,7 +75,7 @@ FT.shorts.feed = ({ onSettle, onStep, onTap, onDoubleTap }) => {
         } else tapTimer = setTimeout(() => { tapTimer = 0; onTap(); }, DOUBLE_TAP);
     });
 
-    // Wheel over the whole stage: a notch is short of the snap threshold.
+    // Stage-wide wheel; single notch below snap threshold.
     const wheel = (surface) => {
         let last = -Infinity;
         surface.addEventListener('wheel', (e) => {
@@ -75,8 +83,8 @@ FT.shorts.feed = ({ onSettle, onStep, onTap, onDoubleTap }) => {
             e.preventDefault();
             const now = performance.now();
             // One reel per gesture: trackpad momentum absorbed.
-            if (now - last < 400) { if (now - last < 150) last = now; return; }
-            if (Math.abs(e.deltaY) < 20) return;
+            if (now - last < LOCK_MS) { if (now - last < MOMENTUM_MS) last = now; return; }
+            if (Math.abs(e.deltaY) < MIN_DELTA) return;
             last = now;
             onStep(Math.sign(e.deltaY));
         }, { passive: false });
@@ -84,4 +92,3 @@ FT.shorts.feed = ({ onSettle, onStep, onTap, onDoubleTap }) => {
 
     return { el, slide, sync, select, wheel };
 };
-})();

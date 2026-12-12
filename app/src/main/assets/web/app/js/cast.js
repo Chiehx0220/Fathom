@@ -1,5 +1,5 @@
 // Cast menu: DLNA via phone, Continue on phone (skin button, watch page).
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 const POLL_MS = 2000;
 
@@ -56,4 +56,3 @@ FT.cast = {
         poll(true);
     },
 };
-})();

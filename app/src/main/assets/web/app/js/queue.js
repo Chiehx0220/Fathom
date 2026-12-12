@@ -1,5 +1,5 @@
 // Playback queue: play all, shuffle, loop; per tab (sessionStorage).
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 const KEY = 'fathom-queue';
 const LOOPS = ['off', 'all', 'one'];
@@ -15,12 +15,13 @@ const LOOP_LOOK = {
 const UPCOMING_ROWS = 20;
 const KEEP = ['url', 'title', 'thumbnailUrl', 'channelName', 'channelId', 'serviceId', 'duration', 'viewCount', 'uploadDate', 'local'];
 
+/** @type {any} */
 let state = null;
-try { state = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) { state = null; }
+try { state = JSON.parse(FT.session.get(KEY)); } catch (e) { state = null; }
 if (!state || !Array.isArray(state.items) || !Array.isArray(state.order)) state = null;
 
 const save = () => {
-    try { if (state) sessionStorage.setItem(KEY, JSON.stringify(state)); else sessionStorage.removeItem(KEY); } catch (e) {}
+    if (state) FT.session.set(KEY, JSON.stringify(state)); else FT.session.remove(KEY);
     dispatchEvent(new Event('ft:queue'));
 };
 
@@ -93,13 +94,13 @@ const rows = () => {
 FT.queue = {
     active: () => !!state && !!at(state.pos),
     loop: () => (state ? state.loop : 'off'),
-    shuffle: () => !!state && state.shuffle,
+    shuffle: () => !!state?.shuffle,
     position: () => (state ? { at: state.pos + 1, of: state.order.length } : null),
 
     // Start `videos` (url-deduped) at `from`.
     start(videos, { shuffle = false, from = 0 } = {}) {
         const seen = new Set();
-        const items = videos.filter((v) => v && v.url && !seen.has(v.url) && seen.add(v.url)).map(clip);
+        const items = videos.filter((v) => v?.url && !seen.has(v.url) && seen.add(v.url)).map(clip);
         if (!items.length) return;
         const first = Math.min(from, items.length - 1);
         state = { items, ...arrange(items.length, first, shuffle), loop: state ? state.loop : 'off', shuffle };
@@ -123,7 +124,7 @@ FT.queue = {
         if (state.loop === 'all') return at(0);
         return null;
     },
-    previous: () => (state && state.pos > 0 ? at(state.pos - 1) : null),
+    previous: () => (state?.pos > 0 ? at(state.pos - 1) : null),
     current: () => (state ? at(state.pos) : null),
     upcoming: () => (state ? state.order.slice(state.pos + 1).map((i) => state.items[i]) : []),
 
@@ -162,4 +163,3 @@ FT.queue = {
             FT.button(FT.t('queue_shuffle'), FT.pathIcon(SHUFFLE), () => { const list = getVideos(); FT.queue.start(list, { shuffle: true, from: Math.floor(Math.random() * list.length) }); }, '', 'shuffle-all'));
     },
 };
-})();

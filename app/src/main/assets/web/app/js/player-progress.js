@@ -1,5 +1,5 @@
 // Progress reporting, resume position.
-(() => {
+import { FT } from './ft.js';
 const P = FT.playerCore;
 let lastReported = -1;
 // Server view session: start → progress → end.
@@ -63,4 +63,3 @@ const resume = (owner, media, info) => {
 };
 
 FT.playerCore.progress = { report, start, finish, resume, reset: () => { lastReported = -1; viewing = false; } };
-})();

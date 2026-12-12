@@ -1,7 +1,8 @@
 // Server push (/events topics), polling fallback.
-(() => {
+import { FT } from './ft.js';
 const RETRY_MS = [1000, 2000, 5000, 10000];
 const listeners = new Map();
+/** @type {WebSocket | null} */
 let socket = null;
 let up = false;
 let attempt = 0;
@@ -44,4 +45,3 @@ FT.events = {
     },
 };
 document.addEventListener('visibilitychange', connect);
-})();

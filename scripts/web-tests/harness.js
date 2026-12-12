@@ -1,19 +1,36 @@
-// Loads the web app's plain scripts into a bare vm context (no DOM library): `load(options)` returns { FT, window, calls }.
+// Loads the web app's ES modules (bundled by esbuild) into a bare vm context (no DOM library): `load(options)` returns { FT, window, calls }.
 
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const esbuild = require('esbuild');
 
 const ROOT = path.join(__dirname, '..', '..');
 const APP = path.join(ROOT, 'app/src/main/assets/web/app');
-const WEB_ASSETS = path.join(ROOT, 'app/src/main/java/io/github/aedev/flow/localserver/WebAssets.kt');
 const ROUTES = path.join(ROOT, 'app/src/main/java/io/github/aedev/flow/localserver/LocalHttpRoutes.kt');
+const JS = path.join(APP, 'js');
 
-// Bundle order, read from the server's own list.
-const bundleFiles = () => {
-  const source = fs.readFileSync(WEB_ASSETS, 'utf8');
-  const list = source.match(/APP_JS_FILES\s*=\s*listOf\(([\s\S]*?)\)/);
-  return [...list[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+// Every module on disk; `main.js` is the entry that imports the rest in load order.
+const moduleFiles = () => fs.readdirSync(JS).filter((name) => name.endsWith('.js')).sort();
+
+// Relative imports of one module source: `from './x.js'`, `import './x.js'`.
+const importsOf = (source) => [...source.matchAll(/(?:\bfrom\s+|\bimport\s+)(['"])(\.\/[A-Za-z0-9._-]+\.js)\1/g)].map((m) => m[2].slice(2));
+
+// IIFE bundle of the given modules (entry list: imported in order); memoized per list.
+const bundles = new Map();
+const bundle = (files) => {
+  const key = files.join();
+  if (!bundles.has(key)) {
+    const result = esbuild.buildSync({
+      stdin: { contents: files.map((name) => `import './${name}';`).join('\n'), resolveDir: JS, loader: 'js' },
+      bundle: true,
+      format: 'iife',
+      write: false,
+      logLevel: 'silent',
+    });
+    bundles.set(key, result.outputFiles[0].text);
+  }
+  return bundles.get(key);
 };
 
 const serverRoutes = () => {
@@ -35,7 +52,7 @@ const element = (tag) => ({
 });
 
 // Scripts loaded by default: the ones that run without a page.
-const DEFAULT_SCRIPTS = ['app/js/util.js', 'app/js/store.js', 'app/js/api.js'];
+const DEFAULT_SCRIPTS = ['util.js', 'store.js', 'api.js'];
 
 const load = ({
   scripts = DEFAULT_SCRIPTS,
@@ -75,10 +92,8 @@ const load = ({
   };
   sandbox.window = sandbox;
   const context = vm.createContext(sandbox);
-  for (const file of scripts) {
-    vm.runInContext(fs.readFileSync(path.join(APP, file.replace(/^app\//, '')), 'utf8'), context, { filename: file });
-  }
+  vm.runInContext(bundle(scripts), context, { filename: 'bundle.js' });
   return { FT: sandbox.FT, window: sandbox, calls, storage };
 };
 
-module.exports = { ROOT, APP, bundleFiles, serverRoutes, load };
+module.exports = { ROOT, APP, JS, moduleFiles, importsOf, bundle, serverRoutes, load };

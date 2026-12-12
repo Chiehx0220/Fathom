@@ -1,5 +1,5 @@
 // Channel screen: header, Subscribe, video list.
-(() => {
+import { FT } from './ft.js';
 const h = FT.h;
 
 FT.register('channel', {
@@ -14,7 +14,7 @@ FT.register('channel', {
                 h('div', { style: 'flex:1;min-width:200px' }, h('h1', {}, FT.ghost.line()), h('p', {}, FT.ghost.line('short')))))],
             empty: { art: 'harbor', title: FT.t('no_videos'), text: FT.t('channel_empty') },
             fetch: async (cursor) => {
-                const body = await FT.api.channel(service, id, cursor);
+                const body = await scope.api.channel(service, id, cursor);
                 if (header) return { items: body.videos || [], next: body.nextPage };
                 const c = body.channel;
                 header = c;
@@ -31,9 +31,13 @@ FT.register('channel', {
                     FT.avatar(c.name, c.thumbnailUrl, 'lg'),
                     h('div', { style: 'flex:1;min-width:200px' }, h('h1', {}, c.name), h('p', {}, c.subscriberCount >= 0 ? FT.t('count_subscribers', { count: FT.count(c.subscriberCount) }) : '')),
                     subscribe.el, block.el);
-                return { items: body.videos || [], next: body.nextPage, extra: [top, FT.aiList.notice({ id: c.id, name: c.name }), FT.notes.panel('channel', c.id, { title: c.name, channelId: c.id, thumbnailUrl: c.thumbnailUrl || '' }, scope)] };
+                const subject = { title: c.name, channelId: c.id, thumbnailUrl: c.thumbnailUrl || '' };
+                return {
+                    items: body.videos || [],
+                    next: body.nextPage,
+                    extra: [top, FT.aiList.notice({ id: c.id, name: c.name }), FT.notes.panel('channel', c.id, subject, scope)],
+                };
             },
         }, scope);
     },
 });
-})();

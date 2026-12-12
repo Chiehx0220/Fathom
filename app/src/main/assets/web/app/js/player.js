@@ -1,5 +1,5 @@
 // Single per-visit player; screens open/dock/control. Parts: player-*.js; state: FT.playerCore.
-(() => {
+import { FT } from './ft.js';
 const P = FT.playerCore;
 let audioOnly = false;
 
@@ -18,7 +18,7 @@ FT.player = {
 
     // /api/v1/video open; idempotent.
     async open(service, info) {
-        if (P.current && P.current.url === info.url) return;
+        if (P.current?.url === info.url) return;
         P.upNext.cancel();
         P.danmaku.stop();
         P.progress.finish();
@@ -101,4 +101,3 @@ document.addEventListener('fullscreenchange', () => {
     else if (screen.orientation.unlock) screen.orientation.unlock();
 });
 FT.$('#skip-btn').addEventListener('click', () => FT.player.skip());
-})();

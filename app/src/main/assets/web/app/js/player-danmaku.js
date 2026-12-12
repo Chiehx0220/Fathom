@@ -1,7 +1,8 @@
 // Danmaku overlay: per-item CSS animation, media-synced pause.
-(() => {
+import { FT } from './ft.js';
 const P = FT.playerCore;
 const h = FT.h;
+/** @type {any} */
 let danmaku = null; // { layer, media, items, next, on, lanes, tick, resync, pause, play, stop? }
 
 const stop = () => {
@@ -22,7 +23,7 @@ const start = (url, live = false) => {
     stop();
     const layer = h('div', { class: 'danmaku-layer' });
     (P.tree ? P.tree.skin : P.stage()).append(layer);
-    const state = { layer, media: p, items: [], next: 0, on: true, lanes: new Array(14).fill(0) };
+    const state = { layer, media: p, items: /** @type {any[]} */ ([]), next: 0, on: true, lanes: new Array(14).fill(0) };
     danmaku = state;
     P.menu.paint();
     P.menu.hintDanmaku();
@@ -68,21 +69,22 @@ const start = (url, live = false) => {
     p.addEventListener('play', state.play);
     if (live) {
         // Live: chat polling.
+        /** @type {any} */
         let since = null;
         let timer = 0;
         const poll = async () => {
             try {
-                const data = await (await fetch(url + (since === null ? '' : '&since=' + since))).json();
+                const data = await FT.api.liveChat(url, since);
                 since = data.seq;
                 if (state.on && !p.paused) (data.items || []).slice(-30).forEach(spawn);
-            } catch (e) {}
+            } catch {}
             if (danmaku === state) timer = setTimeout(poll, 1500);
         };
         state.stop = () => clearTimeout(timer);
         poll();
         return;
     }
-    fetch(url).then((res) => res.json()).then((data) => {
+    FT.api.danmaku(url).then((data) => {
         state.items = (data.danmaku || []).sort((a, b) => a.time - b.time);
         state.resync();
     }).catch(() => {});
@@ -105,4 +107,3 @@ FT.playerCore.danmaku = {
     toggle: () => !!danmaku && set(!danmaku.on),
     current: () => danmaku,
 };
-})();

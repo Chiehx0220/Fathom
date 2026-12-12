@@ -1,5 +1,5 @@
 // Persisted volume, mute, rate, autoplay.
-(() => {
+import { FT } from './ft.js';
 const KEY = 'fathom-player';
 
 const load = () => { try { return JSON.parse(FT.local.get(KEY)) || {}; } catch (e) { return {}; } };
@@ -16,4 +16,3 @@ FT.playerCore.prefs = {
     autoplay: () => load().autoplay !== false,
     setAutoplay: (on) => store({ autoplay: on }),
 };
-})();
