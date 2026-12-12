@@ -1,5 +1,8 @@
 // Deep Flow mirror; phone owns state/timer; pushed, polled only as fallback.
-import { FT } from './ft.js';
+import { renderTop } from './router.js';
+import { api } from './api.js';
+import { events } from './events.js';
+import { t, on } from './util.js';
 const SYNC_MS = 3000;
 const SVG = 'http://www.w3.org/2000/svg';
 // Material "visibility_off" path (absent from subset icon font).
@@ -9,7 +12,7 @@ let state = { active: false, endsAt: 0 };
 
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 
-FT.deepFlow = {
+export const deepFlow = {
     get active() { return state.active; },
 
     icon() {
@@ -28,29 +31,29 @@ FT.deepFlow = {
     // Localized end time; empty when off.
     status() {
         if (!state.active) return '';
-        if (!state.endsAt) return FT.t('deep_flow_until_off');
+        if (!state.endsAt) return t('deep_flow_until_off');
         const at = new Date(state.endsAt);
         const time = sameDay(state.endsAt, Date.now())
             ? at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
             : at.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
-        return FT.t('deep_flow_until', { time });
+        return t('deep_flow_until', { time });
     },
 
-    // Applies /api/v1/settings; top bar redraws on active change; 'ft:deepflow' on active/end-time change.
+    // Applies /api/v1/settings; top bar redraws on active change; 'fathom:deepflow' on active/end-time change.
     adopt(body) {
         const next = { active: !!body.deepFlow, endsAt: body.deepFlowEndsAt || 0 };
         const shown = state.active !== next.active;
         const moved = shown || state.endsAt !== next.endsAt;
         state = next;
-        if (shown) FT.renderTop();
-        if (moved) dispatchEvent(new Event('ft:deepflow'));
+        if (shown) renderTop();
+        if (moved) dispatchEvent(new Event('fathom:deepflow'));
     },
 
-    set: (on) => FT.api.settings({ deepFlow: on }).then((body) => { FT.deepFlow.adopt(body); return body; }),
+    set: (on) => api.settings({ deepFlow: on }).then((body) => { deepFlow.adopt(body); return body; }),
 
-    sync: () => FT.api.settings().then(FT.deepFlow.adopt).catch(() => {}),
+    sync: () => api.settings().then(deepFlow.adopt).catch(() => {}),
 
-    onChange: (handler) => FT.on('ft:deepflow', handler),
+    onChange: (handler) => on('fathom:deepflow', handler),
 
     // Sync: settings topic, visibility; polling only without push.
     watch() {
@@ -58,10 +61,10 @@ FT.deepFlow = {
         let timer = null;
         const start = () => {
             if (timer) return;
-            FT.deepFlow.sync();
-            timer = setInterval(() => { if (!FT.events.connected()) FT.deepFlow.sync(); }, SYNC_MS);
+            deepFlow.sync();
+            timer = setInterval(() => { if (!events.connected()) deepFlow.sync(); }, SYNC_MS);
         };
-        FT.events.on('settings', () => { if (!document.hidden) FT.deepFlow.sync(); });
+        events.on('settings', () => { if (!document.hidden) deepFlow.sync(); });
         const stop = () => { clearInterval(timer ?? undefined); timer = null; };
         document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
         if (!document.hidden) start();

@@ -1,23 +1,23 @@
 // Persisted: chosen source.
-import { FT } from './ft.js';
+import { local } from './util.js';
 
-const services = (window.FT_CONFIG?.services) || [[0, 'YouTube']];
-FT.services = services.map(([id, name]) => ({ id, name }));
+const rawServices = (window.FATHOM_CONFIG?.services) || [[0, 'YouTube']];
+export const services = rawServices.map(([id, name]) => ({ id, name }));
 
-FT.store = {
+export const store = {
     service: (() => {
-        const stored = parseInt(FT.local.get('fathom-service'), 10);
-        return FT.services.some((s) => s.id === stored) ? stored : FT.services[0].id;
+        const stored = parseInt(local.get('fathom-service'), 10);
+        return services.some((s) => s.id === stored) ? stored : services[0].id;
     })(),
     setService(id) {
-        if (!FT.services.some((s) => s.id === id)) return;
-        FT.store.service = id;
-        FT.local.set('fathom-service', String(id));
+        if (!services.some((s) => s.id === id)) return;
+        store.service = id;
+        local.set('fathom-service', String(id));
     },
-    serviceName: (id) => (FT.services.find((s) => s.id === id) || {}).name || '',
+    serviceName: (id) => (services.find((s) => s.id === id) || {}).name || '',
 };
 
 // Phone remote connected here (kept by remote layer).
-FT.remote = { active: false };
+export const remote = { active: false };
 // Phone-local browser flag.
-FT.onPhone = () => ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+export const onPhone = () => ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);

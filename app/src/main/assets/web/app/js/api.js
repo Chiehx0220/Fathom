@@ -1,5 +1,6 @@
 // Sole fetch() caller: all phone requests.
-import { FT } from './ft.js';
+import { events } from './events.js';
+import { serviceOfUrl, on } from './util.js';
 
 const PROBE_MS = 8000;
 // No-response failure: `unreachable` flag.
@@ -55,7 +56,7 @@ const act = async (path, params) => {
 };
 
 // Reads bound to a screen signal (cancelled on leave); memoized reads uncancelled.
-const under = (signal) => /** @type {Api} */ (/** @type {unknown} */ (Object.fromEntries(Object.entries(FT.api).filter(([, fn]) => typeof fn === 'function').map(([name, fn]) => [name, (...args) => {
+const under = (signal) => /** @type {Api} */ (/** @type {unknown} */ (Object.fromEntries(Object.entries(api).filter(([, fn]) => typeof fn === 'function').map(([name, fn]) => [name, (...args) => {
     ambient = signal;
     try { return fn(...args); } finally { ambient = null; }
 }]))));
@@ -65,12 +66,12 @@ const playlistAction = (params) => getJson('/playlist_action', params);
 // Local report; phone push, tab return (`remote`).
 const follow = (topic, handler) => {
     const remote = () => { if (!document.hidden) handler(true); };
-    const offs = [FT.on('ft:history', () => handler(false)), FT.events.on(topic, remote)];
+    const offs = [on('fathom:history', () => handler(false)), events.on(topic, remote)];
     document.addEventListener('visibilitychange', remote);
     return () => { offs.forEach((off) => off()); document.removeEventListener('visibilitychange', remote); };
 };
 
-FT.api = {
+export const api = /** @type {Api} */ ({
     under: (signal) => under(signal),
     forget: () => memo.clear(),
     // Probe: any response within timeout.
@@ -139,13 +140,13 @@ FT.api = {
         const { notify = false, event } = flags;
         const query = new URLSearchParams({ id, serviceId: service, positionSeconds: position, durationSeconds: duration, ...(event && { event }) });
         return fetch('/api/v1/watch_progress?' + query, { keepalive: true })
-            .then(() => { if (notify) dispatchEvent(new Event('ft:history')); })
+            .then(() => { if (notify) dispatchEvent(new Event('fathom:history')); })
             .catch(() => {});
     },
     // Home impressions: ids, fire and forget.
     impressions: (service, ids) => fetch('/api/v1/impressions?' + queryOf({ serviceId: service, ids: ids.join() }), { keepalive: true }).catch(() => {}),
     // Card percent push: { url, progress }; none on reconnect.
-    onProgress: (handler) => FT.events.on('progress', (row) => { if (row && !document.hidden) handler(row); }),
+    onProgress: (handler) => events.on('progress', (row) => { if (row && !document.hidden) handler(row); }),
     onHistoryChange: (handler) => follow('history', handler),
     onContinueChange: (handler) => follow('continue', handler),
 
@@ -172,7 +173,7 @@ FT.api = {
     liveChat: (url, since) => request(since === null ? url : `${url}&since=${since}`).then(readJson),
     handoff: (url, t, d, title) => act('/handoff', { id: url, t, d, title }),
     castDevices: (scan) => getJson('/api/v1/cast/devices', scan ? { scan: 1 } : {}),
-    castStart: (usn, url, t, title) => act('/api/v1/cast/start', { usn, id: url, t, title, serviceId: FT.serviceOfUrl(url) }),
+    castStart: (usn, url, t, title) => act('/api/v1/cast/start', { usn, id: url, t, title, serviceId: serviceOfUrl(url) }),
     castStop: () => act('/api/v1/cast/stop', {}),
     watchLater: (video, on) => act('/watch_later_action', { action: on ? 'add' : 'remove', ...videoQuery(video), type: 'video', serviceId: video.serviceId ?? 0 }),
     rate: (video, action) => act('/rate_video', { action, ...videoQuery(video), serviceId: video.serviceId ?? 0 }),
@@ -182,4 +183,4 @@ FT.api = {
     playlistRename: (playlist, name) => playlistAction({ action: 'rename', playlist, name }),
     playlistDelete: (playlist) => playlistAction({ action: 'delete', playlist }),
     bookmarkPlaylist: (playlist, on) => act('/bookmark_playlist', { action: on ? 'bookmark' : 'unbookmark', id: playlist.id, name: playlist.name || '' }),
-};
+});

@@ -1,11 +1,12 @@
 // Shorts: comments panel (side; bottom sheet at phone width).
-import { FT } from './ft.js';
-const h = FT.h;
+import { comments as watchComments } from './watch.js';
+import { button } from './ui.js';
+import { t, h } from './util.js';
 
-FT.shorts.comments = (scope, close) => {
+export const shortsComments = (scope, close) => {
     const body = h('div', { class: 'reel-panel-body reel-scroll' });
     const el = h('aside', { class: 'reel-panel', hidden: true },
-        h('div', { class: 'reel-panel-head' }, h('h2', {}, FT.t('comments')), FT.button(FT.t('close'), 'close', close, 'round', 'reel-comments-close')), body);
+        h('div', { class: 'reel-panel-head' }, h('h2', {}, t('comments')), button(t('close'), 'close', close, 'round', 'reel-comments-close')), body);
     /** @type {any} */
     let shownFor = null;
     /** @type {any} */
@@ -38,10 +39,10 @@ FT.shorts.comments = (scope, close) => {
             drop();
             shownFor = url;
             own = reelScope();
-            const holder = FT.comments.ghost();
+            const holder = watchComments.ghost();
             body.replaceChildren(holder);
             body.scrollTop = 0;
-            FT.comments.load(holder, 0, url, own, []);
+            watchComments.load(holder, 0, url, own, []);
         },
     };
 };

@@ -1,6 +1,6 @@
 // Theme preview: home-screen miniature on a 1280×780 grid; unit `--u` (css/settings.css).
-import { FT } from './ft.js';
-const h = FT.h;
+import { layout } from './layout.js';
+import { brandMark, h } from './util.js';
 
 const u = (n) => `calc(${n} * var(--u))`;
 const size = (w, ht) => `width:${u(w)};height:${u(ht)};`;
@@ -52,7 +52,7 @@ const tv = () => [
 const top = (profile) => [
     box('pv-bar', 0, 0, 1280, 80, 0),
     box('pv-isle', 38, 12, 134, 56, 28),
-    Object.assign(FT.brandMark(), { className: 'pv-mark', style: at(50, 24, 32, 32) }),
+    Object.assign(brandMark(), { className: 'pv-mark', style: at(50, 24, 32, 32) }),
     box('pv-ink', 92, 34, 62, 12),
     box('pv-isle', 420, 12, 425, 56, 28),
     box('pv-active', 427, 19, 96, 42),
@@ -67,7 +67,7 @@ const top = (profile) => [
 
 // `el.paint(layout)`, `el.profile(shown)`, `el.peek()`: transient scroll under the bar.
 // Bar shape, glass: <html> attributes (CSS only).
-FT.themePreview = () => {
+export const themePreview = () => {
     const profile = h('b', { class: 'pv-avatar' });
     const el = h('div', { class: 'pv', 'aria-hidden': 'true' },
         h('div', { class: 'pv-layer pv-grid' }, grid()),
@@ -81,6 +81,6 @@ FT.themePreview = () => {
         clearTimeout(settle);
         settle = setTimeout(() => el.classList.remove('peek'), 2600);
     };
-    el.paint(FT.layout.current());
+    el.paint(layout.current());
     return el;
 };

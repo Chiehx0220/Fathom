@@ -1,5 +1,5 @@
 // Server push (/events topics), polling fallback.
-import { FT } from './ft.js';
+import { api } from './api.js';
 const RETRY_MS = [1000, 2000, 5000, 10000];
 const listeners = new Map();
 /** @type {WebSocket | null} */
@@ -22,7 +22,7 @@ const connect = () => {
     // Frame: topic[ JSON payload]; payload frame: memo kept.
     ws.onmessage = (event) => {
         const [, topic, json] = /^(\S+)(?: (.*))?$/.exec(String(event.data)) || [];
-        if (!json) FT.api.fresh();
+        if (!json) api.fresh();
         const payload = json ? JSON.parse(json) : undefined;
         (listeners.get(topic) || []).forEach((fn) => fn(payload));
     };
@@ -34,7 +34,7 @@ const connect = () => {
     };
 };
 
-FT.events = {
+export const events = {
     connect,
     connected: () => up,
     // Returns unsubscribe.

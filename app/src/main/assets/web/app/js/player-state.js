@@ -1,7 +1,7 @@
-// FT.playerCore: shared player state and helpers.
+// player state `P`: shared player state and helpers.
 // Module-private state excluded.
 // Placeholder media while idle.
-import { FT } from './ft.js';
+import { $, icon } from './util.js';
 const IDLE = {
     paused: true, currentTime: 0, duration: 0, volume: 1, muted: false,
     play: () => Promise.resolve(), pause() {}, addEventListener() {}, removeEventListener() {},
@@ -9,7 +9,13 @@ const IDLE = {
 
 let hudTimer = 0;
 
-const P = FT.playerCore = {
+export const P = {
+    // Remote start time (s) awaiting the next view; null once taken.
+    /** @type {any} */
+    startAt: null,
+    // Watch-page like/dislike handle { toggle, state } while mounted.
+    /** @type {any} */
+    rating: null,
     // { host, skin, media, chapterUrl }; host.store: fullscreen, renditions, tracks
     /** @type {any} */
     tree: null,
@@ -22,13 +28,13 @@ const P = FT.playerCore = {
     // Live room stream (no time slider, seeking or speed).
     isLive: () => !!P.tree?.skin.hasAttribute('data-live'),
 
-    stage: () => FT.$('#stage'),
+    stage: () => $('#stage'),
     media: () => (P.tree ? P.tree.media : IDLE),
 
-    hud(icon, text) {
-        const box = FT.$('#hud');
+    hud(glyph, text) {
+        const box = $('#hud');
         if (!box) return;
-        box.replaceChildren(FT.icon(icon), text);
+        box.replaceChildren(icon(glyph), text);
         box.hidden = false;
         clearTimeout(hudTimer);
         hudTimer = setTimeout(() => { box.hidden = true; }, 1100);

@@ -2,7 +2,7 @@
 // @mirrors ShortsReelEffects, ShortsPagerEffects: shown, progress, watched, dwell, abandon, timed advance
 // Drift guard: ShortsMirrorTest.
 // Timings (ms).
-import { FT } from './ft.js';
+import { api } from './api.js';
 const SHOWN_AFTER = 1000;
 const HISTORY_FIRST = 1500;
 const HISTORY_EVERY = 5000;
@@ -10,11 +10,10 @@ const DWELL_AFTER = 8000;
 const COMPLETE = 0.9;
 const ABANDON_FROM = 1000;
 
-FT.shorts = {};
 
 // current(): reel still on screen.
-FT.shorts.signals = (id, current) => {
-    const report = (event, position, duration) => { FT.api.shortsEvent(id, event, position, duration).catch(() => {}); };
+export const shortsSignals = (id, current) => {
+    const report = (event, position, duration) => { api.shortsEvent(id, event, position, duration).catch(() => {}); };
     let started = false;
     let done = false;
     let dwelt = false;

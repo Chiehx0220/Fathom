@@ -1,7 +1,10 @@
 // Up-next card on ended: shown in full dock, kept through mini.
-import { FT } from './ft.js';
-const P = FT.playerCore;
-const h = FT.h;
+import { player } from './player.js';
+import { queue } from './queue.js';
+import { focus } from './focus.js';
+import { link } from './ui.js';
+import { icon, fullImage, t, views, related, h, duration } from './util.js';
+import { P } from './player-state.js';
 // Fallback: detail without a delay.
 const UP_NEXT_SECONDS = 8;
 // Phone autoplay delay; 0: immediate.
@@ -19,8 +22,8 @@ const hide = () => {
     if (!upNext || !upNext.shown) return;
     upNext.shown = false;
     halt();
-    FT.focus.trap(null);
-    if (upNext.el.contains(FT.focus.el)) FT.focus.clear();
+    focus.trap(null);
+    if (upNext.el.contains(focus.el)) focus.clear();
 };
 
 // Idempotent.
@@ -33,7 +36,7 @@ const cancel = () => {
 
 const playNext = (next) => {
     cancel();
-    location.hash = FT.link.watch(next);
+    location.hash = link.watch(next);
 };
 
 const tick = () => {
@@ -62,50 +65,50 @@ const sync = () => {
     upNext.shown = true;
     countdown();
     if (!upNext) return;
-    FT.focus.trap(upNext.el);
-    FT.focus.select(upNext.play);
+    focus.trap(upNext.el);
+    focus.select(upNext.play);
 };
 
 const schedule = () => {
     // Loop one: replay; queue end: none.
-    const queued = FT.queue.active();
-    if (queued && FT.queue.loop() === 'one') {
-        FT.player.seekTo(0);
-        if (FT.player.snapshot().paused) FT.player.toggle();
+    const queued = queue.active();
+    if (queued && queue.loop() === 'one') {
+        player.seekTo(0);
+        if (player.snapshot().paused) player.toggle();
         return;
     }
-    const next = queued ? FT.queue.next() : FT.related(P.current ? P.current.info : {})[0];
+    const next = queued ? queue.next() : related(P.current ? P.current.info : {})[0];
     if (!next || upNext || !P.tree || P.dockMode === 'off') return;
     const counting = P.prefs.autoplay();
     const fill = h('span', { class: 'upnext-fill' });
     const secs = h('b', {}, String(delay()));
     const count = h('span', { class: 'upnext-n' }, h('span', { class: 'upnext-dot' }, ' · '), secs);
     count.hidden = !counting;
-    const text = h('span', { class: 'upnext-play-text' }, FT.t(counting ? 'play_now' : 'play_next'));
-    const play = h('button', { type: 'button', class: 'upnext-btn primary upnext-play', 'aria-label': FT.t(counting ? 'play_now' : 'play_next'), data: { f: '', key: 'upnext-play' }, onclick: () => playNext(next) },
-        fill, FT.icon('play_arrow'), text, count);
-    const cancelBtn = h('button', { type: 'button', class: 'upnext-btn upnext-cancel', 'aria-label': FT.t('cancel'), data: { f: '', key: 'upnext-cancel' }, onclick: cancel },
-        FT.icon('close'), h('span', { class: 'upnext-cancel-text' }, FT.t('cancel')));
+    const text = h('span', { class: 'upnext-play-text' }, t(counting ? 'play_now' : 'play_next'));
+    const play = h('button', { type: 'button', class: 'upnext-btn primary upnext-play', 'aria-label': t(counting ? 'play_now' : 'play_next'), data: { f: '', key: 'upnext-play' }, onclick: () => playNext(next) },
+        fill, icon('play_arrow'), text, count);
+    const cancelBtn = h('button', { type: 'button', class: 'upnext-btn upnext-cancel', 'aria-label': t('cancel'), data: { f: '', key: 'upnext-cancel' }, onclick: cancel },
+        icon('close'), h('span', { class: 'upnext-cancel-text' }, t('cancel')));
     // switch: restart or stop countdown.
     const auto = h('button', { type: 'button', class: 'upnext-auto' + (counting ? ' on' : ''), role: 'switch', 'aria-checked': String(counting), data: { f: '', key: 'upnext-auto' } },
-        h('span', {}, FT.t('autoplay')), h('span', { class: 'upnext-switch' }));
+        h('span', {}, t('autoplay')), h('span', { class: 'upnext-switch' }));
     auto.addEventListener('click', () => {
         const on = !P.prefs.autoplay();
         P.prefs.setAutoplay(on);
         auto.classList.toggle('on', on);
         auto.setAttribute('aria-checked', String(on));
-        text.textContent = FT.t(on ? 'play_now' : 'play_next');
+        text.textContent = t(on ? 'play_now' : 'play_next');
         play.setAttribute('aria-label', text.textContent);
         count.hidden = !on;
         if (upNext) countdown();
     });
-    const byline = [next.channelName, FT.views(next.viewCount)].filter(Boolean).join(' · ');
-    const el = h('div', { class: 'upnext', role: 'dialog', 'aria-label': FT.t('up_next') },
-        h('div', { class: 'upnext-head' }, h('span', { class: 'upnext-kicker' }, FT.t('up_next')), auto),
+    const byline = [next.channelName, views(next.viewCount)].filter(Boolean).join(' · ');
+    const el = h('div', { class: 'upnext', role: 'dialog', 'aria-label': t('up_next') },
+        h('div', { class: 'upnext-head' }, h('span', { class: 'upnext-kicker' }, t('up_next')), auto),
         h('div', { class: 'upnext-top' },
             h('div', { class: 'upnext-thumb' },
-                next.thumbnailUrl ? FT.fullImage(next.thumbnailUrl) : null,
-                next.duration > 0 ? h('span', { class: 'dur' }, FT.duration(next.duration)) : null),
+                next.thumbnailUrl ? fullImage(next.thumbnailUrl) : null,
+                next.duration > 0 ? h('span', { class: 'dur' }, duration(next.duration)) : null),
             h('div', { class: 'upnext-text' },
                 h('div', { class: 'upnext-title' }, next.title),
                 h('div', { class: 'upnext-channel' }, byline))),
@@ -115,7 +118,7 @@ const schedule = () => {
     sync();
 };
 
-FT.playerCore.upNext = {
+P.upNext = {
     schedule,
     cancel,
     sync,

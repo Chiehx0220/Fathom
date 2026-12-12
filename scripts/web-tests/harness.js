@@ -1,4 +1,4 @@
-// Loads the web app's ES modules (bundled by esbuild) into a bare vm context (no DOM library): `load(options)` returns { FT, window, calls }.
+// Loads the web app's ES modules (bundled by esbuild) into a bare vm context (no DOM library): `load(options)` returns { app, window, calls }.
 
 const fs = require('fs');
 const path = require('path');
@@ -18,11 +18,22 @@ const importsOf = (source) => [...source.matchAll(/(?:\bfrom\s+|\bimport\s+)(['"
 
 // IIFE bundle of the given modules (entry list: imported in order); memoized per list.
 const bundles = new Map();
+// Entry: imports the modules in order and exposes every named export on app (test handle; production code imports directly).
+const entry = (list) => {
+  const files = list.flatMap((name) => (name === 'main.js' ? importsOf(fs.readFileSync(path.join(JS, name), 'utf8')) : [name]));
+  return [
+    "import * as screens from './screens.js';",
+    ...files.map((name, i) => `import * as m${i} from './${name}';`),
+    'const app = (window.app = window.app || {});',
+    `Object.assign(app, screens, ${files.map((name, i) => `m${i}`).join(', ')});`,
+    'if (app.P) app.playerCore = app.P;',
+  ].join('\n');
+};
 const bundle = (files) => {
   const key = files.join();
   if (!bundles.has(key)) {
     const result = esbuild.buildSync({
-      stdin: { contents: files.map((name) => `import './${name}';`).join('\n'), resolveDir: JS, loader: 'js' },
+      stdin: { contents: entry(files), resolveDir: JS, loader: 'js' },
       bundle: true,
       format: 'iife',
       write: false,
@@ -66,9 +77,9 @@ const load = ({
   const storage = { ...stored };
   const listeners = {};
   const sandbox = {
-    FT_STRINGS: strings,
+    FATHOM_STRINGS: strings,
     AbortSignal,
-    FT_CONFIG: config,
+    FATHOM_CONFIG: config,
     navigator: { languages, language: languages[0] },
     document: {
       documentElement: { lang: '' },
@@ -93,7 +104,7 @@ const load = ({
   sandbox.window = sandbox;
   const context = vm.createContext(sandbox);
   vm.runInContext(bundle(scripts), context, { filename: 'bundle.js' });
-  return { FT: sandbox.FT, window: sandbox, calls, storage };
+  return { app: sandbox.app, window: sandbox, calls, storage };
 };
 
 module.exports = { ROOT, APP, JS, moduleFiles, importsOf, bundle, serverRoutes, load };

@@ -16,25 +16,25 @@ const recording = (respond = () => ({ ok: true, status: 200, body: {} })) => {
 
 const api = (respond) => {
   const net = recording(respond);
-  const { FT } = load({ fetch: net.fetch });
-  return { FT, urls: net.urls };
+  const { app } = load({ fetch: net.fetch });
+  return { app, urls: net.urls };
 };
 
 test('requests drop empty parameters', async () => {
-  const { FT, urls } = api();
-  await FT.api.search(0, 'cats', undefined);
-  await FT.api.channel(5, '', null);
+  const { app, urls } = api();
+  await app.api.search(0, 'cats', undefined);
+  await app.api.channel(5, '', null);
   assert.deepStrictEqual(urls, ['/api/v1/search?serviceId=0&q=cats', '/api/v1/channel?serviceId=5']);
 });
 
 test('remote and feed requests keep empty values and the server-built address', async () => {
-  const { FT, urls } = api();
-  await FT.api.sendLink({ id: '__connect_only__', release_code: '', takeover: 1 });
-  await FT.api.releaseLock('a b');
-  await FT.api.remoteState(new URLSearchParams({ release_code: 'k', title: 'a b', paused: 0 }));
-  await FT.api.danmaku('/danmaku?serviceId=5&id=x');
-  await FT.api.liveChat('/live_chat?id=r', null);
-  await FT.api.liveChat('/live_chat?id=r', 7);
+  const { app, urls } = api();
+  await app.api.sendLink({ id: '__connect_only__', release_code: '', takeover: 1 });
+  await app.api.releaseLock('a b');
+  await app.api.remoteState(new URLSearchParams({ release_code: 'k', title: 'a b', paused: 0 }));
+  await app.api.danmaku('/danmaku?serviceId=5&id=x');
+  await app.api.liveChat('/live_chat?id=r', null);
+  await app.api.liveChat('/live_chat?id=r', 7);
   assert.deepStrictEqual(urls, [
     '/send-link?id=__connect_only__&release_code=&takeover=1',
     '/release-lock?release_code=a+b',
@@ -47,55 +47,55 @@ test('remote and feed requests keep empty values and the server-built address', 
 
 test('a remote answer is read as it is, a failing one throws', async () => {
   const busy = api(() => ({ ok: true, status: 200, body: { status: 'busy' } }));
-  assert.strictEqual((await busy.FT.api.sendLink({})).status, 'busy');
+  assert.strictEqual((await busy.app.api.sendLink({})).status, 'busy');
   const down = api(() => ({ ok: false, status: 502, body: {} }));
-  await assert.rejects(down.FT.api.remoteState({}), /HTTP 502/);
+  await assert.rejects(down.app.api.remoteState({}), /HTTP 502/);
 });
 
 test('a failing response throws the server message, else the status', async () => {
   const withBody = api(() => ({ ok: false, status: 400, body: { error: 'bad id' } }));
-  await assert.rejects(withBody.FT.api.video(0, 'x'), /bad id/);
+  await assert.rejects(withBody.app.api.video(0, 'x'), /bad id/);
   const bare = api(() => ({ ok: false, status: 500, body: {} }));
-  await assert.rejects(bare.FT.api.video(0, 'x'), /HTTP 500/);
+  await assert.rejects(bare.app.api.video(0, 'x'), /HTTP 500/);
 });
 
 test('slow lists are remembered, forgotten on request, and not kept after a failure', async () => {
   let fail = false;
-  const { FT, urls } = api(() => (fail ? { ok: false, status: 500, body: {} } : { ok: true, status: 200, body: { items: [] } }));
-  await FT.api.home(0);
-  await FT.api.home(0);
+  const { app, urls } = api(() => (fail ? { ok: false, status: 500, body: {} } : { ok: true, status: 200, body: { items: [] } }));
+  await app.api.home(0);
+  await app.api.home(0);
   assert.strictEqual(urls.length, 1);
-  await FT.api.home(5);
+  await app.api.home(5);
   assert.strictEqual(urls.length, 2);
-  FT.api.forget();
-  await FT.api.home(0);
+  app.api.forget();
+  await app.api.home(0);
   assert.strictEqual(urls.length, 3);
 
   fail = true;
-  await assert.rejects(FT.api.feed(0));
+  await assert.rejects(app.api.feed(0));
   fail = false;
-  await FT.api.feed(0);
+  await app.api.feed(0);
   assert.strictEqual(urls.filter((u) => u.startsWith('/api/v1/feed')).length, 2);
 });
 
 test('loading more recommendations is never remembered', async () => {
-  const { FT, urls } = api();
-  await FT.api.recommendations(0, true);
-  await FT.api.recommendations(0, true);
+  const { app, urls } = api();
+  await app.api.recommendations(0, true);
+  await app.api.recommendations(0, true);
   assert.deepStrictEqual(urls, ['/api/v1/recommendations?serviceId=0&more=1', '/api/v1/recommendations?serviceId=0&more=1']);
 });
 
 test('actions carry back=ajax and fail on a bad status', async () => {
   const ok = api();
-  await ok.FT.api.subscribe({ id: 'UC1', name: 'N', thumbnailUrl: 'u' }, true);
+  await ok.app.api.subscribe({ id: 'UC1', name: 'N', thumbnailUrl: 'u' }, true);
   assert.strictEqual(ok.urls[0], '/subscribe?action=subscribe&id=UC1&name=N&avatar=u&back=ajax');
   const bad = api(() => ({ ok: false, status: 403, body: {} }));
-  await assert.rejects(bad.FT.api.block('https://x', true), /HTTP 403/);
+  await assert.rejects(bad.app.api.block('https://x', true), /HTTP 403/);
 });
 
 test('video actions send the fields the server saves', async () => {
-  const { FT, urls } = api();
-  await FT.api.watchLater({ url: 'U', title: 'T', channelName: 'C', thumbnailUrl: 'th', channelId: 'ch', duration: 19, serviceId: 5 }, true);
+  const { app, urls } = api();
+  await app.api.watchLater({ url: 'U', title: 'T', channelName: 'C', thumbnailUrl: 'th', channelId: 'ch', duration: 19, serviceId: 5 }, true);
   const query = new URLSearchParams(urls[0].split('?')[1]);
   assert.strictEqual(urls[0].split('?')[0], '/watch_later_action');
   assert.deepStrictEqual(Object.fromEntries(query), {
@@ -104,13 +104,13 @@ test('video actions send the fields the server saves', async () => {
 });
 
 test('progress is reported without waiting, and tells history listeners only when asked', async () => {
-  const { FT, urls } = api();
+  const { app, urls } = api();
   let notified = 0;
-  FT.events = { on: () => () => {} };
-  FT.api.onHistoryChange(() => { notified++; });
-  await FT.api.progress('v', 0, 50, 120);
+  app.events = { on: () => () => {} };
+  app.api.onHistoryChange(() => { notified++; });
+  await app.api.progress('v', 0, 50, 120);
   assert.strictEqual(notified, 0);
-  await FT.api.progress('v', 0, 100, 120, { notify: true });
+  await app.api.progress('v', 0, 100, 120, { notify: true });
   assert.strictEqual(notified, 1);
   assert.match(urls[0], /^\/api\/v1\/watch_progress\?id=v&serviceId=0&positionSeconds=50&durationSeconds=120$/);
 });

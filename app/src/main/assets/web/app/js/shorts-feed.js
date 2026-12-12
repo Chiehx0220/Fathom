@@ -1,6 +1,6 @@
 // Shorts: slide per queued reel; native snapping (touch), stepped wheel, tap gestures.
-import { FT } from './ft.js';
-const h = FT.h;
+import { motion } from './layout.js';
+import { h } from './util.js';
 const DOUBLE_TAP = 220;
 // Smooth scroll start allowance; unrendered page: no animation frames.
 const ARRIVE_MS = 700;
@@ -12,7 +12,7 @@ const MOMENTUM_MS = 150;
 const MIN_DELTA = 20;
 
 // onSettle(index): swipe landed; onStep(delta): wheel.
-FT.shorts.feed = ({ onSettle, onStep, onTap, onDoubleTap }) => {
+export const shortsFeed = ({ onSettle, onStep, onTap, onDoubleTap }) => {
     const el = h('div', { class: 'reel-feed', tabindex: '-1' });
     const slides = new Map();
     let at = 0;
@@ -33,7 +33,7 @@ FT.shorts.feed = ({ onSettle, onStep, onTap, onDoubleTap }) => {
         while (el.children.length > items.length) el.lastChild.remove();
     };
     const select = (items, index) => {
-        const smooth = Math.abs(index - at) === 1 && !FT.motion.still();
+        const smooth = Math.abs(index - at) === 1 && !motion.still();
         at = index;
         sync(items);
         const chosen = slide(items[index]);

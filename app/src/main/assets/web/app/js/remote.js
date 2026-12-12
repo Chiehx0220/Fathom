@@ -1,5 +1,12 @@
 // Phone-remote endpoint: pairing, WebSocket commands, HTTP state reports; per-tab code (sessionStorage), takeover by newest tab.
-import { FT } from './ft.js';
+import { P } from './player-state.js';
+import { api } from './api.js';
+import { player } from './player.js';
+import { command, input } from './focus.js';
+import { setService, route } from './router.js';
+import { link } from './ui.js';
+import { services, store, onPhone, remote } from './store.js';
+import { $, h, icon, enc, serviceOfUrl, toast, t, local, session } from './util.js';
 const KEY = 'server_play_release_code';
 // Explicit disconnect; suppresses auto-pair until a manual connect.
 const OPT_OUT = 'fathom_remote_opt_out';
@@ -12,29 +19,29 @@ let pointerIdleTimer = 0;
 let pointerX = innerWidth / 2;
 let pointerY = innerHeight / 2;
 
-const code = () => FT.session.get(KEY);
-const setCode = (value) => (value ? FT.session.set(KEY, value) : FT.session.remove(KEY));
-const optedOut = () => FT.local.get(OPT_OUT) === '1';
-const setOptOut = (value) => (value ? FT.local.set(OPT_OUT, '1') : FT.local.remove(OPT_OUT));
+const code = () => session.get(KEY);
+const setCode = (value) => (value ? session.set(KEY, value) : session.remove(KEY));
+const optedOut = () => local.get(OPT_OUT) === '1';
+const setOptOut = (value) => (value ? local.set(OPT_OUT, '1') : local.remove(OPT_OUT));
 
 // ---- Pointer and key hints ----
 
-const HINTS = [['open_with', FT.t('hint_move')], ['OK', FT.t('open')], ['menu', FT.t('options')], ['undo', FT.t('hint_back')]];
+const HINTS = [['open_with', t('hint_move')], ['OK', t('open')], ['menu', t('options')], ['undo', t('hint_back')]];
 
 const paintState = () => {
-    const on = FT.remote.active;
-    const hints = FT.$('#keyhints');
+    const on = remote.active;
+    const hints = $('#keyhints');
     hints.hidden = !on;
     if (on) {
-        hints.replaceChildren(...HINTS.map(([key, label]) => FT.h('span', {},
-            FT.h('span', { class: 'k' }, key.length > 2 ? FT.icon(key) : key), label)));
+        hints.replaceChildren(...HINTS.map(([key, label]) => h('span', {},
+            h('span', { class: 'k' }, key.length > 2 ? icon(key) : key), label)));
     }
-    if (!on) { clearTimeout(pointerIdleTimer); FT.$('#vptr').hidden = true; }
+    if (!on) { clearTimeout(pointerIdleTimer); $('#vptr').hidden = true; }
 };
 
 // Key-hint idle fade; reset per command.
 const wake = () => {
-    const hints = FT.$('#keyhints');
+    const hints = $('#keyhints');
     hints.classList.remove('idle');
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => hints.classList.add('idle'), 4000);
@@ -42,7 +49,7 @@ const wake = () => {
 
 // Pointer idle fade; reset per activity.
 const showPointer = () => {
-    const p = FT.$('#vptr');
+    const p = $('#vptr');
     p.hidden = false;
     p.classList.remove('idle');
     p.style.left = pointerX + 'px';
@@ -56,7 +63,7 @@ const movePointer = (dx, dy) => {
     showPointer();
 };
 const clickPointer = () => {
-    const p = FT.$('#vptr');
+    const p = $('#vptr');
     p.classList.add('press');
     setTimeout(() => p.classList.remove('press'), 150);
     const target = document.elementFromPoint(pointerX, pointerY);
@@ -76,20 +83,20 @@ const handle = (cmd) => {
         const split = rest.indexOf(':');
         const url = rest.slice(split + 1);
         const at = { url, sec: parseFloat(rest.slice(0, split)) || 0 };
-        if (FT.player.current?.url === url) {
-            FT.player.seekTo(at.sec);
-            if (FT.player.snapshot().paused) FT.player.toggle();
+        if (player.current?.url === url) {
+            player.seekTo(at.sec);
+            if (player.snapshot().paused) player.toggle();
         } else {
-            FT.startAt = at;
-            setTimeout(() => { if (FT.startAt === at) FT.startAt = null; }, 15000);
-            location.hash = FT.link.watch({ url, serviceId: FT.serviceOfUrl(url) });
+            P.startAt = at;
+            setTimeout(() => { if (P.startAt === at) P.startAt = null; }, 15000);
+            location.hash = link.watch({ url, serviceId: serviceOfUrl(url) });
         }
     } else if (cmd.startsWith('play_video:')) {
         const url = cmd.slice('play_video:'.length);
-        location.hash = FT.link.watch({ url, serviceId: FT.serviceOfUrl(url) });
+        location.hash = link.watch({ url, serviceId: serviceOfUrl(url) });
     } else if (cmd.startsWith('pointer_move:')) {
         const [dx, dy] = cmd.slice('pointer_move:'.length).split(',').map((n) => parseFloat(n) || 0);
-        FT.input('pointer');
+        input('pointer');
         movePointer(dx, dy);
     } else if (cmd === 'pointer_click') {
         showPointer();
@@ -97,50 +104,50 @@ const handle = (cmd) => {
     } else if (cmd.startsWith('pointer_scroll:')) {
         scrollBy({ top: parseFloat(cmd.slice('pointer_scroll:'.length)) || 0, behavior: 'instant' });
     } else if (cmd === 'back') {
-        FT.command('back');
+        command('back');
     } else if (cmd === 'play_pause') {
-        FT.player.toggle();
+        player.toggle();
     } else if (cmd === 'forward') {
-        FT.player.seek(10);
+        player.seek(10);
     } else if (cmd === 'rewind') {
-        FT.player.seek(-10);
+        player.seek(-10);
     } else if (cmd.startsWith('key:')) {
         const name = KEYS[cmd.slice('key:'.length)];
-        if (name) FT.command(name);
+        if (name) command(name);
     } else if (cmd === 'chapter:next' || cmd === 'chapter:prev') {
-        FT.player.stepChapter(cmd === 'chapter:next' ? 1 : -1);
+        player.stepChapter(cmd === 'chapter:next' ? 1 : -1);
     } else if (cmd.startsWith('chapter:jump:')) {
         const index = parseInt(cmd.slice('chapter:jump:'.length), 10);
-        if (!isNaN(index)) FT.player.jumpChapter(index);
+        if (!isNaN(index)) player.jumpChapter(index);
     } else if (cmd === 'skip') {
-        FT.player.skip();
+        player.skip();
     } else if (cmd.startsWith('search:')) {
         const query = cmd.slice('search:'.length).trim();
-        if (query) location.hash = '#/search?q=' + FT.enc(query);
+        if (query) location.hash = '#/search?q=' + enc(query);
     } else if (cmd.startsWith('service:')) {
-        FT.setService(parseInt(cmd.slice('service:'.length), 10));
+        setService(parseInt(cmd.slice('service:'.length), 10));
     } else if (cmd.startsWith('goto:')) {
         // Whitelisted routes only.
         const target = PAGES[cmd.slice('goto:'.length)];
         if (target) location.hash = target;
     } else if (cmd.startsWith('seek_to:')) {
-        FT.player.seekTo(parseFloat(cmd.slice('seek_to:'.length)));
+        player.seekTo(parseFloat(cmd.slice('seek_to:'.length)));
     } else if (cmd.startsWith('volume:')) {
-        FT.player.volume(parseFloat(cmd.slice('volume:'.length)) || 0);
+        player.volume(parseFloat(cmd.slice('volume:'.length)) || 0);
     } else if (cmd.startsWith('quality:')) {
-        FT.player.setQuality(cmd.slice('quality:'.length));
+        player.setQuality(cmd.slice('quality:'.length));
     } else if (cmd.startsWith('rate:')) {
-        FT.player.setRate(cmd.slice('rate:'.length));
+        player.setRate(cmd.slice('rate:'.length));
     } else if (cmd.startsWith('danmaku:')) {
-        FT.player.setDanmaku(cmd.endsWith(':1'));
+        player.setDanmaku(cmd.endsWith(':1'));
     } else if (cmd === 'like' || cmd === 'dislike') {
-        if (FT.rating) FT.rating.toggle(cmd);
+        if (P.rating) P.rating.toggle(cmd);
     } else if (cmd === 'mute') {
-        FT.player.mute();
+        player.mute();
     } else if (cmd === 'fullscreen') {
-        FT.player.fullscreen();
+        player.fullscreen();
     } else if (cmd === 'expand') {
-        FT.player.expand();
+        player.expand();
     }
     // Immediate report.
     if (!cmd.startsWith('pointer_')) setTimeout(report, 100);
@@ -151,12 +158,12 @@ const handle = (cmd) => {
 const report = () => {
     const lock = code();
     if (!lock) return;
-    const snap = FT.player.snapshot();
-    const watching = FT.route.name === 'watch' && snap.open;
+    const snap = player.snapshot();
+    const watching = route.name === 'watch' && snap.open;
     // Mini-player video controllable.
     const q = /** @type {any} */ (new URLSearchParams(/** @type {any} */ ({
         release_code: lock, watching: watching ? 1 : 0, mini: snap.open && !watching ? 1 : 0, fs: snap.fs ? 1 : 0,
-        svc: FT.store.service, svcs: FT.services.map((s) => s.id + ':' + s.name).join(','),
+        svc: store.service, svcs: services.map((s) => s.id + ':' + s.name).join(','),
     })));
     if (snap.open) {
         q.set('title', snap.title);
@@ -168,7 +175,7 @@ const report = () => {
         if (snap.chapters.length) { q.set('chapters', JSON.stringify(snap.chapters)); q.set('chapi', snap.chapi); }
         if (snap.skip) q.set('skip', snap.skip);
         q.set('rate', snap.rate);
-        if (FT.rating) q.set('like', FT.rating.state());
+        if (P.rating) q.set('like', P.rating.state());
         if (snap.danmaku !== null) q.set('danmaku', snap.danmaku ? 1 : 0);
         if (snap.qualities.length) {
             q.set('qualities', JSON.stringify(snap.qualities));
@@ -176,15 +183,15 @@ const report = () => {
             q.set('qchosen', snap.qchosen);
         }
     }
-    FT.api.remoteState(q).then((body) => {
+    api.remoteState(q).then((body) => {
         // Phone-side release: end; re-pair on wake.
-        if (body.status === 'error') FT.remote.end();
+        if (body.status === 'error') remote.end();
     }).catch(() => {});
 };
 
 // Report cadence: 1 s playing, 5 s idle, 8 s hidden (< PAGE_ALIVE_MS).
 const reportDelay = () => {
-    const snap = FT.player.snapshot();
+    const snap = player.snapshot();
     if (snap.open && !snap.paused) return 1000;
     return document.hidden ? 8000 : 5000;
 };
@@ -204,8 +211,8 @@ const connect = () => {
     socket.onclose = (event) => {
         socket = null;
         if (event.reason === 'taken_over') {
-            FT.remote.end();
-            FT.toast(FT.t('remote_taken_over'));
+            remote.end();
+            toast(t('remote_taken_over'));
             return;
         }
         // Retry while locked (server restart).
@@ -214,49 +221,49 @@ const connect = () => {
     restartReports();
 };
 
-Object.assign(FT.remote, {
+Object.assign(remote, {
     // takeover: replace holder; else busy.
     async pair({ silent = false, takeover = !silent } = {}) {
         if (!silent) setOptOut(false);
         if (pairing) return;
         pairing = true;
         try {
-            const body = await FT.api.sendLink({ id: '__connect_only__', release_code: code() || '', title: document.title, takeover: takeover ? 1 : 0 });
+            const body = await api.sendLink({ id: '__connect_only__', release_code: code() || '', title: document.title, takeover: takeover ? 1 : 0 });
             if (body.status === 'success') {
-                const fresh = !FT.remote.active;
+                const fresh = !remote.active;
                 setCode(body.release_code);
-                FT.remote.active = true;
+                remote.active = true;
                 if (fresh) { paintState(); wake(); }
                 connect();
-                if (!silent) FT.toast(FT.t('remote_connected_toast'));
+                if (!silent) toast(t('remote_connected_toast'));
             } else if (body.status === 'busy') {
                 // Busy: local session drop.
-                if (FT.remote.active) FT.remote.end();
-                if (!silent) FT.toast(body.message || FT.t('remote_other_device'));
+                if (remote.active) remote.end();
+                if (!silent) toast(body.message || t('remote_other_device'));
             } else if (!silent) {
-                FT.toast(body.message || FT.t('remote_could_not_connect'));
+                toast(body.message || t('remote_could_not_connect'));
             }
         } catch (e) {
-            if (!silent) FT.toast(FT.t(e.unreachable ? 'remote_unreachable' : 'remote_could_not_connect'));
+            if (!silent) toast(t(e.unreachable ? 'remote_unreachable' : 'remote_could_not_connect'));
         } finally {
             pairing = false;
         }
     },
 
-    toggle() { if (FT.remote.active) FT.remote.release(); else FT.remote.pair(); },
+    toggle() { if (remote.active) remote.release(); else remote.pair(); },
 
     // Local end with phone notify.
     async release() {
         setOptOut(true);
         const lock = code();
-        if (lock) { try { await FT.api.releaseLock(lock); } catch {} }
-        FT.remote.end();
+        if (lock) { try { await api.releaseLock(lock); } catch {} }
+        remote.end();
     },
 
     // Lock reset: hide connection UI, stop reports.
     end() {
         setCode(null);
-        FT.remote.active = false;
+        remote.active = false;
         clearTimeout(reportTimer);
         reportTimer = 0;
         clearTimeout(idleTimer);
@@ -266,28 +273,28 @@ Object.assign(FT.remote, {
 
     // Auto-pair unless opted out or on phone.
     auto({ takeover = false } = {}) {
-        if (optedOut() || FT.onPhone()) return;
-        FT.remote.pair({ silent: true, takeover });
+        if (optedOut() || onPhone()) return;
+        remote.pair({ silent: true, takeover });
     },
 
     // Load: takeover pairing.
     resume() {
         if (code()) {
-            FT.remote.active = true;
+            remote.active = true;
             paintState();
             wake();
             // No auto-pair: socket reconnect for held lock.
-            if (optedOut() || FT.onPhone()) connect();
+            if (optedOut() || onPhone()) connect();
         }
-        FT.remote.auto({ takeover: true });
+        remote.auto({ takeover: true });
     },
 });
 
 // Wake reclaim; no-op while held.
 document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
-    FT.remote.auto();
-    if (FT.remote.active) restartReports();
+    remote.auto();
+    if (remote.active) restartReports();
 });
-addEventListener('online', () => FT.remote.auto());
-addEventListener('hashchange', () => { if (FT.remote.active) setTimeout(report, 300); });
+addEventListener('online', () => remote.auto());
+addEventListener('hashchange', () => { if (remote.active) setTimeout(report, 300); });

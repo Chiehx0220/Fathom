@@ -1,34 +1,38 @@
 // Cast menu: DLNA via phone, Continue on phone (skin button, watch page).
-import { FT } from './ft.js';
-const h = FT.h;
+import { api } from './api.js';
+import { player } from './player.js';
+import { focus } from './focus.js';
+import { menu } from './menu.js';
+import { onPhone } from './store.js';
+import { $, t, toast, h, icon } from './util.js';
 const POLL_MS = 2000;
 
-const row = (icon, label, key, run, on) => h('button', {
+const row = (glyph, label, key, run, on) => h('button', {
     type: 'button', class: 'menu-item' + (on ? ' on' : ''), data: { f: '', key }, onclick: run,
-}, FT.icon(icon, on ? 'fill' : ''), label);
+}, icon(glyph, on ? 'fill' : ''), label);
 
 const start = async (info, device) => {
-    FT.menu.close();
-    FT.toast(FT.t('cast_connecting', { name: device.name }));
-    const now = FT.player.snapshot();
+    menu.close();
+    toast(t('cast_connecting', { name: device.name }));
+    const now = player.snapshot();
     try {
-        await FT.api.castStart(device.usn, info.url, now.t, info.title);
-        if (!now.paused) FT.player.toggle();
-        FT.toast(FT.t('cast_started', { name: device.name }));
-    } catch (e) { FT.toast(FT.t('cast_failed')); }
+        await api.castStart(device.usn, info.url, now.t, info.title);
+        if (!now.paused) player.toggle();
+        toast(t('cast_started', { name: device.name }));
+    } catch (e) { toast(t('cast_failed')); }
 };
 
 const toPhone = async (info) => {
-    FT.menu.close();
-    const now = FT.player.snapshot();
+    menu.close();
+    const now = player.snapshot();
     try {
-        await FT.api.handoff(info.url, now.t, now.d, info.title);
-        if (!now.paused) FT.player.toggle();
-        FT.toast(FT.t('handoff_sent'));
-    } catch (e) { FT.toast(FT.t('action_failed')); }
+        await api.handoff(info.url, now.t, now.d, info.title);
+        if (!now.paused) player.toggle();
+        toast(t('handoff_sent'));
+    } catch (e) { toast(t('action_failed')); }
 };
 
-FT.cast = {
+export const cast = {
     // info: video (url, title).
     open(info) {
         const body = h('div', { class: 'cast-list' });
@@ -38,21 +42,21 @@ FT.cast = {
             if (sig === shown) return;
             shown = sig;
             const rows = state.devices.map((d) => row('cast', d.name, 'cast-' + d.usn, () => start(info, d), state.casting === d.usn));
-            if (!rows.length) rows.push(h('div', { class: 'menu-title' }, FT.t(state.discovering ? 'cast_searching' : 'cast_none')));
-            if (state.casting) rows.push(row('close', FT.t('cast_stop'), 'cast-stop', () => { FT.menu.close(); FT.api.castStop().catch(() => {}); }));
-            if (!FT.onPhone()) rows.push(row('play_circle', FT.t('continue_on_phone'), 'cast-phone', () => toPhone(info)));
+            if (!rows.length) rows.push(h('div', { class: 'menu-title' }, t(state.discovering ? 'cast_searching' : 'cast_none')));
+            if (state.casting) rows.push(row('close', t('cast_stop'), 'cast-stop', () => { menu.close(); api.castStop().catch(() => {}); }));
+            if (!onPhone()) rows.push(row('play_circle', t('continue_on_phone'), 'cast-phone', () => toPhone(info)));
             // Initial focus: current device row, else first.
-            const kept = FT.focus.el && body.contains(FT.focus.el) ? FT.focus.el.dataset.key : '';
+            const kept = focus.el && body.contains(focus.el) ? focus.el.dataset.key : '';
             body.replaceChildren(...rows);
-            const same = kept.startsWith('cast-') && !['cast-phone', 'cast-stop'].includes(kept) ? FT.$('[data-key="' + CSS.escape(kept) + '"]', body) : null;
-            FT.focus.select(same || FT.$('[data-f]', body));
+            const same = kept.startsWith('cast-') && !['cast-phone', 'cast-stop'].includes(kept) ? $('[data-key="' + CSS.escape(kept) + '"]', body) : null;
+            focus.select(same || $('[data-f]', body));
         };
         const poll = async (scan) => {
-            try { paint(await FT.api.castDevices(scan)); } catch (e) { paint({ devices: [], discovering: false, casting: null }); }
+            try { paint(await api.castDevices(scan)); } catch (e) { paint({ devices: [], discovering: false, casting: null }); }
             if (body.isConnected) setTimeout(() => poll(false), POLL_MS);
         };
         paint({ devices: [], discovering: true, casting: null });
-        FT.menu.panel(FT.t('cast_to'), body);
+        menu.panel(t('cast_to'), body);
         poll(true);
     },
 };

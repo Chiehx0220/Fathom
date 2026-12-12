@@ -1,20 +1,20 @@
 // Key/remote transport controls, remote state snapshot.
-import { FT } from './ft.js';
-const P = FT.playerCore;
+import { t } from './util.js';
+import { P } from './player-state.js';
 
-FT.playerCore.controls = {
+P.controls = {
     toggle() {
         const p = P.media();
         if (!P.current) return;
         if (p.paused) p.play().catch(() => {}); else p.pause();
-        P.hud(p.paused ? 'play_arrow' : 'pause', FT.t(p.paused ? 'play' : 'pause'));
+        P.hud(p.paused ? 'play_arrow' : 'pause', t(p.paused ? 'play' : 'pause'));
     },
     seek(delta) {
         const p = P.media();
         if (!P.current || P.isLive()) return;
         const limit = P.current.info.duration || p.duration || 0;
         p.currentTime = Math.max(0, Math.min(limit || Infinity, p.currentTime + delta));
-        P.hud(delta > 0 ? 'fast_forward' : 'fast_rewind', FT.t('hud_seconds', { value: (delta > 0 ? '+' : '') + delta }));
+        P.hud(delta > 0 ? 'fast_forward' : 'fast_rewind', t('hud_seconds', { value: (delta > 0 ? '+' : '') + delta }));
     },
     position: () => (P.current ? P.media().currentTime || 0 : 0),
     seekTo(sec) {
@@ -29,7 +29,7 @@ FT.playerCore.controls = {
     mute() {
         const p = P.media();
         p.muted = !p.muted;
-        P.hud(p.muted ? 'volume_off' : 'volume_up', p.muted ? FT.t('muted') : Math.round(p.volume * 100) + '%');
+        P.hud(p.muted ? 'volume_off' : 'volume_up', p.muted ? t('muted') : Math.round(p.volume * 100) + '%');
     },
     setRate(rate) {
         const value = parseFloat(rate);

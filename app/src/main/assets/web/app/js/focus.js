@@ -1,5 +1,8 @@
 // Focus engine: geometric key/remote selection; `data-f` stops, `[data-zone]` regions, `el.command(name)`.
-import { FT } from './ft.js';
+import { menu } from './menu.js';
+import { onSelect, back } from './router.js';
+import { remote } from './store.js';
+import { $, $$ } from './util.js';
 /** @type {{ el: any, trap: any, memory: Map<string, string>, routeKey: string }} */
 const state = { el: null, trap: null, memory: new Map(), routeKey: '' };
 
@@ -11,8 +14,8 @@ const visible = (el) => {
 
 // Scope: open menu/dialog, else top bar + screen (paired: no top bar).
 const stops = () => {
-    const scope = state.trap ? [state.trap] : FT.remote.active ? [FT.$('#screen')] : [FT.$('#top'), FT.$('#screen')];
-    return scope.flatMap((root) => FT.$$('[data-f]', root)).filter(visible);
+    const scope = state.trap ? [state.trap] : remote.active ? [$('#screen')] : [$('#top'), $('#screen')];
+    return scope.flatMap((root) => $$('[data-f]', root)).filter(visible);
 };
 
 const box = (el) => {
@@ -91,7 +94,7 @@ const across = (from, all, dir) => {
     return next;
 };
 
-FT.focus = {
+export const focus = {
     get el() { return state.el; },
     stops,
 
@@ -104,7 +107,7 @@ FT.focus = {
         const zone = zoneOf(el);
         if (zone) lastIn.set(zone, el);
         if (reveal) el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-        if (FT.onSelect) FT.onSelect(el);
+        if (onSelect) onSelect(el);
     },
 
     clear() {
@@ -123,7 +126,7 @@ FT.focus = {
         // Pill row: active tab focus
         const current = lead?.matches('.pill') ? content.find((el) => el.matches('.pill.on')) : null;
         const pick = current || (lead?.matches('.field') ? content.find((el) => el.matches('.row-item, .card')) || lead : lead || all[0]);
-        if (pick) FT.focus.select(pick, options);
+        if (pick) focus.select(pick, options);
         return pick || null;
     },
 
@@ -135,22 +138,22 @@ FT.focus = {
     // Post-draw selection: restored, else first control.
     restore(routeKey) {
         state.routeKey = routeKey;
-        FT.focus.clear();
+        focus.clear();
         const wanted = state.memory.get(routeKey);
         const all = stops();
         const match = wanted && all.find((el) => el.dataset.key === wanted);
         // Pills: active tab, not memory.
-        if (match && !match.matches('.pill')) FT.focus.select(match, { reveal: true });
-        else FT.focus.first({ reveal: true });
+        if (match && !match.matches('.pill')) focus.select(match, { reveal: true });
+        else focus.first({ reveal: true });
     },
 
     // Removal: selection passes to a neighbouring peer.
-    remove(el, peers = FT.$$(':scope > [data-f]', el.parentElement)) {
+    remove(el, peers = $$(':scope > [data-f]', el.parentElement)) {
         const at = peers.indexOf(el);
         const next = peers[at + 1] || peers[at - 1];
         el.remove();
-        if (next) FT.focus.select(next, { reveal: true });
-        else FT.focus.first();
+        if (next) focus.select(next, { reveal: true });
+        else focus.first();
     },
 
     // Downward landing from top bar.
@@ -163,21 +166,21 @@ FT.focus = {
     move(dir) {
         const all = stops();
         const from = state.el && all.includes(state.el) ? state.el : null;
-        if (!from) { FT.focus.first({ reveal: true }); return; }
+        if (!from) { focus.first({ reveal: true }); return; }
         if (dir === 'down' && inTop(from)) {
-            const target = FT.focus.below();
-            if (target) FT.focus.select(target, { reveal: true });
+            const target = focus.below();
+            if (target) focus.select(target, { reveal: true });
             return;
         }
         const zone = zoneOf(from);
         const next = zone ? neighbour(from, all.filter((el) => zoneOf(el) === zone), dir) || across(from, all, dir) : neighbour(from, all, dir);
-        if (next) FT.focus.select(next, { reveal: true });
+        if (next) focus.select(next, { reveal: true });
     },
 
     activate() {
         const el = state.el;
         if (!el) return;
-        const field = FT.$('input', el);
+        const field = $('input', el);
         if (field) field.focus();
         else el.click();
     },
@@ -185,20 +188,21 @@ FT.focus = {
 
 // ---- Keys and the input mode ----
 
-const setInput = (mode) => { if (document.body.dataset.input !== mode) document.body.dataset.input = mode; };
-FT.input = setInput;
+export const input = (mode) => { if (document.body.dataset.input !== mode) document.body.dataset.input = mode; };
+
 
 const DIRECTIONS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 
 // Unified command entry (keyboard, remote).
-FT.command = (name) => {
-    setInput('keys');
-    if (FT.command.hook && FT.command.hook(name)) return;
+/** @type {((name: string) => void) & {hook?: (name: string) => any}} */
+export const command = (name) => {
+    input('keys');
+    if (command.hook && command.hook(name)) return;
     if (state.el?.command?.(name)) return;
-    if (name === 'ok') FT.focus.activate();
-    else if (name === 'menu') FT.menu.forSelected();
-    else if (name === 'back') FT.back();
-    else FT.focus.move(name);
+    if (name === 'ok') focus.activate();
+    else if (name === 'menu') menu.forSelected();
+    else if (name === 'back') back();
+    else focus.move(name);
 };
 
 document.addEventListener('keydown', (e) => {
@@ -208,15 +212,15 @@ document.addEventListener('keydown', (e) => {
     const dir = DIRECTIONS[e.key];
     if (inField) {
         // Text field keys retained; up/down leave, Escape releases.
-        if (e.key === 'Escape') { const t = /** @type {HTMLElement} */ (e.target); t.blur(); FT.focus.select(t.closest('[data-f]'), { reveal: true }); e.preventDefault(); }
-        else if (dir === 'up' || dir === 'down') { /** @type {HTMLElement} */ (e.target).blur(); FT.command(dir); e.preventDefault(); }
+        if (e.key === 'Escape') { const t = /** @type {HTMLElement} */ (e.target); t.blur(); focus.select(t.closest('[data-f]'), { reveal: true }); e.preventDefault(); }
+        else if (dir === 'up' || dir === 'down') { /** @type {HTMLElement} */ (e.target).blur(); command(dir); e.preventDefault(); }
         return;
     }
-    if (dir) { FT.command(dir); e.preventDefault(); }
-    else if (e.key === 'Enter') { if (state.el) { FT.command('ok'); e.preventDefault(); } }
-    else if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'BrowserBack') { FT.command('back'); e.preventDefault(); }
-    else if (e.key === 'ContextMenu' || e.key === 'Menu' || e.key === 'm' || e.key === 'M') { FT.command('menu'); e.preventDefault(); }
-    else if (e.key === 'Tab') { FT.command(e.shiftKey ? 'left' : 'right'); e.preventDefault(); }
+    if (dir) { command(dir); e.preventDefault(); }
+    else if (e.key === 'Enter') { if (state.el) { command('ok'); e.preventDefault(); } }
+    else if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'BrowserBack') { command('back'); e.preventDefault(); }
+    else if (e.key === 'ContextMenu' || e.key === 'Menu' || e.key === 'm' || e.key === 'M') { command('menu'); e.preventDefault(); }
+    else if (e.key === 'Tab') { command(e.shiftKey ? 'left' : 'right'); e.preventDefault(); }
 });
 
 // Mouse movement reclaims selection.
@@ -226,11 +230,11 @@ document.addEventListener('mousemove', (e) => {
     if (e.clientX === lastX && e.clientY === lastY) return;
     lastX = e.clientX;
     lastY = e.clientY;
-    setInput('pointer');
+    input('pointer');
 });
 document.addEventListener('mouseover', (e) => {
     // Scroll-induced mouseover ignored.
     if (document.body.dataset.input !== 'pointer') return;
     const stop = /** @type {Element | null} */ (e.target)?.closest?.('[data-f]');
-    if (stop && stop !== state.el && (!state.trap || state.trap.contains(stop))) FT.focus.select(stop);
+    if (stop && stop !== state.el && (!state.trap || state.trap.contains(stop))) focus.select(stop);
 });

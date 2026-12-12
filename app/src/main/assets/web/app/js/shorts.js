@@ -1,6 +1,18 @@
 // Shorts: queue and playback flow, keys, route; queue state and actions phone-side.
-import { FT } from './ft.js';
-const h = FT.h;
+import { route } from './router.js';
+import { shortsPool } from './shorts-pool.js';
+import { shortsComments } from './shorts-comments.js';
+import { shortsControls } from './shorts-controls.js';
+import { shortsDetails } from './shorts-details.js';
+import { shortsFeed } from './shorts-feed.js';
+import { shortsSignals } from './shorts-signals.js';
+import { api } from './api.js';
+import { player } from './player.js';
+import { command } from './focus.js';
+import { menu } from './menu.js';
+import { register } from './screens.js';
+import { button, empty, failure } from './ui.js';
+import { icon, t, toast, h } from './util.js';
 
 const MORE_WHEN_LEFT = 6;
 const SEEK_STEP = 5;
@@ -22,18 +34,18 @@ const stage = (scope) => {
     let interval = 0;
     let fetching = false;
 
-    const pool = FT.shorts.pool();
-    const comments = FT.shorts.comments(scope, () => toggleComments(false));
-    const controls = FT.shorts.controls({ media: () => media, onSeek: () => reel.signals.seeked() });
-    const details = FT.shorts.details({ reel: () => reel, onComments: () => toggleComments(), onDrop: (event, message) => drop(event, message) });
-    const feed = FT.shorts.feed({
+    const pool = shortsPool();
+    const comments = shortsComments(scope, () => toggleComments(false));
+    const controls = shortsControls({ media: () => media, onSeek: () => reel.signals.seeked() });
+    const details = shortsDetails({ reel: () => reel, onComments: () => toggleComments(), onDrop: (event, message) => drop(event, message) });
+    const feed = shortsFeed({
         onSettle: (index) => show(index),
         onStep: (delta) => step(delta),
         onTap: () => { if (!details.collapse()) controls.toggle(); },
         onDoubleTap: () => { details.like(); controls.mark('thumb_up'); },
     });
-    const previous = FT.button(FT.t('shorts_prev'), FT.icon('expand_more', 'up'), () => step(-1), 'round', 'reel-prev');
-    const next = FT.button(FT.t('shorts_next'), 'expand_more', () => step(1), 'round', 'reel-next');
+    const previous = button(t('shorts_prev'), icon('expand_more', 'up'), () => step(-1), 'round', 'reel-prev');
+    const next = button(t('shorts_next'), 'expand_more', () => step(1), 'round', 'reel-next');
     const box = h('div', { class: 'reel' },
         h('div', { class: 'reel-view' },
             h('div', { class: 'reel-screen' }, feed.el, controls.spinner, controls.flash, controls.unmute,
@@ -52,7 +64,7 @@ const stage = (scope) => {
         if (fetching || items.length - at > MORE_WHEN_LEFT) return;
         fetching = true;
         try {
-            const body = await FT.api.shorts({ more: 1 });
+            const body = await api.shorts({ more: 1 });
             const known = new Set(items.map((item) => item.id));
             items.push(...body.items.filter((item) => !known.has(item.id)));
             if (scope.live()) {
@@ -67,13 +79,13 @@ const stage = (scope) => {
     const drop = (event, message) => {
         const gone = reel.item;
         const index = at;
-        const failed = () => FT.toast(FT.t('could_not_save'));
-        const restore = () => FT.api.shortsEvent(gone.id, 'undo').then(() => { items.splice(index, 0, gone); show(index); }).catch(failed);
+        const failed = () => toast(t('could_not_save'));
+        const restore = () => api.shortsEvent(gone.id, 'undo').then(() => { items.splice(index, 0, gone); show(index); }).catch(failed);
         reel.signals.dropped();
-        FT.api.shortsEvent(gone.id, event).then(() => {
+        api.shortsEvent(gone.id, event).then(() => {
             items.splice(index, 1);
             show(Math.min(index, items.length - 1));
-            FT.toast(message, { label: FT.t('note_undo'), run: restore });
+            toast(message, { label: t('note_undo'), run: restore });
         }).catch(failed);
     };
 
@@ -145,7 +157,7 @@ const stage = (scope) => {
         const item = items[at];
         const own = { item, info: null, events: new AbortController() };
         const current = () => reel === own && scope.live();
-        own.signals = FT.shorts.signals(item.id, current);
+        own.signals = shortsSignals(item.id, current);
         reel = own;
         lastId = item.id;
         feed.select(items, at);
@@ -163,13 +175,13 @@ const stage = (scope) => {
             const element = await pool.player(item.id);
             if (!current()) return;
             attach(own, element);
-            FT.api.shortsEvent(item.id, 'state').then((state) => { if (current()) details.paint(state); }).catch(() => {});
+            api.shortsEvent(item.id, 'state').then((state) => { if (current()) details.paint(state); }).catch(() => {});
             own.signals.shown();
             preloadAround();
         } catch (error) {
             if (!current()) return;
             controls.buffering(false);
-            slide.append(h('div', { class: 'reel-error' }, FT.failure(error, () => show(at))));
+            slide.append(h('div', { class: 'reel-error' }, failure(error, () => show(at))));
         }
     }
 
@@ -181,7 +193,7 @@ const stage = (scope) => {
     const keys = (e) => {
         const typing = e.target instanceof Element && e.target.matches('input:not([type="range"]), textarea');
         const run = shortcuts[e.key.toLowerCase()];
-        if (!run || typing || e.ctrlKey || e.metaKey || e.altKey || FT.menu.isOpen()) return;
+        if (!run || typing || e.ctrlKey || e.metaKey || e.altKey || menu.isOpen()) return;
         run();
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -217,14 +229,14 @@ const stage = (scope) => {
     };
 };
 
-FT.register('shorts', {
+register('shorts', {
     async render(root, params, scope) {
         // Long-video player closed.
-        FT.player.close();
-        const body = await FT.api.shorts({});
+        player.close();
+        const body = await api.shorts({});
         if (!scope.live()) return;
         if (!body.enabled || !body.items.length) {
-            root.replaceChildren(FT.empty('calm', FT.t(body.enabled ? 'shorts_none' : 'shorts_off'), body.enabled ? '' : FT.t('shorts_off_hint')));
+            root.replaceChildren(empty('calm', t(body.enabled ? 'shorts_none' : 'shorts_off'), body.enabled ? '' : t('shorts_off_hint')));
             return;
         }
         view = stage(scope);
@@ -234,9 +246,9 @@ FT.register('shorts', {
 });
 
 // Up/down: previous/next reel; Back: open layers.
-const watchKeys = FT.command.hook;
-FT.command.hook = (name) => {
-    if (FT.route.name !== 'shorts' || !view || FT.menu.isOpen()) return watchKeys(name);
+const watchKeys = command.hook;
+command.hook = (name) => {
+    if (route.name !== 'shorts' || !view || menu.isOpen()) return watchKeys?.(name);
     if (name === 'up' || name === 'down') { view.step(name === 'up' ? -1 : 1); return true; }
     if (name === 'back') return view.back();
     return false;

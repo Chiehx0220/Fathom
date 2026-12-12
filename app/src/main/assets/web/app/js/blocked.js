@@ -1,6 +1,11 @@
 // Platform refusal: watch-page substitute, reset and retry flow.
-import { FT } from './ft.js';
-const h = FT.h;
+import { api } from './api.js';
+import { player } from './player.js';
+import { reload } from './router.js';
+import { focus } from './focus.js';
+import { menu } from './menu.js';
+import { button, art, notice } from './ui.js';
+import { t, toast, h } from './util.js';
 
 // Pending reload intent: { url, reset }.
 /** @type {{ url: string, reset: boolean } | null} */
@@ -8,49 +13,49 @@ let intent = null;
 
 const hintOf = (block) => {
     const net = block.net || 'wifi';
-    if (block.kind === 'network_wall') return FT.t('block_hint_network_wall_' + net);
-    if (block.claimant) return FT.t('block_claimant', { claimant: block.claimant });
-    return FT.t('block_hint_' + block.kind);
+    if (block.kind === 'network_wall') return t('block_hint_network_wall_' + net);
+    if (block.claimant) return t('block_claimant', { claimant: block.claimant });
+    return t('block_hint_' + block.kind);
 };
 
 // block: server BlockDto; still: post-reset refusal.
 const view = (block, { still, retry, reset, done, live }) => {
     const info = h('div', { class: 'notice-info', 'aria-live': 'polite' });
-    const root = FT.notice(FT.art('/shipwreck.svg', 694, 600), info);
+    const root = notice(art('/shipwreck.svg', 694, 600), info);
 
     const busy = () => info.replaceChildren(
-        h('h1', {}, FT.t('block_resetting')),
-        h('p', {}, FT.t('block_resetting_hint')),
-        h('div', { class: 'notice-busy' }, h('div', { class: 'spinner' }), FT.t('block_wait')));
+        h('h1', {}, t('block_resetting')),
+        h('p', {}, t('block_resetting_hint')),
+        h('div', { class: 'notice-busy' }, h('div', { class: 'spinner' }), t('block_wait')));
 
     const start = () => {
         busy();
         reset().then(() => { if (live()) done(); }).catch(() => {
             if (!live()) return;
-            FT.toast(FT.t('action_failed'));
+            toast(t('action_failed'));
             idle();
         });
     };
 
-    const ask = () => FT.menu.confirm({
-        title: FT.t('block_reset_title'),
-        lines: [FT.t('block_reset_body'), FT.t('block_reset_effect')],
-        ok: FT.t('block_reset_ok'),
+    const ask = () => menu.confirm({
+        title: t('block_reset_title'),
+        lines: [t('block_reset_body'), t('block_reset_effect')],
+        ok: t('block_reset_ok'),
         run: start,
     });
 
     function idle() {
         // Primary: untried remedy.
         const buttons = [
-            block.reset ? FT.button(FT.t('block_reset'), 'history', ask, still ? '' : 'primary', 'block-reset') : null,
-            block.retry ? FT.button(FT.t('try_again'), 'refresh', retry, still || !block.reset ? 'primary' : '', 'block-retry') : null,
+            block.reset ? button(t('block_reset'), 'history', ask, still ? '' : 'primary', 'block-reset') : null,
+            block.retry ? button(t('try_again'), 'refresh', retry, still || !block.reset ? 'primary' : '', 'block-retry') : null,
         ];
         info.replaceChildren(...[
-            block.net ? h('span', { class: 'notice-net' }, FT.t('block_net_' + block.net)) : null,
-            h('h1', {}, FT.t('block_title_' + block.kind)),
+            block.net ? h('span', { class: 'notice-net' }, t('block_net_' + block.net)) : null,
+            h('h1', {}, t('block_title_' + block.kind)),
             h('p', {}, hintOf(block)),
             block.reset || block.retry ? h('div', { class: 'notice-acts' }, buttons) : null,
-            still ? h('p', { class: 'notice-note' }, FT.t('block_still')) : null,
+            still ? h('p', { class: 'notice-note' }, t('block_still')) : null,
         ].filter(Boolean));
     }
 
@@ -59,18 +64,18 @@ const view = (block, { still, retry, reset, done, live }) => {
 };
 
 const show = (root, url, block, still, scope) => {
-    FT.player.close();
-    const reload = (reset) => { intent = { url, reset }; FT.reload(); };
+    player.close();
+    const again = (reset) => { intent = { url, reset }; reload(); };
     root.replaceChildren(view(block, {
         still, live: scope.live,
-        retry: () => reload(still),
-        reset: FT.api.resetSession,
-        done: () => { FT.api.forget(); reload(true); },
+        retry: () => again(still),
+        reset: api.resetSession,
+        done: () => { api.forget(); again(true); },
     }));
-    FT.focus.first();
+    focus.first();
 };
 
-FT.blocked = {
+export const blocked = {
     // Video detail; null: refusal rendered.
     async video(root, service, url, scope) {
         const pending = intent?.url === url ? intent : null;

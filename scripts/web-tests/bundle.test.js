@@ -40,3 +40,10 @@ test('main.js lists each module once', () => {
 test('the bundle parses', () => {
   assert.doesNotThrow(() => new vm.Script(bundle(['main.js']), { filename: 'bundle.js' }));
 });
+
+test('modules import what they use instead of reading app', () => {
+  for (const name of moduleFiles()) {
+    const used = source(name).split('\n').filter((line) => !line.startsWith('import ') && /\bFT\b/.test(line.replace(/\/\/.*$/, '')));
+    assert.deepStrictEqual(used, [], `${name} reads app; import the module instead`);
+  }
+});

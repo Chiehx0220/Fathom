@@ -1,4 +1,4 @@
-// jsdom page: real shell (index.html) + modules bundled by esbuild; `open(options)` → { window, FT, requests, settle }; `closeAll()` after each test.
+// jsdom page: real shell (index.html) + modules bundled by esbuild; `open(options)` → { window, app, requests, settle }; `closeAll()` after each test.
 
 const fs = require('fs');
 const path = require('path');
@@ -94,7 +94,7 @@ const open = async ({
   const settle = async (rounds = 12) => { for (let i = 0; i < rounds; i++) await new Promise((resolve) => setTimeout(resolve, 2)); };
   opened.push(window);
   await settle();
-  return { window, FT: window.FT, requests, sockets, settle };
+  return { window, app: window.app, requests, sockets, settle };
 };
 
 const video = (n, extra = {}) => ({

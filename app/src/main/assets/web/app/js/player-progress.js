@@ -1,6 +1,6 @@
 // Progress reporting, resume position.
-import { FT } from './ft.js';
-const P = FT.playerCore;
+import { api } from './api.js';
+import { P } from './player-state.js';
 let lastReported = -1;
 // Server view session: start → progress → end.
 let viewing = false;
@@ -11,7 +11,7 @@ const send = (event, notify) => {
     const live = P.isLive();
     if (!P.current || (!live && (!p.duration || !isFinite(p.duration)))) return false;
     lastReported = Math.round(p.currentTime);
-    FT.api.progress(P.current.url, P.current.service, lastReported, live ? 0 : Math.round(p.duration), { notify, event });
+    api.progress(P.current.url, P.current.service, lastReported, live ? 0 : Math.round(p.duration), { notify, event });
     return true;
 };
 const moved = () => Math.round(P.media().currentTime) !== lastReported;
@@ -36,8 +36,8 @@ const sameVideo = (a, b) => a === b || (new URL(a, location.href).searchParams.g
 
 // play_video_at start (overrides history).
 const startFromPhone = (owner, media, info) => {
-    const at = FT.startAt;
-    FT.startAt = null;
+    const at = P.startAt;
+    P.startAt = null;
     if (!at || !sameVideo(at.url, info.url)) return false;
     const seek = () => { if (P.current === owner) media.currentTime = at.sec; };
     if (media.readyState >= 1) seek(); else media.addEventListener('loadedmetadata', seek, { once: true });
@@ -48,7 +48,7 @@ const startFromPhone = (owner, media, info) => {
 const resume = (owner, media, info) => {
     if (info.isLive || info.playback.liveRoom) return;
     if (startFromPhone(owner, media, info)) return;
-    FT.api.resume(info.url).then(({ positionMs }) => {
+    api.resume(info.url).then(({ positionMs }) => {
         if (!positionMs) return;
         // Non-zero timeline start: relative 'unplayed'.
         const seek = (fresh) => {
@@ -62,4 +62,4 @@ const resume = (owner, media, info) => {
     }).catch(() => {});
 };
 
-FT.playerCore.progress = { report, start, finish, resume, reset: () => { lastReported = -1; viewing = false; } };
+P.progress = { report, start, finish, resume, reset: () => { lastReported = -1; viewing = false; } };

@@ -1,11 +1,12 @@
 // Persisted volume, mute, rate, autoplay.
-import { FT } from './ft.js';
+import { P } from './player-state.js';
+import { local } from './util.js';
 const KEY = 'fathom-player';
 
-const load = () => { try { return JSON.parse(FT.local.get(KEY)) || {}; } catch (e) { return {}; } };
-const store = (changes) => FT.local.set(KEY, JSON.stringify({ ...load(), ...changes }));
+const load = () => { try { return JSON.parse(local.get(KEY)) || {}; } catch (e) { return {}; } };
+const store = (changes) => local.set(KEY, JSON.stringify({ ...load(), ...changes }));
 
-FT.playerCore.prefs = {
+P.prefs = {
     save: (media) => store({ volume: media.volume, muted: media.muted, rate: media.playbackRate }),
     restore(media) {
         const prefs = load();

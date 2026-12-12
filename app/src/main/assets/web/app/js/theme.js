@@ -1,49 +1,49 @@
-// Theme = palette + mode, attributes on <html> (FT_setTheme, index.html); styles in tokens.css; per-browser.
-import { FT } from './ft.js';
+// Theme = palette + mode, attributes on <html> (FATHOM_setTheme, index.html); styles in tokens.css; per-browser.
+import { local, t } from './util.js';
 
 const root = document.documentElement;
 
-FT.palettes = [
-    { id: 'fathom', name: FT.t('palette_fathom_name'), note: FT.t('palette_fathom_note') },
-    { id: 'graphite', name: FT.t('palette_graphite_name'), note: FT.t('palette_graphite_note') },
-    { id: 'ember', name: FT.t('palette_ember_name'), note: FT.t('palette_ember_note') },
-    { id: 'moss', name: FT.t('palette_moss_name'), note: FT.t('palette_moss_note') },
-    { id: 'lagoon', name: FT.t('palette_lagoon_name'), note: FT.t('palette_lagoon_note') },
-    { id: 'orchid', name: FT.t('palette_orchid_name'), note: FT.t('palette_orchid_note') },
-    { id: 'rose', name: FT.t('palette_rose_name'), note: FT.t('palette_rose_note') },
-    { id: 'citrus', name: FT.t('palette_citrus_name'), note: FT.t('palette_citrus_note') },
-    { id: 'device', name: FT.t('palette_device_name'), note: FT.t('palette_device_note') },
+export const palettes = [
+    { id: 'fathom', name: t('palette_fathom_name'), note: t('palette_fathom_note') },
+    { id: 'graphite', name: t('palette_graphite_name'), note: t('palette_graphite_note') },
+    { id: 'ember', name: t('palette_ember_name'), note: t('palette_ember_note') },
+    { id: 'moss', name: t('palette_moss_name'), note: t('palette_moss_note') },
+    { id: 'lagoon', name: t('palette_lagoon_name'), note: t('palette_lagoon_note') },
+    { id: 'orchid', name: t('palette_orchid_name'), note: t('palette_orchid_note') },
+    { id: 'rose', name: t('palette_rose_name'), note: t('palette_rose_note') },
+    { id: 'citrus', name: t('palette_citrus_name'), note: t('palette_citrus_note') },
+    { id: 'device', name: t('palette_device_name'), note: t('palette_device_note') },
 ];
 
-FT.modes = [['light', FT.t('mode_light')], ['dark', FT.t('mode_dark')], ['oled', FT.t('mode_oled')], ['auto', FT.t('mode_auto')]];
+export const modes = [['light', t('mode_light')], ['dark', t('mode_dark')], ['oled', t('mode_oled')], ['auto', t('mode_auto')]];
 
 // Chosen palette while another is previewed.
 /** @type {any} */
 let chosen = null;
 
-FT.theme = {
+export const theme = {
     palette: () => chosen || root.dataset.palette,
     mode: () => root.dataset.mode,
     setPalette(id) {
-        if (!FT.palettes.some((p) => p.id === id)) return;
+        if (!palettes.some((p) => p.id === id)) return;
         chosen = null;
-        window.FT_setTheme(id, FT.theme.mode());
-        FT.local.set('fathom-palette', id);
+        window.FATHOM_setTheme(id, theme.mode());
+        local.set('fathom-palette', id);
     },
     // Unsaved look; null restores.
     preview(id) {
-        const own = FT.theme.palette();
+        const own = theme.palette();
         chosen = id && id !== own ? own : null;
-        window.FT_setTheme(id || own, FT.theme.mode());
+        window.FATHOM_setTheme(id || own, theme.mode());
     },
     setMode(id) {
-        if (!FT.modes.some(([mode]) => mode === id)) return;
-        window.FT_setTheme(FT.theme.palette(), id);
-        FT.local.set('fathom-mode', id);
+        if (!modes.some(([mode]) => mode === id)) return;
+        window.FATHOM_setTheme(theme.palette(), id);
+        local.set('fathom-mode', id);
     },
 };
 
 // Auto follows browser scheme changes.
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    if (FT.theme.mode() === 'auto') window.FT_setTheme(FT.theme.palette(), 'auto');
+    if (theme.mode() === 'auto') window.FATHOM_setTheme(theme.palette(), 'auto');
 });

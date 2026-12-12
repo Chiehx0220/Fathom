@@ -9,8 +9,8 @@ const actions = (requests) => requests.filter((r) => r.path === '/subscribe').ma
 const bellOf = (sub) => sub.el.querySelector('.notify-bell');
 
 test('the bell appears once subscribed and switches notifications in one tap', async () => {
-  const { FT, window, requests, settle } = await open({ routes: { '/subscribe': {}, '/api/v1/home': {} } });
-  const sub = FT.subscribeButton(channel);
+  const { app, window, requests, settle } = await open({ routes: { '/subscribe': {}, '/api/v1/home': {} } });
+  const sub = app.subscribeButton(channel);
   window.document.body.append(sub.el);
   assert.ok(sub.button.classList.contains('primary'));
   assert.strictEqual(bellOf(sub), null);
@@ -34,8 +34,8 @@ test('the bell appears once subscribed and switches notifications in one tap', a
 });
 
 test('unsubscribing drops the bell and its state', async () => {
-  const { FT, window, requests, settle } = await open({ routes: { '/subscribe': {}, '/api/v1/home': {} } });
-  const sub = FT.subscribeButton(channel);
+  const { app, window, requests, settle } = await open({ routes: { '/subscribe': {}, '/api/v1/home': {} } });
+  const sub = app.subscribeButton(channel);
   window.document.body.append(sub.el);
   sub.set({ subscribed: true, notify: true });
   assert.ok(bellOf(sub).classList.contains('on'));
@@ -47,8 +47,8 @@ test('unsubscribing drops the bell and its state', async () => {
 });
 
 test('a failed bell change rolls back', async () => {
-  const { FT, window, settle } = await open({ routes: { '/subscribe': { status: 500, body: {} }, '/api/v1/home': {} } });
-  const sub = FT.subscribeButton(channel);
+  const { app, window, settle } = await open({ routes: { '/subscribe': { status: 500, body: {} }, '/api/v1/home': {} } });
+  const sub = app.subscribeButton(channel);
   window.document.body.append(sub.el);
   sub.set({ subscribed: true, notify: false });
   bellOf(sub).click();
@@ -57,8 +57,8 @@ test('a failed bell change rolls back', async () => {
 });
 
 test('a read that began before a local change does not overwrite it', async () => {
-  const { FT, window, settle } = await open({ routes: { '/subscribe': {}, '/api/v1/home': {} } });
-  const sub = FT.subscribeButton(channel);
+  const { app, window, settle } = await open({ routes: { '/subscribe': {}, '/api/v1/home': {} } });
+  const sub = app.subscribeButton(channel);
   window.document.body.append(sub.el);
   const since = window.performance.now();
   sub.button.click();
@@ -72,11 +72,11 @@ test('a read that began before a local change does not overwrite it', async () =
 });
 
 test('followState refreshes when the page becomes visible and stops with its scope', async () => {
-  const { FT, window } = await open({ routes: { '/api/v1/home': {} } });
+  const { app, window } = await open({ routes: { '/api/v1/home': {} } });
   let live = true;
   let disposed = null;
   let calls = 0;
-  FT.followState({ live: () => live, dispose: (fn) => { disposed = fn; } }, () => { calls += 1; return Promise.resolve(); });
+  app.followState({ live: () => live, dispose: (fn) => { disposed = fn; } }, () => { calls += 1; return Promise.resolve(); });
   window.document.dispatchEvent(new window.Event('visibilitychange'));
   assert.strictEqual(calls, 1);
   live = false;

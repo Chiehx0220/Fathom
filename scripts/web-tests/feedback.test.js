@@ -18,7 +18,7 @@ const labels = (document) => [...document.querySelectorAll('#menu .menu-item')].
 // Opens the options menu of the nth grid card.
 const menuOf = async (page, n) => {
   const cards = page.window.document.querySelectorAll('#screen .card');
-  page.FT.focus.select(cards[n]);
+  page.app.focus.select(cards[n]);
   key(page.window, 'm');
   return cards[n];
 };
@@ -92,7 +92,7 @@ test('a failed feedback request says so and keeps the card', async () => {
 test('feedback in history and liked lists leaves out "not interested"', async () => {
   const page = await open({ routes: routes({ '/api/v1/history': { videos: [video(7, { progress: 30 })] } }), hash: '#/history' });
   const card = page.window.document.querySelector('#screen .row-item, #screen .card');
-  page.FT.focus.select(card);
+  page.app.focus.select(card);
   key(page.window, 'm');
   assert.ok(!labels(page.window.document).includes('Not interested'));
   assert.ok(labels(page.window.document).includes('Mark as watched'));

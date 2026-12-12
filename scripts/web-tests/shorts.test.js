@@ -16,11 +16,11 @@ const reels = async ({ intervalSeconds = 0, autoNext = false, play = async () =>
             '/api/v1/shorts/play': detail,
         },
     });
-    const { window, FT } = page;
+    const { window, app } = page;
     const sent = [];
-    FT.api.shortsEvent = async (id, event) => { sent.push(`${event}:${id}`); return { liked: false, saved: false, subscribed: false }; };
-    FT.playerCore.stream.plan = async () => ({});
-    FT.playerCore.build.media = async () => {
+    app.api.shortsEvent = async (id, event) => { sent.push(`${event}:${id}`); return { liked: false, saved: false, subscribed: false }; };
+    app.playerCore.stream.plan = async () => ({});
+    app.playerCore.build.media = async () => {
         const media = window.document.createElement('div');
         Object.assign(media, { className: 'fake', currentTime: 0, duration: 20, paused: false, play, pause: () => {} });
         return media;
@@ -121,7 +121,7 @@ test('a like shows at once and is restored when saving fails', async () => {
     const s = await reels();
     const like = () => s.window.document.querySelector('[data-key="reel-like"]');
     let fail;
-    s.window.FT.api.shortsEvent = () => new Promise((resolve, reject) => { fail = reject; });
+    s.window.app.api.shortsEvent = () => new Promise((resolve, reject) => { fail = reject; });
     like().click();
     assert.strictEqual(like().getAttribute('aria-pressed'), 'true');
     fail(new Error('offline'));

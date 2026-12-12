@@ -1,6 +1,6 @@
 // Placeholders from real builders over ghost items.
-import { FT } from './ft.js';
-const h = FT.h;
+import { videoCard, videoRow, relatedList, button } from './ui.js';
+import { afterLayout, t, h, icon } from './util.js';
 
 const lines = (box, count) => box.replaceChildren(...Array.from({ length: count }, () => h('i', { class: 'gh' })));
 
@@ -19,7 +19,7 @@ const quiet = (el) => {
 // Viewport fill: tail ghost cloned until off screen (page, sideways strip).
 const FILL_MAX = 120;
 const fill = (host) => {
-    FT.afterLayout(() => {
+    afterLayout(() => {
         for (let n = 0; n < FILL_MAX && host.isConnected; n++) {
             const last = host.lastElementChild;
             const r = last?.getBoundingClientRect();
@@ -37,7 +37,7 @@ const line = (cls) => h('i', { class: 'gh ' + (cls || '') });
 // Filled `.grid` / `.list` of ghost items.
 const screenful = (cls, count, build) => fill(h('div', { class: cls }, items(count).map(build)));
 
-FT.ghost = {
+export const ghost = {
     quiet,
     fill,
     items,
@@ -57,31 +57,31 @@ FT.ghost = {
 // Preview pane ghost (detail layout).
 const pane = () => quiet(h('aside', { class: 'pane ghost' },
     h('div', { class: 'thumb' }), h('h2', {}, line()), h('p', {}, line('short')),
-    h('div', { class: 'btns' }, FT.button(FT.t('play'), 'play_arrow', null, 'primary'), FT.button(FT.t('watch_later'), 'schedule', null), FT.button(FT.t('channel'), 'account_circle', null))));
+    h('div', { class: 'btns' }, button(t('play'), 'play_arrow', null, 'primary'), button(t('watch_later'), 'schedule', null), button(t('channel'), 'account_circle', null))));
 
 // Loaded-page body around ghost items.
-FT.ghostBody = (wide) => (wide
-    ? h('div', {}, screenful('grid', 12, (v) => FT.videoCard(v)))
-    : h('div', { class: 'split' }, h('div', {}, screenful('list', 6, (v) => FT.videoRow(v))), pane()));
+export const ghostBody = (wide) => (wide
+    ? h('div', {}, screenful('grid', 12, (v) => videoCard(v)))
+    : h('div', { class: 'split' }, h('div', {}, screenful('list', 6, (v) => videoRow(v))), pane()));
 
 // Watch ghost: main, aside. `queue`: live local-data panel; non-empty: no skeleton fade.
-FT.watchSkeleton = (queue) => {
-    const tool = (label, icon, extra) => h('button', { type: 'button', class: 'btn tool ' + extra }, FT.icon(icon), h('span', { class: 'lbl' }, label));
-    const about = h('div', { class: 'about' }, h('b', {}, FT.ghost.line('short')), h('div', { class: 'about-text' }, FT.ghost.line(), FT.ghost.line('short')));
-    const related = quiet(FT.relatedList(FT.ghost.items(5)));
+export const watchSkeleton = (queue) => {
+    const tool = (label, glyph, extra) => h('button', { type: 'button', class: 'btn tool ' + extra }, icon(glyph), h('span', { class: 'lbl' }, label));
+    const about = h('div', { class: 'about' }, h('b', {}, ghost.line('short')), h('div', { class: 'about-text' }, ghost.line(), ghost.line('short')));
+    const related = quiet(relatedList(ghost.items(5)));
     fill(related.querySelector('.list'));
     return [h('div', { class: 'watch-main loading skel' },
         quiet(h('div', { class: 'watch-info' },
-            h('h1', {}, FT.ghost.line()),
+            h('h1', {}, ghost.line()),
             h('div', { class: 'who-row' },
-                h('span', { class: 'who-link' }, h('span', { class: 'avatar' }), h('div', { class: 'grow', style: 'width:9em' }, h('div', { class: 'who' }, FT.ghost.line()))),
-                h('span', { class: 'subscribe' }, FT.button(FT.t('subscribe'), null, null, 'primary')), FT.button('', 'more_vert', null, 'round quiet')),
+                h('span', { class: 'who-link' }, h('span', { class: 'avatar' }), h('div', { class: 'grow', style: 'width:9em' }, h('div', { class: 'who' }, ghost.line()))),
+                h('span', { class: 'subscribe' }, button(t('subscribe'), null, null, 'primary')), button('', 'more_vert', null, 'round quiet')),
             h('div', { class: 'watch-actions' },
-                h('div', { class: 'rate', role: 'group' }, FT.button(FT.t('like'), 'thumb_up', null), FT.button(FT.t('dislike'), 'thumb_down', null, 'round')),
-                tool(FT.t('watch_later'), 'schedule', ''), tool(FT.t('playlist'), 'playlist_play', 'tier-mid'), h('span', { class: 'rule' }),
-                tool(FT.t('share'), 'share', 'tier-mid compact'), tool(FT.t('audio_only'), 'music_note', 'wide-only compact'),
-                tool(FT.t('cast'), 'cast', 'wide-only compact'), tool(FT.t('download'), 'download', 'wide-only compact'),
-                tool(FT.t('more'), 'more_vert', 'narrow-only')))),
+                h('div', { class: 'rate', role: 'group' }, button(t('like'), 'thumb_up', null), button(t('dislike'), 'thumb_down', null, 'round')),
+                tool(t('watch_later'), 'schedule', ''), tool(t('playlist'), 'playlist_play', 'tier-mid'), h('span', { class: 'rule' }),
+                tool(t('share'), 'share', 'tier-mid compact'), tool(t('audio_only'), 'music_note', 'wide-only compact'),
+                tool(t('cast'), 'cast', 'wide-only compact'), tool(t('download'), 'download', 'wide-only compact'),
+                tool(t('more'), 'more_vert', 'narrow-only')))),
         quiet(about)),
     h('aside', { class: 'watch-aside' + (queue.childElementCount ? '' : ' loading skel'), data: { zone: 'aside' } }, queue, related)];
 };
@@ -95,8 +95,8 @@ const fade = (el, cls) => {
     el.addEventListener('animationend', gone, { once: true });
     setTimeout(gone, FADE_MS);
 };
-FT.pending = (host, count, rows) => {
-    const bones = FT.ghost.items(count).map((item) => (rows ? FT.videoRow(item) : FT.videoCard(item)));
+export const pending = (host, count, rows) => {
+    const bones = ghost.items(count).map((item) => (rows ? videoRow(item) : videoCard(item)));
     const leaving = new Set();
     const timer = setTimeout(() => host.append(...bones), PENDING_MS);
     return {

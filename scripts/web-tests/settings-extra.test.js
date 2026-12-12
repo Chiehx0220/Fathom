@@ -94,7 +94,7 @@ test('a section whose endpoint is missing is left out and the page still renders
 
 const segments = async (list, time) => {
   const page = await open({ routes: home });
-  const P = page.FT.playerCore;
+  const P = page.app.playerCore;
   const media = { currentTime: time };
   P.media = () => media;
   P.current = { segments: list };
@@ -159,8 +159,8 @@ test('a preset that fails part way shows what the phone kept', async () => {
   const answer = options.routes['/api/v1/sponsorblock'];
   options.routes['/api/v1/sponsorblock'] = (params) => answer(params.category === 'outro' ? {} : params);
   const failing = await opened(options);
-  const request = failing.FT.api.sponsorBlock;
-  failing.FT.api.sponsorBlock = (changes) => (changes && changes.category === 'outro' ? Promise.reject(new Error('no')) : request(changes));
+  const request = failing.app.api.sponsorBlock;
+  failing.app.api.sponsorBlock = (changes) => (changes && changes.category === 'outro' ? Promise.reject(new Error('no')) : request(changes));
   failing.get('sb-preset-manual').click();
   await failing.settle();
   assert.strictEqual(failing.action('sponsor'), 'SKIP_BUTTON');
@@ -266,7 +266,7 @@ test('with automatic skipping off the categories stay adjustable and the note sa
 });
 
 test('the theme preview follows layout and profile, and a hovered palette is not saved', async () => {
-  const { document, get, FT, window, settle } = await opened();
+  const { document, get, app, window, settle } = await opened();
   const preview = document.querySelector('.pv');
   get('layout-grid').click();
   assert.strictEqual(preview.dataset.layout, 'grid');
@@ -275,7 +275,7 @@ test('the theme preview follows layout and profile, and a hovered palette is not
   const hover = (type) => { const event = new window.Event(type); event.pointerType = 'mouse'; get('palette-ember').dispatchEvent(event); };
   hover('pointerenter');
   assert.strictEqual(document.documentElement.dataset.palette, 'ember');
-  assert.strictEqual(FT.theme.palette(), 'fathom');
+  assert.strictEqual(app.theme.palette(), 'fathom');
   hover('pointerleave');
   assert.strictEqual(document.documentElement.dataset.palette, 'fathom');
   get('palette-moss').click();

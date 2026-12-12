@@ -16,7 +16,7 @@ test('home lists the recommendations without shorts and leads with the first vid
   assert.strictEqual(document.body.dataset.route, 'home');
   assert.deepStrictEqual(text(document.querySelectorAll('#screen .card .card-title')), ['Video 1', 'Video 2', 'Video 4']);
   assert.strictEqual(document.querySelector('#screen .hero h1').textContent, 'Video 1');
-  assert.strictEqual(page.FT.focus.el.dataset.key, 'hero-play');
+  assert.strictEqual(page.app.focus.el.dataset.key, 'hero-play');
 });
 
 test('the top bar marks the current tab and the source', async () => {
@@ -31,7 +31,7 @@ test('home with nothing to show says so instead of rendering a blank page', asyn
   const page = await open({ routes: { '/api/v1/recommendations': { videos: [] }, '/api/v1/history': { videos: [] } } });
   const empty = page.window.document.querySelector('#screen .empty');
   assert.ok(empty);
-  assert.strictEqual(empty.querySelector('h2').textContent, page.FT.t('nothing_yet'));
+  assert.strictEqual(empty.querySelector('h2').textContent, page.app.t('nothing_yet'));
 });
 
 test('home falls back to the plain home feed when recommendations fail', async () => {
@@ -44,10 +44,10 @@ test('a failed screen offers a retry that loads it again', async () => {
   let up = false;
   const page = await open({ hash: '#/library', routes: { '/api/v1/history': () => (up ? { videos: [video(1)] } : { status: 500, body: { error: 'boom' } }) } });
   const { document } = page.window;
-  assert.strictEqual(document.querySelector('#screen .empty h2').textContent, page.FT.t('load_failed_title'));
+  assert.strictEqual(document.querySelector('#screen .empty h2').textContent, page.app.t('load_failed_title'));
   assert.strictEqual(document.querySelector('#screen .empty p').textContent, 'boom');
   up = true;
-  document.querySelector('#screen [data-key="' + page.FT.t('try_again') + '"]').click();
+  document.querySelector('#screen [data-key="' + page.app.t('try_again') + '"]').click();
   await page.settle();
   assert.strictEqual(document.querySelector('#screen .empty h2'), null);
   assert.deepStrictEqual(text(document.querySelectorAll('#screen .row-item .card-title')), ['Video 1']);
@@ -99,7 +99,7 @@ test('placeholder shelves report no impressions, the real recommendations do', a
 
 test('a phone that answers a pairing request with an error says it could not connect', async () => {
   const page = await open({ routes: { ...home, '/send-link': { status: 500, body: { error: 'busy phone' } } } });
-  await page.FT.remote.pair({ silent: false });
+  await page.app.remote.pair({ silent: false });
   assert.strictEqual(page.window.document.querySelector('#toast').textContent, 'Could not connect');
 });
 
@@ -112,12 +112,12 @@ test('picking another source reloads home for that service', async () => {
   const page = await open({ routes: home });
   const { document } = page.window;
   document.querySelector('#top [data-key="source"]').click();
-  assert.strictEqual(page.FT.menu.isOpen(), true);
+  assert.strictEqual(page.app.menu.isOpen(), true);
   assert.deepStrictEqual(text(document.querySelectorAll('#menu .menu-item')), ['radio_button_checkedYouTube', 'radio_button_uncheckedBilibili']);
   [...document.querySelectorAll('#menu .menu-item')][1].click();
   await page.settle();
-  assert.strictEqual(page.FT.menu.isOpen(), false);
-  assert.strictEqual(page.FT.store.service, 5);
+  assert.strictEqual(page.app.menu.isOpen(), false);
+  assert.strictEqual(page.app.store.service, 5);
   assert.ok(page.requests.some((r) => r.path === '/api/v1/recommendations' && r.params.serviceId === '5'));
   assert.strictEqual(document.querySelector('#toast').textContent, 'Source: Bilibili');
 });
@@ -130,11 +130,11 @@ test('the stored source is the one home asks for', async () => {
 test('arrow keys move the selection and Enter opens it', async () => {
   const page = await open({ routes: home });
   const { window } = page;
-  assert.strictEqual(page.FT.focus.el.dataset.key, 'hero-play');
+  assert.strictEqual(page.app.focus.el.dataset.key, 'hero-play');
   key(window, 'ArrowRight');
-  assert.strictEqual(page.FT.focus.el.dataset.key, 'hero-later');
+  assert.strictEqual(page.app.focus.el.dataset.key, 'hero-later');
   key(window, 'ArrowLeft');
-  assert.strictEqual(page.FT.focus.el.dataset.key, 'hero-play');
+  assert.strictEqual(page.app.focus.el.dataset.key, 'hero-play');
   assert.strictEqual(page.window.document.querySelectorAll('.sel').length, 1);
   key(window, 'Enter');
   assert.match(window.location.hash, /^#\/watch/);
@@ -143,9 +143,9 @@ test('arrow keys move the selection and Enter opens it', async () => {
 test('Down from the top bar lands on the screen and Up is left alone', async () => {
   const page = await open({ routes: home });
   const { window } = page;
-  page.FT.focus.select(window.document.querySelector('#top [data-key="tab-home"]'));
+  page.app.focus.select(window.document.querySelector('#top [data-key="tab-home"]'));
   key(window, 'ArrowDown');
-  assert.strictEqual(page.FT.focus.el.dataset.key, 'hero-play');
+  assert.strictEqual(page.app.focus.el.dataset.key, 'hero-play');
 });
 
 test('the options menu opens for the selected video and Escape closes it back to the video', async () => {
@@ -153,24 +153,24 @@ test('the options menu opens for the selected video and Escape closes it back to
   const { window } = page;
   const { document } = window;
   const card = document.querySelector('#screen .card');
-  page.FT.focus.select(card);
+  page.app.focus.select(card);
   key(window, 'm');
-  assert.strictEqual(page.FT.menu.isOpen(), true);
+  assert.strictEqual(page.app.menu.isOpen(), true);
   assert.deepStrictEqual(text(document.querySelectorAll('#menu .menu-item')).map((label) => label.replace(/^[a-z_]+(?=[A-Z])/, '')),
     ['Open', 'Save to Watch later', 'Add to playlist', 'Go to channel', 'Mark as watched', 'Not interested', 'Block channel']);
   assert.strictEqual(document.querySelector('#menu .menu-title').textContent, 'Video 1');
   key(window, 'Escape');
-  assert.strictEqual(page.FT.menu.isOpen(), false);
-  assert.strictEqual(page.FT.focus.el, card);
+  assert.strictEqual(page.app.menu.isOpen(), false);
+  assert.strictEqual(page.app.focus.el, card);
 });
 
 test('while the menu is open the selection stays inside it', async () => {
   const page = await open({ routes: home });
   const { window } = page;
   const { document } = window;
-  page.FT.focus.select(document.querySelector('#screen .card'));
+  page.app.focus.select(document.querySelector('#screen .card'));
   key(window, 'm');
-  assert.ok(page.FT.focus.stops().every((el) => el.closest('#menu')));
+  assert.ok(page.app.focus.stops().every((el) => el.closest('#menu')));
 });
 
 test('saving to Watch later asks the phone and confirms', async () => {
@@ -203,7 +203,7 @@ test('history that is partly watched becomes the continue shelf and the lead', a
 test('the page speaks the browser language and falls back to English for missing words', async () => {
   const page = await open({ routes: home, languages: ['zh-TW'] });
   const { document } = page.window;
-  assert.strictEqual(page.FT.lang, 'zh_Hant');
+  assert.strictEqual(page.app.lang, 'zh_Hant');
   assert.strictEqual(document.documentElement.lang, 'zh-Hant');
   assert.notStrictEqual(document.querySelector('#top .tab').textContent, 'homeHome');
 });
@@ -292,9 +292,9 @@ test('the continue row refreshed on return leaves the restored offset alone', as
 
 test('selecting from code leaves the page still; arrow keys bring the selection into view', async () => {
   const page = await open({ routes: home });
-  const { window, FT } = page;
+  const { window, app } = page;
   const moves = movements(window);
-  FT.focus.select(window.document.querySelector('#screen .card'));
+  app.focus.select(window.document.querySelector('#screen .card'));
   assert.deepStrictEqual(moves, []);
   key(window, 'ArrowRight');
   assert.deepStrictEqual(moves, ['reveal']);
@@ -302,13 +302,13 @@ test('selecting from code leaves the page still; arrow keys bring the selection 
 
 test('removing a selected card hands the selection to its neighbour', async () => {
   const page = await open({ routes: home });
-  const { window, FT } = page;
+  const { window, app } = page;
   const [first, second, third] = window.document.querySelectorAll('#screen .card');
-  FT.focus.select(second);
-  FT.focus.remove(second);
-  assert.strictEqual(FT.focus.el, third);
-  FT.focus.remove(third);
-  assert.strictEqual(FT.focus.el, first);
+  app.focus.select(second);
+  app.focus.remove(second);
+  assert.strictEqual(app.focus.el, third);
+  app.focus.remove(third);
+  assert.strictEqual(app.focus.el, first);
 });
 
 test('a home page kept for a long time offers new picks and swaps them in only when asked', async () => {
@@ -343,7 +343,7 @@ test('switching source forgets the kept home', async () => {
   const page = await open({ routes: away });
   const { document } = page.window;
   await leave(page, '#/settings');
-  page.FT.setService(5);
+  page.app.setService(5);
   await leave(page, '#/home');
   assert.ok(page.requests.some((r) => r.path === '/api/v1/recommendations' && r.params.serviceId === '5'));
   assert.strictEqual(document.querySelectorAll('#screen .card').length, 3);

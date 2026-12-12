@@ -1,7 +1,7 @@
 // Chapters, SponsorBlock segments, skip button.
-import { FT } from './ft.js';
-const P = FT.playerCore;
-const h = FT.h;
+import { api } from './api.js';
+import { icon, duration, toast, h, t, $ } from './util.js';
+import { P } from './player-state.js';
 /** @type {any} */
 let skipTarget = null;
 
@@ -25,7 +25,7 @@ const addTrack = () => {
     });
     if (!P.tree) return;
     P.tree.chapterUrl = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }));
-    p.append(P.track('chapters', FT.t('chapters'), 'en', P.tree.chapterUrl, true));
+    p.append(P.track('chapters', t('chapters'), 'en', P.tree.chapterUrl, true));
 };
 
 // Marks in skin <media-time-slider> shadow root (SKIN_STYLE). Skin internals: re-check on Video.js upgrade.
@@ -41,34 +41,34 @@ const placeMarks = () => {
 };
 
 // segment_* i18n keys; fallback server label.
-const segmentName = (label) => FT.t('segment_' + String(label).replace(/[ -]/g, '_'), null, label);
+const segmentName = (label) => t('segment_' + String(label).replace(/[ -]/g, '_'), null, label);
 
 const skippedOnce = new WeakSet();
 
 const skipPast = (seg) => {
     const media = P.media();
-    FT.api.sponsorSkipped(seg.c, Math.max(0, Math.round((seg.e - media.currentTime) * 1000)));
+    api.sponsorSkipped(seg.c, Math.max(0, Math.round((seg.e - media.currentTime) * 1000)));
     media.currentTime = seg.e;
 };
 
 // Skip button: content per segment, progress per tick.
 const buildSkip = (btn, seg) => btn.replaceChildren(h('span', { class: 'skip-fill' }),
-    h('span', {}, FT.t('skip', { label: segmentName(seg.l) })), h('small', {}), FT.icon('skip_next'));
+    h('span', {}, t('skip', { label: segmentName(seg.l) })), h('small', {}), icon('skip_next'));
 const paintSkip = (btn, seg, t) => {
     btn.querySelector('.skip-fill').style.width = `${(((t - seg.s) / (seg.e - seg.s)) * 100).toFixed(1)}%`;
-    btn.querySelector('small').textContent = FT.duration(Math.ceil(seg.e - t));
+    btn.querySelector('small').textContent = duration(Math.ceil(seg.e - t));
 };
 
 // Segment action `a`: skip | once | button | show.
 const watch = () => {
-    const btn = FT.$('#skip-btn');
+    const btn = $('#skip-btn');
     if (!P.current || !btn) return;
-    const t = P.media().currentTime;
-    const found = P.current.segments.find((s) => t >= s.s && t < s.e) || null;
+    const now = P.media().currentTime;
+    const found = P.current.segments.find((s) => now >= s.s && now < s.e) || null;
     if (found && (found.a === 'skip' || (found.a === 'once' && !skippedOnce.has(found)))) {
         skippedOnce.add(found);
         skipPast(found);
-        FT.toast(FT.t('skipped', { label: segmentName(found.l) }));
+        toast(t('skipped', { label: segmentName(found.l) }));
         return;
     }
     const seg = found && (!found.a || found.a === 'button') ? found : null;
@@ -77,7 +77,7 @@ const watch = () => {
         btn.hidden = !seg;
         if (seg) buildSkip(btn, seg);
     }
-    if (seg) paintSkip(btn, seg, t);
+    if (seg) paintSkip(btn, seg, now);
 };
 
 const index = () => {
@@ -88,17 +88,17 @@ const index = () => {
     return found;
 };
 
-FT.playerCore.segments = {
+P.segments = {
     addTrack,
     placeMarks,
     watch,
     index,
     reset() {
         skipTarget = null;
-        FT.$('#skip-btn').hidden = true;
+        $('#skip-btn').hidden = true;
     },
     load(service, info) {
-        FT.api.sponsor(service, info.url).then((body) => {
+        api.sponsor(service, info.url).then((body) => {
             if (!P.current || P.current.url !== info.url) return;
             P.current.segments = body.segments || [];
             placeMarks();
@@ -107,7 +107,7 @@ FT.playerCore.segments = {
     skip() {
         if (!skipTarget) return false;
         skipPast(skipTarget);
-        FT.$('#skip-btn').hidden = true;
+        $('#skip-btn').hidden = true;
         skipTarget = null;
         return true;
     },

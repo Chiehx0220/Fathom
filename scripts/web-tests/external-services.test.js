@@ -30,7 +30,7 @@ test('with both lists off, nothing is labelled and the phone is not asked again'
   const asked = () => page.requests.filter((r) => r.path === '/api/v1/ailist' && r.params.channels).length;
   assert.strictEqual(page.window.document.querySelectorAll('.ai-tag').length, 0);
   assert.strictEqual(asked(), 1);
-  page.FT.videoCard(picks[0]);
+  page.app.videoCard(picks[0]);
   await gathered(page);
   assert.strictEqual(asked(), 1);
 });
@@ -59,8 +59,8 @@ test('a flagged channel page says so and can allow the channel', async () => {
 });
 
 const buttons = (page, likeCount) => {
-  const like = page.FT.button(likeCount > 0 ? page.FT.count(likeCount) : 'Like', 'thumb_up', null, '', 'like');
-  const dislike = page.FT.button('Dislike', 'thumb_down', null, 'round', 'dislike');
+  const like = page.app.button(likeCount > 0 ? page.app.count(likeCount) : 'Like', 'thumb_up', null, '', 'like');
+  const dislike = page.app.button('Dislike', 'thumb_down', null, 'round', 'dislike');
   return { like, dislike };
 };
 const info = (likeCount) => ({ url: 'https://www.youtube.com/watch?v=abcdefghij1', likeCount });
@@ -68,25 +68,25 @@ const info = (likeCount) => ({ url: 'https://www.youtube.com/watch?v=abcdefghij1
 test('the dislike count and the missing likes come from the phone', async () => {
   const page = await open({ routes: base({ '/api/v1/dislikes': { enabled: true, dislikes: 1234, likes: 56789 } }) });
   const { like, dislike } = buttons(page, -1);
-  await page.FT.dislikeCounts(info(-1), like, dislike);
-  assert.strictEqual(dislike.querySelector('.count').textContent, page.FT.count(1234));
-  assert.ok(like.textContent.includes(page.FT.count(56789)));
+  await page.app.dislikeCounts(info(-1), like, dislike);
+  assert.strictEqual(dislike.querySelector('.count').textContent, page.app.count(1234));
+  assert.ok(like.textContent.includes(page.app.count(56789)));
   assert.strictEqual(page.requests.find((r) => r.path === '/api/v1/dislikes').params.id, info(-1).url);
 });
 
 test('the page keeps its own like count when it has one', async () => {
   const page = await open({ routes: base({ '/api/v1/dislikes': { enabled: true, dislikes: 10, likes: 99 } }) });
   const { like, dislike } = buttons(page, 500);
-  await page.FT.dislikeCounts(info(500), like, dislike);
-  assert.ok(like.textContent.includes(page.FT.count(500)));
-  assert.ok(!like.textContent.includes(page.FT.count(99)));
+  await page.app.dislikeCounts(info(500), like, dislike);
+  assert.ok(like.textContent.includes(page.app.count(500)));
+  assert.ok(!like.textContent.includes(page.app.count(99)));
 });
 
 test('switched off or unanswered, the buttons stay plain', async () => {
   for (const answer of [{ enabled: false }, { status: 500, body: {} }]) {
     const page = await open({ routes: base({ '/api/v1/dislikes': answer }) });
     const { like, dislike } = buttons(page, 5);
-    await page.FT.dislikeCounts(info(5), like, dislike);
+    await page.app.dislikeCounts(info(5), like, dislike);
     assert.ok(!dislike.querySelector('.count'));
   }
 });

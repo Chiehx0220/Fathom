@@ -44,7 +44,7 @@ test('switched off, cards stay as they are and the phone is not asked again', as
   assert.deepStrictEqual(titles(page.window.document), ['Video 1', 'Video 2', 'Video 3']);
   const asked = () => page.requests.filter((r) => r.path === '/api/v1/dearrow' && r.params.ids).length;
   assert.strictEqual(asked(), 1);
-  page.FT.videoCard(picks[0]);
+  page.app.videoCard(picks[0]);
   await gathered(page);
   assert.strictEqual(asked(), 1);
 });

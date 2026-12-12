@@ -46,7 +46,7 @@ test('picking a profile asks the phone to switch and covers the page until it an
   const page = await open({ routes });
   const { document } = page.window;
   let reopened = 0;
-  page.FT.profiles.reopen = () => { reopened += 1; };
+  page.app.profiles.reopen = () => { reopened += 1; };
   document.querySelector('#top [data-key="profile"]').click();
   document.querySelectorAll('#menu .menu-item')[1].click();
   await page.settle();

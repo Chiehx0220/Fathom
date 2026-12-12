@@ -1,4 +1,4 @@
-/* Shared motion: route change, entrance, press, hover. Component open states: owning stylesheet. Motion off: shell.css, FT.motion. */
+/* Shared motion: route change, entrance, press, hover. Component open states: owning stylesheet. Motion off: shell.css, motion in layout.js. */
 
 /* Route change. `data-slide` (router): slide direction by tab order. Top bar, tab pill, player (watch.css): own groups. */
 #top { view-transition-name: top; }

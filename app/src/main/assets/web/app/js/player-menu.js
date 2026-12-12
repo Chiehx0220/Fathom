@@ -1,7 +1,7 @@
 // Skin settings-menu rows cloned from native.
-import { FT } from './ft.js';
-const P = FT.playerCore;
-const h = FT.h;
+import { shortcuts as shortcutsPanel } from './watch.js';
+import { local, t, h, icon } from './util.js';
+import { P } from './player-state.js';
 const DANMAKU_ROW = 'danmaku-row';
 const SHORTCUTS_ROW = 'shortcuts-row';
 const DANMAKU_HINT_KEY = 'fathom-hint-danmaku';
@@ -29,11 +29,11 @@ const buildRow = (content, { id, svg, label, valued, onSelect }) => {
         if (hint) hint.remove();
     }
     // <media-icon> name-only: inline SVG swap.
-    const icon = row.querySelector('media-icon');
-    if (icon) {
-        const glyph = h('span', { class: icon.className });
+    const iconEl = row.querySelector('media-icon');
+    if (iconEl) {
+        const glyph = h('span', { class: iconEl.className });
         glyph.innerHTML = svg;
-        icon.replaceWith(glyph);
+        iconEl.replaceWith(glyph);
     }
     row.addEventListener('select', onSelect);
     return row;
@@ -46,7 +46,7 @@ const paint = () => {
 
     let shortcuts = root.getElementById(SHORTCUTS_ROW);
     if (!shortcuts) {
-        shortcuts = buildRow(content, { id: SHORTCUTS_ROW, svg: KEYBOARD_ICON, label: FT.t('shortcuts_title'), onSelect: () => FT.shortcuts.open() });
+        shortcuts = buildRow(content, { id: SHORTCUTS_ROW, svg: KEYBOARD_ICON, label: t('shortcuts_title'), onSelect: () => shortcutsPanel.open() });
         if (shortcuts) content.append(shortcuts);
     }
 
@@ -61,7 +61,7 @@ const paint = () => {
     if (!row) {
         // select preventDefault: menu stays open.
         row = buildRow(content, {
-            id: DANMAKU_ROW, svg: CHAT_ICON, label: FT.t('danmaku'), valued: true,
+            id: DANMAKU_ROW, svg: CHAT_ICON, label: t('danmaku'), valued: true,
             onSelect: (e) => { e.preventDefault(); P.danmaku.toggle(); },
         });
         if (!row) return;
@@ -69,11 +69,11 @@ const paint = () => {
     }
     row.setAttribute('aria-checked', String(danmaku.on));
     const value = row.querySelector('[data-part="value"]');
-    const text = FT.t(danmaku.on ? 'state_on' : 'state_off');
+    const text = t(danmaku.on ? 'state_on' : 'state_off');
     if (value?.textContent !== text) value.textContent = text;
 };
 
-FT.playerCore.menu = {
+P.menu = {
     paint,
     // Lazy menu re-render: re-assert per mutation.
     watch() {
@@ -91,9 +91,9 @@ FT.playerCore.menu = {
     },
     // One-time hint (localStorage).
     hintDanmaku() {
-        if (FT.local.get(DANMAKU_HINT_KEY) || !P.tree) return;
-        FT.local.set(DANMAKU_HINT_KEY, '1');
-        const tip = h('div', { class: 'dm-hint', role: 'status' }, FT.icon('chat'), FT.t('danmaku_hint'));
+        if (local.get(DANMAKU_HINT_KEY) || !P.tree) return;
+        local.set(DANMAKU_HINT_KEY, '1');
+        const tip = h('div', { class: 'dm-hint', role: 'status' }, icon('chat'), t('danmaku_hint'));
         tip.addEventListener('click', () => tip.remove());
         P.tree.skin.append(tip);
         setTimeout(() => tip.remove(), 8000);

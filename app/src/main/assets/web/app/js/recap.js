@@ -1,10 +1,12 @@
 // Recap: figures, single-series bars, ranked lists.
-import { FT } from './ft.js';
-const h = FT.h;
+import { api } from './api.js';
+import { register } from './screens.js';
+import { pill, empty, link } from './ui.js';
+import { t, h } from './util.js';
 
 const spent = (ms) => {
     const minutes = Math.round(ms / 60000);
-    return minutes >= 60 ? FT.t('recap_hours_unit', { h: Math.floor(minutes / 60), m: minutes % 60 }) : FT.t('recap_minutes_unit', { m: minutes });
+    return minutes >= 60 ? t('recap_hours_unit', { h: Math.floor(minutes / 60), m: minutes % 60 }) : t('recap_minutes_unit', { m: minutes });
 };
 const readable = (name) => name.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 const locale = () => document.documentElement.lang || 'en';
@@ -26,7 +28,7 @@ const ranked = (rows, trailing, link) => h('ol', { class: 'stat-ranks' }, rows.m
     row.imageUrl ? h('img', { src: row.imageUrl, alt: '', loading: 'lazy' }) : null,
     h(link ? 'a' : 'span', link ? { class: 'name', href: link(row) } : { class: 'name' }, row.name),
     h('span', { class: 'value' }, trailing(row)))));
-const times = (row) => FT.t('recap_times', { count: row.count });
+const times = (row) => t('recap_times', { count: row.count });
 
 const timeBars = (body) => {
     if (body.period.length === 7) {
@@ -45,66 +47,66 @@ const timeBars = (body) => {
 
 const delta = (body) => {
     const before = body.previousTotalMs;
-    if (!before) return FT.t('recap_total_time');
+    if (!before) return t('recap_total_time');
     const change = body.totalMs - before;
     // Within 5%: same.
-    if (Math.abs(change) <= before * 0.05) return FT.t('recap_delta_same');
-    return FT.t(change > 0 ? 'recap_delta_up' : 'recap_delta_down', { time: spent(Math.abs(change)) });
+    if (Math.abs(change) <= before * 0.05) return t('recap_delta_same');
+    return t(change > 0 ? 'recap_delta_up' : 'recap_delta_down', { time: spent(Math.abs(change)) });
 };
 
 const cards = (body) => {
     const out = [];
     const monthly = body.period.length === 7;
     out.push(h('section', { class: 'stat-card wide stat-lead' }, figure(spent(body.totalMs), delta(body)),
-        figure(body.views, FT.t('recap_views')), figure(body.activeDays, FT.t('recap_active_days')), figure(body.longestStreak, FT.t('recap_streak'))));
-    if (body.insights.length) out.push(card(FT.t('recap_insights'), false, body.insights.map((id) => h('div', { class: 'stat-insight' },
-        h('b', {}, FT.t('recap_insight_' + id)), h('span', {}, FT.t(`recap_insight_${id}_body`))))));
-    out.push(card(FT.t(monthly ? 'recap_daily' : 'recap_monthly'), true, timeBars(body),
-        body.busiestDay ? note(FT.t('recap_busiest', { day: new Date(body.busiestDay + 'T00:00:00').toLocaleDateString(locale(), { month: 'short', day: 'numeric' }), time: spent(body.busiestMs) })) : null));
-    out.push(card(FT.t('recap_clock'), false, columns(body.hours.map((n, hour) => [String(hour), n, `${hour}:00 · ${times({ count: n })}`]), 6)));
-    out.push(card(FT.t('recap_weekdays'), false, columns(body.weekdays.map((n, i) => {
+        figure(body.views, t('recap_views')), figure(body.activeDays, t('recap_active_days')), figure(body.longestStreak, t('recap_streak'))));
+    if (body.insights.length) out.push(card(t('recap_insights'), false, body.insights.map((id) => h('div', { class: 'stat-insight' },
+        h('b', {}, t('recap_insight_' + id)), h('span', {}, t(`recap_insight_${id}_body`))))));
+    out.push(card(t(monthly ? 'recap_daily' : 'recap_monthly'), true, timeBars(body),
+        body.busiestDay ? note(t('recap_busiest', { day: new Date(body.busiestDay + 'T00:00:00').toLocaleDateString(locale(), { month: 'short', day: 'numeric' }), time: spent(body.busiestMs) })) : null));
+    out.push(card(t('recap_clock'), false, columns(body.hours.map((n, hour) => [String(hour), n, `${hour}:00 · ${times({ count: n })}`]), 6)));
+    out.push(card(t('recap_weekdays'), false, columns(body.weekdays.map((n, i) => {
         // 2024-01-01: Monday.
         const day = new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday: 'short' });
         return [day, n, `${day} · ${times({ count: n })}`];
     }))));
-    if (body.channels.length) out.push(card(FT.t('recap_channels'), false, ranked(body.channels, times, (row) => FT.link.channel(row.id))));
-    if (body.videos.length) out.push(card(FT.t('recap_videos'), false, ranked(body.videos, times, (row) => FT.link.watch({ url: row.id }))));
-    if (body.topics.length) out.push(card(FT.t('recap_topics'), false,
-        body.newTopics.length ? note(FT.t('recap_topics_new', { topics: body.newTopics.map(readable).join(', ') })) : null,
+    if (body.channels.length) out.push(card(t('recap_channels'), false, ranked(body.channels, times, (row) => link.channel(row.id))));
+    if (body.videos.length) out.push(card(t('recap_videos'), false, ranked(body.videos, times, (row) => link.watch({ url: row.id }))));
+    if (body.topics.length) out.push(card(t('recap_topics'), false,
+        body.newTopics.length ? note(t('recap_topics_new', { topics: body.newTopics.map(readable).join(', ') })) : null,
         h('div', { class: 'stat-tags' }, body.topics.map((topic) => h('span', {}, readable(topic))))));
     const formats = Object.entries(body.formats).filter(([, ms]) => ms > 0);
-    if (formats.length) out.push(card(FT.t('recap_formats'), false, h('ol', { class: 'stat-ranks' }, formats.map(([name, ms]) => h('li', { class: 'stat-share' },
-        h('span', { class: 'name' }, FT.t('recap_format_' + name)), h('span', { class: 'value' }, spent(ms)),
+    if (formats.length) out.push(card(t('recap_formats'), false, h('ol', { class: 'stat-ranks' }, formats.map(([name, ms]) => h('li', { class: 'stat-share' },
+        h('span', { class: 'name' }, t('recap_format_' + name)), h('span', { class: 'value' }, spent(ms)),
         h('i', { style: `width:${(ms / Math.max(...formats.map((f) => f[1]))) * 100}%` }))))));
-    if (body.discovered.length) out.push(card(FT.t('recap_discoveries'), false, note(body.discovered.slice(0, 8).join(', '))));
+    if (body.discovered.length) out.push(card(t('recap_discoveries'), false, note(body.discovered.slice(0, 8).join(', '))));
     const passed = [body.dislikes, body.actions.not_interested || 0, body.actions.block_channel || 0];
-    if (passed.some(Boolean) || body.skippedVideos.length) out.push(card(FT.t('recap_passed'), false,
-        h('div', { class: 'stat-figures' }, figure(passed[0], FT.t('recap_dislikes')), figure(passed[1], FT.t('recap_action_not_interested')), figure(passed[2], FT.t('recap_action_block_channel'))),
-        body.skippedVideos.length ? [h('h3', {}, FT.t('recap_skipped')), ranked(body.skippedVideos.slice(0, 5), times, (row) => FT.link.watch({ url: row.id }))] : null));
-    out.push(card(FT.t('recap_library'), false,
-        h('div', { class: 'stat-figures' }, ['like', 'save', 'download', 'search'].map((name) => figure(body.actions[name] || 0, FT.t('recap_action_' + name)))),
-        body.queries.length ? [h('h3', {}, FT.t('recap_queries')), ranked(body.queries.slice(0, 5), times)] : null));
+    if (passed.some(Boolean) || body.skippedVideos.length) out.push(card(t('recap_passed'), false,
+        h('div', { class: 'stat-figures' }, figure(passed[0], t('recap_dislikes')), figure(passed[1], t('recap_action_not_interested')), figure(passed[2], t('recap_action_block_channel'))),
+        body.skippedVideos.length ? [h('h3', {}, t('recap_skipped')), ranked(body.skippedVideos.slice(0, 5), times, (row) => link.watch({ url: row.id }))] : null));
+    out.push(card(t('recap_library'), false,
+        h('div', { class: 'stat-figures' }, ['like', 'save', 'download', 'search'].map((name) => figure(body.actions[name] || 0, t('recap_action_' + name)))),
+        body.queries.length ? [h('h3', {}, t('recap_queries')), ranked(body.queries.slice(0, 5), times)] : null));
     const sponsor = Object.entries(body.sponsor).sort((a, b) => b[1] - a[1]);
-    if (sponsor.length) out.push(card(FT.t('recap_sponsor'), false, figure(spent(sponsor.reduce((sum, [, ms]) => sum + ms, 0)), ''),
+    if (sponsor.length) out.push(card(t('recap_sponsor'), false, figure(spent(sponsor.reduce((sum, [, ms]) => sum + ms, 0)), ''),
         h('ol', { class: 'stat-ranks' }, sponsor.map(([name, ms]) => h('li', {}, h('span', { class: 'name' }, readable(name)), h('span', { class: 'value' }, spent(ms)))))));
-    if (body.history.length) out.push(card(FT.t('recap_history'), false, note(FT.t('recap_history_hint')), ranked(body.history, (row) => String(row.count), (row) => FT.link.channel(row.id))));
+    if (body.history.length) out.push(card(t('recap_history'), false, note(t('recap_history_hint')), ranked(body.history, (row) => String(row.count), (row) => link.channel(row.id))));
     return out;
 };
 
-FT.register('recap', {
+register('recap', {
     async render(root, params, scope) {
-        const body = await FT.api.recap(params.p);
+        const body = await api.recap(params.p);
         if (!scope.live()) return;
-        const head = h('div', { class: 'head' }, h('h1', {}, FT.t('recap')));
-        if (body.empty) { root.replaceChildren(head, FT.empty('calm', FT.t('recap_empty'), FT.t('recap_empty_hint'))); return; }
+        const head = h('div', { class: 'head' }, h('h1', {}, t('recap')));
+        if (body.empty) { root.replaceChildren(head, empty('calm', t('recap_empty'), t('recap_empty_hint'))); return; }
         const kind = body.period === 'all' ? 'all' : body.period.length === 4 ? 'year' : 'month';
         const years = [...new Set(body.months.map((m) => m.slice(0, 4)))];
         const go = (period) => { location.hash = '#/recap?p=' + period; };
         const scopes = [['month', body.months[0]], ['year', years[0]], ['all', 'all']]
-            .map(([id, period]) => FT.pill(FT.t('recap_' + id), null, id === kind, () => go(period), 'scope-' + id));
+            .map(([id, period]) => pill(t('recap_' + id), null, id === kind, () => go(period), 'scope-' + id));
         const choices = kind === 'month' ? body.months.map((m) => [m, monthName(m)]) : kind === 'year' ? years.map((y) => [y, y]) : [];
         root.replaceChildren(head, h('div', { class: 'pills' }, scopes),
-            ...(choices.length ? [h('div', { class: 'pills filters' }, choices.map(([period, label]) => FT.pill(label, null, period === body.period, () => go(period), 'period-' + period)))] : []),
-            body.periodEmpty ? FT.empty('calm', FT.t('recap_period_empty')) : h('div', { class: 'stat-grid' }, cards(body)));
+            ...(choices.length ? [h('div', { class: 'pills filters' }, choices.map(([period, label]) => pill(label, null, period === body.period, () => go(period), 'period-' + period)))] : []),
+            body.periodEmpty ? empty('calm', t('recap_period_empty')) : h('div', { class: 'stat-grid' }, cards(body)));
     },
 });

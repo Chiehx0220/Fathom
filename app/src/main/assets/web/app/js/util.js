@@ -1,21 +1,22 @@
-// Shared helpers on FT.
-import { FT } from './ft.js';
+// Shared helpers: DOM, storage, i18n, formatting.
+import { api } from './api.js';
+import { events } from './events.js';
 
-FT.$ = (selector, root = document) => root.querySelector(selector);
-FT.$$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+export const $ = (selector, root = document) => root.querySelector(selector);
+export const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
 // Post-layout measurement; skipped without a frame clock.
-FT.afterLayout = (fn) => { if (window.requestAnimationFrame) window.requestAnimationFrame(fn); };
+export const afterLayout = (fn) => { if (window.requestAnimationFrame) window.requestAnimationFrame(fn); };
 
 // Window event subscription; returns unsubscribe.
-FT.on = (type, handler) => {
+export const on = (type, handler) => {
     addEventListener(type, handler);
     return () => removeEventListener(type, handler);
 };
 
 // Element builder; text nodes only (no markup injection).
-//   FT.h('a', { class: 'card', href: '#/x', onclick: fn, data: { key: 'k' } }, child, 'text', [more])
-FT.h = (tag, props, ...kids) => {
+//   h('a', { class: 'card', href: '#/x', onclick: fn, data: { key: 'k' } }, child, 'text', [more])
+export const h = (tag, props, ...kids) => {
     const el = document.createElement(tag);
     for (const [key, value] of Object.entries(props || {})) {
         if (value === undefined || value === null || value === false) continue;
@@ -37,16 +38,16 @@ const storage = (area) => ({
     set: (key, value) => { try { area().setItem(key, value); } catch {} },
     remove: (key) => { try { area().removeItem(key); } catch {} },
 });
-FT.local = storage(() => localStorage);
+export const local = storage(() => localStorage);
 // Per tab.
-FT.session = storage(() => sessionStorage);
+export const session = storage(() => sessionStorage);
 
 // Material icon by name (bundled font); transport glyphs: filled.
 const FILLED = new Set(['play_arrow', 'pause']);
-FT.icon = (name, extra = '') => FT.h('span', { class: ['i', FILLED.has(name) ? 'fill' : '', extra].filter(Boolean).join(' '), 'aria-hidden': 'true' }, name);
+export const icon = (name, extra = '') => h('span', { class: ['i', FILLED.has(name) ? 'fill' : '', extra].filter(Boolean).join(' '), 'aria-hidden': 'true' }, name);
 
 // Path icon (24-unit grid): glyph absent from the subset font.
-FT.pathIcon = (d) => {
+export const pathIcon = (d) => {
     const make = (tag, attributes) => {
         const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
         Object.entries(attributes).forEach(([name, value]) => el.setAttribute(name, value));
@@ -58,39 +59,39 @@ FT.pathIcon = (d) => {
 };
 
 // Build-specific app name (server-filled meta).
-FT.appName = () => /** @type {HTMLMetaElement} */ (document.querySelector('meta[name="application-name"]')).content;
+export const appName = () => /** @type {HTMLMetaElement} */ (document.querySelector('meta[name="application-name"]')).content;
 
 // Fathom mark from <link rel=icon>: header = tab.
-FT.brandMark = () => FT.h('img', { class: 'brand-mark', src: /** @type {HTMLLinkElement} */ (document.querySelector('link[rel="icon"]')).href, alt: '', width: 32, height: 32 });
+export const brandMark = () => h('img', { class: 'brand-mark', src: /** @type {HTMLLinkElement} */ (document.querySelector('link[rel="icon"]')).href, alt: '', width: 32, height: 32 });
 
-FT.enc = encodeURIComponent;
+export const enc = encodeURIComponent;
 
 // Load fade-in (capture phase; load does not bubble).
 for (const type of ['load', 'error']) document.addEventListener(type, (e) => { const t = /** @type {Element} */ (e.target); if (t.tagName === 'IMG') t.classList.add('ld'); }, true);
 
 // Card picture: YouTube hq720 → hqdefault (480x360, cover-cropped, ~90% fewer bytes); other hosts unchanged.
-FT.cardThumb = (url) => (url || '').replace(/^(https:\/\/i\.ytimg\.com\/vi\/[\w-]+\/)hq720\.jpg$/, '$1hqdefault.jpg');
+export const cardThumb = (url) => (url || '').replace(/^(https:\/\/i\.ytimg\.com\/vi\/[\w-]+\/)hq720\.jpg$/, '$1hqdefault.jpg');
 
 // Full-size picture; missing YouTube hq720 (404 body: 120px placeholder): hqdefault.
-FT.fullImage = (url) => {
+export const fullImage = (url) => {
     const fallback = (e) => {
         const img = e.target;
-        const small = FT.cardThumb(url);
+        const small = cardThumb(url);
         if (small !== url && img.getAttribute('src') === url && (e.type === 'error' || img.naturalWidth <= 120)) img.setAttribute('src', small);
     };
-    return FT.h('img', { src: url, alt: '', onload: fallback, onerror: fallback });
+    return h('img', { src: url, alt: '', onload: fallback, onerror: fallback });
 };
 
-FT.duration = (seconds) => {
+export const duration = (seconds) => {
     const s = Math.max(0, Math.round(seconds || 0));
-    const h = Math.floor(s / 3600);
+    const hours = Math.floor(s / 3600);
     const m = Math.floor((s % 3600) / 60);
     const sec = String(s % 60).padStart(2, '0');
-    return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+    return hours ? `${hours}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
 };
 
-// i18n: window.FT_STRINGS { <language code>: { key: text } } from strings/*.json; `en` fallback.
-const STRINGS = window.FT_STRINGS || {};
+// i18n: window.FATHOM_STRINGS { <language code>: { key: text } } from strings/*.json; `en` fallback.
+const STRINGS = window.FATHOM_STRINGS || {};
 
 // BCP 47 tag -> file code: zh-TW -> zh_Hant, zh-CN -> zh_Hans, pt-BR -> pt_BR, pt.
 const codesFor = (tag) => {
@@ -107,47 +108,47 @@ const pickLang = () => {
     }
     return 'en';
 };
-FT.lang = pickLang();
-document.documentElement.lang = FT.lang.replace('_', '-');
-const WORDS = STRINGS[FT.lang] || {};
+export const lang = pickLang();
+document.documentElement.lang = lang.replace('_', '-');
+const WORDS = STRINGS[lang] || {};
 const BASE = STRINGS.en || {};
-const BCP47 = FT.lang.replace('_', '-');
+const BCP47 = lang.replace('_', '-');
 const fill = (text, values) => (values ? text.replace(/\{(\w+)\}/g, (all, name) => (name in values ? values[name] : all)) : text);
 
-FT.hasT = (key) => key in WORDS || key in BASE;
+const hasT = (key) => key in WORDS || key in BASE;
 // Key text with {name} substitution; missing: fallback, else key.
-FT.t = (key, values, fallback) => fill(WORDS[key] ?? BASE[key] ?? fallback ?? key, values);
+export const t = (key, values, fallback) => fill(WORDS[key] ?? BASE[key] ?? fallback ?? key, values);
 // Plural by CLDR category: key_one, key_other, ...; {count} filled.
 const plurals = new Intl.PluralRules(BCP47);
-FT.tn = (key, n, values) => {
+export const tn = (key, n, values) => {
     const form = `${key}_${plurals.select(n)}`;
-    return FT.t(FT.hasT(form) ? form : `${key}_other`, { count: n, ...values });
+    return t(hasT(form) ? form : `${key}_other`, { count: n, ...values });
 };
 
 const compact = new Intl.NumberFormat(BCP47, { notation: 'compact', maximumFractionDigits: 1 });
-FT.count = (n) => (n === undefined || n === null || n < 0 ? '' : compact.format(n));
+export const count = (n) => (n === undefined || n === null || n < 0 ? '' : compact.format(n));
 
 // ISO timestamp → local date; relative text unchanged.
 const dateFormat = new Intl.DateTimeFormat(BCP47, { dateStyle: 'medium' });
-FT.date = (text) => (/^\d{4}-\d\d-\d\d(T|$)/.test(text || '') ? dateFormat.format(new Date(text)) : text || '');
+export const date = (text) => (/^\d{4}-\d\d-\d\d(T|$)/.test(text || '') ? dateFormat.format(new Date(text)) : text || '');
 
 // 0: count absent.
-FT.views = (n) => (n > 0 ? FT.t('count_views', { count: FT.count(n) }) : '');
+export const views = (n) => (n > 0 ? t('count_views', { count: count(n) }) : '');
 
 // Related list; first entry: up next (Shorts excluded).
-FT.related = (info) => (info.relatedVideos || []).filter((v) => !v.isShort);
+export const related = (info) => (info.relatedVideos || []).filter((v) => !v.isShort);
 
 // Service of a video/channel address (list from server).
-FT.serviceOfUrl = (url) => (/bilibili\.com|^BV/i.test(url || '') ? 5 : 0);
+export const serviceOfUrl = (url) => (/bilibili\.com|^BV/i.test(url || '') ? 5 : 0);
 
 let toastTimer = 0;
 // `undo`: { label, run } adds an action button.
-FT.toast = (message, undo) => {
-    const el = FT.$('#toast');
+export const toast = (message, undo) => {
+    const el = $('#toast');
     if (!el) return;
     const close = () => el.classList.remove('show');
     el.replaceChildren(message);
-    if (undo) el.append(FT.h('button', { type: 'button', class: 'toast-undo', onclick: () => { close(); undo.run(); } }, undo.label));
+    if (undo) el.append(h('button', { type: 'button', class: 'toast-undo', onclick: () => { close(); undo.run(); } }, undo.label));
     el.classList.toggle('actionable', !!undo);
     el.classList.add('show');
     clearTimeout(toastTimer);
@@ -155,7 +156,7 @@ FT.toast = (message, undo) => {
 };
 
 // Per-frame throttle.
-FT.frame = (fn) => {
+export const frame = (fn) => {
     let queued = false;
     return (...args) => {
         if (queued) return;
@@ -165,7 +166,7 @@ FT.frame = (fn) => {
 };
 
 // Batched per-key phone lookups, cached; `load([[key, extra], …])` to { active, answers: { key: answer } }; failure: null answer, uncached.
-FT.phoneLookup = (load, { max = 50, wait = 40 } = {}) => {
+export const phoneLookup = (load, { max = 50, wait = 40 } = {}) => {
     const cache = new Map();
     let waiting = new Map();
     /** @type {any} */
@@ -199,7 +200,7 @@ FT.phoneLookup = (load, { max = 50, wait = 40 } = {}) => {
 };
 
 // Clipboard copy: execCommand fallback (navigator.clipboard needs secure context).
-FT.copyText = async (text) => {
+export const copyText = async (text) => {
     try {
         if (navigator.clipboard?.writeText) {
             await navigator.clipboard.writeText(text);
@@ -222,42 +223,42 @@ FT.copyText = async (text) => {
 };
 
 // Description/comment text by ApiRenderer type (YouTube HTML, Bilibili plain); links in new tab.
-FT.description = (text, type) => {
-    const box = FT.h('div');
+export const description = (text, type) => {
+    const box = h('div');
     if (type === 'html' && text) {
         box.innerHTML = text;
-        FT.$$('a', box).forEach((a) => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
+        $('a', box).forEach((a) => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
     } else {
-        box.textContent = text || FT.t('no_description');
+        box.textContent = text || t('no_description');
     }
     return box;
 };
 
 // Avatar: picture over coloured initial (missing picture still looks intentional).
-FT.avatar = (name, src, extra = '') => {
-    const img = src ? FT.h('img', { src, alt: '', loading: 'lazy' }) : null;
+export const avatar = (name, src, extra = '') => {
+    const img = src ? h('img', { src, alt: '', loading: 'lazy' }) : null;
     // '@handle' authors: initial = first letter after @.
     const initial = (name || '?').trim().replace(/^@/, '').charAt(0).toUpperCase() || '?';
-    const box = FT.h('span', { class: ('avatar ' + extra).trim() }, initial, img);
+    const box = h('span', { class: ('avatar ' + extra).trim() }, initial, img);
     if (img) img.addEventListener('error', () => box.classList.add('failed'));
     return box;
 };
 
 // Visible-only refresh: pushed `topics`, visibility, 3 s poll without socket (`covered`).
-FT.followState = (scope, refresh, { topics = [], covered = false } = {}) => {
+export const followState = (scope, refresh, { topics = /** @type {string[]} */ ([]), covered = false } = {}) => {
     const run = () => {
         if (document.hidden || !scope.live()) return;
-        FT.api.fresh();
+        api.fresh();
         refresh().catch(() => {});
     };
-    const unsubscribe = topics.map((topic) => FT.events.on(topic, run));
-    const timer = setInterval(() => { if (!(covered && FT.events.connected())) run(); }, 3000);
+    const unsubscribe = topics.map((topic) => events.on(topic, run));
+    const timer = setInterval(() => { if (!(covered && events.connected())) run(); }, 3000);
     document.addEventListener('visibilitychange', run);
     scope.dispose(() => { clearInterval(timer); unsubscribe.forEach((off) => off()); document.removeEventListener('visibilitychange', run); });
 };
 
 // Edit guard: overlapping reads stale.
-FT.editGuard = () => {
+export const editGuard = () => {
     let busy = 0;
     let last = 0;
     return {

@@ -1,6 +1,9 @@
 // Dock state off | full | mini; P.dock.set: sole P.dockMode writer.
-import { FT } from './ft.js';
-const P = FT.playerCore;
+import { route } from './router.js';
+import { player } from './player.js';
+import { link } from './ui.js';
+import { $, $$, icon, t, frame } from './util.js';
+import { P } from './player-state.js';
 const MINI_CTRL = '.mini-ctrl';
 // Own click handler: no drag, no expand.
 const SKIP = '.skip-btn';
@@ -27,18 +30,18 @@ const place = () => {
 };
 
 const paintPlay = () => {
-    const btn = FT.$('#mini-play');
+    const btn = $('#mini-play');
     if (!btn) return;
     const paused = P.media().paused;
-    btn.replaceChildren(FT.icon(paused ? 'play_arrow' : 'pause'));
-    btn.setAttribute('aria-label', FT.t(paused ? 'play' : 'pause'));
+    btn.replaceChildren(icon(paused ? 'play_arrow' : 'pause'));
+    btn.setAttribute('aria-label', t(paused ? 'play' : 'pause'));
 };
 
 // Same-video route: scroll to top.
 const expand = () => {
     if (!P.current) return;
-    if (FT.route.name === 'watch' && FT.route.params.u === P.current.url) scrollTo({ top: 0, behavior: 'smooth' });
-    else location.hash = FT.link.watch({ url: P.current.url, serviceId: P.current.service });
+    if (route.name === 'watch' && route.params.u === P.current.url) scrollTo({ top: 0, behavior: 'smooth' });
+    else location.hash = link.watch({ url: P.current.url, serviceId: P.current.service });
 };
 
 const onPointerDown = (e) => {
@@ -68,12 +71,12 @@ const onPointerUp = (e) => {
 const onClick = (e) => {
     if (drag?.moved) { drag = null; return; }
     if (!P.stage().classList.contains('mini') || e.target.closest(SKIP)) return;
-    if (e.target.closest('#mini-play')) FT.player.toggle();
-    else if (e.target.closest('#mini-close')) FT.player.dismissMini();
+    if (e.target.closest('#mini-play')) player.toggle();
+    else if (e.target.closest('#mini-close')) player.dismissMini();
     else expand();
 };
 
-addEventListener('resize', FT.frame(() => { if (miniPos) { miniPos = clampMiniPos(miniPos.x, miniPos.y); place(); } }));
+addEventListener('resize', frame(() => { if (miniPos) { miniPos = clampMiniPos(miniPos.x, miniPos.y); place(); } }));
 
 const surface = P.stage();
 surface.addEventListener('pointerdown', onPointerDown);
@@ -82,18 +85,18 @@ surface.addEventListener('pointerup', onPointerUp);
 surface.addEventListener('pointercancel', onPointerUp);
 surface.addEventListener('click', onClick);
 
-FT.playerCore.dock = {
+P.dock = {
     expand,
     paintPlay,
     set(mode) {
         P.dockMode = P.current ? mode : 'off';
-        if (P.dockMode === 'mini' && miniDismissed && FT.route.name !== 'watch') return FT.player.close();
+        if (P.dockMode === 'mini' && miniDismissed && route.name !== 'watch') return player.close();
         if (P.dockMode !== 'mini') miniDismissed = false;
         const el = P.stage();
         el.hidden = P.dockMode === 'off' || (P.dockMode === 'mini' && miniDismissed);
         el.classList.toggle('mini', P.dockMode === 'mini');
         if (P.tree) P.tree.skin.toggleAttribute('data-mini', P.dockMode === 'mini');
-        FT.$$(MINI_CTRL).forEach((btn) => { btn.hidden = P.dockMode !== 'mini'; });
+        $$(MINI_CTRL).forEach((btn) => { btn.hidden = P.dockMode !== 'mini'; });
         if (P.dockMode === 'mini') paintPlay();
         place();
         if (P.dockMode === 'off') P.upNext.cancel();
@@ -101,7 +104,7 @@ FT.playerCore.dock = {
     },
     // Watch route: stage in place, mini emptied, media paused.
     dismiss() {
-        if (FT.route.name !== 'watch') return FT.player.close();
+        if (route.name !== 'watch') return player.close();
         P.media().pause();
         miniDismissed = true;
         P.progress.report();

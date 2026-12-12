@@ -1,10 +1,12 @@
 // DeArrow titles and thumbnails on YouTube cards; phone lookup.
-import { FT } from './ft.js';
+import { api } from './api.js';
+import { events } from './events.js';
+import { phoneLookup, $ } from './util.js';
 const YOUTUBE_ID = /^[\w-]{11}$/;
 
 // id → { title?, thumbnailUrl? } | null
-const items = FT.phoneLookup(async (entries) => {
-    const body = await FT.api.dearrow({ videos: entries.map(([id, duration]) => ({ id, duration })) });
+const items = phoneLookup(async (entries) => {
+    const body = await api.dearrow({ videos: entries.map(([id, duration]) => ({ id, duration })) });
     return { active: body.enabled, answers: body.items };
 });
 
@@ -17,13 +19,13 @@ const retitle = (el, title) => {
     el.textContent = title;
 };
 
-FT.dearrow = {
+export const dearrow = {
     card(el) {
         if (!eligible(el.item)) return;
         items.get(el.item.id, el.item.duration || 0).then((item) => {
             if (!item) return;
-            retitle(FT.$('.card-title', el), item.title);
-            const img = FT.$('.thumb img', el);
+            retitle($('.card-title', el), item.title);
+            const img = $('.thumb img', el);
             if (item.thumbnailUrl && img) {
                 const original = img.src;
                 img.addEventListener('error', () => { img.src = original; }, { once: true });
@@ -38,4 +40,4 @@ FT.dearrow = {
     reset: items.reset,
 };
 
-FT.events.on('settings', () => FT.dearrow.reset());
+events.on('settings', () => dearrow.reset());

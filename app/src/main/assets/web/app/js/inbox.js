@@ -1,6 +1,13 @@
 // Notification inbox: bell, unread count, upload list.
-import { FT } from './ft.js';
-const h = FT.h;
+import { api } from './api.js';
+import { listView } from './list.js';
+import { events } from './events.js';
+import { layout } from './layout.js';
+import { ghostBody } from './ghost.js';
+import { reload, renderTop, route } from './router.js';
+import { register } from './screens.js';
+import { button } from './ui.js';
+import { icon, t, toast, h } from './util.js';
 let unread = 0;
 
 const when = new Intl.RelativeTimeFormat(document.documentElement.lang || undefined, { numeric: 'auto' });
@@ -13,37 +20,37 @@ const ago = (timestamp) => {
 };
 
 const refresh = async () => {
-    try { unread = (await FT.api.notifications({ count: 'true' })).unread; } catch (e) { return; }
+    try { unread = (await api.notifications({ count: 'true' })).unread; } catch (e) { return; }
     // Pre-open count.
-    if (FT.route.name === 'notifications') unread = 0;
-    FT.renderTop();
+    if (route.name === 'notifications') unread = 0;
+    renderTop();
 };
 
-FT.inbox = {
+export const inbox = {
     button(active) {
         const badge = unread > 0 ? h('span', { class: 'badge' }, unread > 99 ? '99+' : String(unread)) : null;
-        return h('a', { class: 'rbtn bell' + (active ? ' on' : ''), href: '#/notifications', 'aria-label': FT.t('notifications'), data: { f: '', key: 'notifications' } },
-            FT.icon(unread > 0 ? 'notifications_active' : 'notifications'), badge);
+        return h('a', { class: 'rbtn bell' + (active ? ' on' : ''), href: '#/notifications', 'aria-label': t('notifications'), data: { f: '', key: 'notifications' } },
+            icon(unread > 0 ? 'notifications_active' : 'notifications'), badge);
     },
     refresh,
 };
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-FT.events.on('inbox', () => { if (!document.hidden) refresh(); });
+events.on('inbox', () => { if (!document.hidden) refresh(); });
 
-FT.register('notifications', {
-    skeleton: () => [h('div', { class: 'head' }, h('h1', {}, FT.t('notifications'))), FT.ghostBody(FT.layout.current() === 'grid')],
+register('notifications', {
+    skeleton: () => [h('div', { class: 'head' }, h('h1', {}, t('notifications'))), ghostBody(layout.current() === 'grid')],
     async render(root, params, scope) {
-        const body = await FT.api.notifications();
+        const body = await api.notifications();
         if (!scope.live()) return;
         unread = 0;
-        FT.renderTop();
-        const clear = () => FT.api.notifications({ clear: 'true' }).then(() => FT.reload()).catch(() => FT.toast(FT.t('could_not_save')));
-        const head = h('div', { class: 'head' }, h('h1', {}, FT.t('notifications')),
-            body.items.length ? FT.button(FT.t('clear_all'), 'delete', clear, '', 'clear-all') : null);
-        await FT.listView(root, {
+        renderTop();
+        const clear = () => api.notifications({ clear: 'true' }).then(() => reload()).catch(() => toast(t('could_not_save')));
+        const head = h('div', { class: 'head' }, h('h1', {}, t('notifications')),
+            body.items.length ? button(t('clear_all'), 'delete', clear, '', 'clear-all') : null);
+        await listView(root, {
             before: [head],
-            empty: { art: 'calm', title: FT.t('inbox_empty'), text: FT.t('inbox_empty_hint') },
+            empty: { art: 'calm', title: t('inbox_empty'), text: t('inbox_empty_hint') },
             fetch: async () => ({ items: body.items.map((entry) => ({ ...entry.video, uploadDate: ago(entry.timestamp), isNew: entry.isNew })), next: null }),
             decorate: (row) => { if (row.item.isNew) row.classList.add('fresh'); },
         }, scope);

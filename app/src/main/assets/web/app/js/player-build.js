@@ -1,9 +1,10 @@
 // Per-video player build: modules, skin, media, bindings.
-import { FT } from './ft.js';
-const P = FT.playerCore;
+import { cast } from './cast.js';
+import { $ } from './util.js';
+import { P } from './player-state.js';
 
-// Lazy player modules (1.8 MB), versioned by FT_CONFIG.version.
-const APP_VERSION = window.FT_CONFIG.version || '';
+// Lazy player modules (1.8 MB), versioned by FATHOM_CONFIG.version.
+const APP_VERSION = window.FATHOM_CONFIG.version || '';
 const vendor = (path) => `/vendor/videojs/${path}?v=${APP_VERSION}`;
 const SKIN_TAG = 'video-skin';
 const LIVE_BUTTON = 'media-live-button';
@@ -77,8 +78,8 @@ const bindMedia = (media) => {
 };
 
 const teardown = () => {
-    const holder = FT.$('#overlay-holder');
-    if (holder) holder.append(FT.$('#skip-btn'), FT.$('#hud'));
+    const holder = $('#overlay-holder');
+    if (holder) holder.append($('#skip-btn'), $('#hud'));
     P.menu.stop();
     if (P.tree) {
         // Stop before removal (audio leak).
@@ -87,7 +88,7 @@ const teardown = () => {
         P.tree.host.remove();
         P.tree = null;
     }
-    FT.$('#player').replaceChildren();
+    $('#player').replaceChildren();
     P.stage().classList.remove('fills');
 };
 
@@ -128,10 +129,10 @@ const build = async (info, way, owner) => {
     const media = document.createElement(way.tag);
     media.setAttribute('playsinline', '');
     media.setAttribute('crossorigin', '');
-    skin.append(media, FT.$('#skip-btn'), FT.$('#hud'));
+    skin.append(media, $('#skip-btn'), $('#hud'));
     host.append(skin);
     P.tree = { host, skin, media, chapterUrl: '' };
-    FT.$('#player').replaceChildren(host);
+    $('#player').replaceChildren(host);
     await skinReady(skin);
     if (skin.shadowRoot) {
         const style = document.createElement('style');
@@ -141,7 +142,7 @@ const build = async (info, way, owner) => {
         if (live) addLiveButton(skin.shadowRoot);
         const castButton = skin.shadowRoot.querySelector('media-cast-button');
         if (castButton) {
-            const open = (e) => { e.preventDefault(); e.stopImmediatePropagation(); FT.cast.open(info); };
+            const open = (e) => { e.preventDefault(); e.stopImmediatePropagation(); cast.open(info); };
             castButton.addEventListener('click', open, true);
             castButton.addEventListener('keydown', (e) => { if (/** @type {KeyboardEvent} */ (e).key === 'Enter' || /** @type {KeyboardEvent} */ (e).key === ' ') open(e); }, true);
         }
@@ -162,4 +163,4 @@ const media = async (way) => {
     return el;
 };
 
-FT.playerCore.build = { build, teardown, publishMediaSession, media };
+P.build = { build, teardown, publishMediaSession, media };

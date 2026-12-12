@@ -1,6 +1,7 @@
 // Stream plan + rendition selection.
-import { FT } from './ft.js';
-const P = FT.playerCore;
+import { route } from './router.js';
+import { enc } from './util.js';
+import { P } from './player-state.js';
 
 // hls.js: 60 s buffer, 6 Mbit/s start rung.
 const HLS_SETTINGS = { maxBufferLength: 60, maxMaxBufferLength: 120, backBufferLength: 30, abrEwmaDefaultEstimate: 6000000 };
@@ -21,9 +22,9 @@ const canPlayHighest = () => highestQuality || (highestQuality = (async () => {
 })());
 
 // /api/v1/video playback plan: HLS or single stream; local=1 saved file with caller fallback.
-const plan = async (info, service, allowLocal = FT.route.params.local === '1') => {
+const plan = async (info, service, allowLocal = route.params.local === '1') => {
     const pb = info.playback;
-    if (allowLocal && !pb.liveRoom && !info.isLive) return { tag: 'video', src: `/downloadfile?serviceId=${service}&id=${FT.enc(info.url)}`, local: true };
+    if (allowLocal && !pb.liveRoom && !info.isLive) return { tag: 'video', src: `/downloadfile?serviceId=${service}&id=${enc(info.url)}`, local: true };
     if (pb.hlsUrl) return { liveRoom: !!pb.liveRoom, tag: 'hlsjs-video', src: pb.hlsUrl };
     if (pb.isAdaptive) return { tag: 'hlsjs-video', src: pb.playlistUrl + ((await canPlayHighest()) ? '&prefer=hd' : '') };
     return { tag: 'video', src: pb.streamUrl };
@@ -54,7 +55,7 @@ const snapshot = () => {
     };
 };
 
-FT.playerCore.stream = {
+P.stream = {
     HLS_SETTINGS,
     plan,
     snapshot,

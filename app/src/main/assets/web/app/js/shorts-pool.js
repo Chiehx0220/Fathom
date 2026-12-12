@@ -1,6 +1,6 @@
 // Shorts: stream detail cache, media element pool (previous, current, next; phone preload parity).
-import { FT } from './ft.js';
-const P = FT.playerCore;
+import { api } from './api.js';
+import { P } from './player-state.js';
 const DETAIL_AHEAD = 2;
 
 const release = (element) => {
@@ -8,11 +8,11 @@ const release = (element) => {
     element.remove();
 };
 
-FT.shorts.pool = () => {
+export const shortsPool = () => {
     const details = new Map();
     const players = new Map();
     const detail = (id) => {
-        if (!details.has(id)) details.set(id, FT.api.shortsPlay(id).catch((error) => { details.delete(id); throw error; }));
+        if (!details.has(id)) details.set(id, api.shortsPlay(id).catch((error) => { details.delete(id); throw error; }));
         return details.get(id);
     };
     const build = async (id) => {

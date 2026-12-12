@@ -8,13 +8,13 @@ class WebAssetsVersionTest {
     fun siblingImportsGainTheVersion() {
         val source =
             """
-            import { FT } from './ft.js';
+            import { api } from './api.js';
             import './store.js';
             const lazy = () => import(vendor('x.js'));
             """.trimIndent()
         val expected =
             """
-            import { FT } from './ft.js?v=ab12';
+            import { api } from './api.js?v=ab12';
             import './store.js?v=ab12';
             const lazy = () => import(vendor('x.js'));
             """.trimIndent()

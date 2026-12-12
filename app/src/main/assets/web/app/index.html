@@ -21,10 +21,10 @@
 {{deviceColors}}
   </style>
   <script>
-    window.FT_CONFIG = { services: {{services}}, version: "{{version}}" };
-    window.FT_STRINGS = {{strings}};
+    window.FATHOM_CONFIG = { services: {{services}}, version: "{{version}}" };
+    window.FATHOM_STRINGS = {{strings}};
     // Theme on <html> before first paint (no default flash); theme.js changes it later through the same function.
-    window.FT_setTheme = function (palette, mode) {
+    window.FATHOM_setTheme = function (palette, mode) {
       var root = document.documentElement;
       var dark = mode === 'auto' ? !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) : mode !== 'light';
       root.dataset.palette = palette;
@@ -33,7 +33,7 @@
       if (mode === 'oled') root.setAttribute('data-oled', ''); else root.removeAttribute('data-oled');
     };
     try {
-      window.FT_setTheme(localStorage.getItem('fathom-palette') || 'fathom', localStorage.getItem('fathom-mode') || 'light');
+      window.FATHOM_setTheme(localStorage.getItem('fathom-palette') || 'fathom', localStorage.getItem('fathom-mode') || 'light');
     } catch (e) {}
   </script>
 </head>

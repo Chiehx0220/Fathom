@@ -1,17 +1,17 @@
 // Shorts: playback chrome over the video (seek, sound, pause mark, buffering).
-import { FT } from './ft.js';
-const h = FT.h;
+import { loading, button } from './ui.js';
+import { local, t, h, icon, duration } from './util.js';
 const MUTE_KEY = 'ft.shortsMuted';
 
 // media(): element on screen or null; onSeek(): viewer seek.
-FT.shorts.controls = ({ media, onSeek }) => {
-    const bar = h('input', { type: 'range', class: 'reel-seek', min: 0, max: 1000, value: 0, 'aria-label': FT.t('shorts_seek') });
+export const shortsControls = ({ media, onSeek }) => {
+    const bar = h('input', { type: 'range', class: 'reel-seek', min: 0, max: 1000, value: 0, 'aria-label': t('shorts_seek') });
     const clock = h('div', { class: 'reel-time', hidden: true });
     const flash = h('div', { class: 'reel-flash', 'aria-hidden': 'true' });
-    const spinner = FT.loading();
+    const spinner = loading();
     spinner.classList.add('reel-spin');
-    const unmute = h('button', { type: 'button', class: 'pill on reel-unmute', hidden: true }, FT.icon('volume_off'), FT.t('shorts_unmute'));
-    const sound = FT.button(FT.t('shorts_mute'), 'volume_up', () => setMuted(!muted), 'round reel-glass', 'reel-sound');
+    const unmute = h('button', { type: 'button', class: 'pill on reel-unmute', hidden: true }, icon('volume_off'), t('shorts_unmute'));
+    const sound = button(t('shorts_mute'), 'volume_up', () => setMuted(!muted), 'round reel-glass', 'reel-sound');
     let muted = false;
     let scrubbing = false;
 
@@ -35,31 +35,31 @@ FT.shorts.controls = ({ media, onSeek }) => {
         const element = media();
         if (!element || !seekTo((bar.value / 1000) * element.duration)) return;
         scrub(true);
-        clock.textContent = `${FT.duration(element.currentTime)} / ${FT.duration(element.duration)}`;
+        clock.textContent = `${duration(element.currentTime)} / ${duration(element.duration)}`;
     });
     bar.addEventListener('change', () => scrub(false));
 
     // held: icon stays (paused).
-    const mark = (icon, held) => {
-        flash.replaceChildren(FT.icon(icon));
+    const mark = (glyph, held) => {
+        flash.replaceChildren(icon(glyph));
         flash.classList.remove('go', 'held');
         void flash.offsetWidth;
         flash.classList.add(held ? 'held' : 'go');
     };
     const setMuted = (on, remember = true) => {
         muted = on;
-        if (remember) FT.local.set(MUTE_KEY, on ? '1' : '0');
+        if (remember) local.set(MUTE_KEY, on ? '1' : '0');
         const element = media();
         if (element) {
             element.muted = on;
             if (!on) element.play().catch(() => {});
         }
         unmute.hidden = true;
-        sound.replaceChildren(FT.icon(on ? 'volume_off' : 'volume_up'));
-        sound.setAttribute('aria-label', FT.t(on ? 'shorts_unmute_button' : 'shorts_mute'));
+        sound.replaceChildren(icon(on ? 'volume_off' : 'volume_up'));
+        sound.setAttribute('aria-label', t(on ? 'shorts_unmute_button' : 'shorts_mute'));
     };
     unmute.addEventListener('click', () => setMuted(false));
-    setMuted(FT.local.get(MUTE_KEY) === '1', false);
+    setMuted(local.get(MUTE_KEY) === '1', false);
 
     return {
         bar,

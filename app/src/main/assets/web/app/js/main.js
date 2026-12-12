@@ -1,4 +1,4 @@
-// Entry: modules load in this order; each registers its API on FT.
+// Entry: modules load in this order; each imports what it uses.
 import './util.js';
 import './store.js';
 import './theme.js';
@@ -19,6 +19,7 @@ import './subscribe.js';
 import './profiles.js';
 import './cast.js';
 import './playlists.js';
+import './screens.js';
 import './router.js';
 import './inbox.js';
 import './player-state.js';

@@ -1,10 +1,14 @@
 // Card options menu (Menu key, `m`, wheel long press, button); focus trap.
-import { FT } from './ft.js';
-const h = FT.h;
+import { api } from './api.js';
+import { setBlocked } from './subscribe.js';
+import { playlistPicker } from './playlists.js';
+import { focus } from './focus.js';
+import { link, button } from './ui.js';
+import { $, $$, t, toast, h, icon } from './util.js';
 /** @type {HTMLElement | null} */
 let opener = null;
 
-const root = () => FT.$('#menu');
+const root = () => $('#menu');
 
 const place = (panel, anchor) => {
     const r = anchor ? anchor.getBoundingClientRect() : { left: innerWidth / 2 - 135, right: innerWidth / 2 + 135, top: innerHeight / 3, bottom: innerHeight / 3 };
@@ -19,14 +23,14 @@ const place = (panel, anchor) => {
 };
 
 // Scrim panel with focus trap; `position` post-insert.
-const present = (panel, focus, position) => {
-    opener = FT.focus.el;
-    const menu = root();
-    menu.replaceChildren(h('div', { class: 'menu-scrim', onclick: () => FT.menu.close() }), panel);
-    menu.hidden = false;
+const present = (panel, first, position) => {
+    opener = focus.el;
+    const layer = root();
+    layer.replaceChildren(h('div', { class: 'menu-scrim', onclick: () => menu.close() }), panel);
+    layer.hidden = false;
     if (position) position();
-    FT.focus.trap(panel);
-    FT.focus.select(focus);
+    focus.trap(panel);
+    focus.select(first);
 };
 
 // Phone video-menu parity: watched, not interested (feeds), block channel.
@@ -34,33 +38,33 @@ const feedbackItems = (el, drop) => {
     const it = el.item;
     const watched = (it.progress || 0) >= 100;
     const items = [{
-        icon: watched ? 'undo' : 'check', label: FT.t(watched ? 'mark_unwatched' : 'mark_watched'),
-        run: () => FT.api.feedback(it, watched ? 'unwatched' : 'watched').then(() => {
+        icon: watched ? 'undo' : 'check', label: t(watched ? 'mark_unwatched' : 'mark_watched'),
+        run: () => api.feedback(it, watched ? 'unwatched' : 'watched').then(() => {
             it.progress = watched ? 0 : 100;
-            const bar = FT.$('.prog', el);
+            const bar = $('.prog', el);
             if (bar) bar.remove();
-            FT.toast(FT.t(watched ? 'marked_unwatched' : 'marked_watched'));
-        }).catch(() => FT.toast(FT.t('could_not_save'))),
+            toast(t(watched ? 'marked_unwatched' : 'marked_watched'));
+        }).catch(() => toast(t('could_not_save'))),
     }];
     if (!el.fromHistory && !el.fromLiked && !el.fromPlaylist) {
         items.push({
-            icon: 'not_interested', label: FT.t('not_interested'),
-            run: () => FT.api.feedback(it, 'not_interested').then(() => { FT.toast(FT.t('not_interested_done')); drop(el); }).catch(() => FT.toast(FT.t('could_not_save'))),
+            icon: 'not_interested', label: t('not_interested'),
+            run: () => api.feedback(it, 'not_interested').then(() => { toast(t('not_interested_done')); drop(el); }).catch(() => toast(t('could_not_save'))),
         });
     }
     if (it.channelId) {
         items.push({
-            icon: 'block', label: FT.t('block_channel'), danger: true,
-            run: () => FT.setBlocked({ id: it.channelId, name: it.channelName || '' }, true).then(() => {
-                FT.$$('.card, .row-item').filter((c) => c !== el && c.kind === 'video' && c.item.channelId === it.channelId).forEach((c) => c.remove());
+            icon: 'block', label: t('block_channel'), danger: true,
+            run: () => setBlocked({ id: it.channelId, name: it.channelName || '' }, true).then(() => {
+                $$('.card, .row-item').filter((c) => c !== el && c.kind === 'video' && c.item.channelId === it.channelId).forEach((c) => c.remove());
                 drop(el);
-            }).catch(() => FT.toast(FT.t('could_not_save'))),
+            }).catch(() => toast(t('could_not_save'))),
         });
     }
     return items;
 };
 
-FT.menu = {
+export const menu = {
     isOpen: () => !root().hidden,
 
     // items: [{ icon | lead, label, run, danger, on, key }]; options: { title, anchor, variant }
@@ -68,82 +72,82 @@ FT.menu = {
         if (!items.length) return;
         const list = items.map((item, i) => h('button', {
             type: 'button', class: 'menu-item' + (item.danger ? ' danger' : '') + (item.on ? ' on' : ''), data: { f: '', key: item.key || 'menu-' + i },
-            onclick: () => { FT.menu.close(); item.run(); },
-        }, item.lead || FT.icon(item.icon), item.label));
+            onclick: () => { menu.close(); item.run(); },
+        }, item.lead || icon(item.icon), item.label));
         const panel = h('div', { class: 'menu-panel' + (options.variant ? ' ' + options.variant : ''), role: 'menu' }, options.title ? h('div', { class: 'menu-title' }, options.title) : null, list);
-        present(panel, FT.$('[data-f]', panel), () => place(panel, options.anchor));
+        present(panel, $('[data-f]', panel), () => place(panel, options.anchor));
     },
 
     // Confirm dialog; default focus: cancel.
     confirm({ title, lines, ok, run }) {
-        const cancel = FT.button(FT.t('cancel'), null, () => FT.menu.close(), '', 'confirm-cancel');
-        const accept = FT.button(ok, null, () => { FT.menu.close(); run(); }, 'primary', 'confirm-ok');
+        const cancel = button(t('cancel'), null, () => menu.close(), '', 'confirm-cancel');
+        const accept = button(ok, null, () => { menu.close(); run(); }, 'primary', 'confirm-ok');
         present(h('div', { class: 'menu-panel confirm', role: 'alertdialog', 'aria-label': title },
             h('div', { class: 'menu-title' }, title), lines.map((line) => h('p', {}, line)), h('div', { class: 'confirm-acts' }, cancel, accept)), cancel);
     },
 
     // Custom-content dialog; menu-style dismissal.
     panel(title, body) {
-        const close = h('button', { type: 'button', class: 'menu-item', data: { f: '', key: 'panel-close' }, onclick: () => FT.menu.close() }, FT.icon('close'), FT.t('close'));
+        const close = h('button', { type: 'button', class: 'menu-item', data: { f: '', key: 'panel-close' }, onclick: () => menu.close() }, icon('close'), t('close'));
         present(h('div', { class: 'menu-panel wide', role: 'dialog', 'aria-label': title }, h('div', { class: 'menu-title' }, title), body, close), close);
     },
 
     close() {
-        if (!FT.menu.isOpen()) return;
+        if (!menu.isOpen()) return;
         root().hidden = true;
         root().replaceChildren();
-        FT.focus.trap(null);
-        if (opener?.isConnected) FT.focus.select(opener);
+        focus.trap(null);
+        if (opener?.isConnected) focus.select(opener);
         opener = null;
     },
 
     // Menu of selection, if any.
     forSelected() {
-        if (FT.menu.isOpen()) { FT.menu.close(); return; }
-        const el = FT.focus.el;
+        if (menu.isOpen()) { menu.close(); return; }
+        const el = focus.el;
         if (!el || !el.item) return;
-        const items = FT.menu.itemsFor(el);
-        FT.menu.open(items, { title: el.item.title || el.item.name, anchor: el });
+        const items = menu.itemsFor(el);
+        menu.open(items, { title: el.item.title || el.item.name, anchor: el });
     },
 
     itemsFor(el) {
-        const drop = (card) => { if (card.onRemoved) card.onRemoved(); else FT.focus.remove(card); };
+        const drop = (card) => { if (card.onRemoved) card.onRemoved(); else focus.remove(card); };
         const removal = (icon, label, done, request) => ({
             icon, label, danger: true,
-            run: () => request().then(() => { FT.toast(done); el.onRemoved(); }).catch(() => FT.toast(FT.t('could_not_remove'))),
+            run: () => request().then(() => { toast(done); el.onRemoved(); }).catch(() => toast(t('could_not_remove'))),
         });
         const it = el.item;
-        const items = [{ icon: 'open_in_new', label: FT.t('open'), run: () => el.click() }];
+        const items = [{ icon: 'open_in_new', label: t('open'), run: () => el.click() }];
         if (el.kind === 'video') {
             const later = !!el.inWatchLater;
             items.push({
-                icon: later ? 'bookmark_remove' : 'bookmark_add', label: FT.t(later ? 'remove_from_later' : 'save_to_later'),
-                run: () => FT.api.watchLater(it, !later).then(() => {
+                icon: later ? 'bookmark_remove' : 'bookmark_add', label: t(later ? 'remove_from_later' : 'save_to_later'),
+                run: () => api.watchLater(it, !later).then(() => {
                     el.inWatchLater = !later;
-                    FT.toast(FT.t(later ? 'removed_from_later' : 'saved_to_later'));
+                    toast(t(later ? 'removed_from_later' : 'saved_to_later'));
                     if (later && el.onRemoved) el.onRemoved();
-                }).catch(() => FT.toast(FT.t('could_not_save'))),
+                }).catch(() => toast(t('could_not_save'))),
             });
-            items.push({ icon: 'playlist_play', label: FT.t('save_to_playlist'), run: () => FT.playlistPicker(it) });
-            if (el.fromLiked) items.push(removal('thumb_down_off', FT.t('remove_like'), FT.t('removed_like'), () => FT.api.rate(it, 'remove')));
-            if (el.fromPlaylist) items.push(removal('delete', FT.t('remove_from_playlist'), FT.t('removed_from_playlist'), () => FT.api.playlistSet(el.fromPlaylist, it, false)));
-            if (it.channelId) items.push({ icon: 'account_circle', label: FT.t('go_to_channel'), run: () => { location.hash = FT.link.channel(it.channelId, it.serviceId); } });
+            items.push({ icon: 'playlist_play', label: t('save_to_playlist'), run: () => playlistPicker(it) });
+            if (el.fromLiked) items.push(removal('thumb_down_off', t('remove_like'), t('removed_like'), () => api.rate(it, 'remove')));
+            if (el.fromPlaylist) items.push(removal('delete', t('remove_from_playlist'), t('removed_from_playlist'), () => api.playlistSet(el.fromPlaylist, it, false)));
+            if (it.channelId) items.push({ icon: 'account_circle', label: t('go_to_channel'), run: () => { location.hash = link.channel(it.channelId, it.serviceId); } });
             items.push(...feedbackItems(el, drop));
             if (el.onRemoved && el.fromHistory) {
                 items.push({
-                    icon: 'delete', label: FT.t('remove_from_history'), danger: true,
-                    run: () => FT.api.removeFromHistory(it).then(() => { FT.toast(FT.t('removed_from_history')); el.onRemoved(); }).catch(() => FT.toast(FT.t('could_not_remove'))),
+                    icon: 'delete', label: t('remove_from_history'), danger: true,
+                    run: () => api.removeFromHistory(it).then(() => { toast(t('removed_from_history')); el.onRemoved(); }).catch(() => toast(t('could_not_remove'))),
                 });
             }
         } else if (el.kind === 'channel') {
             items.push({
-                icon: 'person_remove', label: FT.t('unsubscribe'), danger: true,
-                run: () => FT.api.subscribe(it, false).then(() => { FT.toast(FT.t('unsubscribed')); if (el.onRemoved) el.onRemoved(); }).catch(() => FT.toast(FT.t('could_not_unsubscribe'))),
+                icon: 'person_remove', label: t('unsubscribe'), danger: true,
+                run: () => api.subscribe(it, false).then(() => { toast(t('unsubscribed')); if (el.onRemoved) el.onRemoved(); }).catch(() => toast(t('could_not_unsubscribe'))),
             });
         } else if (el.kind === 'playlist' && !it.isLocal) {
             items.push({
-                icon: 'star_border', label: FT.t('remove_bookmark'), danger: true,
-                run: () => FT.api.bookmarkPlaylist(it, false).then(() => { FT.toast(FT.t('bookmark_removed')); if (el.onRemoved) el.onRemoved(); }).catch(() => FT.toast(FT.t('could_not_remove'))),
+                icon: 'star_border', label: t('remove_bookmark'), danger: true,
+                run: () => api.bookmarkPlaylist(it, false).then(() => { toast(t('bookmark_removed')); if (el.onRemoved) el.onRemoved(); }).catch(() => toast(t('could_not_remove'))),
             });
         }
         return items;

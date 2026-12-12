@@ -8,13 +8,13 @@ test.afterEach(closeAll);
 // Split: player over main, aside right; `narrow`: stacked player, main, aside.
 const screen = async (narrow = false) => {
   const page = await open({ routes: { '/api/v1/home': { videos: [] } } });
-  const { window, FT } = page;
+  const { window, app } = page;
   const doc = window.document;
   const root = doc.querySelector('#screen');
   const rects = new Map();
   const place = (el, left, top, width, height) => rects.set(el, { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top });
   const node = (parent, attrs, ...box) => {
-    const el = FT.h('div', attrs);
+    const el = app.h('div', attrs);
     parent.append(el);
     place(el, ...box);
     return el;
@@ -30,10 +30,10 @@ const screen = async (narrow = false) => {
   const first = node(aside, { data: { f: '', key: 'v1' } }, ...(narrow ? [0, 680, 600, 90] : [620, 100, 300, 90]));
   const second = node(aside, { data: { f: '', key: 'v2' } }, ...(narrow ? [0, 780, 600, 90] : [620, 200, 300, 90]));
   window.Element.prototype.getBoundingClientRect = function () { return rects.get(this) || { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; };
-  const press = (...names) => { names.forEach((name) => FT.command(name)); return FT.focus.el; };
-  FT.focus.select(player);
+  const press = (...names) => { names.forEach((name) => app.command(name)); return app.focus.el; };
+  app.focus.select(player);
   const move = (el, top) => place(el, rects.get(el).left, top, rects.get(el).width, rects.get(el).height);
-  return { FT, press, player, channel, like, later, first, second, move };
+  return { app, press, player, channel, like, later, first, second, move };
 };
 
 test('right goes from the player straight to the side column, left comes back', async () => {

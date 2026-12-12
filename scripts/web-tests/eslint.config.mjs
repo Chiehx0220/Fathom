@@ -8,7 +8,7 @@ export default [
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: 'module',
-      globals: { ...globals.browser, FT_CONFIG: 'readonly', FT_STRINGS: 'readonly', FT_setTheme: 'readonly' },
+      globals: { ...globals.browser, FATHOM_CONFIG: 'readonly', FATHOM_STRINGS: 'readonly', FATHOM_setTheme: 'readonly' },
     },
     rules: {
       eqeqeq: ['error', 'always', { null: 'ignore' }],

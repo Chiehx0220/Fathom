@@ -4,7 +4,7 @@
 //   node scripts/check-web-strings.js           problem: exit 1
 //   node scripts/check-web-strings.js --report  plus untranslated keys per language
 //
-// Base en.json: used keys (FT.t, FT.tn, data-t-label) = defined keys. Other languages: en.json subset,
+// Base en.json: used keys (t, tn, data-t-label) = defined keys. Other languages: en.json subset,
 // identical {placeholders}. Plurals: CLDR suffixes, referenced by stem.
 
 const fs = require('fs');
@@ -25,12 +25,12 @@ const values = (text) => [...String(text).matchAll(/\{(\w+)\}/g)].map((m) => m[1
 const plural = (key) => key.replace(PLURAL, '');
 
 // ---- References in the UI ----
-const literal = new Set();   // FT.t('key')
-const prefixes = new Set();  // FT.t('prefix_' + x)
+const literal = new Set();   // t('key')
+const prefixes = new Set();  // t('prefix_' + x)
 const sources = fs.readdirSync(path.join(APP, 'js')).filter((name) => name.endsWith('.js')).map((name) => path.join(APP, 'js', name));
 for (const file of sources) {
   const text = fs.readFileSync(file, 'utf8');
-  for (const call of text.matchAll(/\bFT\.tn?\(([^)]*)\)/g)) {
+  for (const call of text.matchAll(/(?<![\w$.])tn?\(([^)]*)\)/g)) {
     // Drop comparison operands (x === 'left'); both branches of a ternary count as references.
     const args = call[1].replace(/[!=]==?\s*'[^']*'/g, '');
     for (const token of args.matchAll(/'([a-z0-9_]+)'(\s*\+)?/g)) {

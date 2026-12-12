@@ -10,7 +10,7 @@ const STRINGS = {
   pt: { hello: 'Oi {name}' },
 };
 
-const ft = (languages = ['en'], strings = STRINGS) => load({ languages, strings }).FT;
+const ft = (languages = ['en'], strings = STRINGS) => load({ languages, strings }).app;
 
 test('duration formats seconds as m:ss and h:mm:ss', () => {
   const { duration } = ft();
@@ -80,11 +80,11 @@ test('h builds elements: text as text, props by kind, empty values skipped', () 
 });
 
 test('a card picture asks YouTube for hqdefault instead of hq720 and leaves other addresses alone', () => {
-  const { FT } = load({});
-  assert.strictEqual(FT.cardThumb('https://i.ytimg.com/vi/dQw4w9WgXcQ/hq720.jpg'), 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
-  assert.strictEqual(FT.cardThumb('https://i.ytimg.com/vi/a-b_C/hq720.jpg'), 'https://i.ytimg.com/vi/a-b_C/hqdefault.jpg');
+  const { app } = load({});
+  assert.strictEqual(app.cardThumb('https://i.ytimg.com/vi/dQw4w9WgXcQ/hq720.jpg'), 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
+  assert.strictEqual(app.cardThumb('https://i.ytimg.com/vi/a-b_C/hq720.jpg'), 'https://i.ytimg.com/vi/a-b_C/hqdefault.jpg');
   for (const same of ['https://i.ytimg.com/vi/x/maxresdefault.jpg', 'https://i.ytimg.com/vi/x/hq720.jpg?sqp=1', 'https://i0.hdslb.com/bfs/archive/x.jpg', '']) {
-    assert.strictEqual(FT.cardThumb(same), same);
+    assert.strictEqual(app.cardThumb(same), same);
   }
-  assert.strictEqual(FT.cardThumb(undefined), '');
+  assert.strictEqual(app.cardThumb(undefined), '');
 });

@@ -30,14 +30,14 @@ test('every refusal kind has a title and a hint in each language', () => {
 
 test('a refused request carries the block on its error', async () => {
   const block = { kind: 'bot_wall', reset: true, retry: true };
-  const { FT } = load({ fetch: async () => ({ ok: false, status: 503, json: async () => ({ error: 'refused', block }) }) });
-  await assert.rejects(FT.api.video(0, 'u'), (error) => error.message === 'refused' && error.block.kind === 'bot_wall');
+  const { app } = load({ fetch: async () => ({ ok: false, status: 503, json: async () => ({ error: 'refused', block }) }) });
+  await assert.rejects(app.api.video(0, 'u'), (error) => error.message === 'refused' && error.block.kind === 'bot_wall');
 });
 
 test('retry is asked for only when intended', async () => {
-  const { FT, calls } = load();
-  await FT.api.video(0, 'u');
-  await FT.api.video(0, 'u', true);
+  const { app, calls } = load();
+  await app.api.video(0, 'u');
+  await app.api.video(0, 'u', true);
   assert.ok(!calls[0].includes('retry'));
   assert.ok(calls[1].includes('retry=true'));
 });

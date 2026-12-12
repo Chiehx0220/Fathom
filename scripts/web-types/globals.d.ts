@@ -1,4 +1,4 @@
-// Page globals of the no-build web client (`FT` is declared by util.js).
+// Page globals of the web client (injected by index.html).
 type Json = any;
 type Query = Record<string, any>;
 type Unsubscribe = () => void;
@@ -82,5 +82,4 @@ interface Api {
   bookmarkPlaylist(playlist: PlaylistRef, on: boolean): Promise<void>;
 }
 
-interface FtGlobal { api: Api; [key: string]: any }
-interface Window { FT: FtGlobal; FT_CONFIG: any; FT_STRINGS: any; FT_setTheme: any }
+interface Window { FATHOM_CONFIG: any; FATHOM_STRINGS: any; FATHOM_setTheme: any }

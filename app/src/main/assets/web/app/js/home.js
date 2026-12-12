@@ -1,6 +1,14 @@
 // Home: featured video and shelves; slow shelf (subscriptions) late-filled.
-import { FT } from './ft.js';
-const h = FT.h;
+import { api } from './api.js';
+import { listView } from './list.js';
+import { layout } from './layout.js';
+import { ghost } from './ghost.js';
+import { focus } from './focus.js';
+import { reload, refresh } from './router.js';
+import { register, KEEP_MS } from './screens.js';
+import { videoCard, scroller, button, failure, link, meta, empty } from './ui.js';
+import { store } from './store.js';
+import { icon, fullImage, duration, t, toast, h, $, local } from './util.js';
 // Change-detection sample size.
 const NEW_CHECK = 10;
 // Away threshold for recommendation recheck.
@@ -14,8 +22,8 @@ const PICKS_GRACE_MS = 400;
 // Optional shelves of the last visit (skeleton layout).
 const RESUME_KEY = 'ft.home.resume';
 const LATER_KEY = 'ft.home.later';
-const remember = (key, present) => FT.local.set(key, present ? '1' : '0');
-const recall = (key) => FT.local.get(key) === '1';
+const remember = (key, present) => local.set(key, present ? '1' : '0');
+const recall = (key) => local.get(key) === '1';
 
 // Grid preview: visible card count; full rows beyond the first.
 const visibleCards = (columns, rows, count) => {
@@ -40,7 +48,7 @@ const previewGrid = (scope, row, items, add, { rows = 1, topUp }) => {
         [...row.children].forEach((card, i) => { card.hidden = i >= shown; });
     };
     const fill = (missing) => {
-        ghosts = FT.ghost.items(missing).map((item) => FT.videoCard(item));
+        ghosts = ghost.items(missing).map((item) => videoCard(item));
         row.append(...ghosts);
         round().catch(() => []).then((more) => {
             if (!scope.live()) return;
@@ -83,7 +91,7 @@ const trackImpressions = (scope, row, service) => {
     const pending = new Set();
     const counted = new Set();
     const flush = () => {
-        if (pending.size) FT.api.impressions(service, [...pending]);
+        if (pending.size) api.impressions(service, [...pending]);
         pending.clear();
     };
     const timer = setInterval(flush, IMPRESSION_FLUSH_MS);
@@ -108,53 +116,53 @@ const trackImpressions = (scope, row, service) => {
 // options.rows, options.topUp: grid preview (`previewGrid`)
 // options.impressions: report seen cards
 const shelfOf = (scope, title, sub, items, options = {}) => {
-    const wide = FT.layout.current() === 'grid';
+    const wide = layout.current() === 'grid';
     const row = h('div', { class: wide ? 'grid' : 'row' });
     const add = (list) => {
         for (const v of list) {
-            const card = FT.videoCard(v, title + ':' + v.url);
+            const card = videoCard(v, title + ':' + v.url);
             if (options.impressions && v.id) card.dataset.vid = v.id;
             if (options.later) card.inWatchLater = true;
             row.append(card);
         }
     };
     // Placeholders report nothing.
-    if (options.impressions && !items[0]?.ghost) trackImpressions(scope, row, FT.store.service);
+    if (options.impressions && !items[0]?.ghost) trackImpressions(scope, row, store.service);
     if (wide) previewGrid(scope, row, items, add, options); else chunkStrip(scope, row, items, add);
     const head = options.expand
-        ? h('a', { class: 'shelf-head expand', href: options.expand, 'aria-label': FT.t('see_all_named', { title }), data: { f: '', key: 'shelf:' + title } },
-            h('h2', {}, title), FT.icon('chevron_right', 'shelf-chev'), sub ? h('span', { class: 'shelf-sub' }, sub) : null, h('em', { class: 'shelf-all' }, FT.t('see_all')))
+        ? h('a', { class: 'shelf-head expand', href: options.expand, 'aria-label': t('see_all_named', { title }), data: { f: '', key: 'shelf:' + title } },
+            h('h2', {}, title), icon('chevron_right', 'shelf-chev'), sub ? h('span', { class: 'shelf-sub' }, sub) : null, h('em', { class: 'shelf-all' }, t('see_all')))
         : h('div', { class: 'shelf-head' }, h('h2', {}, title), sub ? h('span', {}, sub) : null);
-    return h('section', { class: 'shelf' }, head, wide ? row : FT.scroller(row));
+    return h('section', { class: 'shelf' }, head, wide ? row : scroller(row));
 };
 
 // Named shelves, shared by page and skeleton.
-const resumeShelf = (scope, items) => shelfOf(scope, FT.t('continue_watching'), FT.t('from_history'), items, { expand: '#/history?filter=continuing' });
-const laterShelf = (scope, items) => shelfOf(scope, FT.t('watch_later'), FT.t('saved_by_you'), items, { expand: '#/library?tab=later', later: true });
-const picksShelf = (scope, items, topUp) => shelfOf(scope, FT.t('recommended'), FT.t('for_you'), items, { expand: '#/recommended', rows: 3, topUp, impressions: true });
-const feedShelf = (scope, items) => shelfOf(scope, FT.t('from_subscriptions'), FT.t('newest_first'), items, { expand: '#/subscriptions?tab=feed', rows: 3 });
+const resumeShelf = (scope, items) => shelfOf(scope, t('continue_watching'), t('from_history'), items, { expand: '#/history?filter=continuing' });
+const laterShelf = (scope, items) => shelfOf(scope, t('watch_later'), t('saved_by_you'), items, { expand: '#/library?tab=later', later: true });
+const picksShelf = (scope, items, topUp) => shelfOf(scope, t('recommended'), t('for_you'), items, { expand: '#/recommended', rows: 3, topUp, impressions: true });
+const feedShelf = (scope, items) => shelfOf(scope, t('from_subscriptions'), t('newest_first'), items, { expand: '#/subscriptions?tab=feed', rows: 3 });
 
 const hero = (v, resuming) => h('div', { class: 'hero' },
-    v.thumbnailUrl ? FT.fullImage(v.thumbnailUrl) : null,
+    v.thumbnailUrl ? fullImage(v.thumbnailUrl) : null,
     h('div', { class: 'hero-cap' },
-        h('div', { class: 'hero-kicker' }, resuming ? FT.t('continue_left', { percent: 100 - v.progress }) : FT.t('featured')),
+        h('div', { class: 'hero-kicker' }, resuming ? t('continue_left', { percent: 100 - v.progress }) : t('featured')),
         h('h1', {}, v.title),
-        h('div', { class: 'card-meta' }, [FT.meta(v), v.duration > 0 ? FT.duration(v.duration) : ''].filter(Boolean).join(' · ')),
+        h('div', { class: 'card-meta' }, [meta(v), v.duration > 0 ? duration(v.duration) : ''].filter(Boolean).join(' · ')),
         h('div', { class: 'btns' },
-            FT.button(FT.t(resuming ? 'resume' : 'play'), 'play_arrow', () => { location.hash = FT.link.watch(v); }, 'primary', 'hero-play'),
-            FT.button(FT.t('watch_later'), 'schedule', () => FT.api.watchLater(v, true).then(() => FT.toast(FT.t('saved_to_later'))).catch(() => FT.toast(FT.t('could_not_save'))), '', 'hero-later'))));
+            button(t(resuming ? 'resume' : 'play'), 'play_arrow', () => { location.hash = link.watch(v); }, 'primary', 'hero-play'),
+            button(t('watch_later'), 'schedule', () => api.watchLater(v, true).then(() => toast(t('saved_to_later'))).catch(() => toast(t('could_not_save'))), '', 'hero-later'))));
 
 const render = async (root, params, scope) => {
-    const service = FT.store.service;
-    const wide = FT.layout.current() === 'grid';
+    const service = store.service;
+    const wide = layout.current() === 'grid';
     // Settled recommendations: { body } | { error }; null: pending.
     /** @type {any} */
     let recs = null;
-    const arriving = FT.api.recommendations(service).catch(() => FT.api.home(service))
+    const arriving = api.recommendations(service).catch(() => api.home(service))
         .then((body) => { recs = { body }; }, (error) => { recs = { error }; });
     const [shelf, lib] = await Promise.all([
-        FT.api.continueWatching().catch(() => ({ videos: [] })),
-        FT.api.library(service).catch(() => ({})),
+        api.continueWatching().catch(() => ({ videos: [] })),
+        api.library(service).catch(() => ({})),
     ]);
 
     let rows = shelf.videos || [];
@@ -187,22 +195,22 @@ const render = async (root, params, scope) => {
         slotSeen.replaceChildren(...(resuming.length ? [resumeShelf(scope, resuming)] : []));
     };
     // One discovery round (more=1) per render; unseen items only.
-    const topUp = () => FT.api.recommendations(service, true).then((body) => {
+    const topUp = () => api.recommendations(service, true).then((body) => {
         const known = new Set(picks.map((v) => v.url));
         return (body.videos || []).filter((v) => !v.isShort && !known.has(v.url) && known.add(v.url));
     });
     const paintPicks = () => {
         const { body, error } = recs;
-        if (error) { slotPicks.replaceChildren(FT.failure(error, FT.reload)); return; }
+        if (error) { slotPicks.replaceChildren(failure(error, reload)); return; }
         picks = (body.videos || []).filter((v) => !v.isShort);
         slotPicks.replaceChildren(...(picks.length ? [picksShelf(scope, picks, body.hasMore === true ? topUp : null)] : []));
     };
     const pending = !recs;
-    if (pending) slotPicks.replaceChildren(FT.ghost.quiet(picksShelf(scope, FT.ghost.items(SHELF_CHUNK))));
+    if (pending) slotPicks.replaceChildren(ghost.quiet(picksShelf(scope, ghost.items(SHELF_CHUNK))));
     else paintPicks();
     paintResume(seen);
     if (recs?.body && !seen.length && !picks.length) {
-        root.replaceChildren(FT.empty('search', FT.t('nothing_yet'), FT.t('nothing_yet_hint')));
+        root.replaceChildren(empty('search', t('nothing_yet'), t('nothing_yet_hint')));
         return;
     }
 
@@ -220,20 +228,20 @@ const render = async (root, params, scope) => {
     const showResume = () => {
         const next = resumable();
         if (stampOf(next) === painted) return;
-        const selected = FT.focus.el;
+        const selected = focus.el;
         const key = selected && (slotHero.contains(selected) || slotSeen.contains(selected)) ? selected.dataset.key : null;
         paintResume(next);
         if (!key) return;
-        const stops = FT.focus.stops();
-        FT.focus.select(stops.find((el) => el.dataset.key === key) || stops[0]);
+        const stops = focus.stops();
+        focus.select(stops.find((el) => el.dataset.key === key) || stops[0]);
     };
-    const syncResume = () => FT.api.continueWatching().then((fresh) => {
+    const syncResume = () => api.continueWatching().then((fresh) => {
         if (!scope.live()) return;
         rows = fresh.videos || [];
         showResume();
     }).catch(() => {});
-    scope.subscribe(() => FT.api.onContinueChange(syncResume));
-    scope.subscribe(() => FT.api.onProgress(({ url, progress }) => {
+    scope.subscribe(() => api.onContinueChange(syncResume));
+    scope.subscribe(() => api.onProgress(({ url, progress }) => {
         const row = rows.find((v) => v.url === url);
         if (!row) return;
         row.progress = progress;
@@ -247,7 +255,7 @@ const render = async (root, params, scope) => {
         if (!resumable().length) paintResume([]);
     });
 
-    FT.api.feed(service).then((body) => {
+    api.feed(service).then((body) => {
         if (!scope.live()) return;
         const items = (body.videos || []).filter((v) => v.serviceId === service);
         if (!items.length) return;
@@ -259,12 +267,12 @@ const render = async (root, params, scope) => {
     scope.onResume((away) => {
         syncResume();
         if (away < STALE_MS) return;
-        FT.api.forget();
-        FT.api.recommendations(service).then((body) => {
+        api.forget();
+        api.recommendations(service).then((body) => {
             if (!scope.live() || !recs?.body) return;
             const urls = (list) => list.filter((v) => !v.isShort).slice(0, NEW_CHECK).map((v) => v.url).join();
             if (urls(body.videos || []) === urls(picks)) return;
-            slotNew.replaceChildren(FT.button(FT.t('new_content'), 'refresh', () => FT.refresh(), 'primary', 'new-content'));
+            slotNew.replaceChildren(button(t('new_content'), 'refresh', () => refresh(), 'primary', 'new-content'));
             slotNew.hidden = false;
         }).catch(() => {});
     });
@@ -273,32 +281,32 @@ const render = async (root, params, scope) => {
 // Shelf placeholders.
 const skeleton = (params, scope) => {
     // Filler shelf (untitled): viewport fill.
-    const filler = shelfOf(scope, '', '', FT.ghost.items(SHELF_CHUNK));
-    FT.$('.shelf-head h2', filler).replaceChildren(FT.ghost.line());
+    const filler = shelfOf(scope, '', '', ghost.items(SHELF_CHUNK));
+    $('.shelf-head h2', filler).replaceChildren(ghost.line());
     const shelves = [
-        FT.layout.current() === 'grid' ? null : h('div', { class: 'hero ghost' }),
-        recall(RESUME_KEY) ? resumeShelf(scope, FT.ghost.items(SHELF_CHUNK)) : null,
-        recall(LATER_KEY) ? laterShelf(scope, FT.ghost.items(SHELF_CHUNK)) : null,
-        picksShelf(scope, FT.ghost.items(PREVIEW_MAX)),
+        layout.current() === 'grid' ? null : h('div', { class: 'hero ghost' }),
+        recall(RESUME_KEY) ? resumeShelf(scope, ghost.items(SHELF_CHUNK)) : null,
+        recall(LATER_KEY) ? laterShelf(scope, ghost.items(SHELF_CHUNK)) : null,
+        picksShelf(scope, ghost.items(PREVIEW_MAX)),
         filler,
     ];
-    return [FT.ghost.fill(h('div', {}, shelves.filter(Boolean).map(FT.ghost.quiet)))];
+    return [ghost.fill(h('div', {}, shelves.filter(Boolean).map(ghost.quiet)))];
 };
-FT.register('home', { keepFor: () => Infinity, render, skeleton });
+register('home', { keepFor: () => Infinity, render, skeleton });
 
 // Recommended shelf as a full list.
-FT.register('recommended', {
-    keepFor: () => FT.KEEP_MS,
+register('recommended', {
+    keepFor: () => KEEP_MS,
     async render(root, params, scope) {
-        const service = FT.store.service;
+        const service = store.service;
         const known = new Set();
-        const head = h('div', { class: 'head' }, h('h1', {}, FT.t('recommended')));
+        const head = h('div', { class: 'head' }, h('h1', {}, t('recommended')));
         let served = false;
-        await FT.listView(root, {
+        await listView(root, {
             before: [head],
-            empty: { art: 'search', title: FT.t('nothing_yet'), text: FT.t('nothing_yet_hint') },
+            empty: { art: 'search', title: t('nothing_yet'), text: t('nothing_yet_hint') },
             async fetch(cursor) {
-                const body = !cursor && !served ? await FT.api.recommendations(service) : await FT.api.recommendations(service, true);
+                const body = !cursor && !served ? await api.recommendations(service) : await api.recommendations(service, true);
                 served = true;
                 const items = (body.videos || []).filter((v) => !v.isShort && !known.has(v.url));
                 items.forEach((v) => known.add(v.url));
