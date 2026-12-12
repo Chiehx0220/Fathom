@@ -148,18 +148,18 @@ export const relatedList = (videos, paging) => {
     const rows = (items) => items.filter((v) => !seen.has(v.url) && seen.add(v.url)).map((v) => videoRow(v));
     const list = h('div', { class: 'list' }, rows(videos));
     /** @type {any} */
-    let pager = null;
+    let paged = null;
     if (paging) {
-        pager = pager({
+        paged = pager({
             list, selector: '.row-item', fetch: paging.fetch, ghosts: [4, true], auto: true, scope: paging.scope,
             add: (items) => rows(items).map((row) => list.appendChild(row)),
         });
-        pager.start(paging.next);
+        paged.start(paging.next);
     }
     const section = h('section', { class: 'related' },
         h('div', { class: 'shelf-head' }, h('h2', {}, t('related')), h('span', {}, t('related_hint'))),
-        sideList(list, pager?.more));
-    section.pager = pager;
+        sideList(list, paged?.more));
+    section.pager = paged;
     return section;
 };
 
