@@ -1,11 +1,11 @@
 /* Floating layers: toast, options menu, remote pointer, connection banner, key hints. */
 #layer { position: relative; z-index: 3000; }
-.toast { position: fixed; left: 50%; bottom: 90px; z-index: 3100; width: max-content; max-width: 88vw; padding: 12px 22px; border-radius: 22px; background: var(--s3); color: var(--fg); font-weight: 500; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); opacity: 0; pointer-events: none; transform: translate(-50%, 48px); transition: opacity 0.2s, transform 0.5s var(--spring); }
+.toast { position: fixed; left: 50%; bottom: 90px; z-index: var(--z-toast); width: max-content; max-width: 88vw; padding: 12px 22px; border-radius: 22px; background: var(--s3); color: var(--fg); font-weight: 500; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); opacity: 0; pointer-events: none; transform: translate(-50%, 48px); transition: opacity 0.2s, transform 0.5s var(--spring); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.actionable.show { pointer-events: auto; }
 .toast-undo { margin-left: 18px; padding: 0; border: 0; background: none; color: var(--acc); font: inherit; font-weight: 500; }
 
-.menu-root { position: fixed; inset: 0; z-index: 3200; }
+.menu-root { position: fixed; inset: 0; z-index: var(--z-menu); }
 .menu-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.5); }
 .menu-panel { position: absolute; width: 270px; padding: 8px; border-radius: 22px; background: var(--s3); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5); }
 .menu-panel.wide { left: 50%; top: 50%; width: min(460px, 92vw); max-height: 86vh; overflow: auto; transform: translate(-50%, -50%); }
@@ -39,7 +39,7 @@ body[data-input="keys"] .confirm-acts .btn.sel { box-shadow: 0 0 0 3px var(--s3)
 .menu-item.sel { background: var(--acc); color: var(--on-acc); }
 
 /* Remote pointer: tonal disc, press halo, .idle fade (remote.js). */
-.vptr { position: fixed; z-index: 3300; width: 32px; height: 32px; margin: -16px 0 0 -16px; pointer-events: none; transition: left 0.04s linear, top 0.04s linear, opacity 0.3s ease; }
+.vptr { position: fixed; z-index: var(--z-top); width: 32px; height: 32px; margin: -16px 0 0 -16px; pointer-events: none; transition: left 0.04s linear, top 0.04s linear, opacity 0.3s ease; }
 .vptr.idle { opacity: 0; }
 .vptr-disc { position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--acc) 28%, #fff); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 8px rgba(0, 0, 0, 0.15); transition: transform 0.12s; }
 .vptr-disc i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--acc) 70%, #000); }
@@ -63,7 +63,7 @@ body[data-input="keys"] .confirm-acts .btn.sel { box-shadow: 0 0 0 3px var(--s3)
 .pavatar { --pa: var(--acc); --pc: var(--on-acc); width: 32px; height: 32px; display: grid; flex: none; place-items: center; border-radius: 50%; background: var(--pa); color: var(--pc); font-size: 15px; font-weight: 500; line-height: 1; }
 .pbtn { padding: 0; background: none; }
 .pbtn .pavatar { width: 36px; height: 36px; }
-.switching { position: fixed; inset: 0; z-index: 3300; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px; padding: 24px; overflow-y: auto; background: var(--bg); text-align: center; }
+.switching { position: fixed; inset: 0; z-index: var(--z-top); display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px; padding: 24px; overflow-y: auto; background: var(--bg); text-align: center; }
 .switching > .notice { flex: none; width: 100%; padding-top: 0; }
 .switching .notice-info { text-align: left; }
 @media (max-width: 700px) { .switching .notice-info { text-align: center; } }

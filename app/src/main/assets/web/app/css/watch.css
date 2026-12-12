@@ -3,7 +3,7 @@
 :root { --stage-gap: 16px; --stage-radius: 18px; --side-w: 0px; --side-gap: 0px; --mini-w: clamp(280px, 24vw, 420px); --mini-lift: 48px; --stage-w: min(100% - 2 * var(--pad-x) - var(--side-w) - var(--side-gap), 70vh * 16 / 9); }
 /* Player card box: stage and in-flow slot (loading placeholder). */
 .stage, .watch-slot { width: var(--stage-w); aspect-ratio: 16 / 9; border-radius: var(--stage-radius); }
-.stage { position: absolute; z-index: 5; top: calc(var(--bar-h) + var(--stage-gap)); left: calc((100% - var(--stage-w) - var(--side-gap) - var(--side-w)) / 2); background: #000; overflow: hidden; }
+.stage { view-transition-name: stage; position: absolute; z-index: 5; top: calc(var(--bar-h) + var(--stage-gap)); left: calc((100% - var(--stage-w) - var(--side-gap) - var(--side-w)) / 2); background: #000; overflow: hidden; }
 /* Single edge: card group clip, 16:9 player bleed (layer snapping). */
 body:not(.remote-fs) .stage:not(.mini) { clip-path: inset(0 round var(--stage-radius)); }
 .stage-player { position: absolute; inset: -1.125px -2px; }
@@ -27,8 +27,6 @@ body:not(.remote-fs) .stage.fills { background: transparent; }
 
 /* Corner mini player (off-screen or scrolled); drag sets left/top, undock resets right/bottom. */
 .stage.mini { position: fixed; top: auto; left: auto; right: 24px; bottom: 24px; width: var(--mini-w); height: auto; aspect-ratio: 16 / 9; border-radius: 16px; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.5); cursor: grab; touch-action: none; user-select: none; }
-/* Route change: full and mini morph. */
-.stage { view-transition-name: stage; }
 .stage.mini.dragging { cursor: grabbing; transition: none; }
 /* Mini controls: .mini-ctrl only (SKIN_STYLE hides skin controls via data-mini). */
 /* Shared mini-control chrome (close, expand, play; MINI_CTRL); subclass position and icon size; hover reveal. */
@@ -163,11 +161,10 @@ body:has(.stage.mini:not([hidden])) .watch [data-f] { scroll-margin-bottom: calc
 @container info (max-width: 479px) {
     .watch-actions .tier-mid { display: none; }
 }
-.about { max-width: 980px; margin: 18px var(--pad-x) 0; padding: 18px 22px; border-radius: 20px; background: var(--s1); color: var(--mute); white-space: pre-wrap; overflow-wrap: anywhere; }
+.about { max-width: 980px; outline: none; margin: 18px var(--pad-x) 0; padding: 18px 22px; border-radius: 20px; background: var(--s1); color: var(--mute); white-space: pre-wrap; overflow-wrap: anywhere; }
 .about b { display: block; margin-bottom: 8px; color: var(--fg); font-weight: 500; }
 .about-text { line-height: 1.5; max-height: 6em; overflow: hidden; }
 .about.open .about-text { max-height: none; }
-.about { outline: none; }
 .about.foldable { cursor: pointer; }
 .about.foldable:hover { background: var(--s2); }
 body[data-input="keys"] .about.sel { background: var(--s2); box-shadow: 0 0 0 3px var(--acc2); }

@@ -8,6 +8,10 @@
   --pad-x: clamp(20px, 3vw, 48px);
   --card-w: clamp(240px, 19vw, 340px);
   --radius: 16px;
+  /* Stacking inside #layer: toast < menu < pointer, switch overlay. */
+  --z-toast: 3100;
+  --z-menu: 3200;
+  --z-top: 3300;
   /* Control states: selected fill, its hover, outline. */
   --tint: color-mix(in srgb, var(--acc) 15%, transparent);
   --tint-hover: color-mix(in srgb, var(--acc) 24%, transparent);
