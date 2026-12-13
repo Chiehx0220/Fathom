@@ -30,17 +30,20 @@ internal class BilibiliChannelLoader(
     private val appContext: Context,
     private val uiState: MutableStateFlow<ChannelUiState>,
     private val community: ChannelCommunityController,
+    private val youTube: ChannelTabController,
     private val onLoaded: (channelId: String, firstTab: ChannelTabKind?) -> Unit,
 ) {
     private val native = BilibiliNativeChannelController(scope) { bilibiliApi(appContext) }
     private val isBilibiliOpen get() = uiState.value.serviceId.isBilibiliServiceId
 
-    /** Active tab loader: Bilibili or [youTube]. */
-    fun tabLoader(youTube: ChannelTabLoader): ChannelTabLoader = if (isBilibiliOpen) native else youTube
+    /** Tab load: Bilibili or [youTube]. */
+    fun ensureLoaded(
+        kind: ChannelTabKind,
+        params: String?,
+    ) = if (isBilibiliOpen) native.ensureLoaded(kind, params) else youTube.ensureLoaded(kind, params)
 
     /** Sort chip routing: Bilibili Videos tab or [youTube]. */
     fun selectFilter(
-        youTube: ChannelTabController,
         kind: ChannelTabKind,
         tabParams: String?,
         groupIndex: Int,

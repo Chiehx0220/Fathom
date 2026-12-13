@@ -60,7 +60,6 @@ data class SearchUiState(
     val query: String = "",
     val filters: SearchFilter = SearchFilter.DEFAULT,
     val header: SearchHeader = SearchHeader(),
-    val serviceId: Int = 0,
     /** The query runs as typed, without YouTube's spelling correction. */
     val exactQuery: Boolean = false,
     /** YouTube answered with its age check, so the results are YouTube Music's videos. */
@@ -96,15 +95,17 @@ class SearchViewModel
         private data class SearchKey(
             val query: String,
             val filter: SearchFilter,
-            val serviceId: Int,
             val exactQuery: Boolean = false,
+            val serviceId: Int = 0,
         )
+
+        internal val service = SearchServiceState()
 
         private val _searchKey = MutableStateFlow<SearchKey?>(null)
 
         val searchResults: Flow<PagingData<SearchResultItem>> =
-            _searchKey
-                .filterNotNull()
+            service
+                .keyed(_searchKey.filterNotNull()) { key, id -> key.copy(serviceId = id) }
                 .filter { it.query.isNotBlank() }
                 .combine(
                     combine(shortsContentFilter.enabled, shortsContentFilter.keptInSearch, membersOnly.hides, ::Triple),
@@ -159,9 +160,8 @@ class SearchViewModel
                 clearSearch()
                 return
             }
-            val serviceId = _uiState.value.serviceId
-            _uiState.value = SearchUiState(query = query, filters = filters, serviceId = serviceId)
-            _searchKey.value = SearchKey(query, filters, serviceId)
+            _uiState.value = SearchUiState(query = query, filters = filters)
+            _searchKey.value = SearchKey(query, filters)
 
             // A typed search is the most explicit interest statement the user makes.
             val normalized = query.trim().lowercase()
@@ -187,26 +187,17 @@ class SearchViewModel
             val current = _uiState.value
             _uiState.value = current.copy(filters = filters)
             if (current.query.isNotBlank()) {
-                _searchKey.value = SearchKey(current.query, filters, current.serviceId, current.exactQuery)
+                _searchKey.value = SearchKey(current.query, filters, current.exactQuery)
                 rememberSearch(current.query, filters)
-            }
-        }
-
-        fun setService(serviceId: Int) {
-            val current = _uiState.value
-            if (serviceId == current.serviceId) return
-            _uiState.value = current.copy(serviceId = serviceId)
-            if (current.query.isNotBlank()) {
-                _searchKey.value = SearchKey(current.query, current.filters, serviceId, current.exactQuery)
             }
         }
 
         /** "Search instead for": the shown query again, as typed, keeping the filters. */
         fun searchExactly(query: String) {
             if (query.isBlank()) return
-            val current = _uiState.value
-            _uiState.value = SearchUiState(query = query, filters = current.filters, serviceId = current.serviceId, exactQuery = true)
-            _searchKey.value = SearchKey(query, current.filters, current.serviceId, exactQuery = true)
+            val filters = _uiState.value.filters
+            _uiState.value = SearchUiState(query = query, filters = filters, exactQuery = true)
+            _searchKey.value = SearchKey(query, filters, exactQuery = true)
         }
 
         private fun rememberSearch(
@@ -220,7 +211,7 @@ class SearchViewModel
         }
 
         fun clearSearch() {
-            _uiState.value = SearchUiState(serviceId = _uiState.value.serviceId)
+            _uiState.value = SearchUiState()
             _searchKey.value = null
         }
 

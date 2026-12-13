@@ -42,15 +42,6 @@ internal data class ChannelTabState(
     val source: ChannelTabSource? = null,
 )
 
-internal interface ChannelTabLoader {
-    val states: StateFlow<Map<ChannelTabKind, ChannelTabState>>
-
-    fun ensureLoaded(
-        kind: ChannelTabKind,
-        params: String?,
-    )
-}
-
 internal data class ChannelTabSource(
     val params: String,
     val continuation: String?,
@@ -73,9 +64,9 @@ internal class ChannelTabController(
     private val hidden: Flow<HiddenContent>,
     private val watched: Flow<WatchedIds>,
     private val hideMembersOnly: StateFlow<Boolean> = MutableStateFlow(false),
-) : ChannelTabLoader {
+) {
     private val _states = MutableStateFlow<Map<ChannelTabKind, ChannelTabState>>(emptyMap())
-    override val states: StateFlow<Map<ChannelTabKind, ChannelTabState>> = _states.asStateFlow()
+    val states: StateFlow<Map<ChannelTabKind, ChannelTabState>> = _states.asStateFlow()
 
     /** Kept apart from the server filters: choosing a sort resets every other group, never this. */
     private val _watchState = MutableStateFlow(WatchState.ANY)
@@ -122,7 +113,7 @@ internal class ChannelTabController(
         }
     }
 
-    override fun ensureLoaded(
+    fun ensureLoaded(
         kind: ChannelTabKind,
         params: String?,
     ) {

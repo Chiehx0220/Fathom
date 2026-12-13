@@ -180,13 +180,11 @@ class ChannelViewModel
         }
 
         private val bilibili =
-            BilibiliChannelLoader(viewModelScope, appContext, _uiState, communityController) { channelId, firstTab ->
+            BilibiliChannelLoader(viewModelScope, appContext, _uiState, communityController, tabController) { channelId, firstTab ->
                 loadSubscriptionState(channelId)
                 observeNote(channelId)
                 firstTab?.let(::ensureTabLoaded)
             }
-
-        private fun tabLoader(): ChannelTabLoader = bilibili.tabLoader(tabController)
 
         internal val tabStates: StateFlow<Map<ChannelTabKind, ChannelTabState>> =
             combine(
@@ -219,7 +217,7 @@ class ChannelViewModel
             kind: ChannelTabKind,
             groupIndex: Int,
             optionIndex: Int,
-        ) = bilibili.selectFilter(tabController, kind, _uiState.value.tabParams(kind), groupIndex, optionIndex)
+        ) = bilibili.selectFilter(kind, _uiState.value.tabParams(kind), groupIndex, optionIndex)
 
         var listScrollIndex: Int = 0
             private set
@@ -343,12 +341,12 @@ class ChannelViewModel
                 // Read at load time, not once per channel, so turning the tab on while a channel is open still loads it.
                 viewModelScope.launch {
                     if (playerPreferences.effectiveChannelShortsTabEnabled.first()) {
-                        tabLoader().ensureLoaded(kind, _uiState.value.tabParams(kind))
+                        bilibili.ensureLoaded(kind, _uiState.value.tabParams(kind))
                     }
                 }
                 return
             }
-            tabLoader().ensureLoaded(kind, _uiState.value.tabParams(kind))
+            bilibili.ensureLoaded(kind, _uiState.value.tabParams(kind))
         }
 
         private fun loadSubscriptionState(channelId: String) {

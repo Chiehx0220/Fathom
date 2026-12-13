@@ -28,11 +28,11 @@ import kotlinx.coroutines.flow.update
 internal class BilibiliNativeChannelController(
     private val scope: CoroutineScope,
     apiProvider: () -> BilibiliApi,
-) : ChannelTabLoader {
+) {
     private val api by lazy(apiProvider)
 
     private val _states = MutableStateFlow<Map<ChannelTabKind, ChannelTabState>>(emptyMap())
-    override val states: StateFlow<Map<ChannelTabKind, ChannelTabState>> = _states.asStateFlow()
+    val states: StateFlow<Map<ChannelTabKind, ChannelTabState>> = _states.asStateFlow()
 
     private var info: BilibiliChannelInfo? = null
     private var sortLabels: Map<BilibiliChannelSort, String> = emptyMap()
@@ -63,7 +63,7 @@ internal class BilibiliNativeChannelController(
         return header to tabs
     }
 
-    override fun ensureLoaded(
+    fun ensureLoaded(
         kind: ChannelTabKind,
         params: String?,
     ) {

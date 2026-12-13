@@ -183,7 +183,7 @@ fun SearchScreen(
                     },
             )
 
-            SearchServiceRow(viewModel, state, uiState.serviceId)
+            SearchServiceRow(viewModel, state)
 
             if (!showResults) {
                 SearchSuggestionsPanel(

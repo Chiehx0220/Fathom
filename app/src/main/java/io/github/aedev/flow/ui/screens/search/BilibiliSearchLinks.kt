@@ -1,6 +1,8 @@
 package io.github.aedev.flow.ui.screens.search
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import io.github.aedev.flow.R
@@ -55,13 +57,13 @@ internal fun rememberBilibiliLinkSubmitter(
 internal fun SearchServiceRow(
     viewModel: SearchViewModel,
     state: SearchScreenState,
-    serviceId: Int,
 ) {
+    val serviceId by viewModel.service.id.collectAsState()
     SearchServiceSwitcher(
         selectedServiceId = serviceId,
         onServiceSelected = {
             state.stopTyping()
-            viewModel.setService(it)
+            viewModel.service.set(it)
         },
     )
 }
