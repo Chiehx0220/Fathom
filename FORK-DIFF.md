@@ -37,7 +37,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **117** (973 changed lines). New files: **324**.
+- Modified upstream files: **117** (958 changed lines). New files: **324**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
@@ -50,15 +50,14 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | data/repository/YouTubeRepository.kt | 16 | 7 |
 | data/update/UpdateRepository.kt | 14 | 9 |
 | ui/screens/home/HomeViewModel.kt | 19 | 4 |
-| data/local/ViewHistory.kt | 21 | 0 |
 | ui/screens/player/PlaybackSessionApplier.kt | 21 | 0 |
 | data/innertube/RssSubscriptionService.kt | 17 | 3 |
 | ui/screens/categories/CategoriesScreen.kt | 14 | 6 |
 | ui/screens/home/HomeScreen.kt | 16 | 4 |
 | ui/screens/channel/ChannelViewModel.kt | 14 | 4 |
-| data/local/dao/WatchHistoryDao.kt | 17 | 0 |
 | player/EnhancedPlayerManager.kt | 14 | 1 |
 | ui/screens/player/effects/PlayerLoadEffects.kt | 13 | 2 |
+| data/local/ViewHistory.kt | 14 | 0 |
 | data/update/GitHubRelease.kt | 7 | 7 |
 | ui/FlowNavigation.kt | 7 | 7 |
 | ui/screens/home/HomeFeedSources.kt | 11 | 3 |
@@ -78,6 +77,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | ui/screens/player/dialogs/PlayerDialogsContainer.kt | 7 | 3 |
 | utils/ThumbnailUrlResolver.kt | 6 | 4 |
 | data/local/WatchHistoryJson.kt | 2 | 7 |
+| data/local/dao/WatchHistoryDao.kt | 9 | 0 |
 | ui/screens/player/content/RelatedVideosList.kt | 6 | 3 |
 | data/local/LocalDataManager.kt | 4 | 4 |
 | player/stream/PlaybackLoadResolver.kt | 8 | 0 |
