@@ -31,7 +31,7 @@ internal class BilibiliPlaybackSource(
                 async {
                     try {
                         withTimeoutOrNull(RELATED_TIMEOUT_MS) {
-                            relatedVideos(api, ref.bvid)
+                            relatedVideos(ref.bvid)
                         }.orEmpty()
                     } catch (e: CancellationException) {
                         throw e
@@ -44,9 +44,7 @@ internal class BilibiliPlaybackSource(
             VodFromBilibili(
                 playback = playback,
                 relatedVideos = related.await(),
-                preferredQuality = preferences.quality,
-                preferredAudioLanguage = preferences.audioLanguage,
-                preferredCodecKey = preferences.codecKey,
+                preferences = preferences,
                 resumePositionOverrideMs = request.resumePositionOverrideMs,
             )
         }
@@ -57,19 +55,16 @@ internal class BilibiliPlaybackSource(
         return LiveFromBilibili(api.livePlayback(roomId))
     }
 
-    companion object {
-        private const val TAG = "BilibiliPlaybackSource"
-        private const val RELATED_TIMEOUT_MS = 6_000L
+    /** Related lane as screen [Video]s (self excluded, deduplicated). */
+    private suspend fun relatedVideos(bvid: String): List<Video> =
+        api
+            .related(bvid)
+            .filter { it.bvid != bvid }
+            .map { BilibiliVideoMapper.videoFromRelated(it) }
+            .distinctBy { it.id }
 
-        /** Related lane as screen [Video]s (self excluded, deduplicated). */
-        internal suspend fun relatedVideos(
-            api: BilibiliApi,
-            bvid: String,
-        ): List<Video> =
-            api
-                .related(bvid)
-                .filter { it.bvid != bvid }
-                .map { BilibiliVideoMapper.videoFromRelated(it) }
-                .distinctBy { it.id }
+    private companion object {
+        const val TAG = "BilibiliPlaybackSource"
+        const val RELATED_TIMEOUT_MS = 6_000L
     }
 }

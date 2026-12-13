@@ -22,9 +22,9 @@ internal fun VodFromBilibili.buildStreams(): BilibiliStreams {
         ServicePlaybackStreamSelector.selectStreams(
             videoCandidates = videoStreams,
             audioCandidatesAll = audioStreams,
-            preferredQuality = preferredQuality,
-            preferredAudioLanguage = preferredAudioLanguage,
-            preferredCodecKey = preferredCodecKey,
+            preferredQuality = preferences.quality,
+            preferredAudioLanguage = preferences.audioLanguage,
+            preferredCodecKey = preferences.codecKey,
             offered = VideoDecoderSupport::offers,
         )
     return BilibiliStreams(videoStreams, audioStreams, selected.first, selected.second)

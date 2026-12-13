@@ -33,7 +33,7 @@ object BilibiliStreamBridge {
                 item.height = format.height
                 item.applyRanges(format)
                 VideoStream(
-                    id = "bilibili-$bvid-video-${format.id}-$index",
+                    id = streamId(bvid, "video", format, index),
                     content = format.url,
                     format = MediaFormat.MPEG_4,
                     itagItem = item,
@@ -61,7 +61,7 @@ object BilibiliStreamBridge {
                     item.bitrate = format.bandwidth
                     item.applyRanges(format)
                     AudioStream(
-                        id = "bilibili-$bvid-audio-${format.id}-$index",
+                        id = streamId(bvid, "audio", format, index),
                         content = format.url,
                         format = MediaFormat.M4A,
                         itagItem = item,
@@ -79,7 +79,7 @@ object BilibiliStreamBridge {
     /** Live FLV as single muxed stream (no HLS). */
     fun liveFlvStream(url: String): VideoStream =
         VideoStream(
-            id = "bilibili-live-flv",
+            id = "${ID_PREFIX}live-flv",
             content = url,
             format = null,
             itagItem = null,
@@ -88,7 +88,17 @@ object BilibiliStreamBridge {
         )
 
     /** Stream built by this bridge. */
-    fun isBilibili(stream: Stream): Boolean = stream.id.startsWith("bilibili-")
+    fun isBilibili(stream: Stream): Boolean = stream.id.startsWith(ID_PREFIX)
+
+    /** Marks streams of this bridge ([isBilibili]). */
+    private const val ID_PREFIX = "bilibili-"
+
+    private fun streamId(
+        bvid: String,
+        kind: String,
+        format: BilibiliStreamFormat,
+        index: Int,
+    ) = "$ID_PREFIX$bvid-$kind-${format.id}-$index"
 
     private fun ItagInfo.applyRanges(format: BilibiliStreamFormat) {
         format.initRange?.let {
@@ -113,35 +123,32 @@ object BilibiliStreamBridge {
         return if (fps >= 50) "${tier}p$fps" else "${tier}p"
     }
 
+    /** Quality id (qn) to tier height; unknown id: shorter side. */
+    private val TIER_HEIGHT_BY_QN =
+        mapOf(
+            127 to 4320,
+            126 to 2160,
+            125 to 2160,
+            120 to 2160,
+            116 to 1080,
+            112 to 1080,
+            80 to 1080,
+            74 to 720,
+            64 to 720,
+            32 to 480,
+            16 to 360,
+            6 to 240,
+        )
+
     private fun tierHeight(format: BilibiliStreamFormat): Int =
-        when (format.id) {
-            127 -> 4320
+        TIER_HEIGHT_BY_QN[format.id] ?: minOf(format.width, format.height).takeIf { it > 0 } ?: format.height
 
-            126, 125, 120 -> 2160
-
-            116, 112, 80 -> 1080
-
-            74, 64 -> 720
-
-            32 -> 480
-
-            16 -> 360
-
-            6 -> 240
-
-            // Unknown id: shorter side.
-            else -> minOf(format.width, format.height).takeIf { it > 0 } ?: format.height
-        }
-
+    /** "30.000" or "30000/1001"; 0 when absent, malformed or a zero denominator. */
     private fun parseFps(frameRate: String?): Int {
-        if (frameRate.isNullOrEmpty()) return 0
-        return runCatching {
-            if (frameRate.contains("/")) {
-                val (num, den) = frameRate.split("/")
-                (num.toDouble() / den.toDouble()).toInt()
-            } else {
-                frameRate.toDouble().toInt()
-            }
-        }.getOrDefault(0)
+        val parts = frameRate?.split('/') ?: return 0
+        if (parts.size > 2) return 0
+        val numerator = parts[0].toDoubleOrNull() ?: return 0
+        val denominator = if (parts.size == 2) parts[1].toDoubleOrNull() else 1.0
+        return if (denominator == null || denominator == 0.0) 0 else (numerator / denominator).toInt()
     }
 }

@@ -40,7 +40,7 @@ internal fun PlaybackStreamPreparer.assembleVod(
         videoStream = streams.selectedVideo,
         audioStream = streams.selectedAudio,
         subtitles = emptyList(),
-        isAdaptiveMode = step.preferredQuality == VideoQuality.AUTO,
+        isAdaptiveMode = step.preferences.quality == VideoQuality.AUTO,
         streamSizes = emptyMap(),
         ratingsAllowed = true,
         isArchivedLivestream = false,
@@ -88,7 +88,7 @@ internal suspend fun PlaybackPreparer.prepareBilibiliVodStreams(
     sabrInfo = null,
     itVideoFormats = emptyList(),
     itAudioFormats = emptyList(),
-    preferredVideoCodec = step.preferredCodecKey,
-    preferredLiveQualityHeight = step.preferredQuality.height,
+    preferredVideoCodec = step.preferences.codecKey,
+    preferredLiveQualityHeight = step.preferences.quality.height,
     isCurrent = isCurrent,
 )
