@@ -14,8 +14,6 @@ import io.github.aedev.flow.data.local.IsolatedHomeFeed
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.local.WatchProgressStore
-import io.github.aedev.flow.data.local.homeContentSourceFilter
-import io.github.aedev.flow.data.local.setHomeContentSourceFilter
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.ChannelMemoryRepository
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
@@ -40,7 +38,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -92,10 +89,8 @@ class HomeViewModel
                 subscriptionRepository = subscriptionRepository,
                 playerPreferences = playerPreferences,
                 searchPages =
-                    MultiSourceSearchPages(
-                        HomeSearchPages({ query, continuation -> repository.searchVideoPage(query, continuation) }),
-                        feedSources,
-                    ),
+                    HomeSearchPages({ query, continuation -> repository.searchVideoPage(query, continuation) })
+                        .acrossSources(feedSources),
             )
 
         private val _uiState = session.uiState
@@ -198,16 +193,11 @@ class HomeViewModel
             playerPreferences.homeNewVideosButtonEnabled
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(UI_STATE_SUBSCRIPTION_TIMEOUT_MS), true)
 
-        val contentSourceFilter: StateFlow<io.github.aedev.flow.data.local.HomeContentSourceFilter> =
-            playerPreferences.homeContentSourceFilterIn(viewModelScope, SharingStarted.WhileSubscribed(UI_STATE_SUBSCRIPTION_TIMEOUT_MS))
-
-        fun setContentSourceFilter(filter: io.github.aedev.flow.data.local.HomeContentSourceFilter) {
-            viewModelScope.launch(PerformanceDispatcher.diskIO) {
-                playerPreferences.setHomeContentSourceFilter(filter)
+        internal val sourceFilter =
+            HomeSourceFilterState(playerPreferences, viewModelScope) {
                 chipFeeds.onSourceChanged()
                 loadFlowFeed(forceRefresh = true)
             }
-        }
 
         fun selectChip(key: String) = chipFeeds.select(key)
 
@@ -219,7 +209,7 @@ class HomeViewModel
 
         init {
             FlowCrashHandler.recordPhase("home", "HomeViewModel init")
-            if (!IsolatedHomeFeed.headless) memoryGauges.register(HOME_FEED_GAUGE, feedSizeGauge)
+            IsolatedHomeFeed.register(memoryGauges, HOME_FEED_GAUGE, feedSizeGauge)
             viewModelScope.launch(PerformanceDispatcher.networkIO) { enricher.enrichLandedChannels() }
             chipFeeds.attach(
                 scope = viewModelScope,
@@ -229,7 +219,7 @@ class HomeViewModel
                         filters = session::cacheFilters,
                         exclusions = session::feedExclusions,
                         watched = { session.watchedVideoIds.value },
-                        source = { playerPreferences.homeContentSourceFilter.first() },
+                        source = sourceFilter::current,
                     ),
             )
             viewModelScope.launch {

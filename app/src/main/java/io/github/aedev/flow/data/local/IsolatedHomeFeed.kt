@@ -1,5 +1,6 @@
 package io.github.aedev.flow.data.local
 
+import io.github.aedev.flow.platform.memory.MemoryGauges
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +24,15 @@ internal object IsolatedHomeFeed {
 
     /** [source] null: phone source, shared caches. */
     fun context(source: HomeContentSourceFilter?): CoroutineContext = pinned.asContextElement(Pin(source))
+
+    /** Gauge registration, skipped when headless. */
+    fun register(
+        gauges: MemoryGauges,
+        name: String,
+        read: () -> Int,
+    ) {
+        if (!headless) gauges.register(name, read)
+    }
 
     /** ViewModel scope carrying the pin. */
     fun viewModelScope(): CoroutineScope =

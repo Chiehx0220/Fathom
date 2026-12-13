@@ -93,7 +93,7 @@ fun HomeScreen(
     val refreshHomeOnReselect by preferences.refreshHomeOnReselect.collectAsStateWithLifecycle(initialValue = true)
     val showAppLogoIcon by preferences.showAppLogoIcon.collectAsStateWithLifecycle(initialValue = true)
     val deepFlowActive by preferences.deepFlowActive.collectAsStateWithLifecycle(initialValue = false)
-    val contentSourceFilter by viewModel.contentSourceFilter.collectAsStateWithLifecycle()
+    val contentSourceFilter by viewModel.sourceFilter.filter.collectAsStateWithLifecycle()
 
     val gridStates = rememberHomeGridStates()
     val coroutineScope = rememberCoroutineScope()
@@ -205,7 +205,7 @@ fun HomeScreen(
                             // Source filter shapes the mixed feed only: picking one returns to All.
                             HomeContentSourceFilterChip(
                                 selected = contentSourceFilter,
-                                onSelect = viewModel::setContentSourceFilter,
+                                onSelect = viewModel.sourceFilter::set,
                             )
                         },
                     )

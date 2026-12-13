@@ -19,3 +19,5 @@ internal class MultiSourceSearchPages(
 
     suspend fun reset() = pages.reset()
 }
+
+internal fun HomeSearchPages.acrossSources(feedSources: HomeFeedSources) = MultiSourceSearchPages(this, feedSources)

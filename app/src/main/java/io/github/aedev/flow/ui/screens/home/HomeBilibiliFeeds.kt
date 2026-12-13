@@ -26,7 +26,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 // Home feed Bilibili lane (separate from HomeViewModel: merge isolation).
 
 /** Guarded wave-1 fetch: disabled, timeout or failure yields empty. */
-internal suspend fun <T> fetchSafely(
+private suspend fun <T> fetchSafely(
     enabled: Boolean = true,
     timeoutMs: Long = 8_000L,
     fetch: suspend () -> List<T>,
@@ -83,18 +83,18 @@ internal fun PlayerPreferences.homeContentSourceFilterIn(
 ): StateFlow<HomeContentSourceFilter> = homeContentSourceFilter.stateIn(scope, started, HomeContentSourceFilter.YOUTUBE)
 
 /** Home-only source filter, post-assembly (non-YouTube: fresh-subs lane); Subscriptions and Search unaffected. */
-internal fun List<Video>.shapedBy(filter: HomeContentSourceFilter): List<Video> =
+private fun List<Video>.shapedBy(filter: HomeContentSourceFilter): List<Video> =
     filter.serviceId?.let { id -> filter { it.serviceId == id } } ?: spreadByService()
 
 /** Filter-only variant of [shapedBy] (backlog order preserved). */
-internal fun List<Video>.onlyFrom(filter: HomeContentSourceFilter): List<Video> =
+private fun List<Video>.onlyFrom(filter: HomeContentSourceFilter): List<Video> =
     filter.serviceId?.let { id -> filter { it.serviceId == id } } ?: this
 
 /** Page shaping: allowed services, evenly interleaved. */
 internal fun List<Video>.forSourceFilter(filter: HomeContentSourceFilter): List<Video> = filter { filter.allows(it) }.spreadByService()
 
 // Bilibili wave-1 fetch (subs, trending, live); separate from loadFlowFeed().
-internal fun CoroutineScope.launchBilibiliWave1Feeds(
+private fun CoroutineScope.launchBilibiliWave1Feeds(
     subscriptionRepository: SubscriptionRepository,
     context: Context,
     filter: HomeContentSourceFilter,
@@ -157,4 +157,27 @@ internal fun List<Video>.spreadByService(): List<Video> {
         .flatMap { group -> group.mapIndexed { index, video -> video to (index + 0.5) / group.size } }
         .sortedBy { it.second }
         .map { it.first }
+}
+
+/** Non-YouTube home lane: wave-1 fetch, [filter] shaping. */
+internal class HomeSourceLane(
+    private val filter: HomeContentSourceFilter,
+    private val feeds: Deferred<BilibiliWave1Feeds>,
+) {
+    suspend fun discovery(youTube: List<Video>): List<Video> = youTube + feeds.await().viral
+
+    suspend fun subscriptions(youTube: List<Video>): List<Video> = youTube + feeds.await().subs
+
+    fun mix(videos: List<Video>): List<Video> = videos.shapedBy(filter)
+
+    fun backlog(videos: List<Video>): List<Video> = videos.onlyFrom(filter)
+}
+
+internal suspend fun CoroutineScope.launchHomeSourceLane(
+    subscriptionRepository: SubscriptionRepository,
+    context: Context,
+    preferences: PlayerPreferences,
+): HomeSourceLane {
+    val filter = preferences.homeContentSourceFilter.first()
+    return HomeSourceLane(filter, launchBilibiliWave1Feeds(subscriptionRepository, context, filter))
 }

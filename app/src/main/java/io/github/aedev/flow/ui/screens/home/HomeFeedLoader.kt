@@ -6,7 +6,6 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.HomeFeedCacheRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SubscriptionRepository
-import io.github.aedev.flow.data.local.homeContentSourceFilter
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.ChannelMemoryRepository
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
@@ -158,8 +157,7 @@ internal class HomeFeedLoader(
                     val wave1Queries = session.discoveryQueries.take(wave1QueryCount)
                     session.currentQueryIndex = wave1QueryCount
 
-                    val sourceFilter = playerPreferences.homeContentSourceFilter.first()
-                    val bilibiliFeeds = launchBilibiliWave1Feeds(subscriptionRepository, appContext, sourceFilter)
+                    val lane = launchHomeSourceLane(subscriptionRepository, appContext, playerPreferences)
                     val results =
                         traced(TRACE_WAVE1) {
                             supervisorScope {
@@ -201,8 +199,7 @@ internal class HomeFeedLoader(
                         }
 
                     val discoveryPairs = results.discovery
-                    val bilibili = bilibiliFeeds.await()
-                    val rawDiscovery = discoveryPairs.flatMap { it.second } + bilibili.viral
+                    val rawDiscovery = lane.discovery(discoveryPairs.flatMap { it.second })
                     val relatedFetch = results.related
                     val rawRelated = relatedFetch.candidates
 
@@ -274,7 +271,7 @@ internal class HomeFeedLoader(
                     val cooled = FlowNeuroEngine.cooledSubjects()
                     val lanes =
                         buildHomeFeedLanes(
-                            rawSubs = storedFeed.storedSubscriptionVideos(now) + bilibili.subs,
+                            rawSubs = lane.subscriptions(storedFeed.storedSubscriptionVideos(now)),
                             rawDiscovery = rawDiscovery,
                             rawMemory = rawMemory,
                             rawRelated = rawRelated,
@@ -312,8 +309,8 @@ internal class HomeFeedLoader(
                             totalInteractions = brain.totalInteractions,
                             laneMix = laneMix,
                         )
-                    val finalMix = mix.videos.shapedBy(sourceFilter)
-                    session.subsBacklog = mix.subsBacklog.onlyFrom(sourceFilter)
+                    val finalMix = lane.mix(mix.videos)
+                    session.subsBacklog = lane.backlog(mix.subsBacklog)
                     session.channelMemoryQuota = mix.quotas[FeedSource.CHANNEL_MEMORY] ?: 0
                     session.relatedPickIds.clear()
                     mix.sourceMix.items
