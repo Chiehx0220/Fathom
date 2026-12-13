@@ -23,8 +23,9 @@ const fill = (host) => {
         for (let n = 0; n < FILL_MAX && host.isConnected; n++) {
             const last = host.lastElementChild;
             const r = last?.getBoundingClientRect();
-            // No tail, hidden host, or covered.
+            // No tail, hidden host, covered, or settled tail.
             if (!r || !r.height || r.top >= innerHeight || r.left >= innerWidth) break;
+            if (!last.matches('.ghost, [inert]') && !last.closest('[inert]')) break;
             host.append(last.cloneNode(true));
         }
     });
