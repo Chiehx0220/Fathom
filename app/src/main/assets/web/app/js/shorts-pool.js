@@ -2,9 +2,14 @@
 import { api } from './api.js';
 import { P } from './player-state.js';
 const DETAIL_AHEAD = 2;
+// Stream plan cache cap (oldest first).
+const DETAIL_KEEP = 16;
 
+// Native media: `load()` frees decoder and fetch; engine elements: teardown on removal.
 const release = (element) => {
+    element.pause?.();
     element.removeAttribute('src');
+    if (element instanceof HTMLMediaElement) element.load();
     element.remove();
 };
 
@@ -12,7 +17,13 @@ export const shortsPool = () => {
     const details = new Map();
     const players = new Map();
     const detail = (id) => {
-        if (!details.has(id)) details.set(id, api.shortsPlay(id).catch((error) => { details.delete(id); throw error; }));
+        if (!details.has(id)) {
+            details.set(id, api.shortsPlay(id).catch((error) => { details.delete(id); throw error; }));
+            for (const old of details.keys()) {
+                if (details.size <= DETAIL_KEEP) break;
+                if (!players.has(old)) details.delete(old);
+            }
+        }
         return details.get(id);
     };
     const build = async (id) => {

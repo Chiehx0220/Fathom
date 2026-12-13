@@ -16,8 +16,8 @@ import { menu } from './menu.js';
 import { command, focus } from './focus.js';
 import { register } from './screens.js';
 import { remote } from './store.js';
-import { shelf, relatedList, button, link, pager as makePager } from './ui.js';
-import { $, t, tn, count, date, views, toast, copyText, followState, editGuard, h, icon, avatar, duration, description, related } from './util.js';
+import { shelf, relatedList, button, link, loading, pager as makePager } from './ui.js';
+import { $, t, tn, count, date, views, toast, shareLink, followState, editGuard, h, icon, avatar, duration, description, related } from './util.js';
 /** @type {MutationObserver | IntersectionObserver | null} */
 let observer = null;
 let downloadTimer = 0;
@@ -65,7 +65,8 @@ const loadComments = async (holder, service, url, scope, pagers) => {
         const body = await scope.api.comments(service, url, cursor);
         return { items: body.comments || [], next: body.nextPage, disabled: body.commentsDisabled };
     };
-    const note = (text) => holder.replaceChildren(h('h2', {}, t('comments')), h('p', { class: 'card-meta' }, text));
+    const note = (text, retry) => holder.replaceChildren(h('h2', {}, t('comments')), h('p', { class: 'card-meta comments-note' }, text),
+        ...(retry ? [button(t('try_again'), 'refresh', retry, 'primary')] : []));
     try {
         const first = await page(null);
         if (!scope.live()) return;
@@ -77,7 +78,10 @@ const loadComments = async (holder, service, url, scope, pagers) => {
         pagers.push(pager);
         holder.replaceChildren(h('h2', {}, t('comments')), list, pager.more);
     } catch (e) {
-        if (scope.live()) note(t('could_not_load_comments'));
+        if (scope.live()) note(t('could_not_load_comments'), () => {
+            holder.replaceChildren(h('h2', {}, t('comments')), loading());
+            loadComments(holder, service, url, scope, pagers);
+        });
     }
 };
 
@@ -179,14 +183,7 @@ const actionRow = (service, info, scope) => {
         toggle: rate,
     };
 
-    // navigator.share() gesture requirement (remote): copyText fallback.
-    const share = tool(t('share'), 'share', async () => {
-        const link = info.url;
-        if (navigator.share) {
-            try { await navigator.share({ title: info.title, url: link }); return; } catch (/** @type {any} */ e) { if (e?.name === 'AbortError') return; }
-        }
-        toast(await copyText(link) ? t('link_copied') : link);
-    }, 'share', 'tier-mid compact');
+    const share = tool(t('share'), 'share', () => shareLink(info.title, info.url), 'share', 'tier-mid compact');
     const playlist = tool(t('playlist'), 'playlist_play', () => playlistPicker(video), 'playlist', 'tier-mid');
 
     // Narrow overflow: More (<480px: playlist, share), lit when active.

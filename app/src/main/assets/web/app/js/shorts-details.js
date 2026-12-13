@@ -3,7 +3,7 @@ import { api } from './api.js';
 import { motion } from './layout.js';
 import { menu } from './menu.js';
 import { link, button as makeButton } from './ui.js';
-import { t, count, date, views, toast, copyText, avatar, h, description } from './util.js';
+import { t, count, date, views, toast, shareLink, avatar, h, description } from './util.js';
 // New reel: staggered ease-out entrance (WAAPI; replays per switch).
 const rise = (nodes) => {
     if (motion.still()) return;
@@ -55,7 +55,7 @@ export const shortsDetails = ({ reel, onComments, onDrop }) => {
     const like = tool('thumb_up', t('shorts_like'), () => flip(like, 'like'), 'like');
     const talk = tool('chat', t('comments'), () => onComments(), 'comments');
     const save = tool('bookmark', t('shorts_save'), () => flip(save, 'save'), 'save');
-    const share = tool('share', t('share'), () => copyText(reel().item.url).then((ok) => toast(t(ok ? 'link_copied' : 'could_not_save'))), 'share');
+    const share = tool('share', t('share'), () => shareLink(reel().info?.title || reel().item.title, reel().item.url), 'share');
     const more = tool('more_vert', t('more'), () => menu.open([
         { icon: 'not_interested', label: t('shorts_not_interested'), key: 'reel-not-interested', run: () => onDrop('not_interested', t('shorts_less')) },
         { icon: 'person_remove', label: t('shorts_block'), key: 'reel-block', run: () => onDrop('block', t('shorts_hidden')) },
@@ -73,8 +73,13 @@ export const shortsDetails = ({ reel, onComments, onDrop }) => {
         text: h('div', { class: 'reel-text' }, h('div', { class: 'reel-by' }, channel, subscribe), title, about),
         rail: h('div', { class: 'reel-actions' }, like.box, talk.box, save.box, share.box, more.box),
         paint,
-        // Double tap: like only.
-        like() { if (!like.button.classList.contains('primary')) flip(like, 'like'); },
+        commentsButton: talk.button,
+        // Double tap: like only; true on new like.
+        like() {
+            if (like.button.classList.contains('primary')) return false;
+            flip(like, 'like');
+            return true;
+        },
         commentsOpen(on) { talk.button.classList.toggle('primary', on); },
         // true: description was open.
         collapse() {

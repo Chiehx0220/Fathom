@@ -21,6 +21,7 @@ export const shortsComments = (scope, close) => {
         let live = true;
         const cleanups = [];
         return {
+            ...scope,
             live: () => live && scope.live(),
             dispose: (fn) => cleanups.push(fn),
             end: () => { live = false; cleanups.splice(0).forEach((fn) => fn()); },

@@ -222,6 +222,14 @@ export const copyText = async (text) => {
     return false;
 };
 
+// System share; copy fallback (gesture requirement, remote).
+export const shareLink = async (title, url) => {
+    if (navigator.share) {
+        try { await navigator.share({ title, url }); return; } catch (/** @type {any} */ e) { if (e?.name === 'AbortError') return; }
+    }
+    toast(await copyText(url) ? t('link_copied') : url);
+};
+
 // Description/comment text by ApiRenderer type (YouTube HTML, Bilibili plain); links in new tab.
 export const description = (text, type) => {
     const box = h('div');

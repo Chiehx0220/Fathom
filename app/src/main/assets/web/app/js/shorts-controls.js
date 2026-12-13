@@ -2,18 +2,29 @@
 import { loading, button } from './ui.js';
 import { local, t, h, icon, duration } from './util.js';
 const MUTE_KEY = 'ft.shortsMuted';
+// @mirrors SHORTS_FAST_FORWARD_SPEED
+const BOOST_RATE = 2;
 
 // media(): element on screen or null; onSeek(): viewer seek.
 export const shortsControls = ({ media, onSeek }) => {
     const bar = h('input', { type: 'range', class: 'reel-seek', min: 0, max: 1000, value: 0, 'aria-label': t('shorts_seek') });
     const clock = h('div', { class: 'reel-time', hidden: true });
     const flash = h('div', { class: 'reel-flash', 'aria-hidden': 'true' });
+    const boostBadge = h('div', { class: 'reel-boost', 'aria-hidden': 'true' }, icon('fast_forward'), `${BOOST_RATE}×`);
     const spinner = loading();
     spinner.classList.add('reel-spin');
     const unmute = h('button', { type: 'button', class: 'pill on reel-unmute', hidden: true }, icon('volume_off'), t('shorts_unmute'));
     const sound = button(t('shorts_mute'), 'volume_up', () => setMuted(!muted), 'round reel-glass', 'reel-sound');
     let muted = false;
     let scrubbing = false;
+    // Phone rate; press-and-hold boost.
+    let base = 1;
+    let boosted = false;
+    const rate = () => {
+        const element = media();
+        if (element) element.playbackRate = boosted ? BOOST_RATE : base;
+        boostBadge.classList.toggle('on', boosted);
+    };
 
     const fill = (fraction) => {
         bar.value = Math.round(fraction * 1000);
@@ -65,6 +76,7 @@ export const shortsControls = ({ media, onSeek }) => {
         bar,
         clock,
         flash,
+        boostBadge,
         spinner,
         unmute,
         sound,
@@ -83,11 +95,15 @@ export const shortsControls = ({ media, onSeek }) => {
             if (resume) element.play().catch(() => {}); else element.pause();
             mark('play_arrow', !resume);
         },
+        speed(value) { base = value > 0 ? value : 1; rate(); },
+        boost(on) { boosted = on; rate(); },
         seekBy: (seconds) => seekTo((media()?.currentTime || 0) + seconds),
         buffering(on) { spinner.hidden = !on; },
         position(position, duration) { if (!scrubbing && duration) fill(position / duration); },
         reset() {
             scrub(false);
+            boosted = false;
+            boostBadge.classList.remove('on');
             fill(0);
             flash.classList.remove('go', 'held');
             unmute.hidden = true;

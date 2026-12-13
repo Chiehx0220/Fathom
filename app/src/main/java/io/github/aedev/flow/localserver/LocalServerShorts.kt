@@ -109,12 +109,13 @@ internal class ReelDto(
     val channelName: String,
 )
 
-/** [enabled]: phone Shorts tab switch; [autoNext], [intervalSeconds] (0: off): phone playback mode. */
+/** [enabled]: phone tab switch; [autoNext], [intervalSeconds] (0: off): phone playback mode; [playbackSpeed]: phone Shorts rate. */
 @Serializable
 internal class ReelsDto(
     val enabled: Boolean,
     val autoNext: Boolean,
     val intervalSeconds: Int,
+    val playbackSpeed: Float,
     val items: List<ReelDto>,
 )
 
@@ -129,7 +130,7 @@ internal fun RequestContext.handleApiShorts(params: Query): ReelsDto {
     val context = dbHelper.appContext
     val preferences = localServerEntryPoint(context).playerPreferences()
     return runBlocking {
-        if (!preferences.effectiveShortsNavigationEnabled.first()) return@runBlocking ReelsDto(false, false, 0, emptyList())
+        if (!preferences.effectiveShortsNavigationEnabled.first()) return@runBlocking ReelsDto(false, false, 0, 1f, emptyList())
         dbHelper.ensureFlowNeuroInitialized()
         val mode = preferences.shortsPlaybackMode.first()
         val interval =
@@ -139,6 +140,7 @@ internal fun RequestContext.handleApiShorts(params: Query): ReelsDto {
             enabled = true,
             autoNext = mode == SHORTS_PLAYBACK_AUTO_NEXT || mode == SHORTS_PLAYBACK_AUTO_INTERVAL,
             intervalSeconds = interval,
+            playbackSpeed = preferences.shortsPlaybackSpeed.first(),
             items =
                 items.map {
                     ReelDto(

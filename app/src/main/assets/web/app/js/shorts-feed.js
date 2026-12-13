@@ -10,9 +10,12 @@ const REST_MS = 120;
 const LOCK_MS = 400;
 const MOMENTUM_MS = 150;
 const MIN_DELTA = 20;
+// Hold: delay; cancelling travel (scroll).
+const HOLD_MS = 450;
+const HOLD_SLOP = 10;
 
-// onSettle(index): swipe landed; onStep(delta): wheel.
-export const shortsFeed = ({ onSettle, onStep, onTap, onDoubleTap }) => {
+// onSettle(index): swipe landed; onStep(delta): wheel; onHold(on): press-and-hold.
+export const shortsFeed = ({ onSettle, onStep, onTap, onDoubleTap, onHold }) => {
     const el = h('div', { class: 'reel-feed', tabindex: '-1' });
     const slides = new Map();
     let at = 0;
@@ -65,8 +68,36 @@ export const shortsFeed = ({ onSettle, onStep, onTap, onDoubleTap }) => {
     // Gesture override of in-flight scroll.
     for (const type of ['touchstart', 'pointerdown']) el.addEventListener(type, () => { target = null; }, { passive: true });
 
+    // Hold end: trailing click swallowed.
+    let holdTimer = 0;
+    let holding = false;
+    let swallow = false;
+    /** @type {{ x: number, y: number } | null} */
+    let origin = null;
+    const endHold = () => {
+        clearTimeout(holdTimer);
+        origin = null;
+        if (!holding) return;
+        holding = false;
+        swallow = true;
+        onHold(false);
+    };
+    el.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || e.target.closest('button, a, input')) return;
+        origin = { x: e.clientX, y: e.clientY };
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => { holding = true; onHold(true); }, HOLD_MS);
+    });
+    el.addEventListener('pointermove', (e) => {
+        if (origin && !holding && Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > HOLD_SLOP) { clearTimeout(holdTimer); origin = null; }
+    });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(type, endHold);
+    // Long-press context menu suppressed.
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+
     let tapTimer = 0;
     el.addEventListener('click', (e) => {
+        if (swallow) { swallow = false; return; }
         if (e.target.closest('button, a')) return;
         if (tapTimer) {
             clearTimeout(tapTimer);

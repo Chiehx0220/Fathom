@@ -8,7 +8,7 @@ import { shortsFeed } from './shorts-feed.js';
 import { shortsSignals } from './shorts-signals.js';
 import { api } from './api.js';
 import { player } from './player.js';
-import { command } from './focus.js';
+import { command, focus } from './focus.js';
 import { menu } from './menu.js';
 import { register } from './screens.js';
 import { button, empty, failure } from './ui.js';
@@ -32,6 +32,7 @@ const stage = (scope) => {
     let reel = null; // { item, info, signals, events }
     let autoNext = false;
     let interval = 0;
+    let speed = 1;
     let fetching = false;
 
     const pool = shortsPool();
@@ -42,13 +43,14 @@ const stage = (scope) => {
         onSettle: (index) => show(index),
         onStep: (delta) => step(delta),
         onTap: () => { if (!details.collapse()) controls.toggle(); },
-        onDoubleTap: () => { details.like(); controls.mark('thumb_up'); },
+        onDoubleTap: () => { if (details.like()) controls.mark('thumb_up'); },
+        onHold: (on) => controls.boost(on),
     });
     const previous = button(t('shorts_prev'), icon('expand_more', 'up'), () => step(-1), 'round', 'reel-prev');
     const next = button(t('shorts_next'), 'expand_more', () => step(1), 'round', 'reel-next');
     const box = h('div', { class: 'reel' },
         h('div', { class: 'reel-view' },
-            h('div', { class: 'reel-screen' }, feed.el, controls.spinner, controls.flash, controls.unmute,
+            h('div', { class: 'reel-screen' }, feed.el, controls.spinner, controls.flash, controls.boostBadge, controls.unmute,
                 h('div', { class: 'reel-top' }, controls.sound), details.text, controls.clock, controls.bar)),
         details.rail,
         comments.el,
@@ -94,6 +96,8 @@ const stage = (scope) => {
         box.classList.toggle('talking', open);
         details.commentsOpen(open);
         if (reel) comments.load(reel.item.url);
+        // Keys: focus into panel, back to rail button.
+        if (document.body.dataset.input === 'keys') focus.select(open ? comments.el.querySelector('[data-f]') : details.commentsButton, { reveal: true });
         // Advance deferred while open (phone sheet parity).
         if (!open && autoNext && media?.ended) step(1);
     };
@@ -123,6 +127,7 @@ const stage = (scope) => {
         media = element;
         media.loop = !autoNext;
         media.muted = controls.muted;
+        controls.speed(speed);
         if (media.currentTime) media.currentTime = 0;
         listen('playing', () => { own.signals.playing(); controls.buffering(false); });
         listen('waiting', () => controls.buffering(true));
@@ -160,6 +165,8 @@ const stage = (scope) => {
         own.signals = shortsSignals(item.id, current);
         reel = own;
         lastId = item.id;
+        // Skipped reels released at once.
+        pool.keep([items[at - 1], item, items[at + 1]].filter(Boolean).map((near) => near.id));
         feed.select(items, at);
         const slide = feed.slide(item);
         slide.querySelector('.reel-error')?.remove();
@@ -198,8 +205,20 @@ const stage = (scope) => {
         e.preventDefault();
         e.stopImmediatePropagation();
     };
+    // Hidden tab: pause; resume if playing.
+    let heldByTab = false;
+    const visibility = () => {
+        if (document.hidden) {
+            heldByTab = !!media && !media.paused;
+            if (heldByTab) media.pause();
+        } else if (heldByTab) {
+            heldByTab = false;
+            media?.play().catch(() => {});
+        }
+    };
     addEventListener('keydown', keys, true);
     addEventListener('pagehide', leave);
+    document.addEventListener('visibilitychange', visibility);
     scope.dispose(() => {
         leave();
         pool.keep([]);
@@ -207,6 +226,7 @@ const stage = (scope) => {
         reel = null;
         view = null;
         removeEventListener('pagehide', leave);
+        document.removeEventListener('visibilitychange', visibility);
         removeEventListener('keydown', keys, true);
     });
 
@@ -224,6 +244,7 @@ const stage = (scope) => {
             items = body.items;
             autoNext = body.autoNext;
             interval = body.intervalSeconds * 1000;
+            speed = body.playbackSpeed || 1;
             show(Math.max(0, items.findIndex((item) => item.id === lastId)));
         },
     };
