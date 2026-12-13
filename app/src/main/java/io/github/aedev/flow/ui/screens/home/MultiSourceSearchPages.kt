@@ -15,5 +15,7 @@ internal class MultiSourceSearchPages(
 
     suspend fun queryOf(videoId: String) = pages.queryOf(videoId)
 
+    suspend fun forget(query: String) = pages.forget(query)
+
     suspend fun reset() = pages.reset()
 }
