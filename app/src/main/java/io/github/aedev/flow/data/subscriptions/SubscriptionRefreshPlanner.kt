@@ -1,8 +1,6 @@
 package io.github.aedev.flow.data.subscriptions
 
-import io.github.aedev.flow.data.innertube.ChannelLabel
 import io.github.aedev.flow.data.local.ChannelSubscription
-import io.github.aedev.flow.data.model.isYouTubeServiceId
 
 /**
  * Which channels the next subscription-feed refresh should actually hit.
@@ -18,10 +16,7 @@ data class SubscriptionRefreshPlan(
     val readAllTabs: Boolean = false,
     /** The group's channels the screen is showing; null for every subscription. */
     val scope: Set<String>? = null,
-    /** Service per planned channel (Bilibili: no YouTube RSS). */
-    val serviceIdByChannel: Map<String, Int> = emptyMap(),
-    /** Name + avatar of planned non-YouTube channels (videos come back without them). */
-    val labelByChannel: Map<String, ChannelLabel> = emptyMap(),
+    val services: ChannelServices = ChannelServices.NONE,
 ) {
     val isEmpty: Boolean get() = channelIds.isEmpty()
 
@@ -85,17 +80,12 @@ object SubscriptionRefreshPlanner {
         force: Boolean = false,
     ): SubscriptionRefreshPlan {
         if (subscriptions.isEmpty()) return SubscriptionRefreshPlan.NOTHING_TO_DO
-        val serviceIdByChannel = subscriptions.associate { it.channelId to it.serviceId }
-        val labelByChannel =
-            subscriptions
-                .filter { !it.serviceId.isYouTubeServiceId }
-                .associate { it.channelId to ChannelLabel(it.channelName, it.channelThumbnail) }
+        val services = ChannelServices.of(subscriptions)
         if (force) {
             return SubscriptionRefreshPlan(
                 channelIds = subscriptions.map { it.channelId },
                 isFullRefresh = true,
-                serviceIdByChannel = serviceIdByChannel,
-                labelByChannel = labelByChannel,
+                services = services,
             )
         }
 
@@ -103,8 +93,7 @@ object SubscriptionRefreshPlanner {
         return SubscriptionRefreshPlan(
             channelIds = stale.map { it.channelId },
             isFullRefresh = stale.size == subscriptions.size,
-            serviceIdByChannel = serviceIdByChannel,
-            labelByChannel = labelByChannel,
+            services = services,
         )
     }
 

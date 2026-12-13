@@ -196,9 +196,10 @@ class SubscriptionRefreshPlannerTest {
 
         val plan = SubscriptionRefreshPlanner.plan(listOf(bilibili, youtube), now)
 
-        assertEquals(setOf("455557356"), plan.labelByChannel.keys)
-        assertEquals("https://i0.hdslb.com/a.jpg", plan.labelByChannel.getValue("455557356").avatarUrl)
-        assertEquals("Channel 455557356", plan.labelByChannel.getValue("455557356").name)
+        val labels = plan.services.labelByChannel
+        assertEquals(setOf("455557356"), labels.keys)
+        assertEquals("https://i0.hdslb.com/a.jpg", labels.getValue("455557356").avatarUrl)
+        assertEquals("Channel 455557356", labels.getValue("455557356").name)
     }
 
     @Test

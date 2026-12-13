@@ -13,7 +13,7 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.isYouTubeServiceId
 import io.github.aedev.flow.data.subscriptions.BilibiliSubscriptionFeed
 import io.github.aedev.flow.data.subscriptions.ChannelRssParser
-import io.github.aedev.flow.data.subscriptions.SubscriptionFeedRepository
+import io.github.aedev.flow.data.subscriptions.NonYouTubeFeedSeed
 import java.util.concurrent.TimeUnit
 
 /** Non-YouTube background check: full channel-tab fetch, [MIN_CHECK_INTERVAL_MS] floor (risk control). */
@@ -26,7 +26,7 @@ internal object NonYouTubeChannelCheck {
     interface Dependencies {
         fun bilibiliSubscriptionFeed(): BilibiliSubscriptionFeed
 
-        fun subscriptionFeedRepository(): SubscriptionFeedRepository
+        fun nonYouTubeFeedSeed(): NonYouTubeFeedSeed
     }
 
     /** Null for YouTube (worker RSS path). */
@@ -59,7 +59,7 @@ internal object NonYouTubeChannelCheck {
         val latestVideo = videos.firstOrNull() ?: return emptyList()
 
         // No Bilibili shorts.
-        dependencies.subscriptionFeedRepository().seedFromNotificationCheck(videos)
+        dependencies.nonYouTubeFeedSeed().seed(videos)
 
         val newVideos = newVideosSince(videos, subscription.lastVideoId)
         repository.updateChannelLatestVideo(subscription.channelId, latestVideo.id)

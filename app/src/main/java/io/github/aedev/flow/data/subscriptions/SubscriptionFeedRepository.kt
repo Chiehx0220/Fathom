@@ -191,8 +191,7 @@ class SubscriptionFeedRepository
             rssSubscriptionService
                 .fetchSubscriptionVideos(
                     channelIds = plan.channelIds,
-                    serviceIdByChannel = plan.serviceIdByChannel,
-                    labelByChannel = plan.labelByChannel,
+                    services = plan.services,
                     knownVideoIds = if (plan.isFullRefresh) emptySet() else cachedRows.mapTo(HashSet()) { it.videoId },
                     storedReelVerdicts = trustedReelVerdicts(cachedRows, lastFeedFetchAt),
                     readAllTabs = plan.readAllTabs,
@@ -369,20 +368,6 @@ class SubscriptionFeedRepository
             Log.d(TAG, "Seeded ${rows.size} row(s) for $channelId from the notification check")
         }
 
-        /** [seedFromNotificationCheck] for services without RSS (Bilibili): rows already resolved via channel tabs. */
-        suspend fun seedFromNotificationCheck(videos: List<Video>) {
-            if (videos.isEmpty()) return
-            val now = System.currentTimeMillis()
-            val cutoff = now - SUBSCRIPTION_CACHE_WINDOW_MS
-            val rows = videos.filter { it.timestamp > cutoff }.map { it.toEntity(now) }
-            if (rows.isEmpty()) return
-
-            withContext(PerformanceDispatcher.diskIO) {
-                cacheDao.insertSubscriptionFeedIfAbsent(rows)
-            }
-            Log.d(TAG, "Seeded ${rows.size} row(s) from the non-YouTube notification check")
-        }
-
         /** The feed's stored copy of [videoId], or null when the feed has never seen it. */
         suspend fun hasCachedFeed(): Boolean = withContext(PerformanceDispatcher.diskIO) { cacheDao.getSubscriptionFeedCount() > 0 }
 
@@ -495,7 +480,7 @@ class SubscriptionFeedRepository
             return true
         }
 
-        private companion object {
+        internal companion object {
             const val TAG = "SubsFeedRepo"
             const val SUBSCRIPTION_FEED_LOOKBACK_DAYS = 60L
             const val SUBSCRIPTION_CACHE_WINDOW_MS = SUBSCRIPTION_FEED_LOOKBACK_DAYS * 24L * 60L * 60L * 1000L
@@ -542,7 +527,7 @@ private fun SubscriptionFeedEntity.toVideo() =
         isScheduledLive = isUpcoming && isLive && timestamp > System.currentTimeMillis(),
     )
 
-private fun Video.toEntity(
+internal fun Video.toEntity(
     cachedAtMillis: Long,
     feedChannelId: String = "",
 ) = SubscriptionFeedEntity(

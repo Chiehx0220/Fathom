@@ -1,7 +1,5 @@
 package io.github.aedev.flow.data.backup
 
-import io.github.aedev.flow.bilibili.BILIBILI_SERVICE_ID
-import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.local.ChannelSubscription
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -89,8 +87,8 @@ object NewPipeSubscriptionCodec {
         val items =
             subscriptions.mapNotNull { subscription ->
                 val (serviceId, url) =
-                    if (subscription.serviceId == BILIBILI_SERVICE_ID) {
-                        BILIBILI_SERVICE_ID to "https://space.bilibili.com/${subscription.channelId.trim()}"
+                    if (subscription.serviceId == NewPipeBilibili.SERVICE_ID) {
+                        NewPipeBilibili.SERVICE_ID to NewPipeBilibili.url(subscription.channelId)
                     } else {
                         YOUTUBE_SERVICE_ID to (channelUrl(subscription.channelId) ?: return@mapNotNull null)
                     }
@@ -113,7 +111,7 @@ object NewPipeSubscriptionCodec {
     private fun refFor(item: ImportItem): NewPipeChannelRef? =
         when (item.serviceId) {
             YOUTUBE_SERVICE_ID -> parseChannelUrl(item.url)
-            BILIBILI_SERVICE_ID -> BilibiliRef.midOfLink(item.url)?.let(NewPipeChannelRef::Bilibili)
+            NewPipeBilibili.SERVICE_ID -> NewPipeBilibili.ref(item.url)
             else -> null
         }
 
