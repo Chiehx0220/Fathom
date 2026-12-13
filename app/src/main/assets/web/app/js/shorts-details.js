@@ -4,11 +4,11 @@ import { motion } from './layout.js';
 import { menu } from './menu.js';
 import { link, button as makeButton } from './ui.js';
 import { t, count, date, views, toast, copyText, avatar, h, description } from './util.js';
-// New reel: staggered spring entrance (WAAPI; replays per switch).
+// New reel: staggered ease-out entrance (WAAPI; replays per switch).
 const rise = (nodes) => {
     if (motion.still()) return;
     nodes.forEach((node, i) => node.animate?.([{ opacity: 0, translate: '0 28px', scale: 0.85 }, {}],
-        { duration: 480, delay: i * 45, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)', fill: 'backwards' }));
+        { duration: 480, delay: i * 45, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'backwards' }));
 };
 
 // Rail entry: round button, caption.

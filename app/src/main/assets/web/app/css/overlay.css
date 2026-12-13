@@ -1,6 +1,6 @@
 /* Floating layers: toast, options menu, remote pointer, connection banner, key hints. */
 #layer { position: relative; z-index: 3000; }
-.toast { position: fixed; left: 50%; bottom: 90px; z-index: var(--z-toast); width: max-content; max-width: 88vw; padding: 12px 22px; border-radius: 22px; background: var(--s3); color: var(--fg); font-weight: 500; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); opacity: 0; pointer-events: none; transform: translate(-50%, 48px); transition: opacity 0.2s, transform 0.5s var(--spring); }
+.toast { position: fixed; left: 50%; bottom: 90px; z-index: var(--z-toast); width: max-content; max-width: 88vw; padding: 12px 22px; border-radius: 22px; background: var(--s3); color: var(--fg); font-weight: 500; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); opacity: 0; pointer-events: none; transform: translate(-50%, 48px); transition: opacity 0.2s, transform 0.5s var(--ease); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.actionable.show { pointer-events: auto; }
 .toast-undo { margin-left: 18px; padding: 0; border: 0; background: none; color: var(--acc); font: inherit; font-weight: 500; }
@@ -11,7 +11,7 @@
 .menu-panel.wide { left: 50%; top: 50%; width: min(460px, 92vw); max-height: 86vh; overflow: auto; transform: translate(-50%, -50%); }
 /* Open. */
 .menu-scrim { transition: opacity 0.18s; }
-.menu-panel { transition: opacity 0.16s, scale 0.45s var(--spring); }
+.menu-panel { transition: opacity 0.16s, scale 0.45s var(--ease); }
 @starting-style {
   .menu-scrim { opacity: 0; }
   .menu-panel { opacity: 0; scale: 0.8; }
@@ -62,7 +62,7 @@ body[data-input="keys"] .confirm-acts .btn.sel { box-shadow: 0 0 0 3px var(--s3)
 /* Profile avatar, switch cover. */
 .pavatar { --pa: var(--acc); --pc: var(--on-acc); width: 32px; height: 32px; display: grid; flex: none; place-items: center; border-radius: 50%; background: var(--pa); color: var(--pc); font-size: 15px; font-weight: 500; line-height: 1; }
 .pbtn { padding: 0; background: none; }
-.pbtn .pavatar { width: 36px; height: 36px; }
+.pbtn .pavatar { width: 42px; height: 42px; }
 .switching { position: fixed; inset: 0; z-index: var(--z-top); display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px; padding: 24px; overflow-y: auto; background: var(--bg); text-align: center; }
 .switching > .notice { flex: none; width: 100%; padding-top: 0; }
 .switching .notice-info { text-align: left; }

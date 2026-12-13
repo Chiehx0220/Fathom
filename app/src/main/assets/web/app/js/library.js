@@ -73,6 +73,7 @@ const LIBRARY_LISTS = {
 };
 
 register('library', {
+    calmReturn: true,
     skeleton: (params) => {
         const tab = LIBRARY_TABS.some((t) => t[0] === params.tab) ? params.tab : 'history';
         const wide = layout.current() === 'grid';

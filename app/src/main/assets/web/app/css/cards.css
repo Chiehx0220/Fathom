@@ -1,5 +1,5 @@
 /* Video cards, list rows, shared pieces. */
-.card { position: relative; display: block; color: inherit; outline: none; transition: scale 0.45s var(--spring); }
+.card { position: relative; display: block; color: inherit; outline: none; transition: scale 0.45s var(--ease); }
 .thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius); background: var(--s2); transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease); }
 .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.25s; }
 .thumb img:not(.ld) { opacity: 0; }

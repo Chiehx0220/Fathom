@@ -1,4 +1,4 @@
-// No-reload router: screen = { render(root, params, scope), skeleton?(params, scope), keepFor?(params), ready? }.
+// No-reload router: screen = { render(root, params, scope), skeleton?(params, scope), keepFor?(params), calmReturn?, ready? }.
 import { api } from './api.js';
 import { player } from './player.js';
 import { screens } from './screens.js';
@@ -159,14 +159,18 @@ const build = async (root) => {
 // Same screen, other tab or filter (watch: morph instead).
 const sameScreen = (name) => name === route.name && name !== 'watch';
 
+// `calmReturn` screens: fresh data on return, no entrance replay.
+const visited = new Set();
+
 const swap = () => {
     const reload = fresh;
     const { name, params } = parse();
-    const calm = !!current && sameScreen(name);
+    const screen = screens[name] || screens.home;
+    const calm = (!!current && sameScreen(name)) || (!!screen.calmReturn && visited.has(name));
+    visited.add(name);
     $('#screen').classList.toggle('calm', calm);
     $('#screen').dataset.dir = calm && tabStep ? (tabStep > 0 ? 'next' : 'prev') : '';
     tabStep = 0;
-    const screen = screens[name] || screens.home;
     const key = name + '?' + Object.keys(params).sort().map((k) => k + '=' + params[k]).join('&');
     if (current) {
         focus.remember();
