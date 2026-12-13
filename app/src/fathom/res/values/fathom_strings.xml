@@ -251,4 +251,7 @@
     <string name="stream_client_automatic_desc">Fathom\'s own order, best for most people</string>
     <string name="stream_client_visionos_desc">The client Fathom already asks first</string>
     <string name="stream_client_android_vr_desc">Often stops a minute in, then Fathom switches client</string>
+    <string name="recognition_file_unreadable">This file has no audio Fathom can read.</string>
+    <string name="update_failed_signature">This update is signed with a different key than your copy of Fathom, so Android cannot install it over it. Back up your data, uninstall this copy, then install the update from the release page.</string>
+    <string name="update_failed_conflict">Android refused the update because it conflicts with your copy of Fathom, usually because they are signed with different keys.</string>
 </resources>
