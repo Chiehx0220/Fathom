@@ -8,7 +8,6 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.R
-import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.engagement.LikedMediaUseCase
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -496,26 +495,17 @@ class PlaylistDetailViewModel
         }
 
         private suspend fun loadRemotePlaylist() {
-            val isSeries = BilibiliRef.Series.ofId(playlistId) != null
+            val pages = PlaylistPages(context, playlistRepository, playlistId)
             // A downloaded playlist shows from the device at once, and stays that way without a network.
             val offline = collections.offline(playlistId)?.takeIf { it.videos.isNotEmpty() }
             if (offline != null) {
                 showOffline(offline)
                 // The live list replaces the download only once it is whole, so the list never shrinks.
-                if (NetworkState.isOnline(context)) {
-                    val live = if (isSeries) bilibiliPlaylistPage(context, playlistId) else playlistRepository.complete(playlistId)
-                    live?.let(remote::start)
-                }
+                if (NetworkState.isOnline(context)) pages.complete()?.let(remote::start)
                 return
             }
-            val first =
-                if (isSeries) {
-                    null
-                } else {
-                    playlistRepository.cachedComplete(playlistId)?.let { Result.success(it) }
-                        ?: playlistRepository.firstPageResult(playlistId)
-                }
-            val page = if (isSeries) bilibiliPlaylistPage(context, playlistId) else first?.getOrNull()
+            val first = pages.first()
+            val page = first.getOrNull()
             if (page != null) {
                 remote.start(page)
                 val sorted =
@@ -545,7 +535,7 @@ class PlaylistDetailViewModel
                 return
             }
 
-            val refusal = first?.exceptionOrNull() as? YouTubeAlertException
+            val refusal = first.exceptionOrNull() as? YouTubeAlertException
             _uiState.update {
                 it.copy(
                     isLoading = false,

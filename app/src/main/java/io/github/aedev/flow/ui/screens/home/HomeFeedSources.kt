@@ -1,7 +1,5 @@
 package io.github.aedev.flow.ui.screens.home
 
-import io.github.aedev.flow.bilibili.BILIBILI_SERVICE_ID
-import io.github.aedev.flow.bilibili.serviceIdOfVideo
 import io.github.aedev.flow.data.local.HomeFeedCacheFilters
 import io.github.aedev.flow.data.local.HomeFeedCacheRepository
 import io.github.aedev.flow.data.local.LikedVideosRepository
@@ -199,11 +197,7 @@ class HomeFeedSources
             return (
                 relatedSemaphore.withPermit {
                     withTimeoutOrNull(RELATED_FETCH_TIMEOUT_MS) {
-                        if (serviceIdOfVideo(seedId) == BILIBILI_SERVICE_ID) {
-                            sources.forService(BILIBILI_SERVICE_ID)?.related(seedId).orEmpty()
-                        } else {
-                            repository.getRelatedCandidates(seedId, forFeed = true)
-                        }
+                        sources.relatedOrNull(seedId) ?: repository.getRelatedCandidates(seedId, forFeed = true)
                     } ?: emptyList()
                 }
             ).also {

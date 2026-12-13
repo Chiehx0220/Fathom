@@ -36,11 +36,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import io.github.aedev.flow.R
-import io.github.aedev.flow.data.local.HomeContentSourceFilter
 import io.github.aedev.flow.data.local.HomeFeedColumns
 import io.github.aedev.flow.data.local.PlayerPreferences
-import io.github.aedev.flow.data.local.exploreSource
-import io.github.aedev.flow.data.local.setExploreSource
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.innertube.pages.explore.ExploreSectionKind
 import io.github.aedev.flow.ui.OnTabReselected
@@ -52,9 +49,7 @@ import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBar
 import io.github.aedev.flow.ui.components.rememberFeedGridLayout
 import io.github.aedev.flow.ui.components.shared.FlowChoice
 import io.github.aedev.flow.ui.components.shared.FlowChoiceDialog
-import io.github.aedev.flow.ui.components.shared.FlowErrorState
 import io.github.aedev.flow.ui.components.shared.LocalDpadNavigation
-import io.github.aedev.flow.ui.screens.home.HomeContentSourceFilterChip
 import io.github.aedev.flow.utils.RegionCatalog
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -80,19 +75,11 @@ fun CategoriesScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     val preferences = remember(context) { PlayerPreferences(context) }
     val columnPreference by preferences.homeFeedColumns.collectAsStateWithLifecycle(HomeFeedColumns.AUTO)
-    val exploreSource by preferences.exploreSource.collectAsStateWithLifecycle(HomeContentSourceFilter.YOUTUBE)
-    val isBilibili = exploreSource == HomeContentSourceFilter.BILIBILI
-    val scope = rememberCoroutineScope()
-    val sourceChip: @Composable () -> Unit = {
-        HomeContentSourceFilterChip(
-            selected = exploreSource,
-            options = ExploreSources,
-            onSelect = { source -> scope.launch { preferences.setExploreSource(source) } },
-        )
-    }
+    val explore = rememberExploreSource(preferences)
 
     val selectedPage = CATEGORY_TABS.indexOfFirst { it.destination == uiState.selected }.coerceAtLeast(0)
     val pagerState = rememberPagerState(initialPage = selectedPage) { CATEGORY_TABS.size }
+    val scope = rememberCoroutineScope()
     val shelfStates = rememberPageGridStates()
     val gridStates = rememberPageGridStates()
 
@@ -125,7 +112,7 @@ fun CategoriesScreen(
                 title = uiState.openShelfTitle ?: stringResource(R.string.categories_title),
                 onBack = uiState.openShelfTitle?.let { { viewModel.closeShelf() } },
                 actions = {
-                    if (!isBilibili) {
+                    if (!explore.isBilibili) {
                         IconButton(onClick = { showRegionDialog = true }) {
                             Icon(
                                 imageVector = Icons.Outlined.Language,
@@ -152,14 +139,8 @@ fun CategoriesScreen(
         contentWindowInsets = WindowInsets(0.dp),
     ) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            if (isBilibili) {
-                BilibiliExploreContent(
-                    onVideoClick = onVideoClick,
-                    columnPreference = columnPreference,
-                    isListView = uiState.isListView,
-                    sourceChip = sourceChip,
-                    modifier = Modifier.weight(1f),
-                )
+            if (explore.isBilibili) {
+                BilibiliExploreContent(onVideoClick, columnPreference, uiState.isListView, explore.chip, Modifier.weight(1f))
                 return@Column
             }
             if (uiState.openShelfTitle == null) {
@@ -170,7 +151,7 @@ fun CategoriesScreen(
                         scope.launch { pagerState.animateScrollToPage(page) }
                     },
                     modifier = Modifier.padding(vertical = ChipRowVerticalPadding),
-                    leading = sourceChip,
+                    leading = explore.chip,
                 )
                 CategorySubTabMenu(
                     subTabs = uiState.subTabs,
@@ -237,5 +218,4 @@ private fun rememberPageGridStates(): List<LazyGridState> =
     }
 
 private val ChipRowVerticalPadding = 4.dp
-private val ExploreSources = listOf(HomeContentSourceFilter.YOUTUBE, HomeContentSourceFilter.BILIBILI)
 private val RegionDialogMaxHeight = 260.dp

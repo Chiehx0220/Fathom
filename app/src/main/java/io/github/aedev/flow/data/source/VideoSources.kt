@@ -1,11 +1,13 @@
 package io.github.aedev.flow.data.source
 
+import io.github.aedev.flow.bilibili.BILIBILI_SERVICE_ID
 import io.github.aedev.flow.bilibili.serviceIdOfVideo
 import io.github.aedev.flow.content.ServiceIds
 import io.github.aedev.flow.data.local.HomeContentSourceFilter
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.homeContentSourceFilter
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.model.isBilibiliServiceId
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -47,4 +49,8 @@ class VideoSources(
     ): VideoSource? = forService(serviceIdOfVideo(videoId, savedServiceId))
 
     fun forVideo(video: Video): VideoSource? = forVideo(video.id, video.serviceId)
+
+    /** Non-YouTube related lane; null for YouTube ids. */
+    suspend fun relatedOrNull(videoId: String): List<Video>? =
+        if (serviceIdOfVideo(videoId).isBilibiliServiceId) forService(BILIBILI_SERVICE_ID)?.related(videoId).orEmpty() else null
 }
