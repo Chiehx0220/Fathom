@@ -78,6 +78,7 @@ private class LocalServerHome(
             channelMemory = graph.channelMemory(),
             chipFeeds = graph.chipFeeds(),
             snapshotRecorder = graph.snapshotRecorder(),
+            laneYield = graph.laneYield(),
             neighbourChannels = graph.neighbourChannels(),
             memoryGauges = graph.memoryGauges(),
             deviceTier = graph.deviceTier(),

@@ -49,6 +49,7 @@ import io.github.aedev.flow.platform.memory.DeviceTier
 import io.github.aedev.flow.platform.memory.MemoryGauges
 import io.github.aedev.flow.player.WatchedSuggestions
 import io.github.aedev.flow.ui.screens.home.HomeFeedSources
+import io.github.aedev.flow.ui.screens.home.HomeLaneYieldRecorder
 import io.github.aedev.flow.ui.screens.home.HomeSnapshotRecorder
 import io.github.aedev.flow.ui.screens.home.chips.HomeChipFeeds
 import io.github.aedev.flow.ui.screens.notes.NoteBackfill
@@ -106,6 +107,8 @@ internal interface LocalServerEntryPoint {
     fun chipFeeds(): HomeChipFeeds
 
     fun snapshotRecorder(): HomeSnapshotRecorder
+
+    fun laneYield(): HomeLaneYieldRecorder
 
     fun neighbourChannels(): NeighbourChannelsRepository
 
