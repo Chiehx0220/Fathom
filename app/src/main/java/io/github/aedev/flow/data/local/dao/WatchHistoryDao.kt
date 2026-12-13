@@ -4,11 +4,6 @@ import androidx.room.*
 import io.github.aedev.flow.data.local.entity.WatchHistoryEntity
 import kotlinx.coroutines.flow.Flow
 
-data class WatchedVideoIdentity(
-    val videoId: String,
-    val serviceId: Int,
-)
-
 @Dao
 interface WatchHistoryDao {
     // ── Writes ──────────────────────────────────────────────────────────────
@@ -180,9 +175,6 @@ interface WatchHistoryDao {
      */
     @Query("SELECT videoId FROM watch_history WHERE isMusic = 0 AND isLocal = 0")
     suspend fun getAllWatchedVideoIds(): List<String>
-
-    @Query("SELECT videoId, serviceId FROM watch_history WHERE isMusic = 0 AND isLocal = 0")
-    suspend fun getAllWatchedVideoIdentities(): List<WatchedVideoIdentity>
 
     /** Every Short with progress; which of them count as watched is [WatchedThreshold.isWatched]'s call. */
     @Query(

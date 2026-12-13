@@ -12,7 +12,6 @@ import io.github.aedev.flow.bilibili.serviceIdOfVideo
 import io.github.aedev.flow.data.local.dao.WatchHistoryDao
 import io.github.aedev.flow.data.local.dao.WatchProgress
 import io.github.aedev.flow.data.local.dao.WatchProgressFingerprint
-import io.github.aedev.flow.data.local.dao.WatchedVideoIdentity
 import io.github.aedev.flow.data.local.entity.WatchHistoryEntity
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.profile.StoreScope
@@ -214,12 +213,6 @@ class ViewHistory private constructor(
     ) {
         dao.updateProgress(videoId, position, duration, System.currentTimeMillis())
     }
-
-    /** Bare IDs of watched non-music non-local videos (progress > 0). */
-    suspend fun getAllWatchedVideoIds(): Set<String> = dao.getAllWatchedVideoIds().toHashSet()
-
-    suspend fun getAllWatchedVideoIdentities(): List<WatchedVideoIdentity> =
-        dao.getAllWatchedVideoIdentities().map { it.copy(serviceId = serviceIdOfVideo(it.videoId, it.serviceId)) }
 
     /**
      * Create-or-touch a history entry **without** overwriting an already-saved
