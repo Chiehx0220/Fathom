@@ -37,50 +37,44 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **118** (1145 changed lines). New files: **317**.
+- Modified upstream files: **117** (973 changed lines). New files: **324**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
 | ui/screens/home/chips/HomeChipFeeds.kt | 32 | 34 |
-| ui/screens/categories/CategoriesScreen.kt | 35 | 7 |
 | data/local/SubscriptionRecordCodec.kt | 22 | 15 |
 | data/video/downloader/resolve/DownloadStreamResolver.kt | 30 | 5 |
-| ui/screens/home/HomeViewModel.kt | 29 | 4 |
-| ui/screens/search/SearchViewModel.kt | 23 | 7 |
-| data/backup/NewPipeSubscriptionCodec.kt | 23 | 5 |
 | data/local/BackupRepository.kt | 18 | 10 |
-| ui/screens/playlists/PlaylistDetailViewModel.kt | 17 | 7 |
+| data/backup/NewPipeSubscriptionCodec.kt | 21 | 5 |
 | utils/ShareVideo.kt | 14 | 10 |
 | data/repository/YouTubeRepository.kt | 16 | 7 |
 | data/update/UpdateRepository.kt | 14 | 9 |
-| player/resolver/VideoPlaybackResolver.kt | 21 | 2 |
-| data/innertube/RssSubscriptionService.kt | 19 | 3 |
-| data/video/VideoDownloadOptionsLoader.kt | 22 | 0 |
+| ui/screens/home/HomeViewModel.kt | 19 | 4 |
 | data/local/ViewHistory.kt | 21 | 0 |
-| ui/components/videoplayer/settings/PlayerSettingsMainPage.kt | 18 | 3 |
 | ui/screens/player/PlaybackSessionApplier.kt | 21 | 0 |
-| ui/screens/channel/ChannelViewModel.kt | 16 | 4 |
-| ui/screens/home/HomeFeedSources.kt | 17 | 3 |
+| data/innertube/RssSubscriptionService.kt | 17 | 3 |
+| ui/screens/categories/CategoriesScreen.kt | 14 | 6 |
 | ui/screens/home/HomeScreen.kt | 16 | 4 |
+| ui/screens/channel/ChannelViewModel.kt | 14 | 4 |
 | data/local/dao/WatchHistoryDao.kt | 17 | 0 |
-| data/subscriptions/SubscriptionFeedRepository.kt | 17 | 0 |
-| player/EnhancedPlayerManager.kt | 16 | 1 |
-| data/subscriptions/SubscriptionRefreshPlanner.kt | 15 | 0 |
-| ui/screens/channel/ChannelTabController.kt | 12 | 3 |
+| player/EnhancedPlayerManager.kt | 14 | 1 |
 | ui/screens/player/effects/PlayerLoadEffects.kt | 13 | 2 |
 | data/update/GitHubRelease.kt | 7 | 7 |
 | ui/FlowNavigation.kt | 7 | 7 |
-| ui/screens/home/HomeFeedLoader.kt | 9 | 5 |
+| ui/screens/home/HomeFeedSources.kt | 11 | 3 |
 | ui/screens/player/PlayerSecondaryMetadataLoader.kt | 10 | 4 |
+| player/resolver/VideoPlaybackResolver.kt | 10 | 2 |
+| ui/screens/playlists/PlaylistDetailViewModel.kt | 6 | 6 |
 | data/local/HomeFeedCacheRepository.kt | 9 | 2 |
 | data/video/VideoDownloadManager.kt | 9 | 2 |
 | ui/FlowApp.kt | 2 | 9 |
 | ui/screens/channel/ChannelContent.kt | 7 | 4 |
+| ui/screens/home/HomeFeedLoader.kt | 6 | 5 |
 | ui/screens/player/WatchSessionTracker.kt | 8 | 3 |
+| ui/screens/search/SearchViewModel.kt | 9 | 2 |
 | data/local/LikedVideosRepository.kt | 9 | 1 |
 | data/local/entity/VideoEntity.kt | 7 | 3 |
 | ui/screens/onboarding/ImportStep.kt | 7 | 3 |
-| ui/screens/player/content/PlayerErrorPanel.kt | 7 | 3 |
 | ui/screens/player/dialogs/PlayerDialogsContainer.kt | 7 | 3 |
 | utils/ThumbnailUrlResolver.kt | 6 | 4 |
 | data/local/WatchHistoryJson.kt | 2 | 7 |
@@ -90,18 +84,24 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | sync/merge/CollectionMergers.kt | 4 | 4 |
 | ui/PlayerNavigation.kt | 5 | 3 |
 | ui/screens/player/PlaybackPreparer.kt | 6 | 2 |
+| ui/screens/player/content/PlayerErrorPanel.kt | 4 | 4 |
 | ui/screens/player/effects/WatchProgressSaveEffect.kt | 6 | 2 |
 | utils/YouTubeLink.kt | 8 | 0 |
 | data/local/migrations/Migrations.kt | 7 | 0 |
 | data/video/downloader/work/DownloadTransfer.kt | 7 | 0 |
 | player/stream/InnerTubeVideoStreamExtractor.kt | 7 | 0 |
+| ui/components/videoplayer/settings/PlayerSettingsMainPage.kt | 5 | 2 |
 | ui/screens/player/PlaybackLoadController.kt | 6 | 1 |
+| data/subscriptions/SubscriptionFeedRepository.kt | 4 | 2 |
 | sync/mapping/SimpleMappers.kt | 6 | 0 |
 | ui/AppHooks.kt | 2 | 4 |
-| ui/components/videoplayer/settings/PlayerSettingsSheet.kt | 6 | 0 |
 | ui/screens/channel/ChannelCommunityController.kt | 5 | 1 |
 | ui/screens/home/HomeFeedCache.kt | 5 | 1 |
-| ... 58 more, each small | | |
+| ui/screens/subscriptions/SubscriptionsFeedContent.kt | 4 | 2 |
+| data/model/Models.kt | 5 | 0 |
+| player/datasource/YouTubeHttpDataSource.kt | 3 | 2 |
+| player/error/VideoErrorMapper.kt | 5 | 0 |
+| ... 57 more, each small | | |
 
 ## FlowNeuro (Chinese text handling)
 
@@ -114,7 +114,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Bilibili (native client, mappers, player/paging glue)
 
-- Modified upstream files: **0** (0 changed lines). New files: **151**.
+- Modified upstream files: **0** (0 changed lines). New files: **153**.
 
 ## Local server (fork-only feature)
 
@@ -135,14 +135,14 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Tests
 
-- Modified upstream files: **17** (130 changed lines). New files: **95**.
+- Modified upstream files: **17** (131 changed lines). New files: **95**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
 | app/src/test/java/io/github/aedev/flow/data/update/GitHubReleaseTest.kt | 16 | 16 |
 | app/src/test/java/io/github/aedev/flow/platform/LauncherAliasManifestTest.kt | 14 | 3 |
 | app/src/test/java/io/github/aedev/flow/utils/ShareVideoTest.kt | 12 | 3 |
-| app/src/test/java/io/github/aedev/flow/data/subscriptions/SubscriptionRefreshPlannerTest.kt | 12 | 0 |
+| app/src/test/java/io/github/aedev/flow/data/subscriptions/SubscriptionRefreshPlannerTest.kt | 13 | 0 |
 | app/src/test/java/io/github/aedev/flow/data/repository/ChannelMetadataNeedTest.kt | 9 | 0 |
 | app/src/test/java/io/github/aedev/flow/ui/NavigationDestinationsTest.kt | 8 | 0 |
 | app/src/test/java/io/github/aedev/flow/data/shorts/ShortsStreamSelectionTest.kt | 5 | 0 |
