@@ -3,6 +3,7 @@ package io.github.aedev.flow.localserver
 import android.content.Context
 import io.github.aedev.flow.content.Page
 import io.github.aedev.flow.content.StreamInfo
+import io.github.aedev.flow.data.model.isBilibiliServiceId
 import io.github.aedev.flow.utils.youtubeVideoIdFromUrl
 
 /** Per-service lists, comments, streams; selected by [LocalServerSource]. */
@@ -63,8 +64,7 @@ internal interface LocalServerBackend {
     ): StreamInfo
 }
 
-internal fun backendFor(serviceId: Int): LocalServerBackend =
-    if (LocalServerBilibili.isBilibili(serviceId)) BilibiliBackend else YouTubeBackend
+internal fun backendFor(serviceId: Int): LocalServerBackend = if (serviceId.isBilibiliServiceId) BilibiliBackend else YouTubeBackend
 
 /** Native Bilibili client. */
 private object BilibiliBackend : LocalServerBackend {

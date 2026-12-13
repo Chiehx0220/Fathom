@@ -3,12 +3,12 @@ package io.github.aedev.flow.ui.screens.home
 import android.content.Context
 import io.github.aedev.flow.bilibili.BILIBILI_SERVICE_ID
 import io.github.aedev.flow.bilibili.serviceIdOfChannel
-import io.github.aedev.flow.bilibili.serviceIdOfVideo
 import io.github.aedev.flow.data.local.HomeContentSourceFilter
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.local.homeContentSourceFilter
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.model.isBilibili
 import io.github.aedev.flow.data.subscriptions.latestVideos
 import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.player.stream.BilibiliVideoMapper
@@ -53,8 +53,6 @@ internal data class BilibiliWave1Feeds(
     val viral: List<Video>,
 )
 
-internal fun Video.isBilibili(): Boolean = serviceIdOfVideo(id, serviceId) == BILIBILI_SERVICE_ID
-
 /** [pageOrigins] minus search label on trending/live cards. */
 internal fun pageOriginsWithBilibili(
     videos: List<Video>,
@@ -67,7 +65,7 @@ internal fun pageOriginsWithBilibili(
     val origins = pageOrigins(videos, sourceOf, seedTitles, queries, followed, neighbourPointers)
     val unsearched =
         videos
-            .filter { it.isBilibili() && it.id !in queries && origins[it.id]?.kind == HomeCardOrigin.Kind.SEARCH }
+            .filter { it.isBilibili && it.id !in queries && origins[it.id]?.kind == HomeCardOrigin.Kind.SEARCH }
             .mapTo(HashSet()) { it.id }
     return origins - unsearched
 }

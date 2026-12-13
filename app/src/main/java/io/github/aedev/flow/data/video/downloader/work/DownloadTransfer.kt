@@ -1,9 +1,9 @@
 package io.github.aedev.flow.data.video.downloader.work
 
 import android.util.Log
-import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.local.dao.DownloadDao
 import io.github.aedev.flow.data.local.entity.DownloadItemStatus
+import io.github.aedev.flow.data.repository.isYouTubeVideoId
 import io.github.aedev.flow.data.video.DownloadProgressUpdate
 import io.github.aedev.flow.data.video.VideoDownloadManager
 import io.github.aedev.flow.data.video.downloader.request.DownloadRequest
@@ -234,7 +234,7 @@ class DownloadTransfer
                 }
             }
             // SABR is YouTube-only: no fallback for a refused Bilibili URL.
-            if (BilibiliRef.isVideoId(request.videoId)) return FetchOutcome.Failed(FetchFailure.REFUSED)
+            if (!request.videoId.isYouTubeVideoId) return FetchOutcome.Failed(FetchFailure.REFUSED)
             return viaSabr(request, staging, itemId, trace)
         }
 

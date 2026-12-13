@@ -1,7 +1,6 @@
 package io.github.aedev.flow.ui.screens.player
 
 import android.util.Log
-import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.model.RelatedCollection
@@ -10,6 +9,7 @@ import io.github.aedev.flow.data.model.WatchRelatedPage
 import io.github.aedev.flow.data.recommendation.FeedExclusions
 import io.github.aedev.flow.data.repository.WatchRelatedPages
 import io.github.aedev.flow.data.repository.YouTubeRepository
+import io.github.aedev.flow.data.repository.isYouTubeVideoId
 import io.github.aedev.flow.innertube.models.response.PaidPromotionLabel
 import io.github.aedev.flow.innertube.models.response.VideoChapter
 import io.github.aedev.flow.innertube.models.response.VideoHeatmap
@@ -417,7 +417,7 @@ internal class PlayerSecondaryMetadataLoader(
                 // YouTube related feed: nothing for a Bilibili video.
                 // The watch page first, for its own order; the older lookup retries another client.
                 val fetched =
-                    if (BilibiliRef.isVideoId(videoId)) {
+                    if (!videoId.isYouTubeVideoId) {
                         null
                     } else {
                         withTimeoutOrNull(RELATED_FALLBACK_TIMEOUT_MS) {

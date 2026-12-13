@@ -3,7 +3,6 @@ package io.github.aedev.flow.ui.screens.player
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
-import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.local.CachedHomeVideo
 import io.github.aedev.flow.data.local.HomeFeedCacheRepository
 import io.github.aedev.flow.data.local.ViewHistory
@@ -11,6 +10,7 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.recommendation.InteractionType
 import io.github.aedev.flow.data.repository.YouTubeRepository
+import io.github.aedev.flow.data.repository.isYouTubeVideoId
 import io.github.aedev.flow.data.stats.VideoStatsRecorder
 import io.github.aedev.flow.data.stats.ViewEvent
 import io.github.aedev.flow.data.stats.ViewFormat
@@ -420,7 +420,7 @@ internal class WatchSessionTracker(
                         videoId = videoId,
                         candidates =
                             playerRelated.ifEmpty {
-                                if (BilibiliRef.isVideoId(videoId)) {
+                                if (!videoId.isYouTubeVideoId) {
                                     emptyList()
                                 } else {
                                     withTimeoutOrNull(RELATED_PREWARM_TIMEOUT_MS) {

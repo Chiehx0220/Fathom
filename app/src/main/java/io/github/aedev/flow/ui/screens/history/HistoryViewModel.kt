@@ -3,7 +3,6 @@ package io.github.aedev.flow.ui.screens.history
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.engagement.HiddenContent
 import io.github.aedev.flow.data.engagement.HiddenContentStore
 import io.github.aedev.flow.data.local.VideoHistoryEntry
@@ -14,6 +13,7 @@ import io.github.aedev.flow.data.local.entity.VideoEntity
 import io.github.aedev.flow.data.local.entity.WatchHistoryEntity
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.repository.YouTubeRepository
+import io.github.aedev.flow.data.repository.isYouTubeVideoId
 import io.github.aedev.flow.data.shorts.ShortsContentFilter
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueHandoff
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueSource
@@ -277,7 +277,7 @@ class HistoryViewModel
                         chunk.forEach { stub ->
                             try {
                                 // YouTube lookup cannot fill a Bilibili row.
-                                if (BilibiliRef.isVideoId(stub.videoId)) return@forEach
+                                if (!stub.videoId.isYouTubeVideoId) return@forEach
                                 val video = youTubeRepository.getVideo(stub.videoId) ?: return@forEach
                                 val entity = VideoEntity.fromDomain(video)
                                 videoDao.insertVideoOrIgnore(entity)

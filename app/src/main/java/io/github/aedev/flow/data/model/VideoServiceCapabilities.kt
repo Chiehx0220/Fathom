@@ -1,5 +1,6 @@
 package io.github.aedev.flow.data.model
 
+import io.github.aedev.flow.bilibili.BILIBILI_SERVICE_ID
 import io.github.aedev.flow.bilibili.serviceIdOfVideo
 import io.github.aedev.flow.content.ServiceIds
 import io.github.aedev.flow.player.stream.serviceSupportsBulletComments
@@ -14,6 +15,13 @@ val Video.isYouTube: Boolean
 /** [Video.isYouTube] for resolved serviceId. */
 val Int.isYouTubeServiceId: Boolean
     get() = this == ServiceIds.YOUTUBE
+
+/** [BILIBILI_SERVICE_ID] owner. */
+val Int.isBilibiliServiceId: Boolean
+    get() = this == BILIBILI_SERVICE_ID
+
+val Video.isBilibili: Boolean
+    get() = resolvedServiceId.isBilibiliServiceId
 
 /** Bulk-comment capability ([serviceSupportsBulletComments]). */
 val Video.supportsBulletComments: Boolean

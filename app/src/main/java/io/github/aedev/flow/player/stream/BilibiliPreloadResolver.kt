@@ -2,11 +2,10 @@ package io.github.aedev.flow.player.stream
 
 import android.content.Context
 import android.util.Log
-import io.github.aedev.flow.bilibili.BILIBILI_SERVICE_ID
 import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.model.Video
-import io.github.aedev.flow.data.model.resolvedServiceId
+import io.github.aedev.flow.data.model.isBilibili
 import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.player.stream.model.StreamType
 import io.github.aedev.flow.utils.NetworkState
@@ -24,7 +23,7 @@ internal object BilibiliPreloadResolver {
         video: Video,
         context: Context,
     ): ResolvedStreamData? {
-        if (video.resolvedServiceId != BILIBILI_SERVICE_ID || BilibiliRef.Live.ofId(video.id) != null) return null
+        if (!video.isBilibili || BilibiliRef.Live.ofId(video.id) != null) return null
         return try {
             resolve(video, context)
         } catch (e: CancellationException) {

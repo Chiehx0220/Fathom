@@ -6,6 +6,8 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.bilibili.BILIBILI_SERVICE_ID
 import io.github.aedev.flow.bilibili.BilibiliChannelSort
 import io.github.aedev.flow.bilibili.BilibiliRef
+import io.github.aedev.flow.bilibili.serviceIdOfChannel
+import io.github.aedev.flow.data.model.isBilibiliServiceId
 import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.innertube.pages.channel.ChannelTabKind
 import io.github.aedev.flow.utils.PerformanceDispatcher
@@ -20,7 +22,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** Open channel service by id shape (uploader id: all digits). */
 internal val ChannelUiState.serviceId: Int
-    get() = if (channelId?.let(BilibiliRef.Uploader::ofId) != null) BILIBILI_SERVICE_ID else 0
+    get() = serviceIdOfChannel(channelId.orEmpty(), 0)
 
 /** [ChannelViewModel] uploader page: native header/tabs as [ChannelTabState]. */
 internal class BilibiliChannelLoader(
@@ -31,7 +33,7 @@ internal class BilibiliChannelLoader(
     private val onLoaded: (channelId: String, firstTab: ChannelTabKind?) -> Unit,
 ) {
     private val native = BilibiliNativeChannelController(scope) { bilibiliApi(appContext) }
-    private val isBilibiliOpen get() = uiState.value.serviceId == BILIBILI_SERVICE_ID
+    private val isBilibiliOpen get() = uiState.value.serviceId.isBilibiliServiceId
 
     /** Active tab loader: Bilibili or [youTube]. */
     fun tabLoader(youTube: ChannelTabLoader): ChannelTabLoader = if (isBilibiliOpen) native else youTube
@@ -52,7 +54,7 @@ internal class BilibiliChannelLoader(
     /** Active tab states: Bilibili or [youTube] (content filters applied upstream). */
     fun tabStates(youTube: Flow<Map<ChannelTabKind, ChannelTabState>>): Flow<Map<ChannelTabKind, ChannelTabState>> =
         combine(uiState, youTube, native.states) { state, youTubeTabs, bilibiliTabs ->
-            if (state.serviceId == BILIBILI_SERVICE_ID) bilibiliTabs else youTubeTabs
+            if (state.serviceId.isBilibiliServiceId) bilibiliTabs else youTubeTabs
         }
 
     /** Bilibili uploader URL load (true: handled); precedes service lookup, no YouTube fallthrough. */

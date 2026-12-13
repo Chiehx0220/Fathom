@@ -3,6 +3,7 @@ package io.github.aedev.flow.localserver
 import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.bilibili.serviceIdOfVideo
 import io.github.aedev.flow.content.ServiceIds
+import io.github.aedev.flow.data.model.isBilibiliServiceId
 import io.github.aedev.flow.data.model.isYouTubeServiceId
 
 // URL-keyed InfoItems and native bare ids (YouTube, Bilibili).
@@ -12,7 +13,7 @@ fun channelIdToUrl(
     channelId: String,
     serviceId: Int = ServiceIds.YOUTUBE,
 ): String =
-    if (LocalServerBilibili.isBilibili(serviceId)) {
+    if (serviceId.isBilibiliServiceId) {
         LocalServerBilibili.channelUrl(channelId)
     } else {
         "https://www.youtube.com/channel/$channelId"

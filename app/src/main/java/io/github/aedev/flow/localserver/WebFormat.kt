@@ -2,13 +2,14 @@ package io.github.aedev.flow.localserver
 
 import io.github.aedev.flow.content.Image
 import io.github.aedev.flow.content.ServiceIds
+import io.github.aedev.flow.data.model.isBilibiliServiceId
 
 // Page formatting, escaping, thumbnails.
 object WebFormat {
     /** Service display name. */
     @JvmStatic
     fun getServiceName(serviceId: Int): String {
-        if (LocalServerBilibili.isBilibili(serviceId)) return "Bilibili"
+        if (serviceId.isBilibiliServiceId) return "Bilibili"
         return if (serviceId == ServiceIds.YOUTUBE) "YouTube" else "Fathom"
     }
 

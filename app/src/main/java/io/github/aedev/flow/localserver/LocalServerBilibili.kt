@@ -19,8 +19,6 @@ internal object LocalServerBilibili {
 
     val serviceId: Int get() = BILIBILI_SERVICE_ID
 
-    fun isBilibili(serviceId: Int): Boolean = serviceId == this.serviceId
-
     fun videoUrl(id: String): String = BilibiliRef.ofVideoId(id)?.url ?: "https://www.bilibili.com/video/$id"
 
     fun channelUrl(mid: String): String = "https://space.bilibili.com/$mid"

@@ -5,6 +5,7 @@ import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.StreamInfo
 import io.github.aedev.flow.content.StreamInfoItem
 import io.github.aedev.flow.content.suffix
+import io.github.aedev.flow.data.model.isBilibiliServiceId
 import io.github.aedev.flow.player.stream.model.StreamType
 
 /** Watch page: card fields, description, related, playback proxy URLs (`/stream`, `/hlsvod`, `/subtitles`), chapters. */
@@ -63,7 +64,7 @@ private fun StreamInfo.playback(
     // Ladder from video-only streams; muxed-only video: no HLS rungs.
     val hasLadder = StreamCatalog.of(InfoStreams(this), highest = true).videos.isNotEmpty()
     val hasVideo = hasLadder || !hlsUrl.isNullOrEmpty()
-    val bilibiliLive = LocalServerBilibili.isBilibili(serviceId) && streamType == StreamType.LIVE_STREAM && !hlsUrl.isNullOrEmpty()
+    val bilibiliLive = serviceId.isBilibiliServiceId && streamType == StreamType.LIVE_STREAM && !hlsUrl.isNullOrEmpty()
     // Muxed streams (`/stream?itag=`) plus top-bitrate audio-only.
     val progressive =
         videoStreams.filterNot { it.isVideoOnly }.map {

@@ -9,8 +9,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
-import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.repository.isYouTubeVideoId
 import io.github.aedev.flow.localserver.remote.CastPickerWithWebPage
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.dlna.DlnaCastManager
@@ -38,7 +38,7 @@ internal fun PlayerDialogsContainer(
     val playerPreferences = prefs.preferences
     val coroutineScope = rememberCoroutineScope()
 
-    if (screenState.activeSheet == PlayerSheet.Download && !hostedInSidePanel && BilibiliRef.isVideoId(video.id)) {
+    if (screenState.activeSheet == PlayerSheet.Download && !hostedInSidePanel && !video.id.isYouTubeVideoId) {
         BilibiliDownloadRedirect(video, onDismiss = { screenState.closeSheet() })
     } else if (screenState.activeSheet == PlayerSheet.Download && !hostedInSidePanel) {
         PlayerDownloadSheetHost(
