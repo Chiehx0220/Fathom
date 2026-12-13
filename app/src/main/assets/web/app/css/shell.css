@@ -1,6 +1,8 @@
 /* App shell: page base, top bar, focus, shared pieces. */
 * { box-sizing: border-box; margin: 0; }
-html { background: var(--bg); scroll-behavior: smooth; overflow-x: clip; }
+html { background: var(--bg); scroll-behavior: smooth; overflow-x: hidden; overflow-y: auto; scrollbar-gutter: stable; }
+/* Shorts never scrolls the page: no reserved gutter. */
+html:has(body[data-route="shorts"]) { scrollbar-gutter: auto; }
 body { min-height: 100vh; background: var(--bg); color: var(--fg); font: 400 15px/1.4 Roboto, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
 button, a, input { font: inherit; color: inherit; }
 a { text-decoration: none; }
