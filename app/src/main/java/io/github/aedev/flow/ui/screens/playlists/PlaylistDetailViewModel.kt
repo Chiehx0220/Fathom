@@ -26,6 +26,7 @@ import io.github.aedev.flow.data.playlist.PlaylistTransfer
 import io.github.aedev.flow.data.repository.PlaylistQueueSources
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
+import io.github.aedev.flow.data.repository.isYouTubeVideoId
 import io.github.aedev.flow.data.video.BackgroundDownloadQueuer
 import io.github.aedev.flow.data.video.DownloadBatch
 import io.github.aedev.flow.data.video.DownloadBatchQuality
@@ -422,7 +423,7 @@ class PlaylistDetailViewModel
                     viewModelScope.launch { watchLaterMetadataMigrator.migrate(videos) }
                     viewModelScope.launch { sweepWatched(videos) }
                 }
-                stubEnrichment.enrichStubs(videos.filterNot { BilibiliRef.isVideoId(it.id) })
+                stubEnrichment.enrichStubs(videos.filter { it.id.isYouTubeVideoId })
             }
         }
 
@@ -489,7 +490,7 @@ class PlaylistDetailViewModel
                 }
                 repository.getPlaylistVideosWithAddedAtFlow(playlistId).collect { videos ->
                     _uiState.update { it.copy(videos = videos) }
-                    stubEnrichment.enrichStubs(videos.filterNot { BilibiliRef.isVideoId(it.id) })
+                    stubEnrichment.enrichStubs(videos.filter { it.id.isYouTubeVideoId })
                 }
             }
         }
