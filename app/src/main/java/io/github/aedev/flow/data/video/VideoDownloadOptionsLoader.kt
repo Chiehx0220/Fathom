@@ -1,11 +1,7 @@
 package io.github.aedev.flow.data.video
 
-import android.content.Context
-import dagger.hilt.android.qualifiers.ApplicationContext
-import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.video.downloader.resolve.RecentExtractions
-import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.innertube.models.response.PlayerResponse
 import io.github.aedev.flow.player.state.SubtitleOption
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
@@ -38,13 +34,12 @@ data class VideoDownloadOptions(
 class VideoDownloadOptionsLoader
     @Inject
     constructor(
-        @ApplicationContext private val context: Context,
+        private val bilibili: BilibiliDownloadOptions,
         private val recent: RecentExtractions,
     ) {
         suspend fun load(video: Video): VideoDownloadOptions? =
             withContext(PerformanceDispatcher.networkIO) {
-                if (BilibiliRef.Live.ofId(video.id) != null) return@withContext null
-                if (BilibiliRef.isVideoId(video.id)) return@withContext loadBilibili(video)
+                if (bilibili.owns(video.id)) return@withContext bilibili.load(video)
                 val result =
                     withTimeoutOrNull(EXTRACT_TIMEOUT_MS) {
                         runCatching { InnerTubeVideoStreamExtractor.extract(video.id, sabrPlayable = false) }.getOrNull()
@@ -64,19 +59,4 @@ class VideoDownloadOptionsLoader
                         ),
                 )
             }
-
-        private suspend fun loadBilibili(video: Video): VideoDownloadOptions? {
-            val ref = BilibiliRef.Video.parse(video.id)
-            val playback =
-                withTimeoutOrNull(EXTRACT_TIMEOUT_MS) { runCatching { bilibiliApi(context).playback(ref.bvid, ref.part) }.getOrNull() }
-                    ?: return null
-            val (videoFormats, audioFormats) = playback.toDownloadFormats()
-            if (videoFormats.isEmpty()) return null
-            return VideoDownloadOptions(
-                video = video.filledFrom(playback),
-                videoFormats = videoFormats,
-                audioFormats = audioFormats,
-                streamSizes = emptyMap(),
-            )
-        }
     }

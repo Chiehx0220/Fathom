@@ -18,6 +18,48 @@ import io.github.aedev.flow.player.stream.model.VideoStream
 object BilibiliDashManifest {
     private const val TAG = "BilibiliDashManifest"
 
+    /** Own manifest source for Bilibili [stream]; null for other services. */
+    fun videoSourceOrNull(
+        dataSourceFactory: DataSource.Factory,
+        stream: VideoStream,
+        durationSeconds: Long,
+        mediaItem: () -> MediaItem,
+        fallback: (VideoStream) -> MediaSource,
+    ): MediaSource? {
+        if (!BilibiliStreamBridge.isBilibili(stream)) return null
+        return videoSource(dataSourceFactory, stream, durationSeconds, mediaItem(), fallback)
+    }
+
+    /** Own manifest source for Bilibili [stream]; null for other services. */
+    fun audioSourceOrNull(
+        dataSourceFactory: DataSource.Factory,
+        stream: AudioStream,
+        durationSeconds: Long,
+        mediaItem: () -> MediaItem,
+        fallback: (AudioStream) -> MediaSource,
+    ): MediaSource? {
+        if (!BilibiliStreamBridge.isBilibili(stream)) return null
+        return audioSource(dataSourceFactory, stream, durationSeconds, mediaItem(), fallback)
+    }
+
+    /** [buildVideoSource], else [fallback]. */
+    fun videoSource(
+        dataSourceFactory: DataSource.Factory,
+        stream: VideoStream,
+        durationSeconds: Long,
+        mediaItem: MediaItem,
+        fallback: (VideoStream) -> MediaSource,
+    ): MediaSource = buildVideoSource(dataSourceFactory, stream, durationSeconds, mediaItem) ?: fallback(stream)
+
+    /** [buildAudioSource], else [fallback]. */
+    fun audioSource(
+        dataSourceFactory: DataSource.Factory,
+        stream: AudioStream,
+        durationSeconds: Long,
+        mediaItem: MediaItem,
+        fallback: (AudioStream) -> MediaSource,
+    ): MediaSource = buildAudioSource(dataSourceFactory, stream, durationSeconds, mediaItem) ?: fallback(stream)
+
     /** [forVideo] + [MediaSource]; null as [forVideo]. */
     fun buildVideoSource(
         dataSourceFactory: DataSource.Factory,

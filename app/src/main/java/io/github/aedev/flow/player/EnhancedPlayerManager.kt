@@ -95,7 +95,6 @@ import io.github.aedev.flow.player.state.QualityOption
 import io.github.aedev.flow.player.state.SubtitleLoadFailure
 import io.github.aedev.flow.player.state.queuePresence
 import io.github.aedev.flow.player.stats.PlayerStatsReadings
-import io.github.aedev.flow.player.stream.BilibiliPreloadResolver
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.player.stream.InnerTubeVideoMapper
 import io.github.aedev.flow.player.stream.InnerTubeVideoStreamExtractor
@@ -109,6 +108,7 @@ import io.github.aedev.flow.player.stream.VideoCodecUtils
 import io.github.aedev.flow.player.stream.model.AudioStream
 import io.github.aedev.flow.player.stream.model.StreamType
 import io.github.aedev.flow.player.stream.model.VideoStream
+import io.github.aedev.flow.player.stream.nonYouTubePreload
 import io.github.aedev.flow.player.subtitle.SubtitleAutoPolicy
 import io.github.aedev.flow.player.subtitle.SubtitleDelay
 import io.github.aedev.flow.player.subtitle.SubtitleTracks
@@ -633,7 +633,7 @@ class EnhancedPlayerManager private constructor() {
     @Volatile
     private var videoOutputIsSurfaceView = VideoSurfacePolicy.usesSurfaceView(Build.VERSION.SDK_INT)
     private var sponsorBlockHandler: SponsorBlockHandler? = null
-    val danmaku = PlayerDanmaku()
+    val danmaku = PlayerDanmaku(scope)
     private var playbackTracker: PlaybackTracker? = null
     private var errorHandler: PlayerErrorHandler? = null
 
@@ -725,8 +725,6 @@ class EnhancedPlayerManager private constructor() {
 
         // Initialize sponsor block handler
         sponsorBlockHandler = SponsorBlockHandler(scope)
-
-        danmaku.attach(scope)
 
         // Initialize audio features manager
         audioFeaturesManager = AudioFeaturesManager(scope, _playerState)
@@ -2588,7 +2586,7 @@ class EnhancedPlayerManager private constructor() {
     ): ResolvedStreamData? =
         coroutineScope {
             if (!InnerTubeVideoStreamExtractor.supportsVideo(video.id)) {
-                return@coroutineScope BilibiliPreloadResolver.resolveOrNull(video, context)
+                return@coroutineScope nonYouTubePreload(video, context)
             }
             val extractionDeferred =
                 async(Dispatchers.IO) {

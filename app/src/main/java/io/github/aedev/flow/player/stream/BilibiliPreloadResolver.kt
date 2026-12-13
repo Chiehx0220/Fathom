@@ -80,3 +80,9 @@ internal object BilibiliPreloadResolver {
         )
     }
 }
+
+/** Non-YouTube preload entry; null when unresolved. */
+internal suspend fun nonYouTubePreload(
+    video: Video,
+    context: Context,
+): ResolvedStreamData? = BilibiliPreloadResolver.resolveOrNull(video, context)

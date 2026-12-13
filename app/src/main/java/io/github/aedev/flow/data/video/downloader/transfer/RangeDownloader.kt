@@ -365,9 +365,7 @@ class RangeDownloader internal constructor(
                 .url(url)
                 .header("Range", "bytes=$from-$to")
                 .header("User-Agent", fallbackUserAgent)
-            if (BilibiliCdn.isCdnUrl(url)) {
-                BilibiliCdn.headers().forEach { (name, value) -> builder.header(name, value) }
-            }
+            BilibiliCdn.addHeaders(url, builder)
         }
         return builder.build()
     }

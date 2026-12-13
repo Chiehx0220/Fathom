@@ -11,6 +11,14 @@ object BilibiliCdn {
     /** 403 unless Referer is bilibili.com. */
     fun headers(): Map<String, String> = mapOf("Origin" to ORIGIN, "Referer" to "$ORIGIN/")
 
+    /** CDN header injection; other hosts untouched. */
+    fun addHeaders(
+        url: String,
+        builder: okhttp3.Request.Builder,
+    ) {
+        if (isCdnUrl(url)) headers().forEach { (name, value) -> builder.header(name, value) }
+    }
+
     fun isCdnHost(host: String): Boolean = CDN_HOSTS.any { it in host }
 
     fun isCdnUrl(url: String): Boolean = url.toHttpUrlOrNull()?.host?.let(::isCdnHost) == true
