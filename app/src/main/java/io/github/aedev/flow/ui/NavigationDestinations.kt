@@ -3,7 +3,7 @@ package io.github.aedev.flow.ui
 import androidx.compose.runtime.MutableState
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
-import io.github.aedev.flow.bilibili.BilibiliRef
+import io.github.aedev.flow.data.model.serviceChannelUrl
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueSource
 import io.github.aedev.flow.ui.components.layout.navigation.DOWNLOADS_ROUTE
 import io.github.aedev.flow.ui.components.layout.navigation.FlowTab
@@ -224,7 +224,7 @@ internal fun youtubeChannelUrl(channelIdOrHandle: String): String? {
     if (value.isEmpty()) return null
     return when {
         value.startsWith("http://") || value.startsWith("https://") -> normalizeYoutubeChannelUrl(value)
-        BilibiliRef.Uploader.ofId(value) != null -> "https://space.bilibili.com/$value"
+        serviceChannelUrl(value) != null -> serviceChannelUrl(value)
         value.startsWith("UC") -> "https://www.youtube.com/channel/$value"
         value.startsWith("@") -> "https://www.youtube.com/$value"
         else -> "https://www.youtube.com/@$value"

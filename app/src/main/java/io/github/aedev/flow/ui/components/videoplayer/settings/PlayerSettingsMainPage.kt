@@ -6,7 +6,6 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Cast
-import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -42,7 +41,7 @@ import io.github.aedev.flow.utils.formatDurationMillis
 private const val VIDEO_ROWS = 1
 private const val PLAYBACK_ROWS = 3
 private const val AUDIO_ROWS = 1
-private const val CAPTION_ROWS_BASE = 2
+private const val CAPTION_ROWS = 2
 private const val OVERLAY_ROWS = 3
 private const val EFFECT_ROWS = 4
 private const val DISPLAY_ROWS = 2
@@ -58,9 +57,7 @@ internal fun PlayerSettingsMainPage(
     onCastClick: () -> Unit,
     onPipClick: () -> Unit,
     onSleepTimerClick: () -> Unit,
-    showDanmakuOption: Boolean = false,
-    danmakuEnabled: Boolean = false,
-    onDanmakuToggle: (Boolean) -> Unit = {},
+    danmaku: DanmakuToggle? = null,
     onLoopToggle: (Boolean) -> Unit,
     onAutoplayToggle: (Boolean) -> Unit,
     onSkipSilenceToggle: (Boolean) -> Unit,
@@ -84,7 +81,7 @@ internal fun PlayerSettingsMainPage(
     sphericalDragSpeed: Float? = null,
     onSaveFrame: (() -> Unit)? = null,
 ) {
-    val captionRows = if (showDanmakuOption) CAPTION_ROWS_BASE + 1 else CAPTION_ROWS_BASE
+    val captionRows = CAPTION_ROWS + danmaku.rowCount()
     val videoRows = if (onSaveFrame != null) VIDEO_ROWS + 1 else VIDEO_ROWS
     val playbackRows = if (sponsorBlockSegmentCount > 0) PLAYBACK_ROWS + 1 else PLAYBACK_ROWS
     val qualityResolution =
@@ -184,28 +181,19 @@ internal fun PlayerSettingsMainPage(
 
     FlowSectionHeader(stringResource(R.string.captions))
     FlowRowGroup {
-        // Bilibili only: danmaku has no equivalent elsewhere (StreamingService.getBulletCommentsExtractor()).
-        if (showDanmakuOption) {
-            FlowSwitchRow(
-                leadingIcon = Icons.Filled.ChatBubble,
-                title = stringResource(R.string.player_settings_danmaku),
-                checked = danmakuEnabled,
-                shape = flowRowGroupShape(0, captionRows),
-                onCheckedChange = onDanmakuToggle,
-            )
-        }
+        danmaku.SettingRow(captionRows)
         FlowNavRow(
             leadingIcon = Icons.Filled.Subtitles,
             title = stringResource(R.string.filter_subtitles),
             trailingText =
                 if (subtitlesEnabled) stringResource(R.string.on) else stringResource(R.string.off),
-            shape = flowRowGroupShape(if (showDanmakuOption) 1 else 0, captionRows),
+            shape = flowRowGroupShape(danmaku.rowCount(), captionRows),
             onClick = { onNavigateToPage(PlayerSettingsPage.Subtitles) },
         )
         FlowNavRow(
             leadingIcon = Icons.Filled.Tune,
             title = stringResource(R.string.subtitle_style),
-            shape = flowRowGroupShape(if (showDanmakuOption) 2 else 1, captionRows),
+            shape = flowRowGroupShape(1 + danmaku.rowCount(), captionRows),
             onClick = onShowSubtitleStyle,
         )
     }

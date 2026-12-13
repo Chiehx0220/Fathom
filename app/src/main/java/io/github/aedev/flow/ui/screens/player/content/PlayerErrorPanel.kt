@@ -31,12 +31,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
-import io.github.aedev.flow.bilibili.openInBilibili
+import io.github.aedev.flow.bilibili.openInSourceService
 import io.github.aedev.flow.bilibili.openInSourceServiceLabel
-import io.github.aedev.flow.bilibili.serviceIdOfVideo
-import io.github.aedev.flow.data.model.isYouTubeServiceId
 import io.github.aedev.flow.player.error.PlayerDiagnostics
-import io.github.aedev.flow.utils.openInYouTube
 
 private val ButtonPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
 
@@ -49,7 +46,6 @@ internal fun PlayerErrorPanel(
     onRetryClick: () -> Unit,
     onResetSession: (() -> Unit)? = null,
 ) {
-    val isYouTube = serviceIdOfVideo(videoId).isYouTubeServiceId
     Surface(
         modifier =
             Modifier
@@ -124,12 +120,12 @@ internal fun PlayerErrorPanel(
                 }
             }
             OutlinedButton(
-                onClick = { if (isYouTube) openInYouTube(context, videoId) else openInBilibili(context, videoId) },
+                onClick = { openInSourceService(context, videoId) },
                 shape = MaterialTheme.shapes.small,
                 contentPadding = ButtonPadding,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                PanelButtonContent(Icons.Rounded.OpenInBrowser, openInSourceServiceLabel(isYouTube))
+                PanelButtonContent(Icons.Rounded.OpenInBrowser, openInSourceServiceLabel(videoId))
             }
         }
     }

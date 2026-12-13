@@ -10,7 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.aedev.flow.MainActivity
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.model.isYouTubeServiceId
 import io.github.aedev.flow.localserver.videoIdToUrl
+import io.github.aedev.flow.utils.openInYouTube
 
 private const val BILIBILI_PACKAGE = "tv.danmaku.bili"
 
@@ -35,6 +37,16 @@ fun openInBilibili(
     }
 }
 
+/** Source service's app/site for [videoId]. */
+fun openInSourceService(
+    context: Context,
+    videoId: String,
+) = if (serviceIdOfVideo(videoId).isYouTubeServiceId) openInYouTube(context, videoId) else openInBilibili(context, videoId)
+
 @Composable
-fun openInSourceServiceLabel(isYouTube: Boolean): String =
-    if (isYouTube) stringResource(R.string.ui_open_in_youtube) else stringResource(R.string.ui_open_in_service, "Bilibili")
+fun openInSourceServiceLabel(videoId: String): String =
+    if (serviceIdOfVideo(videoId).isYouTubeServiceId) {
+        stringResource(R.string.ui_open_in_youtube)
+    } else {
+        stringResource(R.string.ui_open_in_service, "Bilibili")
+    }

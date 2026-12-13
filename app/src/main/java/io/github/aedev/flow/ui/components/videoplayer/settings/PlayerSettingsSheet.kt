@@ -82,9 +82,7 @@ fun SettingsMenuDialog(
     highFrameRateHidden: Boolean = false,
     onStreamOnline: (() -> Unit)? = null,
     onSheetProgressChange: (Float) -> Unit = {},
-    showDanmakuOption: Boolean = false,
-    danmakuEnabled: Boolean = false,
-    onDanmakuToggle: (Boolean) -> Unit = {},
+    danmaku: DanmakuToggle? = null,
     modifier: Modifier = Modifier,
 ) {
     val sheetState = rememberFlowBottomSheetState()
@@ -172,9 +170,7 @@ fun SettingsMenuDialog(
                         onLoopToggle = onLoopToggle,
                         onAutoplayToggle = onAutoplayToggle,
                         onSkipSilenceToggle = onSkipSilenceToggle,
-                        showDanmakuOption = showDanmakuOption,
-                        danmakuEnabled = danmakuEnabled,
-                        onDanmakuToggle = onDanmakuToggle,
+                        danmaku = danmaku,
                         onVolumeNormalizationToggle = onVolumeNormalizationToggle,
                         onStableVolumeToggle = onStableVolumeToggle,
                         onAmbientModeToggle = onAmbientModeToggle,
