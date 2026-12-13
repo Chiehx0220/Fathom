@@ -24,6 +24,8 @@ internal class HomeFeedSession(
     val searchPages: MultiSourceSearchPages,
 ) {
     val uiState = MutableStateFlow(HomeUiState())
+
+    /** What the Home lanes leave out: [HomeHistoryFilterResult.hiddenFromFeedIds]. */
     val watchedVideoIds = MutableStateFlow<Set<String>>(emptySet())
     val watchedShortIds = MutableStateFlow<Set<String>>(emptySet())
 

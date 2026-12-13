@@ -194,7 +194,7 @@ internal class PlaybackLoadController(
         loadingVideoId = videoId
         autoDownload.onLoadStarted(videoId, loadToken)
 
-        val load = LoadContext(videoId, loadToken)
+        val load = LoadContext(videoId, loadToken, viewerChose = !playerManager.startedByItself(videoId))
         val sessionApplier = collaborators.sessionApplier
         activeLoadJob =
             scope.launch(networkDispatcher) {

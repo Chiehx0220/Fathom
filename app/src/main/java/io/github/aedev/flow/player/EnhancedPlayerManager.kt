@@ -651,6 +651,11 @@ class EnhancedPlayerManager private constructor() {
     private val _autoAdvanceEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val autoAdvanceEvent: SharedFlow<Unit> = _autoAdvanceEvent.asSharedFlow()
 
+    private val selfStarted = SelfStartedVideo()
+
+    /** Whether the player started [videoId] with nobody asking for it; see [SelfStartedVideo]. */
+    fun startedByItself(videoId: String): Boolean = selfStarted.startedByItself(videoId)
+
     /** Emitted when a video plays to its end, before looping or autoplay replaces it. */
     private val _playbackCompletedEvent = MutableSharedFlow<PlaybackCompletion>(extraBufferCapacity = 4)
     val playbackCompletedEvent: SharedFlow<PlaybackCompletion> = _playbackCompletedEvent.asSharedFlow()
@@ -1166,8 +1171,10 @@ class EnhancedPlayerManager private constructor() {
                         reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK
                     ) {
                         val idx = player?.currentMediaItemIndex ?: 0
-                        if (idx >= 1 && preload.preloaded != null) {
+                        val preloaded = preload.preloaded
+                        if (idx >= 1 && preloaded != null) {
                             releaseAdvanceWakeLock()
+                            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) selfStarted.mark(preloaded.data.enrichedVideo.id)
                             promotePreloadedItem()
                         }
                     }
@@ -1238,6 +1245,7 @@ class EnhancedPlayerManager private constructor() {
                     if (subtitleTracks.onTracksChanged(tracks)) publishSubtitles()
                     applySubtitleTrackSelection()
                     if (currentIsLiveStream) updateLiveQualityOptions(tracks)
+                    if (LocalMediaIds.isLocal(currentVideoId)) publishLocalAudioTracks(tracks)
                 }
             },
         )
@@ -2236,10 +2244,12 @@ class EnhancedPlayerManager private constructor() {
             }
             autoNextLog("auto-advance queue playNext")
             _autoAdvanceEvent.tryEmit(Unit)
+            selfStarted.mark(queue.nextIndex()?.let(queue::videoAt)?.id)
             playNext(loadStreamsInPlayer = true)
         } else {
             autoNextLog("auto-advance related-autoplay")
-            if (playNextAutoplayCandidate()) _autoAdvanceEvent.tryEmit(Unit)
+            selfStarted.mark(autoplayCandidates.firstOrNull()?.id)
+            if (playNextAutoplayCandidate()) _autoAdvanceEvent.tryEmit(Unit) else selfStarted.mark(null)
         }
     }
 
@@ -3335,7 +3345,24 @@ class EnhancedPlayerManager private constructor() {
         return true
     }
 
+    private fun publishLocalAudioTracks(tracks: Tracks) {
+        val groups = LocalAudioTracks.groups(tracks)
+        _playerState.value =
+            _playerState.value.copy(
+                availableAudioTracks = LocalAudioTracks.options(groups),
+                currentAudioTrack = LocalAudioTracks.selectedIndex(groups),
+            )
+    }
+
     fun switchAudioTrack(index: Int) {
+        if (LocalMediaIds.isLocal(currentVideoId)) {
+            val p = player ?: return
+            LocalAudioTracks.select(p.trackSelectionParameters, LocalAudioTracks.groups(p.currentTracks), index)?.let { chosen ->
+                p.trackSelectionParameters = chosen
+                _playerState.value = _playerState.value.copy(currentAudioTrack = index)
+            }
+            return
+        }
         if (index in availableAudioStreams.indices) {
             currentAudioStream = availableAudioStreams[index]
             audioFeaturesManager?.onAudioStreamChanged(currentVideoId, currentAudioStream)

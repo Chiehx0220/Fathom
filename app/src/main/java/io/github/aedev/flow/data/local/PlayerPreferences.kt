@@ -25,7 +25,9 @@ import io.github.aedev.flow.network.AppProxyConfig
 import io.github.aedev.flow.network.AppProxyType
 import io.github.aedev.flow.notification.UpcomingReminder
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
+import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleBoxShape
 import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleEdgeType
+import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleFont
 import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleStyle
 import io.github.aedev.flow.utils.AppLanguageManager
 import io.github.aedev.flow.utils.DateContextMode
@@ -135,6 +137,11 @@ class PlayerPreferences(
         val SUBTITLE_BOTTOM_PADDING = floatPreferencesKey("subtitle_bottom_padding")
         val SUBTITLE_FULLSCREEN_BOTTOM_PADDING = floatPreferencesKey("subtitle_fullscreen_bottom_padding")
         val SUBTITLE_VERTICAL_FULLSCREEN_BOTTOM_PADDING = floatPreferencesKey("subtitle_vertical_fullscreen_bottom_padding")
+        val SUBTITLE_BOX_SHAPE = stringPreferencesKey("subtitle_box_shape")
+        val SUBTITLE_CORNER_RADIUS = floatPreferencesKey("subtitle_corner_radius")
+        val SUBTITLE_BORDER_WIDTH = floatPreferencesKey("subtitle_border_width")
+        val SUBTITLE_BORDER_COLOR = intPreferencesKey("subtitle_border_color")
+        val SUBTITLE_FONT = stringPreferencesKey("subtitle_font")
         val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
         val SLEEP_TIMER_CLOSE_APP_ON_EXPIRY = booleanPreferencesKey("sleep_timer_close_app_on_expiry")
         val ORIGINAL_TITLES = booleanPreferencesKey("original_titles")
@@ -193,6 +200,7 @@ class PlayerPreferences(
         val HOME_SHORTS_SHELF_ENABLED = booleanPreferencesKey("home_shorts_shelf_enabled")
         val HOME_SUBSCRIPTIONS_ENABLED = booleanPreferencesKey("home_subscriptions_enabled")
         val HOME_SNAPSHOT_RECORDING = booleanPreferencesKey("home_snapshot_recording")
+        val HOME_TITLE_PHRASES = booleanPreferencesKey("home_title_phrases")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val SUBSCRIPTION_COLLABORATIONS_ENABLED = booleanPreferencesKey("subscription_collaborations_enabled")
         val NOTES_SORT = stringPreferencesKey("notes_sort")
@@ -596,6 +604,7 @@ class PlayerPreferences(
         val CHAPTER_SKIP_GESTURE_ENABLED = device(booleanPreferencesKey("chapter_skip_gesture_enabled"))
         val DOUBLE_TAP_SEEK_SECONDS = device(intPreferencesKey("double_tap_seek_seconds"))
         val DOUBLE_TAP_SEEK_ZONE = device(stringPreferencesKey("double_tap_seek_zone"))
+        val WAIT_FOR_DOUBLE_TAP = device(booleanPreferencesKey("wait_for_double_tap"))
         val SEEK_INDICATOR_STYLE = device(stringPreferencesKey("seek_indicator_style"))
 
         // Notification preferences
@@ -1732,6 +1741,20 @@ class PlayerPreferences(
         }
     }
 
+    /**
+     * Title reading (#907): Home searches for phrases that watched titles share in place of two learned
+     * words put together, and leaves out subjects the viewer moved on from.
+     */
+    val homeTitlePhrases: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.HOME_TITLE_PHRASES] ?: false }
+
+    suspend fun setHomeTitlePhrases(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.HOME_TITLE_PHRASES] = enabled
+        }
+    }
+
     /** Collaborations of followed channels that someone else uploaded, in Subscriptions (#840). */
     val subscriptionCollaborationsEnabled: Flow<Boolean> =
         context.playerPreferencesDataStore.data
@@ -2134,6 +2157,17 @@ class PlayerPreferences(
     suspend fun setDoubleTapSeekZone(zone: DoubleTapSeekZone) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.DOUBLE_TAP_SEEK_ZONE] = zone.name
+        }
+    }
+
+    /** A tap shows the player controls only once it can no longer be the first of a double tap (#2751). */
+    val waitForDoubleTap: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.WAIT_FOR_DOUBLE_TAP] ?: true }
+
+    suspend fun setWaitForDoubleTap(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.WAIT_FOR_DOUBLE_TAP] = enabled
         }
     }
 
@@ -3327,6 +3361,17 @@ class PlayerPreferences(
                     fullscreenBottomPadding = fullscreenBottomPadding,
                     verticalFullscreenBottomPadding =
                         preferences[Keys.SUBTITLE_VERTICAL_FULLSCREEN_BOTTOM_PADDING] ?: fullscreenBottomPadding,
+                    boxShape =
+                        preferences[Keys.SUBTITLE_BOX_SHAPE]
+                            ?.let { stored -> SubtitleBoxShape.entries.firstOrNull { it.name == stored } }
+                            ?: SubtitleBoxShape.LINES,
+                    cornerRadius = preferences[Keys.SUBTITLE_CORNER_RADIUS] ?: 0f,
+                    borderWidth = preferences[Keys.SUBTITLE_BORDER_WIDTH] ?: 0f,
+                    borderColor = preferences[Keys.SUBTITLE_BORDER_COLOR]?.let(::Color) ?: Color.White,
+                    font =
+                        preferences[Keys.SUBTITLE_FONT]
+                            ?.let { stored -> SubtitleFont.entries.firstOrNull { it.name == stored } }
+                            ?: SubtitleFont.APP,
                 )
             }
 
@@ -3342,6 +3387,11 @@ class PlayerPreferences(
             preferences[Keys.SUBTITLE_BOTTOM_PADDING] = style.bottomPadding
             preferences[Keys.SUBTITLE_FULLSCREEN_BOTTOM_PADDING] = style.fullscreenBottomPadding
             preferences[Keys.SUBTITLE_VERTICAL_FULLSCREEN_BOTTOM_PADDING] = style.verticalFullscreenBottomPadding
+            preferences[Keys.SUBTITLE_BOX_SHAPE] = style.boxShape.name
+            preferences[Keys.SUBTITLE_CORNER_RADIUS] = style.cornerRadius
+            preferences[Keys.SUBTITLE_BORDER_WIDTH] = style.borderWidth
+            preferences[Keys.SUBTITLE_BORDER_COLOR] = style.borderColor.toArgb()
+            preferences[Keys.SUBTITLE_FONT] = style.font.name
         }
     }
 

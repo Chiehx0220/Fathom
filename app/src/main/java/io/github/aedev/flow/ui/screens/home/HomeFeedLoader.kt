@@ -10,6 +10,7 @@ import io.github.aedev.flow.data.local.homeContentSourceFilter
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.ChannelMemoryRepository
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
+import io.github.aedev.flow.data.recommendation.LiveTitlePlay
 import io.github.aedev.flow.data.recommendation.NeighbourChannelsRepository
 import io.github.aedev.flow.data.recommendation.NeuroScoring
 import io.github.aedev.flow.data.recommendation.RankTrace
@@ -52,6 +53,8 @@ internal class HomeFeedLoader(
     private val persistentHomeFeedCache: HomeFeedCacheRepository,
     private val channelMemory: ChannelMemoryRepository,
     private val neighbourChannels: NeighbourChannelsRepository,
+    private val laneYield: HomeLaneYieldRecorder,
+    private val recentPlays: suspend () -> List<LiveTitlePlay>,
     private val chipFeeds: HomeChipFeeds,
     private val snapshotRecorder: HomeSnapshotRecorder,
     private val enricher: HomeChannelEnricher,
@@ -76,11 +79,12 @@ internal class HomeFeedLoader(
 
     fun hydratePersistentHomeFeed() {
         scope.launch(PerformanceDispatcher.networkIO) {
-            val cached =
+            val cachedCards =
                 runCatching {
-                    persistentHomeFeedCache.loadLastFeed(session.cacheFilters())
+                    persistentHomeFeedCache.loadLastFeedCards(session.cacheFilters())
                 }.getOrElse { emptyList() }
-            if (cached.isEmpty()) return@launch
+            if (cachedCards.isEmpty()) return@launch
+            val cached = cachedCards.map { it.video }
             // Cards the viewer already had on screen are old news; only the rest come back (#1447), unless offline.
             val feedHistory = runCatching { FlowNeuroEngine.getBrainSnapshot().feedHistory }.getOrDefault(emptyMap())
             val launchCards =
@@ -100,6 +104,7 @@ internal class HomeFeedLoader(
                 HomeFeedCache.update(videos, state.shorts)
                 state.copy(
                     videos = videos,
+                    origins = state.origins + originsOfSaved(cachedCards),
                     isFlowFeed = true,
                     error = null,
                     lastRefreshTime = System.currentTimeMillis(),
@@ -115,7 +120,7 @@ internal class HomeFeedLoader(
                 }
             }
             enricher.enrichVisibleChannelMetadata(hydratedCached)?.let {
-                persistentHomeFeedCache.saveLastFeed(it)
+                persistentHomeFeedCache.saveLastFeed(it, uiState.value.origins)
             }
         }
     }
@@ -137,6 +142,8 @@ internal class HomeFeedLoader(
                     session.searchPages.reset()
                     // A refresh restarts the discovery tree at its roots (broad pass);
                     // load-more regenerations then dig deeper per cluster.
+                    FlowNeuroEngine.allowLive(laneYield.liveStrength())
+                    FlowNeuroEngine.backfillLivePlays(recentPlays)
                     session.discoveryQueries.addAll(FlowNeuroEngine.generateDiscoveryQueries(resetDepth = true))
                     session.currentQueryIndex = 0
 
@@ -145,7 +152,9 @@ internal class HomeFeedLoader(
                     val fetchStart = System.currentTimeMillis()
 
                     // ── Wave 1: first queries + related lanes (see HomeFirstRound); subscriptions come from the store ──
-                    val wave1QueryCount = session.discoveryQueries.size.coerceAtMost(firstRound.queryCount)
+                    val laneMix = laneYield.mix()
+                    val (firstSearches, firstSeeds) = laneMix.fetches(firstRound.queryCount, firstRound.relatedSeeds)
+                    val wave1QueryCount = session.discoveryQueries.size.coerceAtMost(firstSearches)
                     val wave1Queries = session.discoveryQueries.take(wave1QueryCount)
                     session.currentQueryIndex = wave1QueryCount
 
@@ -178,7 +187,7 @@ internal class HomeFeedLoader(
                                         val seedIds =
                                             FlowNeuroEngine.selectRelatedSeeds(
                                                 seedInputs,
-                                                firstRound.relatedSeeds,
+                                                firstSeeds,
                                                 longTermInputs,
                                             )
                                         feedSources.fetchRelatedGraph(seedInputs + longTermInputs, seedIds, session::cacheFilters)
@@ -262,6 +271,7 @@ internal class HomeFeedLoader(
                     val trace = if (snapshotRecorder.isRecording()) RankTrace() else null
                     session.snapshotTrace = trace
                     if (trace == null) snapshotFeedJob?.cancel()
+                    val cooled = FlowNeuroEngine.cooledSubjects()
                     val lanes =
                         buildHomeFeedLanes(
                             rawSubs = storedFeed.storedSubscriptionVideos(now) + bilibili.subs,
@@ -277,13 +287,15 @@ internal class HomeFeedLoader(
                             now = now,
                             freshSlotTarget = dynamicFreshSubSlots(userSubs.size),
                             subAvatarMap = subAvatarMap,
-                            rank = { pool -> FlowNeuroEngine.rank(pool, userSubs, trace = trace) },
+                            rank = { pool -> FlowNeuroEngine.rank(pool, userSubs, trace = trace).restingLast(cooled) },
                             rankRelevant = { pool ->
                                 FlowNeuroEngine.rank(pool, userSubs, NeuroScoring.LANE_RELEVANCE_FLOOR, trace)
                             },
                             share = FlowNeuroEngine::shareByInterest,
                             rawNeighbours = rawNeighbours,
                             searchOf = queriesById(discoveryPairs)::get,
+                            laneMix = laneMix,
+                            live = FlowNeuroEngine::splitLive,
                         )
 
                     Log.d(
@@ -298,6 +310,7 @@ internal class HomeFeedLoader(
                             onScreenIds = uiState.value.videos.mapTo(HashSet()) { it.id },
                             subCount = userSubs.size,
                             totalInteractions = brain.totalInteractions,
+                            laneMix = laneMix,
                         )
                     val finalMix = mix.videos.shapedBy(sourceFilter)
                     session.subsBacklog = mix.subsBacklog.onlyFrom(sourceFilter)
@@ -335,18 +348,26 @@ internal class HomeFeedLoader(
                     )
 
                     val sourceById = mix.sourceMix.items.associate { it.video.id to it.source }
+                    val seedTitles = relatedSeedTitles(lanes.relatedCandidates, relatedFetch.seedInputs, session.relatedPickIds)
+                    val searches = queriesById(discoveryPairs)
+                    val laidOut =
+                        rhythmBySource(
+                            finalMix,
+                            isSubscribed = { it.channelId in userSubs },
+                            sourceOf = { sourceById[it.id] },
+                            keepTop = mix.freshAdded,
+                            deferExtra = true,
+                            minSize = FIRST_PAGE_MIN_SIZE,
+                        )
+                    val subjectOrigins = pageOrigins(laidOut, sourceById::get, seedTitles, searches, userSubs)
+                    val topics = FlowNeuroEngine.primaryTopics(laidOut)
                     val spacedMix =
                         repository.enrichLikelyCollabAvatarStacks(
-                            spaceByChannel(
-                                rhythmBySource(
-                                    finalMix,
-                                    isSubscribed = { it.channelId in userSubs },
-                                    sourceOf = { sourceById[it.id] },
-                                    keepTop = mix.freshAdded,
-                                    deferExtra = true,
-                                    minSize = FIRST_PAGE_MIN_SIZE,
-                                ),
+                            spaceBySubject(
+                                laidOut,
+                                { subjectKeys(subjectOrigins[it.id], topics[it.id]) },
                                 gap = CHANNEL_GAP,
+                                exemptTop = mix.freshAdded,
                             ),
                             limit = 8,
                         )
@@ -355,13 +376,13 @@ internal class HomeFeedLoader(
                         pageOriginsWithBilibili(
                             spacedMix,
                             sourceById::get,
-                            relatedSeedTitles(lanes.relatedCandidates, relatedFetch.seedInputs, session.relatedPickIds),
-                            queriesById(discoveryPairs),
+                            seedTitles,
+                            searches,
                             userSubs,
                             neighbourPointerTexts(
                                 neighbours,
                             ) { a, b -> appContext.getString(R.string.home_origin_neighbour_pair, a, b) },
-                        )
+                        ).entered(HomeCardOrigin.Entry.FIRST_PAGE)
                     val reserveCandidates =
                         cacheRelatedCandidates(lanes.bestRelated, lanes.relatedMetadata, renderedIds) +
                             cacheCandidates(FeedSource.DISCOVERY, lanes.bestDiscovery, renderedIds)
@@ -385,7 +406,7 @@ internal class HomeFeedLoader(
                         }
                     }
                     HomeFeedCache.update(visibleFeed, rankedShorts ?: uiState.value.shorts)
-                    persistentHomeFeedCache.saveLastFeed(spacedMix)
+                    persistentHomeFeedCache.saveLastFeed(spacedMix, origins)
                     persistentHomeFeedCache.saveReserve(reserveCandidates)
                     if (trace != null) {
                         snapshotRecorder.record(
@@ -406,7 +427,7 @@ internal class HomeFeedLoader(
                     visibleMetadataJob =
                         scope.launch(PerformanceDispatcher.networkIO) {
                             enricher.enrichVisibleChannelMetadata(spacedMix)?.let {
-                                persistentHomeFeedCache.saveLastFeed(it)
+                                persistentHomeFeedCache.saveLastFeed(it, origins + uiState.value.origins)
                             }
                         }
 

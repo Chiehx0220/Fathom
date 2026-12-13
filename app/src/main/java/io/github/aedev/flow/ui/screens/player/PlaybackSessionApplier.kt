@@ -41,6 +41,8 @@ import kotlinx.coroutines.withContext
 internal data class LoadContext(
     val videoId: String,
     val token: Long,
+    /** False when the player started the video by itself: nobody picked it, so the engine learns no click. */
+    val viewerChose: Boolean = true,
 )
 
 /**
@@ -348,7 +350,7 @@ internal class PlaybackSessionApplier(
         val streams = streamPreparer.assembleLive(videoId, uiState.value.cachedVideo, result)
         val identity = streams.identity
         GlobalPlayerState.setCurrentVideo(identity.enrichedVideo)
-        recordWatchClick(identity.enrichedVideo)
+        if (load.viewerChose) recordWatchClick(identity.enrichedVideo)
 
         playbackPreparer.beginSession(videoId, identity.title, identity.channel, identity.thumbnail)
         playbackPreparer.applyAutoplayCandidates(videoId = videoId, videos = relatedVideos)
@@ -407,7 +409,7 @@ internal class PlaybackSessionApplier(
         val streams = streamPreparer.assembleVod(videoId, uiState.value.cachedVideo, step)
         val identity = streams.identity
         GlobalPlayerState.setCurrentVideo(identity.enrichedVideo)
-        recordWatchClick(identity.enrichedVideo)
+        if (load.viewerChose) recordWatchClick(identity.enrichedVideo)
 
         playbackPreparer.beginSession(videoId, identity.title, identity.channel, identity.thumbnail)
 
