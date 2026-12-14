@@ -29,6 +29,11 @@ const place = () => {
     stage.style.top = miniPos.y + 'px';
 };
 
+// Stage visibility: off, dismissed mini, native picture-in-picture.
+const paintVisible = () => {
+    P.stage().hidden = P.dockMode === 'off' || (P.dockMode === 'mini' && (miniDismissed || P.pip.active()));
+};
+
 const paintPlay = () => {
     const btn = $('#mini-play');
     if (!btn) return;
@@ -88,12 +93,15 @@ surface.addEventListener('click', onClick);
 P.dock = {
     expand,
     paintPlay,
-    set(mode) {
+    // native: route change by the user (not a scroll), may hand over to picture-in-picture.
+    set(mode, { native = false } = {}) {
+        const from = P.dockMode;
         P.dockMode = P.current ? mode : 'off';
         if (P.dockMode === 'mini' && miniDismissed && route.name !== 'watch') return player.close();
         if (P.dockMode !== 'mini') miniDismissed = false;
         const el = P.stage();
-        el.hidden = P.dockMode === 'off' || (P.dockMode === 'mini' && miniDismissed);
+        if (P.dockMode !== 'mini') P.pip.exit();
+        paintVisible();
         el.classList.toggle('mini', P.dockMode === 'mini');
         if (P.tree) P.tree.skin.toggleAttribute('data-mini', P.dockMode === 'mini');
         $$(MINI_CTRL).forEach((btn) => { btn.hidden = P.dockMode !== 'mini'; });
@@ -101,7 +109,9 @@ P.dock = {
         place();
         if (P.dockMode === 'off') P.upNext.cancel();
         else P.upNext.sync();
+        if (native && from !== 'mini' && P.dockMode === 'mini') P.pip.enter().then((handed) => { if (handed) paintVisible(); });
     },
+    refresh: paintVisible,
     // Watch route: stage in place, mini emptied, media paused.
     dismiss() {
         if (route.name !== 'watch') return player.close();

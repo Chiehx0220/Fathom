@@ -10,6 +10,7 @@ import './player-menu.js';
 import './player-danmaku.js';
 import './player-upnext.js';
 import './player-dock.js';
+import './player-pip.js';
 import './player-controls.js';
 import './player-build.js';
 let audioOnly = false;
@@ -65,6 +66,7 @@ export const player = {
             }, { once: true });
         }
         P.build.publishMediaSession(info);
+        P.upNext.syncSession();
         P.progress.resume(owner, p, info);
         P.segments.load(service, info);
         if (info.playback.liveRoom) P.danmaku.start('/live_chat?room=' + info.playback.liveRoom, true);
@@ -78,6 +80,7 @@ export const player = {
         P.progress.finish();
         P.build.teardown();
         P.current = null;
+        P.upNext.syncSession();
         resetStage();
         document.body.classList.remove('remote-fs');
         P.dock.set('off');

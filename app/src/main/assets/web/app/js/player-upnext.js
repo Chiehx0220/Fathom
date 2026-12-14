@@ -39,6 +39,21 @@ const playNext = (next) => {
     location.hash = link.watch(next);
 };
 
+// Queue neighbour, else first related video.
+const upcoming = () => (queue.active() ? queue.next() : related(P.current ? P.current.info : {})[0]);
+const previous = () => (queue.active() ? queue.previous() : null);
+
+// Media Session transport, present only with a target.
+const syncSession = () => {
+    if (!('mediaSession' in navigator)) return;
+    const bind = (action, target, go) => {
+        try { navigator.mediaSession.setActionHandler(action, P.current && target() ? go : null); } catch {}
+    };
+    bind('nexttrack', upcoming, () => { const next = upcoming(); if (next) playNext(next); });
+    bind('previoustrack', previous, () => { const back = previous(); if (back) playNext(back); });
+};
+addEventListener('fathom:queue', syncSession);
+
 const tick = () => {
     if (!upNext) return;
     const left = Math.max(0, upNext.endAt - performance.now());
@@ -77,7 +92,7 @@ const schedule = () => {
         if (player.snapshot().paused) player.toggle();
         return;
     }
-    const next = queued ? queue.next() : related(P.current ? P.current.info : {})[0];
+    const next = upcoming();
     if (!next || upNext || !P.tree || P.dockMode === 'off') return;
     const counting = P.prefs.autoplay();
     const fill = h('span', { class: 'upnext-fill' });
@@ -120,6 +135,7 @@ const schedule = () => {
 
 P.upNext = {
     schedule,
+    syncSession,
     cancel,
     sync,
     active: () => !!upNext?.shown,

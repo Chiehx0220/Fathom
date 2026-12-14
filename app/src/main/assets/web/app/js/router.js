@@ -183,7 +183,7 @@ const swap = () => {
     Object.assign(route, { name, params, key });
     if (name !== 'watch') origin = name;
     document.body.dataset.route = name;
-    if (player) player.dock(name === 'watch' ? 'full' : 'mini');
+    if (player) player.dock(name === 'watch' ? 'full' : 'mini', { native: true });
     renderTop();
     const root = $('#screen');
     focus.clear();
