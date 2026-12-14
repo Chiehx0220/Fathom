@@ -24,4 +24,7 @@
     <string name="stream_client_automatic_desc">依 Fathom 內建順序，適合大多數人</string>
     <string name="stream_client_visionos_desc">Fathom 預設最先使用的用戶端</string>
     <string name="stream_client_android_vr_desc">常在播放約一分鐘時中斷，之後 Fathom 會切換用戶端</string>
+    <string name="recognition_file_unreadable">此檔案沒有 Fathom 可讀取的音訊。</string>
+    <string name="update_failed_signature">此更新的簽署金鑰與你目前安裝的 Fathom 不同，Android 無法直接覆蓋安裝。請先備份資料、解除安裝目前的版本，再從發布頁面安裝更新。</string>
+    <string name="update_failed_conflict">Android 拒絕了此更新，因為它與你目前的 Fathom 衝突，通常是簽署金鑰不同所致。</string>
 </resources>

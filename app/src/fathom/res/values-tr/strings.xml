@@ -115,4 +115,7 @@
     <string name="stream_client_automatic_desc">Fathom\'un kendi sırası, çoğu kişi için en iyisi</string>
     <string name="stream_client_visionos_desc">Fathom\'un zaten ilk başvurduğu istemci</string>
     <string name="stream_client_android_vr_desc">Genellikle bir dakika sonra durur, ardından Fathom istemciyi değiştirir</string>
+    <string name="recognition_file_unreadable">Bu dosyada Fathom\'un okuyabileceği bir ses yok.</string>
+    <string name="update_failed_signature">Bu güncelleme, Fathom kopyanızdan farklı bir anahtarla imzalanmış; bu nedenle Android onu mevcut sürümün üzerine kuramaz. Verilerinizi yedekleyin, bu kopyayı kaldırın ve ardından güncellemeyi sürüm sayfasından yükleyin.</string>
+    <string name="update_failed_conflict">Android güncellemeyi reddetti çünkü Fathom kopyanızla çakışıyor; bu genellikle ikisinin farklı anahtarlarla imzalanmış olmasından kaynaklanır.</string>
 </resources>

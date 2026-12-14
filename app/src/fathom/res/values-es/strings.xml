@@ -115,4 +115,7 @@
     <string name="stream_client_automatic_desc">El orden propio de Fathom, la mejor opción para la mayoría</string>
     <string name="stream_client_visionos_desc">El cliente al que Fathom pregunta primero</string>
     <string name="stream_client_android_vr_desc">A menudo se detiene al minuto y entonces Fathom cambia de cliente</string>
+    <string name="recognition_file_unreadable">Este archivo no contiene audio que Fathom pueda leer.</string>
+    <string name="update_failed_signature">Esta actualización está firmada con una clave diferente a la de tu copia de Fathom, por lo que Android no puede instalarla encima. Haz un respaldo de tus datos, desinstala esta copia e instala la actualización desde la página de versiones.</string>
+    <string name="update_failed_conflict">Android rechazó la actualización porque entra en conflicto con tu copia de Fathom, normalmente porque están firmadas con claves diferentes.</string>
 </resources>

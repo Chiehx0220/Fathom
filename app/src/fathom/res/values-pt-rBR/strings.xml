@@ -78,6 +78,7 @@
     <string name="scrobbling_import_offer_body">Fathom adiciona seus 20 artistas mais tocados do ano passado aos seus artistas favoritos. Você pode remover qualquer um deles mais tarde.</string>
     <string name="discord_presence_playing_fallback">Tocando no Fathom</string>
     <string name="player_frame_saved">Quadro salvo em Pictures/Fathom</string>
+    <string name="discord_status_text_footer">Deixe uma linha vazia para manter o texto do próprio Fathom. {title}, {artist}, {album} e {url} são preenchidos com as informações do que está tocando.</string>
     <string name="export_watch_history_desc">Exportar como YouTube-history JSON (importa para LibreTube e Fathom)</string>
     <string name="whats_new_in_flow">O que há de novo no Fathom</string>
     <string name="cache_size_applies_on_restart">Aplicado na próxima vez que Fathom iniciar.</string>
@@ -97,6 +98,7 @@
     <string name="player_settings_keep_playing_after_swipe_subtitle">A reprodução continua quando você desliza o Fathom para fora dos aplicativos recentes</string>
     <string name="profiles_copy_recommendations_summary">O que o Fathom aprendeu sobre o seu gosto</string>
     <string name="linked_webdav_body">Use uma pasta vazia só para o Fathom. O login é mantido apenas no armazenamento seguro deste dispositivo e é entregue aos dispositivos que você vincular.</string>
+    <string name="linked_profile_switch_body">Só o perfil em uso pode iniciar a sincronização, então o Fathom será reiniciado nesse perfil primeiro. Depois, ative a sincronização nele.</string>
     <string name="buffer_cache_size_link_summary">Quantos vídeos e músicas o Fathom mantém armazenados</string>
     <string name="linked_replace_words_body">O Fathom cria novas palavras de recuperação e chaves de criptografia para seus dispositivos. As palavras antigas param de funcionar: elas não podem restaurar este grupo ou ler nada sincronizado de agora em diante. Anote as palavras novas quando elas aparecerem.</string>
     <string name="linked_error_restore_unfinished">A restauração ainda não foi concluída. O Fathom vai concluí-la na próxima sincronização.</string>
@@ -109,4 +111,12 @@
     <string name="downloads_folder_lost_body">O Fathom perdeu acesso à pasta dos downloads, como acontece após uma reinstalação. Escolha novamente para encontrar seus downloads antigos e continuar salvando nela.</string>
     <string name="export_playlists_desc">Suas playlists, Assistir mais tarde, curtidas e Shorts Salvos em um arquivo que pode ser importado pelo Fathom</string>
     <string name="translation_server_dialog_body">O Fathom envia o texto que você traduz para este servidor. O Fathom não tem o seu próprio servidor.</string>
+    <string name="settings_stream_client_footer">Se este cliente falhar, o Fathom tentará os outros na ordem habitual</string>
+    <string name="settings_stream_client_dialog_body">O Fathom solicita vídeos a este cliente primeiro. Shorts, músicas e downloads ignoram os clientes web, que não conseguem reproduzi-los.</string>
+    <string name="stream_client_automatic_desc">Ordem própria do Fathom, ideal para a maioria das pessoas</string>
+    <string name="stream_client_visionos_desc">O cliente que o Fathom já prioriza</string>
+    <string name="stream_client_android_vr_desc">Geralmente para após um minuto, e então o Fathom troca de cliente</string>
+    <string name="recognition_file_unreadable">Este arquivo não tem áudio que o Fathom consiga ler.</string>
+    <string name="update_failed_signature">Esta atualização foi assinada com uma chave diferente da usada na sua versão do Fathom, então o Android não pode instalá-la por cima. Faça backup dos seus dados, desinstale esta versão e instale a atualização pela página de lançamento.</string>
+    <string name="update_failed_conflict">O Android recusou a atualização porque ela entra em conflito com sua versão do Fathom, geralmente por terem sido assinadas com chaves diferentes.</string>
 </resources>
