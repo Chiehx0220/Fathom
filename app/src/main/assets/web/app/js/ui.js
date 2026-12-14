@@ -6,10 +6,26 @@ import { dearrow } from './dearrow.js';
 import { store } from './store.js';
 import { $$, enc, cardThumb, duration, t, tn, date, views, serviceOfUrl, h, icon, count } from './util.js';
 
+// Thumbnails of linked videos, for the stage placeholder before the player exists.
+/** @type {Map<string, string>} */
+const posters = new Map();
+const POSTERS_MAX = 300;
+export const posterOf = (url) => posters.get(url) || (/youtube\.com|youtu\.be/.test(url) ? (() => {
+    const id = new URL(url, location.href).searchParams.get('v');
+    return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : '';
+})() : '');
+
 // Video/channel/playlist link target (native anchors).
 export const link = {
     // `local`: finished download from phone file.
-    watch: (video) => `#/watch?s=${video.serviceId ?? serviceOfUrl(video.url)}&u=${enc(video.url)}${video.local ? '&local=1' : ''}`,
+    watch: (video) => {
+        if (video.thumbnailUrl) {
+            posters.delete(video.url);
+            posters.set(video.url, video.thumbnailUrl);
+            if (posters.size > POSTERS_MAX) for (const oldest of posters.keys()) { posters.delete(oldest); break; }
+        }
+        return `#/watch?s=${video.serviceId ?? serviceOfUrl(video.url)}&u=${enc(video.url)}${video.local ? '&local=1' : ''}`;
+    },
     channel: (url, service) => `#/channel?s=${service ?? serviceOfUrl(url)}&u=${enc(url)}`,
     playlist: (item) => item.isLocal ? `#/mylist?u=${enc(item.id)}` : `#/playlist?s=${item.serviceId ?? store.service}&u=${enc(item.id)}`,
 };

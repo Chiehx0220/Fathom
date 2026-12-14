@@ -7,6 +7,10 @@
 /* Single edge: card group clip, 16:9 player bleed (layer snapping). */
 body:not(.remote-fs) .stage:not(.mini) { clip-path: inset(0 round var(--stage-radius)); }
 .stage-player { position: absolute; inset: -1.125px -2px; }
+/* Requested video's stage thumbnail. */
+.stage-wait { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; background: #000; }
+.stage-wait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.stage-wait .spinner { position: relative; }
 /* Stage-owned backdrop, dropped under a card-filling frame (antialias fringe). */
 body:not(.remote-fs) .stage.fills { background: transparent; }
 /* Video.js skin and media fill stage; accent theming. */

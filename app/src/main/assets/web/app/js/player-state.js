@@ -22,6 +22,9 @@ export const P = {
     // { service, url, info, chapters, segments, chapterTrack }
     /** @type {any} */
     current: null,
+    // Requested video: stage thumbnail until first frame.
+    /** @type {any} */
+    requested: null,
     // 'off' | 'full' | 'mini'; written only by P.dock.set
     dockMode: 'off',
 

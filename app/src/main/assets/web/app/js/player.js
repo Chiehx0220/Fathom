@@ -20,6 +20,17 @@ const resetStage = () => {
     P.stage().classList.remove('audio-only');
 };
 
+// Old video gone: report its position first, then cards, danmaku, element tree and state.
+const release = () => {
+    P.upNext.cancel();
+    P.danmaku.stop();
+    P.progress.finish();
+    P.build.teardown();
+    P.progress.reset();
+    P.current = null;
+    resetStage();
+};
+
 export const player = {
     ...P.controls,
     get current() { return P.current; },
@@ -28,13 +39,26 @@ export const player = {
     dock: P.dock.set,
     dismissMini: P.dock.dismiss,
 
+    // Old stream released, thumbnail holds the stage until `open`.
+    request(service, url, poster) {
+        if (P.current?.url === url || P.requested?.url === url) return;
+        release();
+        P.requested = { service, url, poster };
+        P.build.paintRequest();
+        P.upNext.syncSession();
+    },
+    // Request ended without a player.
+    cancelRequest(url) {
+        if (!P.requested || P.requested.url !== url) return;
+        P.requested = null;
+        P.build.paintRequest();
+        if (!P.current) P.dock.set('off');
+    },
+
     // /api/v1/video open; idempotent.
     async open(service, info) {
         if (P.current?.url === info.url) return;
-        P.upNext.cancel();
-        P.danmaku.stop();
-        P.progress.finish();
-        P.progress.reset();
+        release();
         const owner = { service, url: info.url, info, chapters: info.chapters || [], segments: [], chapterTrack: false };
         P.current = owner;
         resetStage();
@@ -75,13 +99,10 @@ export const player = {
     },
 
     close() {
-        P.upNext.cancel();
-        P.danmaku.stop();
-        P.progress.finish();
-        P.build.teardown();
-        P.current = null;
+        release();
+        P.requested = null;
+        P.build.paintRequest();
         P.upNext.syncSession();
-        resetStage();
         document.body.classList.remove('remote-fs');
         P.dock.set('off');
     },

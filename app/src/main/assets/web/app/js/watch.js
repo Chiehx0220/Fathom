@@ -16,7 +16,7 @@ import { menu } from './menu.js';
 import { command, focus } from './focus.js';
 import { register } from './screens.js';
 import { remote } from './store.js';
-import { shelf, relatedList, button, link, loading, pager as makePager } from './ui.js';
+import { shelf, relatedList, button, link, loading, posterOf, pager as makePager } from './ui.js';
 import { $, t, tn, count, date, views, toast, shareLink, followState, editGuard, h, icon, avatar, duration, description, related } from './util.js';
 /** @type {MutationObserver | IntersectionObserver | null} */
 let observer = null;
@@ -268,11 +268,20 @@ const render = async (root, params, scope) => {
     scope.dispose(panel.stop);
     const view = h('div', { class: 'watch' }, slot, ...watchSkeleton(panel), ghostComments());
     root.replaceChildren(view);
+    player.request(service, url, posterOf(url));
     player.dock('full');
+    scope.dispose(() => player.cancelRequest(url));
 
-    const info = await blocked.video(root, service, url, scope);
-    if (!info || !scope.live()) return;
-    await player.open(service, info);
+    // Failure: stage freed, router shows error.
+    let info;
+    try {
+        info = await blocked.video(root, service, url, scope);
+        if (!info || !scope.live()) return;
+        await player.open(service, info);
+    } catch (error) {
+        player.cancelRequest(url);
+        throw error;
+    }
     if (!scope.live()) return;
     player.dock('full');
 

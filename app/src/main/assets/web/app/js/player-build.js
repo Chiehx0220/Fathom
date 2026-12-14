@@ -133,6 +133,8 @@ const build = async (info, way, owner) => {
     host.append(skin);
     P.tree = { host, skin, media, chapterUrl: '' };
     $('#player').replaceChildren(host);
+    P.requested = null;
+    paintRequest();
     await skinReady(skin);
     if (skin.shadowRoot) {
         const style = document.createElement('style');
@@ -152,6 +154,22 @@ const build = async (info, way, owner) => {
     return P.tree;
 };
 
+// Stage placeholder for `P.requested`: thumbnail and spinner until the player is built.
+const paintRequest = () => {
+    P.stage().querySelector('.stage-wait')?.remove();
+    if (!P.requested) return;
+    const veil = document.createElement('div');
+    veil.className = 'stage-wait';
+    if (P.requested.poster) {
+        const img = document.createElement('img');
+        img.alt = '';
+        img.src = P.requested.poster;
+        veil.append(img);
+    }
+    veil.append(Object.assign(document.createElement('div'), { className: 'spinner' }));
+    P.stage().append(veil);
+};
+
 // Skinless media element (Shorts).
 const media = async (way) => {
     await loadPlayer(partsOf(way, false));
@@ -163,4 +181,4 @@ const media = async (way) => {
     return el;
 };
 
-P.build = { build, teardown, publishMediaSession, media };
+P.build = { build, teardown, publishMediaSession, media, paintRequest };

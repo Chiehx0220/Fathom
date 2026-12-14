@@ -93,10 +93,8 @@ surface.addEventListener('click', onClick);
 P.dock = {
     expand,
     paintPlay,
-    // native: route change by the user (not a scroll), may hand over to picture-in-picture.
-    set(mode, { native = false } = {}) {
-        const from = P.dockMode;
-        P.dockMode = P.current ? mode : 'off';
+    set(mode) {
+        P.dockMode = P.current || P.requested ? mode : 'off';
         if (P.dockMode === 'mini' && miniDismissed && route.name !== 'watch') return player.close();
         if (P.dockMode !== 'mini') miniDismissed = false;
         const el = P.stage();
@@ -109,7 +107,6 @@ P.dock = {
         place();
         if (P.dockMode === 'off') P.upNext.cancel();
         else P.upNext.sync();
-        if (native && from !== 'mini' && P.dockMode === 'mini') P.pip.enter().then((handed) => { if (handed) paintVisible(); });
     },
     refresh: paintVisible,
     // Watch route: stage in place, mini emptied, media paused.
