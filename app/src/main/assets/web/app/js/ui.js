@@ -4,6 +4,7 @@ import { aiList } from './ailist.js';
 import { offline } from './offline.js';
 import { dearrow } from './dearrow.js';
 import { store } from './store.js';
+import { loader } from './loader.js';
 import { $$, enc, cardThumb, duration, t, tn, date, views, serviceOfUrl, h, icon, count } from './util.js';
 
 // Video/channel/playlist link target (native anchors).
@@ -192,7 +193,7 @@ export const tabRow = (pills) => {
     return row;
 };
 
-export const loading = (text) => h('div', { class: 'loading' }, h('div', { class: 'spinner' }), text ? h('div', { class: 'card-meta', style: 'margin-top:14px' }, text) : null);
+export const loading = () => h('div', { class: 'loading' }, loader());
 
 // Art: `/empty-<art>.svg` (search | harbor | boat | calm).
 export const empty = (art, title, text) => h('div', { class: 'empty' }, h('img', { class: 'empty-art', src: `/empty-${art}.svg`, alt: '', width: 696, height: 588 }),

@@ -6,6 +6,7 @@ import { offline } from './offline.js';
 import { menu } from './menu.js';
 import { focus } from './focus.js';
 import { t, toast, h } from './util.js';
+import { loader } from './loader.js';
 const POLL_MS = 1000;
 const POLL_TIMEOUT_MS = 3000;
 // Old profile without switching: rollback.
@@ -88,7 +89,7 @@ const wait = async (target, from) => {
 
 const switchTo = async (target) => {
     const from = running;
-    show(h('div', { class: 'spinner' }), h('strong', {}, t('profile_switching', { name: target.name })), h('p', { class: 'hint' }, t('profile_switching_hint')));
+    show(loader(), h('strong', {}, t('profile_switching', { name: target.name })), h('p', { class: 'hint' }, t('profile_switching_hint')));
     let body;
     try {
         body = await api.profiles(target.id);

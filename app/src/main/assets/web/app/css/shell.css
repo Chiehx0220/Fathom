@@ -86,8 +86,11 @@ body[data-input="keys"] .field.sel, body[data-input="keys"] .row-item.sel { box-
 .empty:has(> .empty-art) { padding-block: 5vh 24px; }
 .empty > .empty-art { width: min(340px, 100%); height: auto; }
 .empty h2 { color: var(--fg); font-size: 20px; font-weight: 500; }
-.spinner { width: 34px; height: 34px; border: 3px solid var(--s3); border-top-color: var(--acc); border-radius: 50%; animation: spin 0.8s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
+/* Loading mark (loader.js); `.contained`: accent base. */
+.loader { position: relative; flex: none; width: var(--loader-size, 48px); aspect-ratio: 1; }
+.loader > i { position: absolute; inset: 5%; border-radius: 50%; background: var(--acc); }
+.loader.contained { border-radius: 50%; background: var(--acc); }
+.loader.contained > i { inset: 21.5%; background: var(--on-acc); }
 .loading.skel { display: block; place-items: stretch; padding: 0; }
 /* Ghost bars in 1lh line boxes (height parity). */
 .ghost .thumb::before { display: none; }
@@ -97,10 +100,10 @@ body[data-input="keys"] .field.sel, body[data-input="keys"] .row-item.sel { box-
 .gh.short { width: 40%; }
 .card-meta .gh { --bar: 0.7em; width: 42%; }
 .ghost .thumb, .hero.ghost { background: var(--s2); }
-/* One sweep for every placeholder: translate on a composited ::after. */
-.ghost .thumb::after, .hero.ghost::after, .gh::after, [inert] .avatar::after { content: ''; display: block; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--fg) 7%, transparent) 50%, transparent 70%); translate: -100% 0; animation: ghost-slide 1.4s linear infinite; }
+/* Placeholder breathing: flat overlay, opacity only. */
+.ghost .thumb::after, .hero.ghost::after, .gh::after, [inert] .avatar::after { content: ''; display: block; position: absolute; inset: 0; background: color-mix(in srgb, var(--fg) 8%, transparent); animation: ghost-breathe 1.4s ease-in-out infinite; }
 [inert] .avatar { background: var(--s2); }
-@keyframes ghost-slide { to { translate: 100% 0; } }
+@keyframes ghost-breathe { 50% { opacity: 0; } }
 /* Placeholder entry delay 200 ms. */
 .ghost:not(.sk-out, .sk-gone) { animation: fade-in 0.2s 0.2s backwards; }
 /* Placeholder exit: sk-out over item, sk-gone surplus. */
@@ -108,15 +111,14 @@ body[data-input="keys"] .field.sel, body[data-input="keys"] .row-item.sel { box-
 .ghost.sk-out { position: absolute; inset: 0; }
 @keyframes fade-out { to { opacity: 0; } }
 .loading { display: grid; place-items: center; padding: 14vh 0; animation: fade-in 0.2s 0.15s backwards; }
-/* Content fade-in; 150 ms spinner delay. */
+/* Content fade-in; 150 ms loader delay. */
 #screen > :not(.loading) { animation: fade-in 0.2s var(--ease); }
 @keyframes fade-in { from { opacity: 0; } }
 
 /* Motion off (setting or system preference: motion in layout.js). */
 [data-motion="off"] *, [data-motion="off"] *::before, [data-motion="off"] *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 html[data-motion="off"] { scroll-behavior: auto !important; }
-/* Exempt: progress spinner; danmaku (animationend required to clear). */
-[data-motion="off"] .spinner { animation: spin 0.8s linear infinite !important; }
+/* Exempt: danmaku (animationend clears). */
 [data-motion="off"] .danmaku-item.scroll { animation: danmaku-scroll var(--dur, 8s) linear forwards !important; }
 [data-motion="off"] .danmaku-item.top, [data-motion="off"] .danmaku-item.bottom { animation: danmaku-fade 4s linear forwards !important; }
 

@@ -1,6 +1,7 @@
 // Per-video player build: modules, skin, media, bindings.
 import { cast } from './cast.js';
 import { $ } from './util.js';
+import { loader } from './loader.js';
 import { P } from './player-state.js';
 
 // Lazy player modules (1.8 MB), versioned by FATHOM_CONFIG.version.
@@ -182,7 +183,7 @@ const paintStage = () => {
         img.src = want.poster;
         veil.append(img);
     }
-    veil.append(Object.assign(document.createElement('div'), { className: 'spinner' }));
+    veil.append(loader({ contained: true }));
     stage.append(veil);
 };
 

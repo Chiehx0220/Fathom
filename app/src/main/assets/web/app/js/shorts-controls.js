@@ -1,5 +1,6 @@
 // Shorts: playback chrome over the video (seek, sound, pause mark, buffering).
-import { loading, button } from './ui.js';
+import { button } from './ui.js';
+import { loader } from './loader.js';
 import { local, t, h, icon, duration } from './util.js';
 const MUTE_KEY = 'ft.shortsMuted';
 // @mirrors SHORTS_FAST_FORWARD_SPEED
@@ -11,8 +12,7 @@ export const shortsControls = ({ media, onSeek }) => {
     const clock = h('div', { class: 'reel-time', hidden: true });
     const flash = h('div', { class: 'reel-flash', 'aria-hidden': 'true' });
     const boostBadge = h('div', { class: 'reel-boost', 'aria-hidden': 'true' }, icon('fast_forward'), `${BOOST_RATE}×`);
-    const spinner = loading();
-    spinner.classList.add('reel-spin');
+    const spinner = h('div', { class: 'reel-spin' }, loader({ contained: true }));
     const unmute = h('button', { type: 'button', class: 'pill on reel-unmute', hidden: true }, icon('volume_off'), t('shorts_unmute'));
     const sound = button(t('shorts_mute'), 'volume_up', () => setMuted(!muted), 'round reel-glass', 'reel-sound');
     let muted = false;

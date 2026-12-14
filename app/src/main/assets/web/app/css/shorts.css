@@ -11,7 +11,7 @@ body[data-route="shorts"] #screen { min-height: 0; padding-bottom: 0; }
 .reel-slide > video, .reel-slide > hlsjs-video { opacity: 0; transition: opacity 0.25s var(--ease); }
 .reel-slide > .ready { opacity: 1; }
 .reel-slide > .reel-error { display: grid; place-content: center; background: #000; }
-.reel-spin { position: absolute; inset: 0; pointer-events: none; }
+.reel-spin { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; animation: fade-in 0.2s 0.3s backwards; }
 .reel-spin[hidden] { display: none; }
 .reel-flash { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 84px; height: 84px; margin: -42px; border-radius: 50%; background: rgb(0 0 0 / 0.5); opacity: 0; pointer-events: none; }
 .reel-flash .i { font-size: 44px; }

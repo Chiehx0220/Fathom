@@ -11,7 +11,6 @@ body:not(.remote-fs) .stage:not(.mini) { clip-path: inset(0 round var(--stage-ra
 .stage-wait { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; background: #000; transition: opacity 0.3s var(--ease); }
 .stage-wait.gone { opacity: 0; pointer-events: none; }
 .stage-wait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.stage-wait .spinner { position: relative; }
 /* Stage-owned backdrop, dropped under a card-filling frame (antialias fringe). */
 body:not(.remote-fs) .stage.fills { background: transparent; }
 /* Video.js skin and media fill stage; accent theming. */

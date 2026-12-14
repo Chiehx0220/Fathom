@@ -82,6 +82,9 @@ const open = async ({
       window.scrollTo = () => {};
       window.Element.prototype.scrollIntoView = () => {};
       window.Element.prototype.scrollBy = () => {};
+      // No Web Animations in jsdom; calls are counted for assertions.
+      window.animations = [];
+      window.Element.prototype.animate = function animate(keyframes, options) { window.animations.push({ element: this, keyframes, options }); return { cancel() {} }; };
       for (const name of ['IntersectionObserver', 'ResizeObserver']) {
         window[name] = class { observe() {} unobserve() {} disconnect() {} };
       }

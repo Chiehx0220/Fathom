@@ -102,7 +102,6 @@ test('requesting another video releases the old one at once and the new thumbnai
   assert.strictEqual(P.tree, null, 'old element tree released, its position can no longer be reported');
   assert.strictEqual(P.current, null);
   assert.strictEqual(veil().querySelector('img').getAttribute('src'), 'https://i.ytimg.com/vi/new/hqdefault.jpg');
-  assert.ok(veil().querySelector('.spinner'));
 
   app.player.request(0, 'https://www.youtube.com/watch?v=new', 'other.jpg');
   assert.strictEqual(window.document.querySelectorAll('#stage .stage-wait').length, 1, 're-render of the same request is a no-op');
@@ -182,4 +181,25 @@ test('parts end their per-video state through release hooks, with the old player
   app.player.close();
   assert.strictEqual(seen.length, 2);
   assert.ok(P.live(null) && !P.live({}), 'a session is live only while it is the current one');
+});
+
+test('the loading mark morphs and turns, sits on a base over images, and only turns with motion off', async () => {
+  const { app, window } = await open({ routes: home });
+  window.animations.length = 0;
+  const plain = app.loading().firstChild;
+  assert.strictEqual(plain.className, 'loader');
+  const own = window.animations.filter((a) => a.element === plain.firstChild);
+  assert.strictEqual(own.length, 2, 'outline morph and rotation');
+  assert.strictEqual(own[0].keyframes.length, 6, 'five outlines, back to the first');
+  assert.ok(own[0].keyframes.every((frame) => frame.clipPath.startsWith('polygon(')));
+
+  app.playerCore.requested = { service: 0, url: 'a', poster: '' };
+  app.playerCore.build.paintStage();
+  assert.strictEqual(window.document.querySelector('#stage .stage-wait .loader').className, 'loader contained');
+
+  window.document.documentElement.dataset.motion = 'off';
+  window.animations.length = 0;
+  const still = app.loading().firstChild;
+  assert.strictEqual(window.animations.filter((a) => a.element === still.firstChild).length, 1, 'rotation only');
+  assert.ok(still.firstChild.style.clipPath.startsWith('polygon('), 'fixed outline');
 });

@@ -6,6 +6,7 @@ import { focus } from './focus.js';
 import { menu } from './menu.js';
 import { button, art, notice } from './ui.js';
 import { t, toast, h } from './util.js';
+import { loader } from './loader.js';
 
 // Pending reload intent: { url, reset }.
 /** @type {{ url: string, reset: boolean } | null} */
@@ -26,7 +27,7 @@ const view = (block, { still, retry, reset, done, live }) => {
     const busy = () => info.replaceChildren(
         h('h1', {}, t('block_resetting')),
         h('p', {}, t('block_resetting_hint')),
-        h('div', { class: 'notice-busy' }, h('div', { class: 'spinner' }), t('block_wait')));
+        h('div', { class: 'notice-busy' }, loader(), t('block_wait')));
 
     const start = () => {
         busy();
