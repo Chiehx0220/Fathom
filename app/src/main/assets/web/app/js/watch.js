@@ -1,6 +1,6 @@
 // Watch screen: focus regions player, main, aside (queue, related), comments; placement in watch.css.
 import { P } from './player-state.js';
-import { route } from './router.js';
+import { route, posterFor } from './router.js';
 import { api } from './api.js';
 import { player } from './player.js';
 import { subscribeButton, channelMenu } from './subscribe.js';
@@ -16,7 +16,7 @@ import { menu } from './menu.js';
 import { command, focus } from './focus.js';
 import { register } from './screens.js';
 import { remote } from './store.js';
-import { shelf, relatedList, button, link, loading, posterOf, pager as makePager } from './ui.js';
+import { shelf, relatedList, button, link, loading, pager as makePager } from './ui.js';
 import { $, t, tn, count, date, views, toast, shareLink, followState, editGuard, h, icon, avatar, duration, description, related } from './util.js';
 /** @type {MutationObserver | IntersectionObserver | null} */
 let observer = null;
@@ -268,7 +268,7 @@ const render = async (root, params, scope) => {
     scope.dispose(panel.stop);
     const view = h('div', { class: 'watch' }, slot, ...watchSkeleton(panel), ghostComments());
     root.replaceChildren(view);
-    player.request(service, url, posterOf(url));
+    player.request(service, url, posterFor(url));
     player.dock('full');
     scope.dispose(() => player.cancelRequest(url));
 

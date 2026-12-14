@@ -93,17 +93,6 @@ P.segments = {
     placeMarks,
     watch,
     index,
-    reset() {
-        skipTarget = null;
-        $('#skip-btn').hidden = true;
-    },
-    load(service, info) {
-        api.sponsor(service, info.url).then((body) => {
-            if (!P.current || P.current.url !== info.url) return;
-            P.current.segments = body.segments || [];
-            placeMarks();
-        }).catch(() => {});
-    },
     skip() {
         if (!skipTarget) return false;
         skipPast(skipTarget);
@@ -128,3 +117,16 @@ P.segments = {
         if (target) P.media().currentTime = target.s;
     },
 };
+
+P.on('release', () => {
+    skipTarget = null;
+    $('#skip-btn').hidden = true;
+});
+// SponsorBlock segments of the opened video.
+P.on('video', (owner) => {
+    api.sponsor(owner.service, owner.url).then((body) => {
+        if (!P.live(owner)) return;
+        owner.segments = body.segments || [];
+        placeMarks();
+    }).catch(() => {});
+});

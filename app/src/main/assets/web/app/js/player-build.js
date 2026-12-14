@@ -56,13 +56,13 @@ const publishMediaSession = (info) => {
 // 16:9 frame within bleed tolerance: no letterbox.
 const fillsCard = (media) => media.readyState >= 2 && Math.abs((media.videoWidth / media.videoHeight) * (9 / 16) - 1) < 0.004;
 
-const bindMedia = (media) => {
+const bindMedia = (media, url) => {
     let restored = false;
-    // First frame (or failure) ends the request: thumbnail dissolves into the video.
+    // First frame or failure: thumbnail dissolve.
     const settle = () => {
-        if (P.tree?.media !== media || !P.requested) return;
-        P.requested = null;
-        paintRequest();
+        if (P.tree?.media !== media) return;
+        P.firstFrame = url;
+        paintStage();
     };
     ['loadeddata', 'error'].forEach((type) => media.addEventListener(type, settle, { once: true }));
     const paintBackdrop = () => P.stage().classList.toggle('fills', fillsCard(media));
@@ -97,6 +97,7 @@ const teardown = () => {
     }
     $('#player').replaceChildren();
     P.stage().classList.remove('fills');
+    P.firstFrame = null;
 };
 
 // Official live button, time-slider slot of the on-demand skin.
@@ -127,7 +128,7 @@ const build = async (info, way, owner) => {
     const live = !!(info.isLive || way.liveRoom);
     const parts = partsOf(way, live);
     await loadPlayer(parts);
-    if (P.current !== owner) return null;
+    if (!P.live(owner)) return null;
     const host = document.createElement(parts.playerTag);
     host.setAttribute('content-title', info.title || '');
     const skin = document.createElement(SKIN_TAG);
@@ -155,32 +156,34 @@ const build = async (info, way, owner) => {
         }
     }
     P.menu.watch();
-    bindMedia(media);
+    bindMedia(media, info.url);
     return P.tree;
 };
 
-// Stage placeholder for `P.requested`: thumbnail and spinner until the player is built.
-const paintRequest = () => {
-    const stale = P.stage().querySelectorAll('.stage-wait');
-    if (!P.requested) {
-        // Dissolves into the first frame.
-        stale.forEach((veil) => {
-            veil.classList.add('gone');
-            setTimeout(() => veil.remove(), 400);
-        });
-        return;
-    }
-    stale.forEach((veil) => veil.remove());
+// Stage thumbnail: until first frame of the requested video.
+const paintStage = () => {
+    const want = P.requested && P.requested.url !== P.firstFrame ? P.requested : null;
+    const stage = P.stage();
+    const veils = [...stage.querySelectorAll('.stage-wait')];
+    const keep = want ? veils.find((veil) => veil.dataset.url === want.url && !veil.classList.contains('gone')) : null;
+    veils.forEach((veil) => {
+        if (veil === keep) return;
+        if (want) { veil.remove(); return; }
+        veil.classList.add('gone');
+        veil.addEventListener('transitionend', () => veil.remove(), { once: true });
+    });
+    if (!want || keep) return;
     const veil = document.createElement('div');
     veil.className = 'stage-wait';
-    if (P.requested.poster) {
+    veil.dataset.url = want.url;
+    if (want.poster) {
         const img = document.createElement('img');
         img.alt = '';
-        img.src = P.requested.poster;
+        img.src = want.poster;
         veil.append(img);
     }
     veil.append(Object.assign(document.createElement('div'), { className: 'spinner' }));
-    P.stage().append(veil);
+    stage.append(veil);
 };
 
 // Skinless media element (Shorts).
@@ -194,4 +197,6 @@ const media = async (way) => {
     return el;
 };
 
-P.build = { build, teardown, publishMediaSession, media, paintRequest };
+P.on('video', ({ info }) => publishMediaSession(info));
+
+P.build = { build, teardown, publishMediaSession, media, paintStage };

@@ -133,6 +133,9 @@ const schedule = () => {
     sync();
 };
 
+P.on('release', cancel);
+P.on('video', syncSession);
+
 P.upNext = {
     schedule,
     syncSession,

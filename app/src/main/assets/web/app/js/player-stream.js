@@ -59,7 +59,6 @@ P.stream = {
     HLS_SETTINGS,
     plan,
     snapshot,
-    reset: () => { chosenQuality = 'auto'; },
     setQuality(id) {
         const store = P.tree?.host.store;
         if (!store || typeof store.selectVideoRendition !== 'function') return;
@@ -67,3 +66,5 @@ P.stream = {
         try { store.selectVideoRendition(chosenQuality); } catch {}
     },
 };
+
+P.on('release', () => { chosenQuality = 'auto'; });

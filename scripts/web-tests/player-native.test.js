@@ -120,10 +120,66 @@ test('requesting another video releases the old one at once and the new thumbnai
   assert.strictEqual(window.document.querySelector('#stage').hidden, true);
 });
 
-test('a linked video leaves its thumbnail for the placeholder, and a YouTube address has one without a link', async () => {
-  const { app } = await open({ routes: home });
-  app.link.watch(video(7, { thumbnailUrl: 'https://img/7.jpg' }));
-  assert.strictEqual(app.posterOf(video(7).url), 'https://img/7.jpg');
-  assert.strictEqual(app.posterOf('https://www.youtube.com/watch?v=abc123'), 'https://i.ytimg.com/vi/abc123/hqdefault.jpg');
-  assert.strictEqual(app.posterOf('https://www.bilibili.com/video/BV1'), '');
+test('the stage thumbnail shows until the video has a first frame, then dissolves', async () => {
+  const { app, window } = await open({ routes: home });
+  const P = app.playerCore;
+  const veils = () => [...window.document.querySelectorAll('#stage .stage-wait')];
+  P.requested = { service: 0, url: 'a', poster: 'a.jpg' };
+  P.build.paintStage();
+  assert.strictEqual(veils().length, 1);
+  P.build.paintStage();
+  assert.strictEqual(veils().length, 1, 'repaint keeps the same element');
+
+  P.firstFrame = 'other';
+  P.build.paintStage();
+  assert.strictEqual(veils().length, 1, 'another video\'s frame does not count');
+  assert.ok(!veils()[0].classList.contains('gone'));
+
+  P.firstFrame = 'a';
+  P.build.paintStage();
+  assert.ok(veils()[0].classList.contains('gone'));
+
+  P.firstFrame = null;
+  P.build.paintStage();
+  assert.strictEqual(veils().length, 1, 'frame gone (rebuild): thumbnail returns, stale one replaced');
+  assert.ok(!veils()[0].classList.contains('gone'));
+});
+
+test('a clicked card lends its loaded picture as the placeholder of the video it opens', async () => {
+  const { app, window } = await open({ routes: home });
+  const url = video(7).url;
+  const card = window.document.createElement('a');
+  card.className = 'card';
+  card.item = { url };
+  card.innerHTML = '<div class="thumb"><img src="https://img/7.jpg" alt=""></div>';
+  window.document.body.append(card);
+  card.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.strictEqual(app.posterFor(url), 'https://img/7.jpg');
+  assert.strictEqual(app.posterFor('https://www.youtube.com/watch?v=abc123'), 'https://i.ytimg.com/vi/abc123/hqdefault.jpg');
+  assert.strictEqual(app.posterFor('https://www.bilibili.com/video/BV1'), '');
+});
+
+test('parts end their per-video state through release hooks, with the old player still in place', async () => {
+  const { app, window } = await open({ routes: home });
+  const P = app.playerCore;
+  const old = 'https://www.youtube.com/watch?v=old';
+  const seen = [];
+  P.on('release', () => seen.push({ current: P.current?.url, tree: !!P.tree }));
+  P.current = { url: old, service: 0, info: { title: 'Old' }, chapters: [], segments: [], audioOnly: false };
+  P.tree = { host: window.document.createElement('div'), skin: window.document.createElement('div'), media: { paused: false, pause() {}, removeAttribute() {} }, chapterUrl: '' };
+
+  assert.strictEqual(app.player.toggleAudioOnly(), true);
+  assert.ok(window.document.querySelector('#stage').classList.contains('audio-only'));
+
+  app.player.request(0, old, '');
+  assert.deepStrictEqual(seen, [], 'same video: nothing ends');
+
+  app.player.request(0, 'https://www.youtube.com/watch?v=new', '');
+  assert.deepStrictEqual(seen, [{ current: old, tree: true }], 'hooks see the old video and its player');
+  assert.strictEqual(P.current, null);
+  assert.ok(!window.document.querySelector('#stage').classList.contains('audio-only'));
+
+  app.player.close();
+  assert.strictEqual(seen.length, 2);
+  assert.ok(P.live(null) && !P.live({}), 'a session is live only while it is the current one');
 });

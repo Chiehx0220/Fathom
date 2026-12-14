@@ -9,7 +9,17 @@ const IDLE = {
 
 let hudTimer = 0;
 
+// Lifecycle hooks (`release`, `video`, `player`) registered by the parts.
+/** @type {Record<string, Function[]>} */
+const hooks = { release: [], video: [], player: [] };
+
 export const P = {
+    // Hook registration, in order.
+    on: (/** @type {'release' | 'video' | 'player'} */ kind, /** @type {Function} */ fn) => { hooks[kind].push(fn); },
+    run: (/** @type {'release' | 'video' | 'player'} */ kind, /** @type {any[]} */ ...args) => hooks[kind].forEach((fn) => fn(...args)),
+    // Owner is the current session.
+    live: (/** @type {any} */ owner) => P.current === owner,
+
     // Remote start time (s) awaiting the next view; null once taken.
     /** @type {any} */
     startAt: null,
@@ -25,6 +35,9 @@ export const P = {
     // Requested video: stage thumbnail until first frame.
     /** @type {any} */
     requested: null,
+    // URL of the video with its first frame on stage.
+    /** @type {string | null} */
+    firstFrame: null,
     // 'off' | 'full' | 'mini'; written only by P.dock.set
     dockMode: 'off',
 

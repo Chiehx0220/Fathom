@@ -39,7 +39,7 @@ const startFromPhone = (owner, media, info) => {
     const at = P.startAt;
     P.startAt = null;
     if (!at || !sameVideo(at.url, info.url)) return false;
-    const seek = () => { if (P.current === owner) media.currentTime = at.sec; };
+    const seek = () => { if (P.live(owner)) media.currentTime = at.sec; };
     if (media.readyState >= 1) seek(); else media.addEventListener('loadedmetadata', seek, { once: true });
     return true;
 };
@@ -52,7 +52,7 @@ const resume = (owner, media, info) => {
         if (!positionMs) return;
         // Non-zero timeline start: relative 'unplayed'.
         const seek = (fresh) => {
-            if (P.current !== owner || !isFinite(media.duration)) return;
+            if (!P.live(owner) || !isFinite(media.duration)) return;
             const start = media.buffered.length ? media.buffered.start(0) : 0;
             if (!fresh && media.currentTime - start > 5) return;
             media.currentTime = positionMs / 1000;
@@ -62,4 +62,6 @@ const resume = (owner, media, info) => {
     }).catch(() => {});
 };
 
-P.progress = { report, start, finish, resume, reset: () => { lastReported = -1; viewing = false; } };
+P.progress = { report, start, finish, resume };
+P.on('release', () => { finish(); lastReported = -1; viewing = false; });
+P.on('player', (owner, media) => resume(owner, media, owner.info));

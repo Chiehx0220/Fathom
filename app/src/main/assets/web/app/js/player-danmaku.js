@@ -1,6 +1,6 @@
 // Danmaku overlay: per-item CSS animation, media-synced pause.
 import { api } from './api.js';
-import { h, t } from './util.js';
+import { h, t, enc } from './util.js';
 import { P } from './player-state.js';
 /** @type {any} */
 let danmaku = null; // { layer, media, items, next, on, lanes, tick, resync, pause, play, stop? }
@@ -107,3 +107,10 @@ P.danmaku = {
     toggle: () => !!danmaku && set(!danmaku.on),
     current: () => danmaku,
 };
+
+P.on('release', stop);
+// Bilibili danmaku, live-room chat.
+P.on('video', ({ service, info }) => {
+    if (info.playback.liveRoom) start('/live_chat?room=' + info.playback.liveRoom, true);
+    else if (service === 5) start(`/danmaku?serviceId=${service}&id=${enc(info.url)}`);
+});
