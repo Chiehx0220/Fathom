@@ -9,6 +9,9 @@ html[data-slide="prev"] { --dir: -1; }
 ::view-transition-group(*) { animation-duration: 0.5s; animation-timing-function: var(--ease); }
 /* Bars: no geometry tween (scrollbar width change). */
 ::view-transition-group(top), ::view-transition-group(tabs) { animation-duration: 0s; }
+/* Card to stage: steady corner radius on the group clip. */
+::view-transition-group(morph) { overflow: clip; border-radius: var(--radius); animation-name: -ua-view-transition-group-anim-morph, morph-corners; }
+@keyframes morph-corners { to { border-radius: var(--stage-radius, 18px); } }
 ::view-transition-old(root) { animation: 0.18s var(--ease) both page-out; }
 ::view-transition-new(root) { animation: 0.4s var(--ease) both page-in; }
 @keyframes page-out { to { opacity: 0; translate: calc(var(--dir, 0) * -56px) 0; scale: 0.98; } }

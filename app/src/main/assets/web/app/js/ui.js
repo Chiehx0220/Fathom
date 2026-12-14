@@ -21,7 +21,7 @@ export const link = {
     watch: (video) => {
         if (video.thumbnailUrl) {
             posters.delete(video.url);
-            posters.set(video.url, video.thumbnailUrl);
+            posters.set(video.url, cardThumb(video.thumbnailUrl));
             if (posters.size > POSTERS_MAX) for (const oldest of posters.keys()) { posters.delete(oldest); break; }
         }
         return `#/watch?s=${video.serviceId ?? serviceOfUrl(video.url)}&u=${enc(video.url)}${video.local ? '&local=1' : ''}`;

@@ -58,6 +58,13 @@ const fillsCard = (media) => media.readyState >= 2 && Math.abs((media.videoWidth
 
 const bindMedia = (media) => {
     let restored = false;
+    // First frame (or failure) ends the request: thumbnail dissolves into the video.
+    const settle = () => {
+        if (P.tree?.media !== media || !P.requested) return;
+        P.requested = null;
+        paintRequest();
+    };
+    ['loadeddata', 'error'].forEach((type) => media.addEventListener(type, settle, { once: true }));
     const paintBackdrop = () => P.stage().classList.toggle('fills', fillsCard(media));
     ['loadeddata', 'resize', 'emptied'].forEach((type) => media.addEventListener(type, paintBackdrop));
     media.addEventListener('loadedmetadata', () => { P.segments.addTrack(); P.segments.placeMarks(); });
@@ -133,8 +140,6 @@ const build = async (info, way, owner) => {
     host.append(skin);
     P.tree = { host, skin, media, chapterUrl: '' };
     $('#player').replaceChildren(host);
-    P.requested = null;
-    paintRequest();
     await skinReady(skin);
     if (skin.shadowRoot) {
         const style = document.createElement('style');
@@ -156,8 +161,16 @@ const build = async (info, way, owner) => {
 
 // Stage placeholder for `P.requested`: thumbnail and spinner until the player is built.
 const paintRequest = () => {
-    P.stage().querySelector('.stage-wait')?.remove();
-    if (!P.requested) return;
+    const stale = P.stage().querySelectorAll('.stage-wait');
+    if (!P.requested) {
+        // Dissolves into the first frame.
+        stale.forEach((veil) => {
+            veil.classList.add('gone');
+            setTimeout(() => veil.remove(), 400);
+        });
+        return;
+    }
+    stale.forEach((veil) => veil.remove());
     const veil = document.createElement('div');
     veil.className = 'stage-wait';
     if (P.requested.poster) {

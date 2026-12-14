@@ -116,7 +116,7 @@ test('requesting another video releases the old one at once and the new thumbnai
   app.player.cancelRequest('https://www.youtube.com/watch?v=stale');
   assert.ok(veil(), 'another URL cannot cancel');
   app.player.cancelRequest('https://www.youtube.com/watch?v=newer');
-  assert.strictEqual(veil(), null);
+  assert.ok(veil().classList.contains('gone'), 'dissolves instead of vanishing');
   assert.strictEqual(window.document.querySelector('#stage').hidden, true);
 });
 

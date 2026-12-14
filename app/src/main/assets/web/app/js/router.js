@@ -243,7 +243,8 @@ const show = () => {
         swap();
         if (from) {
             from.style.viewTransitionName = '';
-            slot = $('.watch-slot');
+            // Landing target: stage placeholder, else slot.
+            slot = $('#stage:not([hidden])') || $('.watch-slot');
             if (slot) slot.style.viewTransitionName = 'morph';
         }
         // Whole-screen fades superseded.
