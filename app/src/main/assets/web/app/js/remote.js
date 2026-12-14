@@ -3,7 +3,9 @@ import { P } from './player-state.js';
 import { api } from './api.js';
 import { player } from './player.js';
 import { command, input } from './focus.js';
-import { setService, route } from './router.js';
+import { setService, route, reload, forgetScreens } from './router.js';
+import { layout } from './layout.js';
+import { menu } from './menu.js';
 import { link } from './ui.js';
 import { services, store, onPhone, remote } from './store.js';
 import { $, h, icon, enc, serviceOfUrl, toast, t, local, session } from './util.js';
@@ -23,6 +25,26 @@ const code = () => session.get(KEY);
 const setCode = (value) => (value ? session.set(KEY, value) : session.remove(KEY));
 const optedOut = () => local.get(OPT_OUT) === '1';
 const setOptOut = (value) => (value ? local.set(OPT_OUT, '1') : local.remove(OPT_OUT));
+
+// ---- Layout suggestion ----
+
+const LAYOUT_ASKED = 'fathom-remote-layout-asked';
+// One-time suggestion of the shelf (tv) layout.
+const suggestLayout = () => {
+    if (layout.current() === 'tv' || local.get(LAYOUT_ASKED) === '1') return false;
+    local.set(LAYOUT_ASKED, '1');
+    const path = t('remote_layout_path');
+    menu.confirm({
+        title: t('remote_connected_toast'),
+        lines: [t('remote_layout_body'), path],
+        ok: t('remote_layout_switch'),
+        decline: t('remote_layout_keep'),
+        suggest: true,
+        run: () => { layout.setMode('tv'); forgetScreens(); reload(); toast(t('remote_layout_switched')); },
+        onDecline: () => toast(t('remote_layout_kept')),
+    });
+    return true;
+};
 
 // ---- Pointer and key hints ----
 
@@ -235,7 +257,7 @@ Object.assign(remote, {
                 remote.active = true;
                 if (fresh) { paintState(); wake(); }
                 connect();
-                if (!silent) toast(t('remote_connected_toast'));
+                if (fresh && suggestLayout()) { /* dialog replaces the toast */ } else if (!silent) toast(t('remote_connected_toast'));
             } else if (body.status === 'busy') {
                 // Busy: local session drop.
                 if (remote.active) remote.end();

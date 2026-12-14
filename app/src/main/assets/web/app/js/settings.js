@@ -7,7 +7,7 @@ import { palettes, modes, theme } from './theme.js';
 import { layouts, topBar, layout, motion } from './layout.js';
 import { ghost } from './ghost.js';
 import { deepFlow } from './deepflow.js';
-import { reload } from './router.js';
+import { reload, forgetScreens } from './router.js';
 import { register } from './screens.js';
 import { remote } from './store.js';
 import { pill, tabRow, button } from './ui.js';
@@ -190,7 +190,7 @@ const themeCard = (preview) => {
 
 // Layout, bar shape, glass, animations (browser); top-bar profile (phone, row-level scope).
 const layoutCard = (preview, values) => {
-    const arrange = browserChoice(t('settings_layout'), layouts, layout.mode, (id) => { layout.setMode(id); preview.paint(layout.current()); }, 'layout-');
+    const arrange = browserChoice(t('settings_layout'), layouts, layout.mode, (id) => { layout.setMode(id); forgetScreens(); preview.paint(layout.current()); }, 'layout-');
     const shapes = browserChoice(t('settings_nav'), topBar.shapes, topBar.shape, (id) => { topBar.setShape(id); preview.peek(); }, 'nav-');
     const glass = toggleRow(t('settings_glass'), t('settings_glass_hint'), topBar.glass(),
         (on) => { topBar.setGlass(on); preview.peek(); return Promise.resolve(); }, 'glass');

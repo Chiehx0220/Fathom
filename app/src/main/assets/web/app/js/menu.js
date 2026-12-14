@@ -78,12 +78,13 @@ export const menu = {
         present(panel, $('[data-f]', panel), () => place(panel, options.anchor));
     },
 
-    // Confirm dialog; default focus: cancel.
-    confirm({ title, lines, ok, run }) {
-        const cancel = button(t('cancel'), null, () => menu.close(), '', 'confirm-cancel');
+    // Confirm dialog; default focus: cancel (`suggest`: accept).
+    /** @param {{ title: string, lines: string[], ok: string, run: () => void, decline?: string, onDecline?: () => void, suggest?: boolean }} options */
+    confirm({ title, lines, ok, run, decline, onDecline, suggest }) {
+        const cancel = button(decline || t('cancel'), null, () => { menu.close(); if (onDecline) onDecline(); }, '', 'confirm-cancel');
         const accept = button(ok, null, () => { menu.close(); run(); }, 'primary', 'confirm-ok');
         present(h('div', { class: 'menu-panel confirm', role: 'alertdialog', 'aria-label': title },
-            h('div', { class: 'menu-title' }, title), lines.map((line) => h('p', {}, line)), h('div', { class: 'confirm-acts' }, cancel, accept)), cancel);
+            h('div', { class: 'menu-title' }, title), lines.map((line) => h('p', {}, line)), h('div', { class: 'confirm-acts' }, cancel, accept)), suggest ? accept : cancel);
     },
 
     // Custom-content dialog; menu-style dismissal.

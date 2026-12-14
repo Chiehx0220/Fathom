@@ -272,7 +272,7 @@ const show = () => {
 export const reload = () => { fresh = true; return show(); };
 export const refresh = () => { scrolls.delete(route.key); return reload(); };
 // Source data change: discard kept screens.
-const forgetScreens = () => [...kept.keys()].forEach(dropKept);
+export const forgetScreens = () => [...kept.keys()].forEach(dropKept);
 
 // Selection funnel: player ring state.
 export const onSelect = (el) => {
