@@ -85,6 +85,12 @@ export const scroller = (row) => {
     return wrap;
 };
 
+// Shelf head, optional full-list link.
+export const shelfHead = (title, sub, expand) => (expand
+    ? h('a', { class: 'shelf-head expand', href: expand, 'aria-label': t('see_all_named', { title }), data: { f: '', key: 'shelf:' + title } },
+        h('h2', {}, title), icon('chevron_right', 'shelf-chev'), sub ? h('span', { class: 'shelf-sub' }, sub) : null, h('em', { class: 'shelf-all' }, t('see_all')))
+    : h('div', { class: 'shelf-head' }, h('h2', {}, title), sub ? h('span', {}, sub) : null));
+
 export const shelf = (title, sub, cards, extra = '') => h('section', { class: 'shelf' },
     h('div', { class: 'shelf-head' }, h('h2', {}, title), sub ? h('span', {}, sub) : null),
     scroller(h('div', { class: ('row ' + extra).trim() }, cards)));

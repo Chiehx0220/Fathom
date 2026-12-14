@@ -74,9 +74,12 @@ body:not([data-input="keys"]) .row-wrap.can-left.can-right .row { -webkit-mask-i
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-w), 1fr)); gap: 28px clamp(14px, 1.4vw, 24px); padding: 12px var(--pad-x); }
 .grid.channels { grid-template-columns: repeat(auto-fill, minmax(clamp(88px, 7vw, 120px), 1fr)); gap: 20px clamp(10px, 1vw, 18px); }
 
-/* Grid layout shelf; preview row clipping. */
-.shelf > .grid { padding: 12px var(--pad-x) 12px 0; }
-.grid > [hidden] { display: none; }
+/* Home continue strip: one sideways row. */
+.resume { --res-w: clamp(340px, 28vw, 440px); }
+.resume-row .row-item { flex: none; width: var(--res-w); min-width: 0; }
+.resume .row-arrow { top: calc(26px + var(--res-w) * 0.38 * 9 / 32 - 20px); }
+.resume-left { color: var(--acc); font-weight: 500; }
+.home-tabs { padding-top: 18px; }
 /* Off-screen cards skip layout and paint; clip margin keeps the selection ring and zoom. */
 .grid > .card:not(.ghost) { content-visibility: auto; contain-intrinsic-size: auto 260px; overflow-clip-margin: 24px; }
 
