@@ -1540,6 +1540,9 @@
     <string name="settings_profile_menu_settings_title">Settings in the profile menu</string>
     <string name="settings_profile_menu_settings_summary">Hide the settings icon and open Settings from your profile</string>
     <string name="settings_top_bar_profile_keywords">profile, avatar, account, top bar, settings icon, gear</string>
+    <string name="settings_top_bar_notifications_title">Notifications button</string>
+    <string name="settings_top_bar_notifications_summary">Show the bell in the top bar</string>
+    <string name="settings_top_bar_notifications_keywords">notifications, bell, inbox, top bar, hide</string>
     <string name="settings_top_bar_hide_on_scroll_title">Hide top bar on scroll</string>
     <string name="settings_top_bar_hide_on_scroll_summary">On Home, Subscriptions and Music</string>
     <string name="settings_top_bar_hide_on_scroll_keywords">top bar, header, chips, scroll, hide, status bar</string>
@@ -4950,6 +4953,10 @@
     <string name="settings_pause_fade_summary">Fade out when you pause, fade in when you play</string>
     <string name="settings_pause_fade_duration_title">Pause fade length</string>
     <string name="settings_keywords_pause_fade">fade, pause, resume, play, smooth, volume</string>
+    <string name="settings_seek_crossfade_title">Crossfade on seek</string>
+    <string name="settings_seek_crossfade_summary">Blend into the new spot when you seek in a song</string>
+    <string name="settings_seek_crossfade_duration_title">Seek crossfade length</string>
+    <string name="settings_keywords_seek_crossfade">seek, crossfade, fade, jump, skip ahead, rewind, smooth, gap</string>
     <string name="crossfade_chart_outgoing">Current song</string>
     <string name="crossfade_chart_incoming">Next song</string>
     <string name="crossfade_pause">Pause crossfade</string>
@@ -5572,6 +5579,9 @@
     <string name="playlists_show_grid">Show as grid</string>
     <string name="settings_separate_playlists_title">Separate video and music playlists</string>
     <string name="settings_separate_playlists_summary">Show them as two entries in Library</string>
+    <string name="settings_playlist_cards_title">Playlist cards</string>
+    <string name="settings_playlist_cards_summary">Show compact playlists as cards</string>
+    <string name="settings_playlist_cards_keywords">playlist, card, compact, list, play, rows</string>
     <string name="music_home_your_playlists">Your playlists</string>
     <string name="settings_music_normal_speed_title">Play music at normal speed</string>
     <string name="settings_music_normal_speed_summary">Music videos start at 1x</string>

@@ -196,6 +196,7 @@ class PlayerPreferences(
         val SEPARATE_PLAYLIST_KINDS = booleanPreferencesKey("separate_playlist_kinds")
         val PLAYLIST_LIST_ORDER = stringPreferencesKey("playlist_list_order")
         val PLAYLISTS_COMPACT_LAYOUT = booleanPreferencesKey("playlists_compact_layout")
+        val PLAYLISTS_COMPACT_CARDS = booleanPreferencesKey("playlists_compact_cards")
         val PLAYLISTS_SHOW_MUSIC = booleanPreferencesKey("playlists_show_music")
         val HOME_SHORTS_SHELF_ENABLED = booleanPreferencesKey("home_shorts_shelf_enabled")
         val HOME_SUBSCRIPTIONS_ENABLED = booleanPreferencesKey("home_subscriptions_enabled")
@@ -390,6 +391,8 @@ class PlayerPreferences(
         val MUSIC_CROSSFADE_MANUAL_SKIP = booleanPreferencesKey("music_crossfade_manual_skip")
         val FADE_PAUSE_RESUME = booleanPreferencesKey("fade_pause_resume")
         val FADE_PAUSE_RESUME_MS = intPreferencesKey("fade_pause_resume_ms")
+        val SEEK_CROSSFADE = booleanPreferencesKey("seek_crossfade")
+        val SEEK_CROSSFADE_MS = intPreferencesKey("seek_crossfade_ms")
         val MUSIC_TRACK_GAP_MS = intPreferencesKey("music_track_gap_ms")
         val MUSIC_TRACK_GAP_KEEP_ALBUMS = booleanPreferencesKey("music_track_gap_keep_albums")
         val RECAP_SOURCE = stringPreferencesKey("recap_source")
@@ -459,6 +462,7 @@ class PlayerPreferences(
         val SHOW_APP_LOGO_ICON = booleanPreferencesKey("show_app_logo_icon")
         val SHOW_PROFILE_IN_TOP_BAR = booleanPreferencesKey("show_profile_in_top_bar")
         val SETTINGS_IN_PROFILE_MENU = booleanPreferencesKey("settings_in_profile_menu")
+        val SHOW_NOTIFICATIONS_IN_TOP_BAR = booleanPreferencesKey("show_notifications_in_top_bar")
 
         // Player comments preview
         val COMMENTS_ENABLED = booleanPreferencesKey("comments_enabled")
@@ -1659,6 +1663,18 @@ class PlayerPreferences(
     suspend fun setPlaylistsCompactLayout(compact: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.PLAYLISTS_COMPACT_LAYOUT] = compact
+        }
+    }
+
+    /** Compact playlists drawn as cards with a Play button instead of plain rows. */
+    val playlistsCompactCards: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.PLAYLISTS_COMPACT_CARDS] ?: false }
+            .distinctUntilChanged()
+
+    suspend fun setPlaylistsCompactCards(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.PLAYLISTS_COMPACT_CARDS] = enabled
         }
     }
 
@@ -3733,6 +3749,29 @@ class PlayerPreferences(
         }
     }
 
+    /** Whether a seek inside a song crossfades from the old position to the new one (#2775). */
+    val musicSeekCrossfadeEnabled: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.SEEK_CROSSFADE] ?: false }
+            .distinctUntilChanged()
+
+    suspend fun setMusicSeekCrossfadeEnabled(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.SEEK_CROSSFADE] = enabled
+        }
+    }
+
+    val musicSeekCrossfadeMs: Flow<Int> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.SEEK_CROSSFADE_MS] ?: DEFAULT_SEEK_CROSSFADE_MS }
+            .distinctUntilChanged()
+
+    suspend fun setMusicSeekCrossfadeMs(ms: Int) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.SEEK_CROSSFADE_MS] = ms
+        }
+    }
+
     /** A pause between songs, 0 for none (#2291). */
     val musicTrackGapMs: Flow<Int> =
         context.playerPreferencesDataStore.data
@@ -5129,6 +5168,16 @@ class PlayerPreferences(
         }
     }
 
+    val showNotificationsInTopBar: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.SHOW_NOTIFICATIONS_IN_TOP_BAR] ?: true }
+
+    suspend fun setShowNotificationsInTopBar(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.SHOW_NOTIFICATIONS_IN_TOP_BAR] = enabled
+        }
+    }
+
     // Screen-level view mode toggles
     val searchIsGridMode: Flow<Boolean> =
         context.playerPreferencesDataStore.data
@@ -6310,6 +6359,7 @@ enum class SponsorBlockAction {
 
 const val DEFAULT_CROSSFADE_MS = 3_000
 const val DEFAULT_PAUSE_FADE_MS = 400
+const val DEFAULT_SEEK_CROSSFADE_MS = 500
 private const val MS_PER_CROSSFADE_SECOND = 1_000
 
 /** How the two songs' volumes move during a crossfade, in the order settings list them. */

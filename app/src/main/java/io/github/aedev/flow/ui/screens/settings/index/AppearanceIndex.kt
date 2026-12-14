@@ -67,6 +67,15 @@ internal object AppearanceIndex {
             section = R.string.settings_section_layout,
             destination = page,
         )
+    val playlistCards =
+        SettingEntry(
+            key = "appearance.playlist_cards",
+            title = R.string.settings_playlist_cards_title,
+            summary = R.string.settings_playlist_cards_summary,
+            keywords = R.string.settings_playlist_cards_keywords,
+            section = R.string.settings_section_layout,
+            destination = page,
+        )
     val appLogo =
         SettingEntry(
             key = "appearance.app_logo",
@@ -112,6 +121,16 @@ internal object AppearanceIndex {
             title = R.string.settings_profile_menu_settings_title,
             summary = R.string.settings_profile_menu_settings_summary,
             keywords = R.string.settings_top_bar_profile_keywords,
+            section = R.string.settings_section_layout,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
+    val topBarNotifications =
+        SettingEntry(
+            key = "appearance.top_bar_notifications",
+            title = R.string.settings_top_bar_notifications_title,
+            summary = R.string.settings_top_bar_notifications_summary,
+            keywords = R.string.settings_top_bar_notifications_keywords,
             section = R.string.settings_section_layout,
             destination = page,
             availability = SettingAvailability.NotOnTv,
@@ -238,9 +257,11 @@ internal object AppearanceIndex {
             musicArtworkSize,
             libraryPreviews,
             separatePlaylists,
+            playlistCards,
             appLogo,
             topBarProfile,
             settingsInProfileMenu,
+            topBarNotifications,
             topBarHideOnScroll,
             videoCardStyle,
             groupBadges,

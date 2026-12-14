@@ -87,6 +87,7 @@ import io.github.aedev.flow.player.audio.shouldHandleAudioFocus
 import io.github.aedev.flow.player.crossfade.CrossfadePolicy
 import io.github.aedev.flow.player.crossfade.MusicCrossfader
 import io.github.aedev.flow.player.crossfade.PauseFade
+import io.github.aedev.flow.player.crossfade.SeekCrossfadePolicy
 import io.github.aedev.flow.player.crossfade.TrackGap
 import io.github.aedev.flow.player.crossfade.TrackGapPolicy
 import io.github.aedev.flow.player.datasource.YouTubeHttpDataSource
@@ -442,7 +443,11 @@ class Media3MusicService : MediaLibraryService() {
         }
     }
 
-    /** The player that plays the outgoing song's last seconds during a crossfade; see [MusicCrossfader]. */
+    /**
+     * The player that plays the outgoing song's last seconds during a crossfade; see [MusicCrossfader].
+     * It keeps the audio session Media3 gives it, so closing it as a fade ends can't disturb the
+     * session's own audio path or the effects attached to it (#2450).
+     */
     private fun buildCrossfadeTail(skipOverlapMs: Long?): ExoPlayer {
         val tailEqualizer = EqualizerAudioProcessor().apply { setSpec(equalizerRepository.processingSpec.value) }
         return ExoPlayer
@@ -459,7 +464,6 @@ class Media3MusicService : MediaLibraryService() {
                         .buildUpon()
                         .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
                         .build()
-                if (player.audioSessionId != C.AUDIO_SESSION_ID_UNSET) tail.setAudioSessionId(player.audioSessionId)
             }
     }
 
@@ -652,6 +656,14 @@ class Media3MusicService : MediaLibraryService() {
         lifecycleScope.launch {
             combine(prefs.musicPauseFadeEnabled, prefs.musicPauseFadeMs) { enabled, ms -> enabled to ms.toLong() }
                 .collect { (enabled, ms) -> pauseFade?.let { it.settings = it.settings.copy(enabled = enabled, fadeMs = ms) } }
+        }
+        lifecycleScope.launch {
+            combine(prefs.musicSeekCrossfadeEnabled, prefs.musicSeekCrossfadeMs, crossfadePause.paused) { enabled, ms, paused ->
+                SeekCrossfadePolicy.Settings(enabled = enabled && !paused, fadeMs = ms.toLong())
+            }.collect { settings ->
+                crossfader?.seekSettings = settings
+                updateOffload { it.copy(seekCrossfade = settings.enabled) }
+            }
         }
         lifecycleScope.launch {
             combine(
@@ -1544,6 +1556,7 @@ class Media3MusicService : MediaLibraryService() {
             { mediaLibrarySession.controllerForCurrentRequest },
             onSkip = { index, mediaId -> crossfader?.skipTo(index, mediaId) != null },
             pauseFade = { pauseFade },
+            seekFade = { positionMs, seek -> crossfader?.seekWithin(positionMs, seek) },
         ) {
             updateOffload { it.copy(pausedLong = false) }
         }.also {
