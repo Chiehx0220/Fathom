@@ -128,8 +128,6 @@ export const api = /** @type {Api} */ ({
         ? getJson('/api/v1/settings', changes).finally(() => memo.delete('settings'))
         : remembered('settings', BURST_MS, () => getJson('/api/v1/settings')),
     // switchTo: target profile id (app restart).
-    sponsorBlock: (changes) => getJson('/api/v1/sponsorblock', changes),
-    wellbeing: (changes) => getJson('/api/v1/wellbeing', changes),
     blockedChannels: () => remembered('blocked', BURST_MS, () => getJson('/api/v1/blocked')),
     profiles: (switchTo) => getJson('/api/v1/profiles', switchTo ? { switch: switchTo } : {}),
     download: (action, service, id, choice = {}) => getJson('/api/v1/download', { action, serviceId: service, id, ...choice }),
@@ -155,15 +153,15 @@ export const api = /** @type {Api} */ ({
     block: (channelUrl, on, name) => act('/block_channel', { action: on ? 'block' : 'unblock', id: channelUrl, name }).finally(() => memo.delete('blocked')),
     // action: not_interested | watched | unwatched
     feedback: (video, action) => act('/video_feedback', { action, ...videoQuery(video) }),
-    // { videos: [{ id, duration }], enabled } → { enabled, items: { id: { title?, thumbnailUrl? } } }
-    /** @param {{ videos?: { id: string, duration?: number }[], enabled?: boolean }} [options] */
-    dearrow: ({ videos, enabled } = {}) => getJson('/api/v1/dearrow', { ids: videos?.map((v) => `${v.id}:${v.duration || 0}`).join(','), enabled }),
-    // { id: video url, enabled } → { enabled, dislikes?, likes? }
-    /** @param {{ id?: string, enabled?: boolean }} [options] */
-    dislikes: ({ id, enabled } = {}) => getJson('/api/v1/dislikes', { id, enabled }),
-    // { channels, block, warn, allow, name, disallow } → { block, warn, channelCount?, updatedAt, allowed, verdicts }
-    /** @param {{ channels?: string[], block?: string, warn?: string, allow?: string, name?: string, disallow?: string }} [options] */
-    aiList: ({ channels, block, warn, allow, name, disallow } = {}) => getJson('/api/v1/ailist', { channels: channels?.join(','), block, warn, allow, name, disallow }),
+    // { videos: [{ id, duration }] } → { enabled, items: { id: { title?, thumbnailUrl? } } }
+    /** @param {{ videos?: { id: string, duration?: number }[] }} [options] */
+    dearrow: ({ videos } = {}) => getJson('/api/v1/dearrow', { ids: videos?.map((v) => `${v.id}:${v.duration || 0}`).join(',') }),
+    // { id: video url } → { enabled, dislikes?, likes? }
+    /** @param {{ id?: string }} [options] */
+    dislikes: ({ id } = {}) => getJson('/api/v1/dislikes', { id }),
+    // { channels, allow, name, disallow } → { channelCount?, updatedAt, allowed, verdicts }
+    /** @param {{ channels?: string[], allow?: string, name?: string, disallow?: string }} [options] */
+    aiList: ({ channels, allow, name, disallow } = {}) => getJson('/api/v1/ailist', { channels: channels?.join(','), allow, name, disallow }),
     // Phone remote; status in body (`status`, `message`, `release_code`).
     sendLink: (query) => raw('/send-link', query),
     remoteState: (query) => raw('/remote-state', query),

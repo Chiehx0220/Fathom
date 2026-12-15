@@ -15,7 +15,7 @@ const base = (extra = {}) => ({
 
 test('cards of flagged channels carry a label, others do not; one request asks for all', async () => {
   const verdicts = { 'https://www.youtube.com/channel/UCai': 'warn' };
-  const page = await open({ routes: base({ '/api/v1/ailist': { block: false, warn: true, allowed: [], verdicts } }) });
+  const page = await open({ routes: base({ '/api/v1/settings': { aiBlock: false, aiWarn: true }, '/api/v1/ailist': { allowed: [], verdicts } }) });
   await gathered(page);
   const tags = [...page.window.document.querySelectorAll('#screen .card')].map((card) => !!card.querySelector('.ai-tag'));
   assert.deepStrictEqual(tags, [true, false]);
@@ -25,7 +25,7 @@ test('cards of flagged channels carry a label, others do not; one request asks f
 });
 
 test('with both lists off, nothing is labelled and the phone is not asked again', async () => {
-  const page = await open({ routes: base({ '/api/v1/ailist': { block: false, warn: false, allowed: [], verdicts: {} } }) });
+  const page = await open({ routes: base({ '/api/v1/settings': { aiBlock: false, aiWarn: false }, '/api/v1/ailist': { allowed: [], verdicts: {} } }) });
   await gathered(page);
   const asked = () => page.requests.filter((r) => r.path === '/api/v1/ailist' && r.params.channels).length;
   assert.strictEqual(page.window.document.querySelectorAll('.ai-tag').length, 0);
@@ -42,7 +42,8 @@ test('a flagged channel page says so and can allow the channel', async () => {
     routes: base({
       '/api/v1/channel': { channel, videos: [], nextPage: null },
       '/api/v1/state': { subscribed: false, notify: false, blocked: false, watchLater: false, like: null },
-      '/api/v1/ailist': (params) => { calls.push(params); return { block: true, warn: true, allowed: [], verdicts: params.channels ? { [channel.id]: 'block' } : {} }; },
+      '/api/v1/settings': { aiBlock: true, aiWarn: true },
+      '/api/v1/ailist': (params) => { calls.push(params); return { allowed: [], verdicts: params.channels ? { [channel.id]: 'block' } : {} }; },
     }),
     hash: '#/channel?s=0&u=UCai',
   });
@@ -96,13 +97,15 @@ test('settings switch Return YouTube Dislike and the AiSList lists on the phone,
   const page = await open({
     routes: {
       ...base(),
-      '/api/v1/settings': { hideWatched: false, hideShorts: false, deepFlow: false, deepFlowEndsAt: 0 },
-      '/api/v1/dislikes': (params) => { if (params.enabled) state.dislikes = params.enabled === 'true'; return { enabled: state.dislikes }; },
+      '/api/v1/settings': (params) => {
+        if (params.returnYouTubeDislike) state.dislikes = params.returnYouTubeDislike === 'true';
+        if (params.aiBlock) state.block = params.aiBlock === 'true';
+        if (params.aiWarn) state.warn = params.aiWarn === 'true';
+        return { hideWatched: false, hideShorts: false, deepFlow: false, deepFlowEndsAt: 0, returnYouTubeDislike: state.dislikes, aiBlock: state.block, aiWarn: state.warn };
+      },
       '/api/v1/ailist': (params) => {
-        if (params.block) state.block = params.block === 'true';
-        if (params.warn) state.warn = params.warn === 'true';
         if (params.disallow) state.allowed = state.allowed.filter((c) => c.id !== params.disallow);
-        return { block: state.block, warn: state.warn, channelCount: 1234, updatedAt: 0, allowed: state.allowed, verdicts: {} };
+        return { channelCount: 1234, updatedAt: 0, allowed: state.allowed, verdicts: {} };
       },
     },
     hash: '#/settings',

@@ -1,8 +1,8 @@
-// Phone-backed cards; endpoint failure: omitted. `refresh()`: in-place reread; `pushed`: settings-topic driven.
+// Phone cards, omitted without data. `follow`: mirror; `refresh`: reread (`pushed`: settings topic).
 import { api } from './api.js';
-import { settingsChanged, settingsSave, settingsCard, settingsRow, settingsStack, segmented, toggleRow } from './settings.js';
+import { phone } from './phone.js';
+import { settingsChanged, settingsSave, settingsCard, settingsRow, settingsStack, segmented, toggleRow, mirrorSettings } from './settings.js';
 import { aiList as aiBlocklist } from './ailist.js';
-import { dearrow } from './dearrow.js';
 import { menu } from './menu.js';
 import { button } from './ui.js';
 import { t, toast, editGuard, h, icon, $ } from './util.js';
@@ -37,21 +37,21 @@ const PRESETS = {
 };
 
 const sponsorBlock = async () => {
-    const body = await api.sponsorBlock();
+    if (phone.get('sponsorBlock') === undefined) return null;
     const guard = editGuard();
-    let actions = new Map(body.categories.map((c) => [c.id, c.action]));
-    const ids = [...actions.keys()];
+    const ids = Object.keys(CATEGORIES);
+    const field = (id) => 'sb_' + id;
+    const read = () => new Map(ids.map((id) => [id, phone.get(field(id))]));
+    let actions = read();
     const preset = () => Object.keys(PRESETS).find((name) => ids.every((id) => actions.get(id) === PRESETS[name](id))) || 'custom';
-    const adopt = (next) => { actions = new Map(next.categories.map((c) => [c.id, c.action])); paint(); };
+    const adopt = () => { actions = read(); paint(); };
 
-    // Sequential category writes; failure: phone state reread.
+    // Single request for all categories; failure: reread.
     const write = (changes) => {
         for (const [id, action] of Object.entries(changes)) actions.set(id, action);
         paint();
-        const writes = async () => {
-            for (const [category, action] of Object.entries(changes)) await api.sponsorBlock({ category, action });
-        };
-        return settingsSave(guard, writes(), () => { api.forget(); return api.sponsorBlock().then(adopt, () => {}); });
+        const request = phone.send(Object.fromEntries(Object.entries(changes).map(([id, action]) => [field(id), action])));
+        return settingsSave(guard, request, () => { api.forget(); return phone.sync().then(adopt); });
     };
     const change = (changes, name, value) => {
         const before = Object.fromEntries(Object.keys(changes).map((id) => [id, actions.get(id)]));
@@ -66,7 +66,7 @@ const sponsorBlock = async () => {
         }, 'sb-preset-');
 
     // Category action menu; narrow screen: bottom sheet.
-    const choose = (id, chip) => menu.open(body.actions.map((action) => ({
+    const choose = (id, chip) => menu.open(Object.keys(ACTIONS).map((action) => ({
         key: `sb-${id}-${action}`,
         on: actions.get(id) === action,
         lead: icon('check', 'sb-check'),
@@ -81,9 +81,9 @@ const sponsorBlock = async () => {
         return [id, chip];
     }));
 
-    const master = toggleRow(t('sb_auto'), null, body.enabled, (on) => api.sponsorBlock({ enabled: on }), 'sponsorblock');
+    const master = toggleRow(t('sb_auto'), null, !!phone.get('sponsorBlock'), (on) => phone.send({ sponsorBlock: on }), 'sponsorblock');
     const presetRow = settingsStack(t('sb_preset'), t('sb_note_tune'), presets);
-    let enabled = body.enabled;
+    let enabled = !!phone.get('sponsorBlock');
     const paint = () => {
         presets.paint();
         $('.hint', presetRow).textContent = t(enabled ? 'sb_note_tune' : 'sb_note_off');
@@ -97,40 +97,42 @@ const sponsorBlock = async () => {
 
     const el = settingsCard({ title: t('settings_sponsorblock'), scope: 'phone', wide: true }, master, presetRow);
     el.append(h('div', { class: 'sb-chips' }, [...chips.values()]));
-    el.refresh = async () => {
+    el.follow = () => phone.onChange(() => {
         const since = performance.now();
-        const next = await api.sponsorBlock();
-        master.sync(next.enabled, since);
-        if (!guard.stale(since)) adopt(next);
-    };
-    el.pushed = true;
+        master.sync(!!phone.get('sponsorBlock'), since);
+        if (!guard.stale(since)) adopt();
+    });
     return el;
 };
 
 // ---- Wellbeing ----
 
-// Reminder interval segments: 0 = off, else nearest `breakOptions` value (minutes).
+// Reminder minutes; segment 0: off, else nearest option.
+const BREAK_OPTIONS = [5, 10, 15, 20, 30, 45, 60, 90, 120];
+
 const wellbeing = async () => {
-    const body = await api.wellbeing();
+    if (phone.get('breakEnabled') === undefined) return null;
     const guard = editGuard();
-    const options = body.breakOptions;
-    const minutesOf = (state) => (state.breakEnabled
-        ? options.reduce((best, m) => (Math.abs(m - state.breakMinutes) < Math.abs(best - state.breakMinutes) ? m : best), options[0])
-        : 0);
+    const minutesOf = () => {
+        const minutes = Number(phone.get('breakMinutes'));
+        return phone.get('breakEnabled')
+            ? BREAK_OPTIONS.reduce((best, m) => (Math.abs(m - minutes) < Math.abs(best - minutes) ? m : best), BREAK_OPTIONS[0])
+            : 0;
+    };
     const label = (minutes) => (minutes ? t('break_every_value', { count: minutes }) : t('break_off'));
-    let chosen = minutesOf(body);
+    let chosen = minutesOf();
 
     const value = h('span', { class: 'set-big' });
-    const choices = segmented([[0, t('break_off')], ...options.map((m) => [m, String(m)])], () => chosen, (minutes) => commit(minutes), 'break-');
+    const choices = segmented([[0, t('break_off')], ...BREAK_OPTIONS.map((m) => [m, String(m)])], () => chosen, (minutes) => commit(minutes), 'break-');
     choices.classList.add('set-steps');
-    choices.style.setProperty('--steps', options.length);
+    choices.style.setProperty('--steps', BREAK_OPTIONS.length);
     const paint = () => { value.textContent = label(chosen); choices.paint(); };
     const write = (minutes) => {
         const before = chosen;
         chosen = minutes;
         paint();
-        const changes = minutes ? { breakEnabled: true, breakMinutes: minutes } : { breakEnabled: false };
-        return settingsSave(guard, api.wellbeing(changes), () => { chosen = before; paint(); });
+        const changes = minutes ? { breakEnabled: true, breakMinutes: String(minutes) } : { breakEnabled: false };
+        return settingsSave(guard, phone.send(changes), () => { chosen = before; paint(); });
     };
     const commit = (minutes) => {
         const before = chosen;
@@ -142,14 +144,13 @@ const wellbeing = async () => {
     const el = settingsCard({ title: t('settings_wellbeing'), scope: 'phone', note: t('settings_wellbeing_note'), keywords: t('settings_break') },
         settingsRow(t('settings_break'), t('settings_break_hint'), value));
     el.rows.append(choices);
-    el.refresh = async () => {
+    el.follow = () => phone.onChange(() => {
         const since = performance.now();
-        const next = minutesOf(await api.wellbeing());
+        const next = minutesOf();
         if (guard.stale(since) || next === chosen) return;
         chosen = next;
         paint();
-    };
-    el.pushed = true;
+    });
     return el;
 };
 
@@ -188,37 +189,28 @@ const blocked = async () => {
 
 // ---- External services ----
 
-// DeArrow, dislike counts: shared card, per-switch endpoint.
+// DeArrow, dislike count switches.
 const community = async () => {
-    /** @type {any[]} */
     const services = [
-        { name: 'DeArrow', hint: t('settings_dearrow_title'), key: 'dearrow', call: api.dearrow, after: (on) => dearrow.reset(on) },
-        { name: 'Return YouTube Dislike', hint: t('settings_rytd_title'), key: 'rytd', call: api.dislikes },
-    ];
-    const states = await Promise.all(services.map((service) => service.call().catch(() => null)));
-    const present = services.map((service, i) => ({ ...service, state: states[i] })).filter((service) => service.state);
-    if (!present.length) throw new Error('unavailable');
-    for (const service of present) {
-        service.row = toggleRow(service.name, service.hint, service.state.enabled,
-            (on) => service.call({ enabled: on }).then(() => service.after && service.after(on)), service.key);
-    }
-    const title = present.length > 1 ? t('settings_community') : present[0].name;
-    const el = settingsCard({ title, scope: 'phone' }, present.map((service) => service.row));
-    el.refresh = async () => {
-        const since = performance.now();
-        await Promise.all(present.map(async (service) => service.row.sync((await service.call()).enabled, since)));
-    };
-    el.pushed = true;
-    return el;
+        { name: 'DeArrow', hint: t('settings_dearrow_title'), key: 'dearrow', field: 'deArrow' },
+        { name: 'Return YouTube Dislike', hint: t('settings_rytd_title'), key: 'rytd', field: 'returnYouTubeDislike' },
+    ].filter((service) => phone.get(service.field) !== undefined);
+    if (!services.length) return null;
+    const rows = Object.fromEntries(services.map((service) => [service.field,
+        toggleRow(service.name, service.hint, !!phone.get(service.field), (on) => phone.send({ [service.field]: on }), service.key)]));
+    const title = services.length > 1 ? t('settings_community') : services[0].name;
+    const el = settingsCard({ title, scope: 'phone' }, Object.values(rows));
+    return mirrorSettings(el, rows);
 };
 
 // AiSList: switches, list size, allowlist.
 const aiList = async () => {
+    if (phone.get('aiBlock') === undefined) return null;
     const state = await api.aiList();
     const guard = editGuard();
-    const switchFor = (title, hint, on, key, field) => toggleRow(title, hint, on, (value) => api.aiList({ [field]: value }).then(() => aiBlocklist.reset()), key);
-    const block = switchFor(t('ai_block_title'), t('ai_block_hint'), state.block, 'ai-block', 'block');
-    const warn = switchFor(t('ai_warn_title'), t('ai_warn_hint'), state.warn, 'ai-warn', 'warn');
+    const switchFor = (title, hint, field, key) => toggleRow(title, hint, !!phone.get(field), (value) => phone.send({ [field]: value }), key);
+    const block = switchFor(t('ai_block_title'), t('ai_block_hint'), 'aiBlock', 'ai-block');
+    const warn = switchFor(t('ai_warn_title'), t('ai_warn_hint'), 'aiWarn', 'ai-warn');
     const status = h('span', {});
     const el = settingsCard({ title: 'AiSList', scope: 'phone', note: h('span', {}, status, h('br'), t('ai_footer')) }, block, warn);
     /** @type {any} */
@@ -232,16 +224,14 @@ const aiList = async () => {
             () => guard.run(api.aiList({ disallow: channel.id }).then((fresh) => { aiBlocklist.reset(); show(fresh); })).catch(() => toast(t('could_not_save'))))));
     };
     show(state);
+    // Allowlist, size: outside the settings body.
     el.refresh = async () => {
         const since = performance.now();
         const next = await api.aiList();
-        if (guard.stale(since)) return;
-        block.sync(next.block, since);
-        warn.sync(next.warn, since);
-        show(next);
+        if (!guard.stale(since)) show(next);
     };
     el.pushed = true;
-    return el;
+    return mirrorSettings(el, { aiBlock: block, aiWarn: warn });
 };
 
 const builders = { sponsorBlock, wellbeing, blocked, community, aiList };

@@ -68,8 +68,10 @@ test('the switch in settings sets DeArrow on the phone', async () => {
   const page = await open({
     routes: {
       ...routes(null),
-      '/api/v1/dearrow': (params) => { if (params.enabled) enabled = params.enabled === 'true'; return { enabled, items: {} }; },
-      '/api/v1/settings': { hideWatched: false, hideShorts: false, deepFlow: false, deepFlowEndsAt: 0 },
+      '/api/v1/settings': (params) => {
+        if (params.deArrow) enabled = params.deArrow === 'true';
+        return { hideWatched: false, hideShorts: false, deepFlow: false, deepFlowEndsAt: 0, deArrow: enabled };
+      },
     },
     hash: '#/settings',
   });

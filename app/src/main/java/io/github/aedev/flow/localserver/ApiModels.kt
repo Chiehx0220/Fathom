@@ -251,9 +251,6 @@ internal class VideoDetail(
     val chapters: List<ChapterDto>,
     val hasPreview: Boolean,
 ) {
-    /** Phone autoplay delay; 0: immediate. */
-    var autoplayDelaySeconds: Int? = null
-
     /** Phone watch-page switches; omitted when shown. */
     var hideComments: Boolean? = null
     var hideRelated: Boolean? = null

@@ -67,8 +67,9 @@ test('Play all on a saved list starts a queue with its videos', async () => {
   page.window.document.querySelector('[data-key="shuffle-all"]');
 });
 
-const ended = async (loop, queueList = list) => {
-  const page = await open({ routes: home });
+const ended = async (loop, queueList = list, extra = {}) => {
+  const page = await open({ routes: { ...home, ...extra } });
+  const { requests, sockets, settle } = page;
   const { app, window } = page;
   app.queue.start(queueList);
   if (loop) app.queue.setLoop(loop);
@@ -80,7 +81,7 @@ const ended = async (loop, queueList = list) => {
   P.current = { info: { related: [video(9)] } };
   P.tree = { skin: window.document.createElement('div') };
   P.dockMode = 'full';
-  return { app, P, calls };
+  return { app, P, calls, requests, sockets, settle };
 };
 
 test('when a video ends, the queue decides what comes next', async () => {
@@ -130,14 +131,54 @@ test('the end of an unlooped queue offers nothing, not a related video', async (
 
 test('the phone autoplay delay sets the countdown, and none switches at once', async () => {
   const timed = await ended();
-  timed.P.current.info.autoplayDelaySeconds = 3;
+  timed.app.phone.adopt({ autoplayDelay: '3' });
   timed.P.upNext.schedule();
   assert.strictEqual(timed.P.tree.skin.querySelector('.upnext-n b').textContent, '3');
   timed.P.upNext.cancel();
 
   const { P, app } = await ended();
-  P.current.info.autoplayDelaySeconds = 0;
+  app.phone.adopt({ autoplayDelay: '0' });
   P.upNext.schedule();
   assert.strictEqual(P.upNext.active(), false);
   assert.strictEqual(app.player.upNextActive, false);
+});
+
+test('the phone autoplay switch shows the card idle, and the card writes it back', async () => {
+  const { P, requests, app } = await ended();
+  app.queue.clear();
+  P.current.info.relatedVideos = [video(9)];
+  app.phone.adopt({ autoplay: false });
+  P.upNext.schedule();
+  assert.strictEqual(P.upNext.active(), true);
+  assert.strictEqual(P.tree.skin.querySelector('.upnext-n').hidden, true);
+  P.tree.skin.querySelector('.upnext-auto').click();
+  assert.strictEqual(app.phone.get('autoplay'), true);
+  assert.ok(requests.some((r) => r.path === '/api/v1/settings' && String(new URLSearchParams(r.params).get('autoplay')) === 'true'));
+  P.upNext.cancel();
+});
+
+test('a pushed phone setting change updates the open up-next card', async () => {
+  const phone = { queueAutoplay: true, autoplayDelay: '3' };
+  const { P, sockets, settle } = await ended(undefined, list, { '/api/v1/settings': () => ({ ...phone }) });
+  await settle();
+  P.upNext.schedule();
+  assert.strictEqual(P.tree.skin.querySelector('.upnext-auto').getAttribute('aria-checked'), 'true');
+  Object.assign(phone, { queueAutoplay: false, autoplayDelay: '10' });
+  sockets[0].message('settings');
+  await settle();
+  assert.strictEqual(P.tree.skin.querySelector('.upnext-auto').getAttribute('aria-checked'), 'false');
+  assert.strictEqual(P.tree.skin.querySelector('.upnext-n').hidden, true);
+  P.upNext.cancel();
+});
+
+test('with a queue the card switch is the queue autoplay, not the related one', async () => {
+  const { P, requests, app } = await ended();
+  app.phone.adopt({ autoplay: false, queueAutoplay: true });
+  P.upNext.schedule();
+  assert.strictEqual(P.tree.skin.querySelector('.upnext-auto').getAttribute('aria-checked'), 'true');
+  P.tree.skin.querySelector('.upnext-auto').click();
+  assert.strictEqual(app.phone.get('queueAutoplay'), false);
+  assert.strictEqual(app.phone.get('autoplay'), false);
+  assert.ok(requests.some((r) => r.path === '/api/v1/settings' && String(new URLSearchParams(r.params).get('queueAutoplay')) === 'false'));
+  P.upNext.cancel();
 });

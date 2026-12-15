@@ -50,19 +50,15 @@ class PlaybackPreferenceTest {
         fun detail() = emptyDetail().also(db::applyWatchPreferences)
 
         runBlocking {
-            preferences.setAutoplayCountdownSeconds(5)
             preferences.setCommentsEnabled(false)
             preferences.setShowRelatedVideos(false)
             detail().let {
-                assertThat(it.autoplayDelaySeconds).isEqualTo(5)
                 assertThat(it.hideComments).isTrue()
                 assertThat(it.hideRelated).isTrue()
             }
             preferences.setCommentsEnabled(true)
             preferences.setShowRelatedVideos(true)
-            preferences.setAutoplayCountdownSeconds(0)
             detail().let {
-                assertThat(it.autoplayDelaySeconds).isEqualTo(0)
                 assertThat(it.hideComments).isNull()
                 assertThat(it.hideRelated).isNull()
             }

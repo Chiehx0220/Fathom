@@ -5,12 +5,16 @@ import { focus } from './focus.js';
 import { link } from './ui.js';
 import { icon, fullImage, t, views, related, h, duration } from './util.js';
 import { P } from './player-state.js';
-// Fallback: detail without a delay.
+import { phone } from './phone.js';
+// Delay before the first settings read.
 const UP_NEXT_SECONDS = 8;
 // Phone autoplay delay; 0: immediate.
-const delay = () => P.current?.info?.autoplayDelaySeconds ?? UP_NEXT_SECONDS;
+const delay = () => Number(phone.get('autoplayDelay') ?? UP_NEXT_SECONDS);
+// Autoplay field: queue or related.
+const autoplayKey = () => (queue.active() ? 'queueAutoplay' : 'autoplay');
+const autoplay = () => phone.get(autoplayKey()) !== false;
 /** @type {any} */
-let upNext = null; // { el, next, play, fill, secs, timer, endAt, shown }
+let upNext = null; // { el, next, play, fill, secs, paint, timer, endAt, shown }
 
 const halt = () => {
     clearInterval(upNext.timer);
@@ -67,7 +71,7 @@ const countdown = () => {
     halt();
     upNext.fill.style.width = '0';
     upNext.secs.textContent = String(delay());
-    if (!P.prefs.autoplay()) return;
+    if (!autoplay()) return;
     if (!delay()) { playNext(upNext.next); return; }
     upNext.endAt = performance.now() + delay() * 1000;
     upNext.timer = setInterval(tick, 200);
@@ -94,7 +98,7 @@ const schedule = () => {
     }
     const next = upcoming();
     if (!next || upNext || !P.tree || P.dockMode === 'off') return;
-    const counting = P.prefs.autoplay();
+    const counting = autoplay();
     const fill = h('span', { class: 'upnext-fill' });
     const secs = h('b', {}, String(delay()));
     const count = h('span', { class: 'upnext-n' }, h('span', { class: 'upnext-dot' }, ' · '), secs);
@@ -107,15 +111,18 @@ const schedule = () => {
     // switch: restart or stop countdown.
     const auto = h('button', { type: 'button', class: 'upnext-auto' + (counting ? ' on' : ''), role: 'switch', 'aria-checked': String(counting), data: { f: '', key: 'upnext-auto' } },
         h('span', {}, t('autoplay')), h('span', { class: 'upnext-switch' }));
-    auto.addEventListener('click', () => {
-        const on = !P.prefs.autoplay();
-        P.prefs.setAutoplay(on);
+    // Switch and delay repaint; countdown restart.
+    const paint = () => {
+        const on = autoplay();
         auto.classList.toggle('on', on);
         auto.setAttribute('aria-checked', String(on));
         text.textContent = t(on ? 'play_now' : 'play_next');
         play.setAttribute('aria-label', text.textContent);
         count.hidden = !on;
-        if (upNext) countdown();
+        if (upNext?.shown) countdown();
+    };
+    auto.addEventListener('click', () => {
+        phone.set({ [autoplayKey()]: !autoplay() }).catch(() => {});
     });
     const byline = [next.channelName, views(next.viewCount)].filter(Boolean).join(' · ');
     const el = h('div', { class: 'upnext', role: 'dialog', 'aria-label': t('up_next') },
@@ -129,9 +136,11 @@ const schedule = () => {
                 h('div', { class: 'upnext-channel' }, byline))),
         h('div', { class: 'upnext-actions' }, play, cancelBtn));
     P.tree.skin.append(el);
-    upNext = { el, next, play, fill, secs, endAt: 0, timer: 0, shown: false };
+    upNext = { el, next, play, fill, secs, paint, endAt: 0, timer: 0, shown: false };
     sync();
 };
+
+phone.onChange(() => upNext?.paint());
 
 P.on('release', cancel);
 P.on('video', syncSession);

@@ -21,16 +21,17 @@ const routes = () => {
     state,
     routes: {
       ...home,
-      '/api/v1/settings': { hideWatched: false, hideShorts: false, deepFlow: false, deepFlowEndsAt: 0 },
-      '/api/v1/sponsorblock': (params) => {
-        if (params.enabled) state.sb.enabled = params.enabled === 'true';
-        if (params.category) state.sb.categories.find((c) => c.id === params.category).action = params.action;
-        return state.sb;
-      },
-      '/api/v1/wellbeing': (params) => {
+      '/api/v1/settings': (params) => {
+        if (params.sponsorBlock) state.sb.enabled = params.sponsorBlock === 'true';
+        for (const category of state.sb.categories) if (params['sb_' + category.id]) category.action = params['sb_' + category.id];
         if (params.breakEnabled) state.wellbeing.breakEnabled = params.breakEnabled === 'true';
         if (params.breakMinutes) state.wellbeing.breakMinutes = Number(params.breakMinutes);
-        return state.wellbeing;
+        return {
+          hideWatched: false, hideShorts: false, deepFlow: false, deepFlowEndsAt: 0,
+          sponsorBlock: state.sb.enabled,
+          ...Object.fromEntries(state.sb.categories.map((c) => ['sb_' + c.id, c.action])),
+          breakEnabled: state.wellbeing.breakEnabled, breakMinutes: String(state.wellbeing.breakMinutes),
+        };
       },
       '/api/v1/blocked': { channels: [{ id: 'https://www.youtube.com/channel/UC1', name: 'Noisy' }, { id: 'https://www.youtube.com/@quiet', name: '' }] },
       '/block_channel': {},
@@ -83,9 +84,10 @@ test('a blocked channel is named, falls back to its handle, and unblocks', async
   assert.strictEqual(document.querySelectorAll('[data-key^="unblock:"]').length, 1);
 });
 
-test('a section whose endpoint is missing is left out and the page still renders', async () => {
+test('a section the phone does not report is left out and the page still renders', async () => {
   const { routes: r } = routes();
-  delete r['/api/v1/wellbeing'];
+  const answer = r['/api/v1/settings'];
+  r['/api/v1/settings'] = (params) => { const { breakEnabled, breakMinutes, ...rest } = answer(params); return rest; };
   const page = await open({ routes: r, hash: '#/settings' });
   const headings = text(page.window.document.querySelectorAll('#screen h3'));
   assert.ok(headings.includes('SponsorBlock'));
@@ -154,19 +156,29 @@ test('a skip preset sets every category at once and can be undone', async () => 
   assert.strictEqual(action('intro'), 'SKIP');
 });
 
-test('a preset that fails part way shows what the phone kept', async () => {
+test('a preset the phone refuses shows what it kept', async () => {
   const options = routes();
-  const answer = options.routes['/api/v1/sponsorblock'];
-  options.routes['/api/v1/sponsorblock'] = (params) => answer(params.category === 'outro' ? {} : params);
-  const failing = await opened(options);
-  const request = failing.app.api.sponsorBlock;
-  failing.app.api.sponsorBlock = (changes) => (changes && changes.category === 'outro' ? Promise.reject(new Error('no')) : request(changes));
-  failing.get('sb-preset-manual').click();
-  await failing.settle();
-  assert.strictEqual(failing.action('sponsor'), 'SKIP_BUTTON');
-  assert.strictEqual(failing.action('outro'), 'SKIP');
-  assert.ok(failing.get('sb-preset-custom').classList.contains('on'));
-  assert.strictEqual(failing.document.querySelector('#toast').textContent, 'Could not save that');
+  const answer = options.routes['/api/v1/settings'];
+  let refuse = false;
+  options.routes['/api/v1/settings'] = (params) => (refuse && params.sb_sponsor ? { status: 500, body: {} } : answer(params));
+  const refused = await opened(options);
+  refuse = true;
+  refused.get('sb-preset-manual').click();
+  await refused.settle();
+  assert.strictEqual(refused.action('sponsor'), 'SKIP');
+  assert.strictEqual(refused.action('outro'), 'SKIP');
+  assert.ok(refused.get('sb-preset-all').classList.contains('on'));
+  assert.strictEqual(refused.document.querySelector('#toast').textContent, 'Could not save that');
+});
+
+test('a preset is written in one request', async () => {
+  const { get, requests, settle } = await opened();
+  get('sb-preset-sponsor').click();
+  await settle();
+  const writes = requests.filter((r) => r.path === '/api/v1/settings' && r.params.sb_intro);
+  assert.strictEqual(writes.length, 1);
+  assert.strictEqual(writes[0].params.sb_sponsor, undefined);
+  assert.strictEqual(writes[0].params.sb_intro, 'IGNORE');
 });
 
 test('a switch change can be undone from the toast', async () => {
@@ -182,14 +194,14 @@ test('a switch change can be undone from the toast', async () => {
 });
 
 test('changes made on the phone show on the open settings page', async () => {
-  const { get, action, document, state, settle, window } = await opened();
+  const { get, action, state, settle, sockets } = await opened();
   const on = (key) => get(key).classList.contains('on');
   assert.strictEqual(on('sponsorblock'), false);
   state.sb.enabled = true;
   state.sb.categories.find((c) => c.id === 'intro').action = 'DISABLED';
   state.wellbeing.breakEnabled = true;
   state.wellbeing.breakMinutes = 60;
-  document.dispatchEvent(new window.Event('visibilitychange'));
+  sockets[0].message('settings');
   await settle();
   assert.strictEqual(on('sponsorblock'), true);
   assert.strictEqual(action('intro'), 'DISABLED');
@@ -202,7 +214,7 @@ test('a refresh does not rebuild unchanged rows', async () => {
   const page = await open({ routes: r, hash: '#/settings' });
   const { document } = page.window;
   const before = document.querySelector('[data-key="sb-intro"] em');
-  document.dispatchEvent(new page.window.Event('visibilitychange'));
+  page.sockets[0].message('settings');
   await page.settle();
   assert.strictEqual(document.querySelector('[data-key="sb-intro"] em'), before);
 });
@@ -312,4 +324,15 @@ test('the watched threshold is chosen on the phone and mirrored back', async () 
   await page.settle();
   assert.ok(get('threshold-PERCENT_95').classList.contains('on'));
   assert.ok(page.requests.some((r) => r.path === '/api/v1/settings' && String(new URLSearchParams(r.params).get('watchedThreshold')) === 'PERCENT_95'));
+});
+
+test('the autoplay delay is shared with the phone setting', async () => {
+  const values = { hideWatched: false, continueWatching: true, pauseHistory: false, watchedThreshold: 'PERCENT_90', autoplayDelay: '0', deepFlow: false, deepFlowEndsAt: 0 };
+  const page = await open({ hash: '#/settings', routes: { ...home, '/api/v1/settings': () => values } });
+  const get = (key) => page.window.document.querySelector(`[data-key="${key}"]`);
+  assert.ok(get('autoplay-delay-0').classList.contains('on'));
+  get('autoplay-delay-5').click();
+  await page.settle();
+  assert.ok(get('autoplay-delay-5').classList.contains('on'));
+  assert.ok(page.requests.some((r) => r.path === '/api/v1/settings' && String(new URLSearchParams(r.params).get('autoplayDelay')) === '5'));
 });

@@ -14,21 +14,19 @@ class ExternalServicesWireTest {
     }
 
     @Test
-    fun `an AiSList answer carries the switches, the list size, the allowed channels and the verdicts`() {
+    fun `an AiSList answer carries the list size, the allowed channels and the verdicts`() {
         val dto =
             AiListDto(
-                block = true,
-                warn = false,
                 channelCount = 1234,
                 updatedAt = 99,
                 allowed = listOf(AiAllowedDto("https://www.youtube.com/channel/UCa", "Allowed")),
                 verdicts = mapOf("https://www.youtube.com/channel/UCb" to "warn"),
             )
         assertThat(ApiJson.encodeToString(dto)).isEqualTo(
-            """{"block":true,"warn":false,"channelCount":1234,"updatedAt":99,"allowed":[{"id":"https://www.youtube.com/channel/UCa","name":"Allowed"}],"verdicts":{"https://www.youtube.com/channel/UCb":"warn"}}""",
+            """{"channelCount":1234,"updatedAt":99,"allowed":[{"id":"https://www.youtube.com/channel/UCa","name":"Allowed"}],"verdicts":{"https://www.youtube.com/channel/UCb":"warn"}}""",
         )
-        assertThat(ApiJson.encodeToString(AiListDto(block = false, warn = false)))
-            .isEqualTo("""{"block":false,"warn":false,"updatedAt":0,"allowed":[],"verdicts":{}}""")
+        assertThat(ApiJson.encodeToString(AiListDto()))
+            .isEqualTo("""{"updatedAt":0,"allowed":[],"verdicts":{}}""")
     }
 
     @Test

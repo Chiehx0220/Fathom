@@ -118,8 +118,8 @@ const choiceRow = (values, field, title, hint, options, key) => {
     return row;
 };
 
-// Rows follow the phone mirror: { field: row }.
-const mirrorSettings = (el, rows) => {
+// Row follow of the phone mirror; `rows`: { field: row }.
+export const mirrorSettings = (el, rows) => {
     el.follow = () => phone.onChange(() => {
         const since = performance.now();
         for (const [field, row] of Object.entries(rows)) row.sync(phone.get(field), since);
@@ -235,8 +235,20 @@ const historySection = (values) => {
     return mirrorSettings(settingsCard({ title: t('settings_history'), scope: 'phone' }, Object.values(rows)), rows);
 };
 
+// Up-next delay choices; 0: immediate.
+const AUTOPLAY_DELAYS = [0, 3, 5, 10, 15, 20, 30];
+
+const playbackSection = (values) => {
+    const rows = {
+        autoplay: settingRow(values, 'autoplay', t('autoplay'), t('autoplay_hint'), 'autoplay'),
+        queueAutoplay: settingRow(values, 'queueAutoplay', t('queue_autoplay'), t('queue_autoplay_hint'), 'queue-autoplay'),
+        autoplayDelay: choiceRow(values, 'autoplayDelay', t('autoplay_delay'), t('autoplay_delay_hint'),
+            AUTOPLAY_DELAYS.map((s) => [String(s), s ? t('hud_seconds', { value: s }) : t('autoplay_delay_now')]), 'autoplay-delay-'),
+    };
+    return mirrorSettings(settingsCard({ title: t('settings_playback'), scope: 'phone' }, Object.values(rows)), rows);
+};
+
 const deepFlowSection = (values) => {
-    phone.adopt(values);
     const status = h('p', { class: 'set-note' });
     const row = toggleRow(t('settings_deep_flow'), t('settings_deep_flow_hint'), !!values.deepFlow,
         (on) => deepFlow.set(on), 'deep-flow');
@@ -328,13 +340,14 @@ register('settings', {
     async render(root, params, scope) {
         const values = await api.settings().catch(() => null);
         if (!scope.live()) return;
+        if (values) phone.adopt(values);
         const extra = await settingsExtra.sections();
         if (!scope.live()) return;
 
         const deep = values && deepFlowSection(values);
         const panels = [
             ['appearance', appearanceSections(values)],
-            ['content', [values && filtersSection(values), values && historySection(values), extra.blocked]],
+            ['content', [values && filtersSection(values), values && historySection(values), values && playbackSection(values), extra.blocked]],
             ['services', [extra.sponsorBlock, extra.community, extra.aiList]],
             ['focus', [deep, extra.wellbeing]],
             ['device', deviceSections()],
@@ -350,7 +363,7 @@ register('settings', {
         // Post-refresh filter reapply (rebuilt rows).
         const refreshAll = (list) => () => Promise.all(list.map((section) => section.refresh().catch(() => {}))).then(page.apply);
         followState(scope, refreshAll(live.filter((section) => section.pushed)), { topics: ['settings'], covered: true });
-        followState(scope, refreshAll(live.filter((section) => !section.pushed)));
+        followState(scope, refreshAll(live.filter((section) => !section.pushed)), { covered: true });
         panels.flatMap((panel) => panel.sections).filter((section) => section.follow).forEach((section) => scope.subscribe(section.follow));
     },
 });

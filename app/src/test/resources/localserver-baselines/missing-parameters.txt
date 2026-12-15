@@ -125,6 +125,12 @@ GET /api/v1/search
 GET /api/v1/settings
 => 200 application/json
 {
+  "aiBlock": false,
+  "aiWarn": false,
+  "autoplay": true,
+  "autoplayDelay": "0",
+  "breakEnabled": false,
+  "breakMinutes": "60",
   "continueWatching": true,
   "deArrow": false,
   "deepFlow": false,
@@ -136,7 +142,15 @@ GET /api/v1/settings
   "hideWatchedSuggestions": false,
   "pauseHistory": false,
   "profileInTopBar": true,
+  "queueAutoplay": true,
   "returnYouTubeDislike": true,
+  "sb_interaction": "SKIP",
+  "sb_intro": "SKIP",
+  "sb_music_offtopic": "SKIP",
+  "sb_outro": "SKIP",
+  "sb_selfpromo": "SKIP",
+  "sb_sponsor": "SKIP",
+  "sponsorBlock": false,
   "watchedThreshold": "ALMOST_FINISHED"
 }
 

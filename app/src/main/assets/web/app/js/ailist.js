@@ -7,7 +7,7 @@ import { $, icon, t, toast, phoneLookup, h } from './util.js';
 // channel url → 'warn' | 'block' | null
 const verdicts = phoneLookup(async (entries) => {
     const body = await api.aiList({ channels: entries.map(([channel]) => channel) });
-    return { active: body.block || body.warn, answers: body.verdicts };
+    return { active: phone.get('aiBlock') || phone.get('aiWarn'), answers: body.verdicts };
 });
 
 const verdict = (channel) => (channel ? verdicts.get(channel) : Promise.resolve(null));

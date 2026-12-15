@@ -39,9 +39,8 @@ internal fun parseDeArrowVideos(raw: String?): List<Pair<String, Int>> =
         }.distinctBy { it.first }
         .take(MAX_VIDEOS)
 
-/** `ids`: branding query; `enabled`: toggle. */
+/** `ids`: branding query. */
 internal fun RequestContext.handleApiDeArrow(params: Query): DeArrowDto {
-    params.bool("enabled")?.let { dbHelper.setToggle(PhoneToggle.DE_ARROW, it) }
     if (!dbHelper.isOn(PhoneToggle.DE_ARROW)) return DeArrowDto(enabled = false, items = emptyMap())
     val wanted = parseDeArrowVideos(params["ids"])
     if (wanted.isEmpty()) return DeArrowDto(enabled = true, items = emptyMap())

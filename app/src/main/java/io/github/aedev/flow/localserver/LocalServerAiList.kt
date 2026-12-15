@@ -15,11 +15,9 @@ internal class AiAllowedDto(
     val name: String,
 )
 
-/** AiSList: switches, size, allowlist, `verdicts` (channel to `warn`|`block`; absent: unlisted). */
+/** AiSList: size, allowlist, `verdicts` (channel to `warn`|`block`; absent: unlisted). */
 @Serializable
 internal class AiListDto(
-    val block: Boolean,
-    val warn: Boolean,
     val channelCount: Int? = null,
     val updatedAt: Long = 0,
     val allowed: List<AiAllowedDto> = emptyList(),
@@ -36,15 +34,12 @@ internal fun AiVerdict.wireName(): String? =
         AiVerdict.NONE -> null
     }
 
-internal fun aiListChangeFlows(preferences: PlayerPreferences): List<Flow<Any?>> =
-    listOf(preferences.aiListBlockEnabled, preferences.aiListWarnEnabled, preferences.aiListAllowed)
+internal fun aiListChangeFlows(preferences: PlayerPreferences): List<Flow<Any?>> = listOf(preferences.aiListAllowed)
 
-/** Params: `block`/`warn` list switches (download on enable), `allow`+`name`/`disallow` allowlist edit, `channels` verdict query. */
+/** Params: `allow`+`name`/`disallow` allowlist edit, `channels` verdict query. */
 internal fun RequestContext.handleApiAiList(params: Query): AiListDto {
     val repository = localServerEntryPoint(dbHelper.appContext).aiList()
     runBlocking {
-        params.bool("block")?.let { repository.setBlockEnabled(it) }
-        params.bool("warn")?.let { repository.setWarnEnabled(it) }
         params["allow"]?.let { url ->
             channelUrlToId(url)?.let { id ->
                 repository.allow(AllowedAiChannel(id = id, name = params["name"].orEmpty(), handle = id.takeIf { it.startsWith('@') }))
@@ -65,8 +60,6 @@ internal fun RequestContext.handleApiAiList(params: Query): AiListDto {
     return runBlocking {
         val status = withTimeoutOrNull(STATUS_TIMEOUT_MS) { repository.status.first() }
         AiListDto(
-            block = repository.blockEnabled.first(),
-            warn = repository.warnEnabled.first(),
             channelCount = status?.channelCount,
             updatedAt = status?.updatedAtMs ?: 0,
             allowed = repository.allowedChannels.first().map { AiAllowedDto(channelIdToUrl(it.id), it.name) },

@@ -1,4 +1,4 @@
-// Persisted volume, mute, rate, autoplay.
+// Persisted volume, mute, rate.
 import { P } from './player-state.js';
 import { local } from './util.js';
 const KEY = 'fathom-player';
@@ -14,6 +14,4 @@ P.prefs = {
         if (typeof prefs.muted === 'boolean') media.muted = prefs.muted;
         if (typeof prefs.rate === 'number') media.playbackRate = prefs.rate;
     },
-    autoplay: () => load().autoplay !== false,
-    setAutoplay: (on) => store({ autoplay: on }),
 };

@@ -81,8 +81,6 @@ internal val LOCAL_ROUTES: List<RouteSpec> =
         api("/api/v1/dearrow", Access.OWN_PAGE) { handleApiDeArrow(it) }
         api("/api/v1/dislikes", Access.OWN_PAGE) { handleApiDislikes(it) }
         api("/api/v1/ailist", Access.OWN_PAGE) { handleApiAiList(it) }
-        api("/api/v1/sponsorblock", Access.OWN_PAGE) { handleApiSponsorBlock(it) }
-        api("/api/v1/wellbeing", Access.OWN_PAGE) { handleApiWellbeing(it) }
 
         page("/vendor/{file...}") { reply, _ -> handleVendorAsset(reply, requestPath) }
         page("/fonts/{file...}") { reply, _ -> handleAppFont(reply, requestPath) }

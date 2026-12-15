@@ -19,12 +19,11 @@ internal fun HistoryDbHelper.preferredAudioTrack(streams: List<AudioStream>): St
         ?.audioTrackId
 }
 
-/** Autoplay delay, comments and related switches, auto captions. */
+/** Comments and related switches, auto captions. */
 internal fun HistoryDbHelper.applyWatchPreferences(detail: VideoDetail) {
     markAutoSubtitle(detail.subtitles)
     val preferences = localServerEntryPoint(appContext).playerPreferences()
     runBlocking {
-        detail.autoplayDelaySeconds = preferences.autoplayCountdownSeconds.first()
         detail.hideComments = true.takeUnless { preferences.commentsEnabled.first() }
         detail.hideRelated = true.takeUnless { preferences.showRelatedVideos.first() }
     }
