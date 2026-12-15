@@ -10,7 +10,8 @@ import { menu } from './menu.js';
 import { focus } from './focus.js';
 import { loading, failure } from './ui.js';
 import { services, store } from './store.js';
-import { $, appName, brandMark, t, toast, h, icon } from './util.js';
+import { phone } from './phone.js';
+import { $, appName, brandMark, refreshBrandMark, t, toast, h, icon } from './util.js';
 // Per-key offset; manual restoration: browser's precedes `hashchange`.
 const scrolls = new Map();
 history.scrollRestoration = 'manual';
@@ -51,6 +52,14 @@ const chooseService = (anchor) => {
 
 // Watch route: origin tab active.
 let origin = 'home';
+
+// Header mark follows the launcher icon.
+let markIcon = phone.get('appIcon');
+phone.onChange(() => {
+    const now = phone.get('appIcon');
+    if (markIcon !== undefined && now !== markIcon) refreshBrandMark();
+    markIcon = now;
+});
 
 // Lit tab memo: pop on change.
 let litTab = '';

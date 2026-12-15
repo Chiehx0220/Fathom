@@ -127,6 +127,7 @@ GET /api/v1/settings
 {
   "aiBlock": false,
   "aiWarn": false,
+  "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
   "breakEnabled": false,

@@ -6,6 +6,9 @@ import java.io.FileNotFoundException
 
 private val VENDOR_PATH = Regex("""/vendor/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*""")
 private const val IMMUTABLE = "public, max-age=31536000, immutable"
+
+/** Hourly revalidation; stale copy while the phone is away. */
+private const val ARTWORK_CACHE = "public, max-age=3600, stale-while-revalidate=31536000"
 private val FONT_PATH = Regex("""/fonts/[A-Za-z0-9._-]+\.woff2""")
 
 /** /vendor/ asset path; null on traversal or invalid file name. */
@@ -59,7 +62,7 @@ internal fun RequestContext.handleArtwork(
     path: String,
 ) {
     val bytes = assetBytes("web/app/img$path") ?: return reply.notFound()
-    reply.send(200, bytes.toString(Charsets.UTF_8), "image/svg+xml; charset=UTF-8", "public, max-age=3600")
+    reply.send(200, bytes.toString(Charsets.UTF_8), "image/svg+xml; charset=UTF-8", ARTWORK_CACHE)
 }
 
 /** /fonts/ asset path; plain `.woff2` names only. */

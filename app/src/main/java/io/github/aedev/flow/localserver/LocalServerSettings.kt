@@ -114,7 +114,7 @@ internal fun HistoryDbHelper.setToggle(
     on: Boolean,
 ) = runBlocking { toggle.write(phoneStores(), on) }
 
-/** `/api/v1/settings` body: toggles, choices, Deep Flow. */
+/** `/api/v1/settings` body: toggles, choices, Deep Flow, launcher icon (read-only). */
 internal fun HistoryDbHelper.settingsJson(): JsonObject {
     val deepFlow = deepFlow()
     val stores = phoneStores()
@@ -125,6 +125,12 @@ internal fun HistoryDbHelper.settingsJson(): JsonObject {
                 mapOf(
                     "deepFlow" to JsonPrimitive(deepFlow.active),
                     "deepFlowEndsAt" to JsonPrimitive(deepFlow.endsAt),
+                    "appIcon" to
+                        JsonPrimitive(
+                            stores.player.selectedAppIcon
+                                .first()
+                                .orEmpty(),
+                        ),
                 ),
         )
     }
@@ -136,5 +142,6 @@ internal fun settingsChangeFlows(context: Context): List<Flow<Any?>> {
     return PhoneToggle.entries.map { it.read(stores) } +
         PhoneChoice.entries.map { it.read(stores) } +
         deepFlowChangeFlows(stores.player) +
+        listOf(stores.player.selectedAppIcon) +
         aiListChangeFlows(stores.player)
 }

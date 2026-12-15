@@ -128,6 +128,7 @@ GET /api/v1/settings
 {
   "aiBlock": false,
   "aiWarn": false,
+  "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
   "breakEnabled": false,
@@ -160,6 +161,7 @@ GET /api/v1/settings?hideWatched=true&hideShorts=true
 {
   "aiBlock": false,
   "aiWarn": false,
+  "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
   "breakEnabled": false,
@@ -192,6 +194,7 @@ GET /api/v1/settings?hideWatched=false&hideShorts=false
 {
   "aiBlock": false,
   "aiWarn": false,
+  "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
   "breakEnabled": false,
@@ -224,6 +227,7 @@ GET /api/v1/settings?hideMembersOnly=true
 {
   "aiBlock": false,
   "aiWarn": false,
+  "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
   "breakEnabled": false,
@@ -256,6 +260,7 @@ GET /api/v1/settings?hideMembersOnly=false
 {
   "aiBlock": false,
   "aiWarn": false,
+  "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
   "breakEnabled": false,
@@ -288,6 +293,7 @@ GET /api/v1/settings?continueWatching=false&pauseHistory=true&watchedThreshold=P
 {
   "aiBlock": false,
   "aiWarn": false,
+  "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
   "breakEnabled": false,
@@ -320,6 +326,7 @@ GET /api/v1/settings?watchedThreshold=HALF
 {
   "aiBlock": false,
   "aiWarn": false,
+  "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
   "breakEnabled": false,
@@ -352,6 +359,7 @@ GET /api/v1/settings?autoplay=false&autoplayDelay=5
 {
   "aiBlock": false,
   "aiWarn": false,
+  "appIcon": "",
   "autoplay": false,
   "autoplayDelay": "5",
   "breakEnabled": false,
@@ -384,6 +392,7 @@ GET /api/v1/settings?autoplayDelay=7
 {
   "aiBlock": false,
   "aiWarn": false,
+  "appIcon": "",
   "autoplay": false,
   "autoplayDelay": "5",
   "breakEnabled": false,
@@ -416,6 +425,7 @@ GET /api/v1/settings?autoplay=true&autoplayDelay=0
 {
   "aiBlock": false,
   "aiWarn": false,
+  "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
   "breakEnabled": false,
@@ -448,6 +458,7 @@ GET /api/v1/settings?sponsorBlock=true&sb_intro=IGNORE&sb_outro=MUTE
 {
   "aiBlock": false,
   "aiWarn": false,
+  "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
   "breakEnabled": false,
@@ -480,6 +491,7 @@ GET /api/v1/settings?sponsorBlock=false&sb_intro=SKIP
 {
   "aiBlock": false,
   "aiWarn": false,
+  "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
   "breakEnabled": false,
@@ -512,6 +524,7 @@ GET /api/v1/settings?breakEnabled=true&breakMinutes=60
 {
   "aiBlock": false,
   "aiWarn": false,
+  "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
   "breakEnabled": true,
@@ -544,6 +557,7 @@ GET /api/v1/settings?breakEnabled=false&breakMinutes=7
 {
   "aiBlock": false,
   "aiWarn": false,
+  "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
   "breakEnabled": false,
@@ -576,6 +590,7 @@ GET /api/v1/settings?aiBlock=false&aiWarn=false
 {
   "aiBlock": false,
   "aiWarn": false,
+  "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
   "breakEnabled": false,
@@ -608,6 +623,7 @@ GET /api/v1/settings?continueWatching=true&pauseHistory=false&watchedThreshold=A
 {
   "aiBlock": false,
   "aiWarn": false,
+  "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
   "breakEnabled": false,
@@ -640,6 +656,7 @@ GET /api/v1/settings?profileInTopBar=false
 {
   "aiBlock": false,
   "aiWarn": false,
+  "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
   "breakEnabled": false,
@@ -672,6 +689,7 @@ GET /api/v1/settings?profileInTopBar=true
 {
   "aiBlock": false,
   "aiWarn": false,
+  "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
   "breakEnabled": false,

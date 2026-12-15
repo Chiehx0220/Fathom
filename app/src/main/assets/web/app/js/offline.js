@@ -1,15 +1,18 @@
 // Unreachable phone: screen substitute, manual recheck.
 import { api } from './api.js';
 import { button, notice, art as artImage } from './ui.js';
-import { t, h } from './util.js';
+import { t, h, localCopy } from './util.js';
 // Minimum busy display.
 const MIN_BUSY_MS = 600;
 /** @type {Intl.DateTimeFormatOptions} */
 const CLOCK = { hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit' };
-// Art preload (unfetchable offline); deferred past module evaluation (ui.js import cycle).
+// Art local copy; deferred: ui.js import cycle.
 let lighthouse;
 const art = () => (lighthouse ??= artImage('/lighthouse.svg', 696, 588));
-queueMicrotask(art);
+queueMicrotask(() => {
+    const image = art();
+    localCopy(image.src).then((url) => { image.src = url; }, () => {});
+});
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 const status = () => {

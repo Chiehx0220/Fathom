@@ -202,7 +202,7 @@ export const tabRow = (pills) => {
 export const loading = () => h('div', { class: 'loading' }, loader());
 
 // Art: `/empty-<art>.svg` (search | harbor | boat | calm).
-export const empty = (art, title, text) => h('div', { class: 'empty' }, h('img', { class: 'empty-art', src: `/empty-${art}.svg`, alt: '', width: 696, height: 588 }),
+export const empty = (art, title, text) => h('div', { class: 'empty' }, h('img', { class: 'empty-art', src: `/empty-${art}.svg`, alt: '', width: 696, height: 588, onerror: (e) => { e.target.hidden = true; } }),
     h('h2', {}, title), text ? h('p', {}, text) : null);
 
 // Illustrated state screen: art, `.notice-info` column.

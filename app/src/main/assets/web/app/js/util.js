@@ -61,8 +61,24 @@ export const pathIcon = (d) => {
 // Build-specific app name (server-filled meta).
 export const appName = () => /** @type {HTMLMetaElement} */ (document.querySelector('meta[name="application-name"]')).content;
 
-// Fathom mark from <link rel=icon>: header = tab.
-export const brandMark = () => h('img', { class: 'brand-mark', src: /** @type {HTMLLinkElement} */ (document.querySelector('link[rel="icon"]')).href, alt: '', width: 32, height: 32 });
+// Asset held as a blob URL: usable once the phone is away.
+export const localCopy = (/** @type {string} */ url, /** @type {RequestInit} */ options = {}) =>
+    fetch(url, options).then((r) => (r.ok ? r.blob() : Promise.reject(r.status))).then((blob) => URL.createObjectURL(blob));
+
+// Header mark = tab icon; local copy (icon is no-cache).
+const markUrl = () => /** @type {HTMLLinkElement} */ (document.querySelector('link[rel="icon"]')).href;
+let markSrc = '';
+let markAsked = false;
+const fetchMark = () => localCopy(markUrl(), { cache: 'reload' }).then((url) => { markSrc = url; }, () => {});
+export const brandMark = () => {
+    if (!markAsked) { markAsked = true; fetchMark(); }
+    return h('img', { class: 'brand-mark', src: markSrc || markUrl(), alt: '', width: 32, height: 32 });
+};
+
+// Launcher icon switch: in-place swap.
+export const refreshBrandMark = () => fetchMark().then(() => {
+    if (markSrc) for (const img of document.querySelectorAll('img.brand-mark')) /** @type {HTMLImageElement} */ (img).src = markSrc;
+});
 
 export const enc = encodeURIComponent;
 

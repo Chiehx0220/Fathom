@@ -36,7 +36,7 @@ const respond = (routes, requests) => async (input, init) => {
   const failed = answer && answer.status;
   const status = failed ? answer.status : answer === undefined ? 404 : 200;
   const body = failed ? answer.body : answer;
-  return { ok: status < 400, status, json: async () => body || {} };
+  return { ok: status < 400, status, json: async () => body || {}, blob: async () => ({ body }) };
 };
 
 // jsdom has no layout: every element gets a box; `[data-f]` controls run left to right in document order.
@@ -79,6 +79,7 @@ const open = async ({
         close() { if (this.onclose) this.onclose({ reason: '' }); }
         send() {}
       };
+      window.URL.createObjectURL = () => 'blob:mark';
       window.scrollTo = () => {};
       window.Element.prototype.scrollIntoView = () => {};
       window.Element.prototype.scrollBy = () => {};

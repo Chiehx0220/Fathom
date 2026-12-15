@@ -4,7 +4,8 @@ import { listView } from './list.js';
 import { layout } from './layout.js';
 import { ghostBody, ghost } from './ghost.js';
 import { register, KEEP_MS } from './screens.js';
-import { channelCard, playlistCard, pill, tabRow, empty } from './ui.js';
+import { channelCard, playlistCard, pill, tabRow, empty, failure } from './ui.js';
+import { reload } from './router.js';
 import { store } from './store.js';
 import { icon, enc, t, h } from './util.js';
 
@@ -29,14 +30,26 @@ const suggestions = (history, onChange) => {
     }));
 };
 
+// Unreachable notice: screen not kept.
+let away = false;
+
 register('search', {
-    keepFor: () => KEEP_MS,
+    keepFor: () => (away ? 0 : KEEP_MS),
     async render(root, params, scope) {
+        away = false;
         const q = (params.q || '').trim();
         const service = store.service;
         const field = searchField(q);
         if (!q) {
-            const history = await api.searchHistory().catch(() => []);
+            /** @type {string[]} */
+            let history = [];
+            try {
+                history = await api.searchHistory();
+            } catch (error) {
+                if (!scope.live()) return;
+                // Unreachable: field plus notice, no false empty history.
+                if (error.unreachable) { away = true; root.replaceChildren(field, failure(error, reload)); return; }
+            }
             if (!scope.live()) return;
             root.replaceChildren(...[field, suggestions(history, () => {}), history.length ? null : empty('search', t('search_service', { name: store.serviceName(service) }), t('search_empty_hint'))].filter(Boolean));
             return;
