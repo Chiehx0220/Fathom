@@ -7,6 +7,7 @@ import { palettes, modes, theme } from './theme.js';
 import { layouts, topBar, layout, motion } from './layout.js';
 import { ghost } from './ghost.js';
 import { deepFlow } from './deepflow.js';
+import { phone } from './phone.js';
 import { reload, forgetScreens } from './router.js';
 import { register } from './screens.js';
 import { remote } from './store.js';
@@ -95,7 +96,7 @@ export const toggleRow = (title, hint, on, save, key) => {
 };
 
 // Switch on a /api/v1/settings field.
-const settingRow = (values, field, title, hint, key, after) => toggleRow(title, hint, !!values[field], (on) => api.settings({ [field]: on }).then(after), key);
+const settingRow = (values, field, title, hint, key, after) => toggleRow(title, hint, !!values[field], (on) => phone.send({ [field]: on }).then(after), key);
 
 // Segmented control on a /api/v1/settings field.
 const choiceRow = (values, field, title, hint, options, key) => {
@@ -108,7 +109,7 @@ const choiceRow = (values, field, title, hint, options, key) => {
             const previous = chosen;
             chosen = next;
             seg.paint();
-            return settingsSave(guard, api.settings({ [field]: next }), () => { chosen = previous; seg.paint(); });
+            return settingsSave(guard, phone.send({ [field]: next }), () => { chosen = previous; seg.paint(); });
         };
         write(id).then((saved) => { if (saved) settingsChanged(title, label, () => write(before)); });
     }, key);
@@ -117,14 +118,12 @@ const choiceRow = (values, field, title, hint, options, key) => {
     return row;
 };
 
-// /api/v1/settings mirror: { field: row }.
+// Rows follow the phone mirror: { field: row }.
 const mirrorSettings = (el, rows) => {
-    el.refresh = async () => {
+    el.follow = () => phone.onChange(() => {
         const since = performance.now();
-        const next = await api.settings();
-        for (const [field, row] of Object.entries(rows)) row.sync(next[field], since);
-    };
-    el.pushed = true;
+        for (const [field, row] of Object.entries(rows)) row.sync(phone.get(field), since);
+    });
     return el;
 };
 
@@ -237,7 +236,7 @@ const historySection = (values) => {
 };
 
 const deepFlowSection = (values) => {
-    deepFlow.adopt(values);
+    phone.adopt(values);
     const status = h('p', { class: 'set-note' });
     const row = toggleRow(t('settings_deep_flow'), t('settings_deep_flow_hint'), !!values.deepFlow,
         (on) => deepFlow.set(on), 'deep-flow');
@@ -352,6 +351,6 @@ register('settings', {
         const refreshAll = (list) => () => Promise.all(list.map((section) => section.refresh().catch(() => {}))).then(page.apply);
         followState(scope, refreshAll(live.filter((section) => section.pushed)), { topics: ['settings'], covered: true });
         followState(scope, refreshAll(live.filter((section) => !section.pushed)));
-        if (deep) scope.subscribe(deep.follow);
+        panels.flatMap((panel) => panel.sections).filter((section) => section.follow).forEach((section) => scope.subscribe(section.follow));
     },
 });

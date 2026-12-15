@@ -252,7 +252,7 @@ export const avatar = (name, src, extra = '') => {
     return box;
 };
 
-// Visible-only refresh: pushed `topics`, visibility, 3 s poll without socket (`covered`).
+// Visible-only refresh: `topics`, visibility; 3 s poll when not push-`covered`.
 export const followState = (scope, refresh, { topics = /** @type {string[]} */ ([]), covered = false } = {}) => {
     const run = () => {
         if (document.hidden || !scope.live()) return;
@@ -260,7 +260,7 @@ export const followState = (scope, refresh, { topics = /** @type {string[]} */ (
         refresh().catch(() => {});
     };
     const unsubscribe = topics.map((topic) => events.on(topic, run));
-    const timer = setInterval(() => { if (!(covered && events.connected())) run(); }, 3000);
+    const timer = covered ? 0 : setInterval(run, 3000);
     document.addEventListener('visibilitychange', run);
     scope.dispose(() => { clearInterval(timer); unsubscribe.forEach((off) => off()); document.removeEventListener('visibilitychange', run); });
 };

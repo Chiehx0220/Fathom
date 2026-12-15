@@ -1,6 +1,6 @@
 // DeArrow titles and thumbnails on YouTube cards; phone lookup.
 import { api } from './api.js';
-import { events } from './events.js';
+import { phone } from './phone.js';
 import { phoneLookup, $ } from './util.js';
 const YOUTUBE_ID = /^[\w-]{11}$/;
 
@@ -40,4 +40,4 @@ export const dearrow = {
     reset: items.reset,
 };
 
-events.on('settings', () => dearrow.reset());
+phone.onChange(() => dearrow.reset());

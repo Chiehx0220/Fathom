@@ -12,6 +12,7 @@ import './ghost.js';
 import './ui.js';
 import './offline.js';
 import './queue.js';
+import './phone.js';
 import './deepflow.js';
 import './focus.js';
 import './menu.js';

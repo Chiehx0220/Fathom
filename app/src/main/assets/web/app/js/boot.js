@@ -2,7 +2,7 @@
 // Static markup strings: data-t-label -> aria-label.
 import { profiles } from './profiles.js';
 import { events } from './events.js';
-import { deepFlow } from './deepflow.js';
+import { phone } from './phone.js';
 import { inbox } from './inbox.js';
 import { start } from './router.js';
 import { remote } from './store.js';
@@ -13,4 +13,4 @@ remote.resume();
 start();
 profiles.load();
 inbox.refresh();
-deepFlow.watch();
+phone.watch();

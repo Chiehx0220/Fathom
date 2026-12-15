@@ -1,6 +1,6 @@
 // AiSList flagged-channel labels and notices; phone-side matching.
 import { api } from './api.js';
-import { events } from './events.js';
+import { phone } from './phone.js';
 import { button } from './ui.js';
 import { $, icon, t, toast, phoneLookup, h } from './util.js';
 
@@ -39,4 +39,4 @@ export const aiList = {
     reset: verdicts.reset,
 };
 
-events.on('settings', () => aiList.reset());
+phone.onChange(() => aiList.reset());
