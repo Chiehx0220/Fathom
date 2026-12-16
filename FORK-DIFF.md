@@ -37,7 +37,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **117** (958 changed lines). New files: **338**.
+- Modified upstream files: **117** (953 changed lines). New files: **338**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
@@ -63,7 +63,6 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | ui/screens/home/HomeFeedSources.kt | 11 | 3 |
 | ui/screens/player/PlayerSecondaryMetadataLoader.kt | 10 | 4 |
 | player/resolver/VideoPlaybackResolver.kt | 10 | 2 |
-| ui/screens/playlists/PlaylistDetailViewModel.kt | 6 | 6 |
 | data/local/HomeFeedCacheRepository.kt | 9 | 2 |
 | data/video/VideoDownloadManager.kt | 9 | 2 |
 | ui/FlowApp.kt | 2 | 9 |
@@ -92,6 +91,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | player/stream/InnerTubeVideoStreamExtractor.kt | 7 | 0 |
 | ui/components/videoplayer/settings/PlayerSettingsMainPage.kt | 5 | 2 |
 | ui/screens/player/PlaybackLoadController.kt | 6 | 1 |
+| ui/screens/playlists/PlaylistDetailViewModel.kt | 3 | 4 |
 | data/subscriptions/SubscriptionFeedRepository.kt | 4 | 2 |
 | sync/mapping/SimpleMappers.kt | 6 | 0 |
 | ui/AppHooks.kt | 2 | 4 |
