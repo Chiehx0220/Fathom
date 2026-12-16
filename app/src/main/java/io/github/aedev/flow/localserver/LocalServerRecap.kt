@@ -38,6 +38,7 @@ private object LocalServerRecap {
                 searchHistory = app.searchHistoryRepository(),
                 images = app.recapImages(),
                 musicGraph = app.musicGraph(),
+                linkedWatchTime = app.linkedWatchTime(),
                 preferences = app.playerPreferences(),
             )
         }

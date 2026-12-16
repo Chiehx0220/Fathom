@@ -212,10 +212,13 @@ class PlayerPreferences(
         val BOTTOM_NAV_HIDE_ON_SCROLL = booleanPreferencesKey("bottom_nav_hide_on_scroll")
         val TOP_BAR_HIDE_ON_SCROLL = booleanPreferencesKey("top_bar_hide_on_scroll")
         val VIDEO_CARD_STYLE = stringPreferencesKey("video_card_style")
+        val THUMBNAIL_SIZE = stringPreferencesKey("thumbnail_size")
         val BOTTOM_NAV_LABELS = stringPreferencesKey("bottom_nav_labels")
         val BOTTOM_NAV_STYLE = stringPreferencesKey("bottom_nav_style")
+        val BAR_BLUR = booleanPreferencesKey("bar_blur")
         val BOTTOM_NAV_SCRUB = booleanPreferencesKey("bottom_nav_scrub")
         val BOTTOM_NAV_ICON_POP = booleanPreferencesKey("bottom_nav_icon_pop")
+        val BOTTOM_NAV_BOUNCY_PILL = booleanPreferencesKey("bottom_nav_bouncy_pill")
         val BOTTOM_NAV_SCROLL = stringPreferencesKey("bottom_nav_scroll")
         val BOTTOM_NAV_MINI_BESIDE = booleanPreferencesKey("bottom_nav_mini_beside")
         val SEARCH_SHOWS_NAV_BAR = booleanPreferencesKey("search_shows_nav_bar")
@@ -1878,6 +1881,20 @@ class PlayerPreferences(
         }
     }
 
+    val thumbnailSize: Flow<ThumbnailSize> =
+        context.playerPreferencesDataStore.data
+            .map { preferences ->
+                preferences[Keys.THUMBNAIL_SIZE]
+                    ?.let { stored -> runCatching { ThumbnailSize.valueOf(stored) }.getOrNull() }
+                    ?: ThumbnailSize.DEFAULT
+            }.distinctUntilChanged()
+
+    suspend fun setThumbnailSize(size: ThumbnailSize) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.THUMBNAIL_SIZE] = size.name
+        }
+    }
+
     val bottomNavLabels: Flow<NavBarLabels> =
         context.playerPreferencesDataStore.data
             .map { preferences ->
@@ -1906,6 +1923,18 @@ class PlayerPreferences(
         }
     }
 
+    // The top and bottom bars show the page behind them, blurred. Off by default.
+    val barBlur: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.BAR_BLUR] ?: false }
+            .distinctUntilChanged()
+
+    suspend fun setBarBlur(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.BAR_BLUR] = enabled
+        }
+    }
+
     // Dragging along the floating bar moves between tabs.
     val bottomNavScrub: Flow<Boolean> =
         context.playerPreferencesDataStore.data
@@ -1926,6 +1955,17 @@ class PlayerPreferences(
     suspend fun setBottomNavIconPop(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.BOTTOM_NAV_ICON_POP] = enabled
+        }
+    }
+
+    val bottomNavBouncyPill: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.BOTTOM_NAV_BOUNCY_PILL] ?: false }
+            .distinctUntilChanged()
+
+    suspend fun setBottomNavBouncyPill(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.BOTTOM_NAV_BOUNCY_PILL] = enabled
         }
     }
 
@@ -1965,6 +2005,7 @@ class PlayerPreferences(
         ) { style, labels, scrub, iconPop, scroll ->
             NavBarLook(style, labels, scrub, iconPop, scroll)
         }.combine(bottomNavMiniBeside) { look, miniBeside -> look.copy(miniBeside = miniBeside) }
+            .combine(bottomNavBouncyPill) { look, bounce -> look.copy(bounce = bounce) }
             .distinctUntilChanged()
 
     // Search keeps its full-screen layout unless this is on.
@@ -6883,6 +6924,7 @@ enum class GestureOverlayStyle {
     VERTICAL,
     HORIZONTAL,
     MINIMAL,
+    SLIM,
 }
 
 enum class ShortsPlayerUiMode {
@@ -6975,6 +7017,12 @@ enum class VideoCardStyle {
     FULL_WIDTH,
 }
 
+/** How big list-row thumbnails and Shorts are drawn; [SMALL] is about two thirds of [DEFAULT]. */
+enum class ThumbnailSize {
+    DEFAULT,
+    SMALL,
+}
+
 /** When the bottom bar names its tabs under their icons. */
 enum class NavBarLabels {
     ALWAYS,
@@ -6995,6 +7043,7 @@ data class NavBarLook(
     val iconPop: Boolean = false,
     val scroll: NavBarScroll = NavBarScroll.SHRINK,
     val miniBeside: Boolean = false,
+    val bounce: Boolean = false,
 )
 
 /** What scrolling does to the floating bar, when the bar reacts to scrolling at all. */

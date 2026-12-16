@@ -38,6 +38,7 @@ import io.github.aedev.flow.data.shorts.ShortsStreamResolver
 import io.github.aedev.flow.data.shorts.ShortsWatchHistory
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueHandoff
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueLoaderFactory
+import io.github.aedev.flow.data.stats.LinkedWatchTime
 import io.github.aedev.flow.data.stats.RecapImageResolver
 import io.github.aedev.flow.data.stats.VideoStatsRecorder
 import io.github.aedev.flow.data.subscriptions.HomeSubscriptionUploads
@@ -135,6 +136,8 @@ internal interface LocalServerEntryPoint {
     fun watchHistoryDao(): WatchHistoryDao
 
     fun recapImages(): RecapImageResolver
+
+    fun linkedWatchTime(): LinkedWatchTime
 
     fun musicGraph(): MusicGraphStore
 

@@ -85,6 +85,23 @@ class ChangeBatchesTest {
         }
 
     @Test
+    fun a_record_the_merges_can_t_read_is_left_out_and_the_rest_are_kept() {
+        val good = listOf("""{"title":"one","videoId":"a"}""", """{"title":"two","videoId":"b"}""")
+        val content =
+            listOf(
+                """{"collection":"${SyncCollection.WATCH_HISTORY}","head":"$head","link":"link-a"}""",
+                good[0],
+                """{"title":"bad","videoId":{"not":"a string"}}""",
+                """{"title":"bad","videoId":"c","progress":"half"}""",
+                "not json",
+                good[1],
+            ).joinToString("\n")
+        val parsed = parseBatch(content.toByteArray())
+        assertEquals(good, parsed.lines)
+        assertEquals(content.toByteArray().size, parsed.size)
+    }
+
+    @Test
     fun a_batch_without_a_header_is_refused_as_a_payload() {
         for (content in listOf(
             "",
@@ -251,5 +268,24 @@ class ChangeBatchesTest {
             phone.titles["v1"] = "mine"
             phone.receive(desktop.push(), keep = setOf("v1"))
             assertEquals(listOf("""{"title":"mine","videoId":"v1"}"""), phone.push().flatMap { parseBatch(it.content).lines })
+        }
+
+    @Test
+    fun a_day_of_watch_time_goes_out_again_only_when_its_time_changes() =
+        runTest {
+            fun day(
+                videoMs: Long,
+                hlc: String,
+            ) = mapOf(
+                SyncCollection.WATCH_TIME to
+                    wire(
+                        """{"date":"2026-12-14","device":"Pixel","hlc":"$hlc","id":"l:2026-12-14","ledger":"l","musicMs":0,"videoMs":$videoMs}""",
+                    ),
+            )
+            val sent = MemorySent()
+
+            assertEquals(1, sentLines(sent, day(1_000, "a")).size)
+            assertEquals(0, sentLines(sent, day(1_000, "b")).size)
+            assertEquals(1, sentLines(sent, day(2_000, "c")).size)
         }
 }

@@ -71,6 +71,7 @@ import io.github.aedev.flow.player.MusicLoadErrorPolicy
 import io.github.aedev.flow.player.MusicPauseLog
 import io.github.aedev.flow.player.MusicPlaybackDiagnostics
 import io.github.aedev.flow.player.MusicPlaybackRecoveryPlanner
+import io.github.aedev.flow.player.MusicQueueNamer
 import io.github.aedev.flow.player.MusicQueuePlanner
 import io.github.aedev.flow.player.MusicRadioPlanner
 import io.github.aedev.flow.player.MusicResumeTracker
@@ -142,6 +143,7 @@ class Media3MusicService : MediaLibraryService() {
         private const val EXTRA_SKIP_INDEX = "index"
         private const val EXTRA_SKIP_MEDIA_ID = "mediaId"
         private const val ACTION_HOLD_FOR_NEW_QUEUE = "ACTION_HOLD_FOR_NEW_QUEUE"
+        private const val ACTION_ARM_SEEK = "ACTION_ARM_SEEK"
         private const val EXTRA_QUEUE_HELD = "held"
 
         private const val MAX_RETRY_PER_SONG = 5
@@ -165,6 +167,7 @@ class Media3MusicService : MediaLibraryService() {
         private val CommandStop = SessionCommand(ACTION_STOP, Bundle.EMPTY)
         private val CommandSkipTo = SessionCommand(ACTION_SKIP_TO, Bundle.EMPTY)
         private val CommandHoldForNewQueue = SessionCommand(ACTION_HOLD_FOR_NEW_QUEUE, Bundle.EMPTY)
+        private val CommandArmSeek = SessionCommand(ACTION_ARM_SEEK, Bundle.EMPTY)
 
         const val ACTION_TOGGLE_LIKE = "ACTION_TOGGLE_LIKE"
         private val CommandToggleLike = SessionCommand(ACTION_TOGGLE_LIKE, Bundle.EMPTY)
@@ -207,6 +210,10 @@ class Media3MusicService : MediaLibraryService() {
             controller.sendCustomCommand(CommandHoldForNewQueue, Bundle.EMPTY)
 
         fun queueHeld(result: SessionResult): Boolean = result.extras.getBoolean(EXTRA_QUEUE_HELD)
+
+        /** The seek bar was touched: a seek crossfade can start its tail before the seek is known (#2790). */
+        fun requestArmSeek(controller: MediaController): ListenableFuture<SessionResult> =
+            controller.sendCustomCommand(CommandArmSeek, Bundle.EMPTY)
     }
 
     private lateinit var mediaLibrarySession: MediaLibrarySession
@@ -294,6 +301,9 @@ class Media3MusicService : MediaLibraryService() {
 
     @Inject
     lateinit var widgetPublisher: io.github.aedev.flow.widget.nowplaying.NowPlayingWidgetPublisher
+
+    @Inject
+    lateinit var queueNamer: MusicQueueNamer
 
     @Inject
     lateinit var musicBrain: MusicBrainEngine
@@ -384,6 +394,7 @@ class Media3MusicService : MediaLibraryService() {
             }
         }
         lifecycleScope.launch { prefs.musicRadioSimilarMix.collect { radioSimilarMixEnabled = it } }
+        lifecycleScope.launch { queueNamer.run() }
         lifecycleScope.launch {
             io.github.aedev.flow.player.EnhancedMusicPlayerManager.queueTrimmed.collect {
                 if (::player.isInitialized) maybeExtendRadio()
@@ -1556,7 +1567,9 @@ class Media3MusicService : MediaLibraryService() {
             { mediaLibrarySession.controllerForCurrentRequest },
             onSkip = { index, mediaId -> crossfader?.skipTo(index, mediaId) != null },
             pauseFade = { pauseFade },
-            seekFade = { positionMs, seek -> crossfader?.seekWithin(positionMs, seek) },
+            seekFade = { positionMs, seek -> crossfader?.seekFade?.seek(positionMs, seek) != null },
+            heldSeekMs = { crossfader?.seekFade?.heldPositionMs() },
+            seekCovered = { crossfader?.seekFade?.covering() == true },
         ) {
             updateOffload { it.copy(pausedLong = false) }
         }.also {
@@ -2185,6 +2198,7 @@ class Media3MusicService : MediaLibraryService() {
                     .add(CommandStop)
                     .add(CommandSkipTo)
                     .add(CommandHoldForNewQueue)
+                    .add(CommandArmSeek)
                     .build()
             return MediaSession.ConnectionResult
                 .AcceptedResultBuilder(session)
@@ -2257,6 +2271,11 @@ class Media3MusicService : MediaLibraryService() {
 
             if (customCommand.customAction == ACTION_SKIP_TO) {
                 crossfader?.skipTo(args.getInt(EXTRA_SKIP_INDEX), args.getString(EXTRA_SKIP_MEDIA_ID).orEmpty())
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+
+            if (customCommand.customAction == ACTION_ARM_SEEK) {
+                crossfader?.seekFade?.arm()
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
 

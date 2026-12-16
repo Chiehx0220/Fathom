@@ -4,7 +4,9 @@ import android.app.Activity
 import android.app.ActivityManager
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.material3.MaterialTheme
@@ -125,6 +127,7 @@ fun FlowApp(
     val subscriptionRefreshOnStartup by preferences.subscriptionRefreshOnStartup.collectAsState(initial = false)
     val bottomNavHideOnScroll by preferences.bottomNavHideOnScroll.collectAsState(initial = true)
     val bottomNavLook by preferences.bottomNavLook.collectAsState(initial = NavBarLook())
+    val barBlur by preferences.barBlur.collectAsState(initial = false)
     val searchShowsNavBar by preferences.searchShowsNavBar.collectAsState(initial = false)
     val hideTopSearchWithTab by preferences.hideTopSearchWithTab.collectAsState(initial = false)
     val innerPagesShowNavBar by preferences.innerPagesShowNavBar.collectAsState(initial = false)
@@ -412,6 +415,7 @@ fun FlowApp(
             barCoveredFraction = { if (playerVisible) 1f - playerSheetState.fraction else 0f },
             barScrollState = navScrollState,
             barLook = bottomNavLook,
+            barBlur = barBlur,
             railVisible = isNavigationRailVisible,
             onBarHeightChanged = { navigationBarHeight = it },
             onRailWidthChanged = { navigationRailWidth = it },
@@ -561,6 +565,7 @@ fun FlowApp(
             snackbarHostState = snackbarHostState,
         )
 
+        val keyboard = WindowInsets.ime
         androidx.compose.material3.SnackbarHost(
             hostState = snackbarHostState,
             modifier =
@@ -568,7 +573,8 @@ fun FlowApp(
                     .align(Alignment.BottomCenter)
                     .padding(horizontal = 16.dp)
                     .offset {
-                        val lift = bottomInsets.floatingBottomPx(this) + 12.dp.toPx()
+                        // Above the keyboard too, so an action such as Undo can be reached while typing.
+                        val lift = maxOf(bottomInsets.floatingBottomPx(this), keyboard.getBottom(this).toFloat()) + 12.dp.toPx()
                         IntOffset(0, -lift.roundToInt())
                     },
         )

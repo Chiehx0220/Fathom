@@ -15,6 +15,7 @@ import io.github.aedev.flow.data.local.NavBarLabels
 import io.github.aedev.flow.data.local.NavBarScroll
 import io.github.aedev.flow.data.local.NavBarStyle
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.local.ThumbnailSize
 import io.github.aedev.flow.data.local.VideoCardStyle
 import io.github.aedev.flow.platform.AppIconController
 import io.github.aedev.flow.platform.AppUiMode
@@ -61,6 +62,7 @@ class AppearanceViewModel
         val topBarProfile = preferences.showProfileInTopBar.asState(true)
         val topBarHideOnScroll = preferences.topBarHideOnScroll.asState(true)
         val videoCardStyle = preferences.videoCardStyle.asState(VideoCardStyle.ROUNDED)
+        val thumbnailSize = preferences.thumbnailSize.asState(ThumbnailSize.DEFAULT)
         val settingsInProfileMenu = preferences.settingsInProfileMenu.asState(false)
         val topBarNotifications = preferences.showNotificationsInTopBar.asState(true)
         val groupBadges = preferences.showChannelGroupBadges.asState(false)
@@ -86,6 +88,7 @@ class AppearanceViewModel
         val navStyle = preferences.bottomNavStyle.asState(NavBarStyle.STANDARD)
         val navScrub = preferences.bottomNavScrub.asState(true)
         val navIconPop = preferences.bottomNavIconPop.asState(false)
+        val navBouncyPill = preferences.bottomNavBouncyPill.asState(false)
         val navScroll = preferences.bottomNavScroll.asState(NavBarScroll.SHRINK)
         val navMiniBeside = preferences.bottomNavMiniBeside.asState(false)
         val searchShowsNavBar = preferences.searchShowsNavBar.asState(false)
@@ -111,6 +114,7 @@ class AppearanceViewModel
 
         val skeletonGradient = localDataManager.skeletonGradient.asState(false)
         val loadingAnimation = localDataManager.loadingAnimation.asState(LoadingAnimation.PULSE)
+        val barBlur = preferences.barBlur.asState(false)
         val marqueeEnabled = localDataManager.marqueeEnabled.asState(true)
         val classicLoadingIndicator = localDataManager.classicLoadingIndicator.asState(false)
         val haptics = preferences.hapticsEnabled.asState(true)
@@ -121,6 +125,8 @@ class AppearanceViewModel
         fun setSkeletonGradient(enabled: Boolean) = write { localDataManager.setSkeletonGradient(enabled) }
 
         fun setLoadingAnimation(animation: LoadingAnimation) = write { localDataManager.setLoadingAnimation(animation) }
+
+        fun setBarBlur(enabled: Boolean) = write { preferences.setBarBlur(enabled) }
 
         fun setMarqueeEnabled(enabled: Boolean) = write { localDataManager.setMarqueeEnabled(enabled) }
 
@@ -182,6 +188,8 @@ class AppearanceViewModel
 
         fun setVideoCardStyle(style: VideoCardStyle) = write { preferences.setVideoCardStyle(style) }
 
+        fun setThumbnailSize(size: ThumbnailSize) = write { preferences.setThumbnailSize(size) }
+
         fun setNavLabels(labels: NavBarLabels) = write { preferences.setBottomNavLabels(labels) }
 
         fun setNavStyle(style: NavBarStyle) = write { preferences.setBottomNavStyle(style) }
@@ -189,6 +197,8 @@ class AppearanceViewModel
         fun setNavScrub(enabled: Boolean) = write { preferences.setBottomNavScrub(enabled) }
 
         fun setNavIconPop(enabled: Boolean) = write { preferences.setBottomNavIconPop(enabled) }
+
+        fun setNavBouncyPill(enabled: Boolean) = write { preferences.setBottomNavBouncyPill(enabled) }
 
         fun setNavScroll(scroll: NavBarScroll) = write { preferences.setBottomNavScroll(scroll) }
 

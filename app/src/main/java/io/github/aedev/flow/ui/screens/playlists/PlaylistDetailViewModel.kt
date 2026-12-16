@@ -20,12 +20,13 @@ import io.github.aedev.flow.data.migration.WatchLaterMetadataMigrator
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.music.YouTubeMusicService
+import io.github.aedev.flow.data.playlist.PlaylistDetailsRequest
 import io.github.aedev.flow.data.playlist.PlaylistFileCodec
 import io.github.aedev.flow.data.playlist.PlaylistTransfer
+import io.github.aedev.flow.data.playlist.inListOrder
 import io.github.aedev.flow.data.repository.PlaylistQueueSources
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
-import io.github.aedev.flow.data.repository.isYouTubeVideoId
 import io.github.aedev.flow.data.video.BackgroundDownloadQueuer
 import io.github.aedev.flow.data.video.DownloadBatch
 import io.github.aedev.flow.data.video.DownloadBatchQuality
@@ -113,6 +114,7 @@ class PlaylistDetailViewModel
         val userCreatedPlaylists: StateFlow<List<PlaylistInfo>> =
             repository
                 .getUserCreatedVideoPlaylistsFlow()
+                .inListOrder(playerPreferences.playlistListOrder)
                 .stateIn(viewModelScope, sharing, emptyList())
 
         private val remote = RemotePlaylistSession(viewModelScope, playlistId, playlistRepository, _uiState)
@@ -130,7 +132,8 @@ class PlaylistDetailViewModel
 
         private val savedRefresh = SavedPlaylistRefresh(playlistId, repository, playlistRepository, savedPlaylistChecks)
 
-        private val stubEnrichment = PlaylistStubEnrichment(viewModelScope, youTubeRepository, repository, likedVideos)
+        private val stubEnrichment = PlaylistStubEnrichment(viewModelScope, youTubeRepository, likedVideos)
+        private val detailsRequest = PlaylistDetailsRequest(context)
 
         /** This playlist as a downloaded collection, or null when it was never downloaded as one. */
         val downloadedCollection: StateFlow<DownloadCollectionSummary?> get() = downloads.downloaded
@@ -422,7 +425,7 @@ class PlaylistDetailViewModel
                     viewModelScope.launch { watchLaterMetadataMigrator.migrate(videos) }
                     viewModelScope.launch { sweepWatched(videos) }
                 }
-                stubEnrichment.enrichStubs(videos.filter { it.id.isYouTubeVideoId })
+                detailsRequest.onRows(PlaylistRepository.WATCH_LATER_ID, videos)
             }
         }
 
@@ -489,7 +492,7 @@ class PlaylistDetailViewModel
                 }
                 repository.getPlaylistVideosWithAddedAtFlow(playlistId).collect { videos ->
                     _uiState.update { it.copy(videos = videos) }
-                    stubEnrichment.enrichStubs(videos.filter { it.id.isYouTubeVideoId })
+                    detailsRequest.onRows(playlistId, videos)
                 }
             }
         }

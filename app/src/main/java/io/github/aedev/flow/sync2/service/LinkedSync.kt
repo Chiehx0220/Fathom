@@ -66,6 +66,8 @@ data class LastSync(
     val error: LinkedError?,
     /** When this device last really synced, which a sync that reached nobody doesn't move (#936). */
     val syncedAtMs: Long? = null,
+    /** Devices whose changes this one can't read past one of their objects, sync after sync. */
+    val unreadable: Set<String> = emptySet(),
 )
 
 /** What one sync applied from one device. */
@@ -102,6 +104,9 @@ class LinkedSync
         /** Stands while a sync runs: still there at the next start means the process died in it. */
         private val unfinished by lazy { File(context.noBackupFilesDir, UNFINISHED_FILE) }
         private val last = MutableStateFlow<LastSync?>(null)
+        private val stuck = StuckSenders()
+
+        @Volatile private var unreadable: Set<String> = emptySet()
         private val active = MutableStateFlow(false)
         private val arrivals = MutableSharedFlow<Received>(extraBufferCapacity = 16)
 
@@ -189,6 +194,7 @@ class LinkedSync
                 active.value = true
                 // A cancelled sync is not a failed one: it stops, and the next run picks up where it left off.
                 var reachedStore = false
+                var failure: Exception? = null
                 val error =
                     try {
                         withContext(Dispatchers.IO) { unfinished.createNewFile() }
@@ -199,6 +205,7 @@ class LinkedSync
                     } catch (e: Exception) {
                         // Out of the group: a verified roster drops this device, or its server refuses it a token.
                         // Nothing more goes to a WebDAV server that refused the login until the user enters it again.
+                        failure = e
                         when (e) {
                             is LinkedException.Removed -> reset.removed()
                             is LinkedException.RemovalUnconfirmed -> LinkedSyncWorker.cancel(context)
@@ -211,14 +218,16 @@ class LinkedSync
                         indicator.hide()
                         withContext(NonCancellable + Dispatchers.IO) { unfinished.delete() }
                     }
-                error?.let { Log.w(TAG, "Linked-devices sync failed: $it") }
+                // A local failure says nothing on screen; its cause is the only lead a report carries (#2674).
+                val cause = failure?.takeIf { error == LinkedError.LOCAL || error == LinkedError.UNEXPECTED }
+                error?.let { Log.w(TAG, "Linked-devices sync failed: $it", cause) }
                 val now = System.currentTimeMillis()
                 val group = db.groups().group()?.groupId
                 if (reachedStore && group != null) lanMet.storeSynced(group, now)
-                LastSync(now, error, group?.let { lanMet.syncedAt(it) }).also { last.value = it }
+                LastSync(now, error, group?.let { lanMet.syncedAt(it) }, unreadable).also { last.value = it }
             }
 
-        private suspend fun export(collections: List<String> = SyncCollection.ANDROID_SYNCABLE): Map<String, CollectionWire> =
+        private suspend fun export(collections: List<String> = SyncCollection.LINKED_SYNCABLE): Map<String, CollectionWire> =
             applier.exportPayload(collections, identity.hlcNode(), identity.newClock().now().encode())
 
         /** This device's own form of just the records [keys] names, by collection. */
@@ -370,6 +379,7 @@ class LinkedSync
                     route(read)
                 }
             pulled.login?.let { credentials.savePending(it) }
+            unreadable = stuck.note(pulled.discarded)
             session.finish(pulled)
             // Finishing the pull is what drops the reads it completed.
             if (catchingUp.isNotEmpty() && started && db.profiles().reads().isEmpty()) leaving.caughtUp(catchingUp)
