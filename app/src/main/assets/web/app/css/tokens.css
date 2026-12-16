@@ -55,7 +55,7 @@
   --hd: 75; --sd: 30; --fg-d: #EEF3D9; --mute-d: #A3AD7D; --acc-d: #C5E63F; --on-d: #222D00; --acc2-d: #FF9F55;
 }
 
-/* Schemes: hsl tints every surface with the palette's hue. Light is the default. */
+/* Schemes: hsl surfaces tinted by palette hue; light default. */
 :root, [data-scheme="light"] {
   --bg: hsl(var(--hl), calc(var(--sl) * 1%), 96%);
   --s1: hsl(var(--hl), calc(var(--sl) * 1%), 93%);
@@ -83,7 +83,7 @@
   --s3: hsl(var(--hd), calc(var(--sd) * 0.4%), 14%);
 }
 
-/* Phone's Material You colours (server fills the --md-* roles; the two selectors are in index.html). */
+/* Material You roles: server-filled --md-*; selectors in index.html. */
 [data-palette="device"] {
   --bg: var(--md-surface, #10131A); --s1: var(--md-surface-container-low, #181B22); --s2: var(--md-surface-container, #1D2027);
   --s3: var(--md-surface-container-high, #272A32); --fg: var(--md-on-surface, #E1E2EB); --mute: var(--md-on-surface-variant, #C1C6D4);

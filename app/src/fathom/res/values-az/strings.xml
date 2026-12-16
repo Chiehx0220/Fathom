@@ -117,4 +117,7 @@
     <string name="stream_client_automatic_desc">Fathom-un öz ardıcıllığı, əksər istifadəçilər üçün ən yaxşısıdır</string>
     <string name="stream_client_visionos_desc">Fathom-un artıq ilk müraciət etdiyi müştəri</string>
     <string name="stream_client_android_vr_desc">Çox vaxt bir dəqiqədən sonra dayanır, sonra Fathom müştərini dəyişir</string>
+    <string name="recognition_file_unreadable">Bu faylın Fathom-un oxuya biləcəyi səsi yoxdur.</string>
+    <string name="update_failed_signature">Bu yeniləmə sizdəki Fathom nüsxəsindən fərqli açarla imzalanıb, ona görə də Android onu üzərinə quraşdıra bilmir. Məlumatlarınızın ehtiyat nüsxəsini çıxarın, bu nüsxəni silin və sonra buraxılış səhifəsindən yeniləməni quraşdırın.</string>
+    <string name="update_failed_conflict">Android yeniləməni rədd etdi, çünki o, sizdəki Fathom nüsxəsi ilə ziddiyyət təşkil edir; bu, adətən onların fərqli açarlarla imzalanması səbəbindən olur.</string>
 </resources>
