@@ -37,71 +37,71 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **117** (953 changed lines). New files: **338**.
+- Modified upstream files: **106** (878 changed lines). New files: **339**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
 | ui/screens/home/chips/HomeChipFeeds.kt | 32 | 34 |
-| data/local/SubscriptionRecordCodec.kt | 22 | 15 |
 | data/video/downloader/resolve/DownloadStreamResolver.kt | 30 | 5 |
-| data/local/BackupRepository.kt | 18 | 10 |
 | data/backup/NewPipeSubscriptionCodec.kt | 21 | 5 |
 | utils/ShareVideo.kt | 14 | 10 |
 | data/repository/YouTubeRepository.kt | 16 | 7 |
 | data/update/UpdateRepository.kt | 14 | 9 |
 | ui/screens/home/HomeViewModel.kt | 19 | 4 |
+| data/local/BackupRepository.kt | 14 | 8 |
 | ui/screens/player/PlaybackSessionApplier.kt | 21 | 0 |
 | data/innertube/RssSubscriptionService.kt | 17 | 3 |
 | ui/screens/categories/CategoriesScreen.kt | 14 | 6 |
-| ui/screens/home/HomeScreen.kt | 16 | 4 |
-| ui/screens/channel/ChannelViewModel.kt | 14 | 4 |
+| ui/screens/home/HomeScreen.kt | 15 | 4 |
+| ui/screens/channel/ChannelViewModel.kt | 13 | 4 |
 | player/EnhancedPlayerManager.kt | 14 | 1 |
 | ui/screens/player/effects/PlayerLoadEffects.kt | 13 | 2 |
-| data/local/ViewHistory.kt | 14 | 0 |
 | data/update/GitHubRelease.kt | 7 | 7 |
 | ui/FlowNavigation.kt | 7 | 7 |
 | ui/screens/home/HomeFeedSources.kt | 11 | 3 |
 | ui/screens/player/PlayerSecondaryMetadataLoader.kt | 10 | 4 |
+| data/local/ViewHistory.kt | 12 | 0 |
 | player/resolver/VideoPlaybackResolver.kt | 10 | 2 |
-| data/local/HomeFeedCacheRepository.kt | 9 | 2 |
-| data/video/VideoDownloadManager.kt | 9 | 2 |
+| data/local/LikedVideosRepository.kt | 10 | 1 |
 | ui/FlowApp.kt | 2 | 9 |
 | ui/screens/channel/ChannelContent.kt | 7 | 4 |
 | ui/screens/home/HomeFeedLoader.kt | 6 | 5 |
 | ui/screens/player/WatchSessionTracker.kt | 8 | 3 |
 | ui/screens/search/SearchViewModel.kt | 9 | 2 |
-| data/local/LikedVideosRepository.kt | 9 | 1 |
-| data/local/entity/VideoEntity.kt | 7 | 3 |
+| data/local/HomeFeedCacheRepository.kt | 8 | 2 |
 | ui/screens/onboarding/ImportStep.kt | 7 | 3 |
 | ui/screens/player/dialogs/PlayerDialogsContainer.kt | 7 | 3 |
 | utils/ThumbnailUrlResolver.kt | 6 | 4 |
 | data/local/WatchHistoryJson.kt | 2 | 7 |
 | data/local/dao/WatchHistoryDao.kt | 9 | 0 |
+| data/video/VideoDownloadManager.kt | 7 | 2 |
 | ui/screens/player/content/RelatedVideosList.kt | 6 | 3 |
 | data/local/LocalDataManager.kt | 4 | 4 |
+| data/local/SubscriptionRecordCodec.kt | 5 | 3 |
+| data/local/migrations/Migrations.kt | 8 | 0 |
 | player/stream/PlaybackLoadResolver.kt | 8 | 0 |
-| sync/merge/CollectionMergers.kt | 4 | 4 |
 | ui/PlayerNavigation.kt | 5 | 3 |
 | ui/screens/player/PlaybackPreparer.kt | 6 | 2 |
 | ui/screens/player/content/PlayerErrorPanel.kt | 4 | 4 |
 | ui/screens/player/effects/WatchProgressSaveEffect.kt | 6 | 2 |
 | utils/YouTubeLink.kt | 8 | 0 |
-| data/local/migrations/Migrations.kt | 7 | 0 |
 | data/video/downloader/work/DownloadTransfer.kt | 7 | 0 |
 | player/stream/InnerTubeVideoStreamExtractor.kt | 7 | 0 |
 | ui/components/videoplayer/settings/PlayerSettingsMainPage.kt | 5 | 2 |
 | ui/screens/player/PlaybackLoadController.kt | 6 | 1 |
 | ui/screens/playlists/PlaylistDetailViewModel.kt | 3 | 4 |
-| data/subscriptions/SubscriptionFeedRepository.kt | 4 | 2 |
-| sync/mapping/SimpleMappers.kt | 6 | 0 |
+| data/model/Models.kt | 5 | 1 |
+| sync/merge/CollectionMergers.kt | 2 | 4 |
 | ui/AppHooks.kt | 2 | 4 |
 | ui/screens/channel/ChannelCommunityController.kt | 5 | 1 |
 | ui/screens/home/HomeFeedCache.kt | 5 | 1 |
 | ui/screens/subscriptions/SubscriptionsFeedContent.kt | 4 | 2 |
-| data/model/Models.kt | 5 | 0 |
+| data/local/SubscriptionRepository.kt | 4 | 1 |
+| data/subscriptions/SubscriptionFeedRepository.kt | 3 | 2 |
 | player/datasource/YouTubeHttpDataSource.kt | 3 | 2 |
 | player/error/VideoErrorMapper.kt | 5 | 0 |
-| ... 57 more, each small | | |
+| player/stream/ResolvedStreamData.kt | 5 | 0 |
+| ... 46 more, each small | | |
 
 ## FlowNeuro (Chinese text handling)
 
@@ -135,7 +135,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Tests
 
-- Modified upstream files: **17** (131 changed lines). New files: **95**.
+- Modified upstream files: **17** (130 changed lines). New files: **97**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
@@ -143,7 +143,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | app/src/test/java/io/github/aedev/flow/platform/LauncherAliasManifestTest.kt | 14 | 3 |
 | app/src/test/java/io/github/aedev/flow/utils/ShareVideoTest.kt | 12 | 3 |
 | app/src/test/java/io/github/aedev/flow/data/subscriptions/SubscriptionRefreshPlannerTest.kt | 13 | 0 |
-| app/src/test/java/io/github/aedev/flow/data/repository/ChannelMetadataNeedTest.kt | 9 | 0 |
+| app/src/test/java/io/github/aedev/flow/data/repository/ChannelMetadataNeedTest.kt | 7 | 1 |
 | app/src/test/java/io/github/aedev/flow/ui/NavigationDestinationsTest.kt | 8 | 0 |
 | app/src/test/java/io/github/aedev/flow/data/shorts/ShortsStreamSelectionTest.kt | 5 | 0 |
 | app/src/test/java/io/github/aedev/flow/data/video/DownloadStreamPolicyTest.kt | 5 | 0 |
