@@ -2,7 +2,6 @@ package io.github.aedev.flow.data.local.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import io.github.aedev.flow.bilibili.serviceIdOfVideo
 import io.github.aedev.flow.data.model.Video
 
 @Entity(tableName = "videos")
@@ -19,8 +18,7 @@ data class VideoEntity(
     val channelThumbnailUrl: String,
     val timestamp: Long = System.currentTimeMillis(),
     val savedAt: Long = System.currentTimeMillis(), // For ordering in generic lists
-    val isMusic: Boolean = false,
-    val serviceId: Int = 0
+    val isMusic: Boolean = false
 ) {
     fun toDomain(): Video {
         return Video(
@@ -35,7 +33,7 @@ data class VideoEntity(
             description = description,
             channelThumbnailUrl = channelThumbnailUrl,
             timestamp = timestamp,
-            isMusic = isMusic,
+            isMusic = isMusic
         )
     }
 
@@ -53,8 +51,7 @@ data class VideoEntity(
                 description = video.description,
                 channelThumbnailUrl = video.channelThumbnailUrl,
                 timestamp = video.timestamp,
-                isMusic = video.isMusic,
-                serviceId = video.serviceId
+                isMusic = video.isMusic
             )
         }
     }

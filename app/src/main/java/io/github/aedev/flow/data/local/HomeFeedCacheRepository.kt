@@ -285,7 +285,6 @@ class HomeFeedCacheRepository(
             cachedAt = cachedAt,
             expiresAt = expiresAt,
             orderIndex = orderIndex,
-            serviceId = serviceId,
         )
     }
 

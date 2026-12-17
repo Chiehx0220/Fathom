@@ -36,7 +36,6 @@ data class WatchHistoryEntity(
     val isMusic: Boolean,
     val isShort: Boolean = false,
     val isLocal: Boolean = false,
-    val serviceId: Int = 0,
 ) {
     fun toDomain() =
         VideoHistoryEntry(

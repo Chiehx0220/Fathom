@@ -20,7 +20,6 @@ data class PlaylistEntity(
     val isMusic: Boolean = false,
     val isUserCreated: Boolean = true,
     val syncId: String? = null,
-    val serviceId: Int = 0,
     @ColumnInfo(defaultValue = "0") val position: Int = 0,
     /** A cover the viewer chose: a song's image URL, or an image file on this device. Null draws [thumbnailUrl]. */
     val customCover: String? = null,

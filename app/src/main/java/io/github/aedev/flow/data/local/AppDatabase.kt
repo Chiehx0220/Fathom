@@ -85,8 +85,8 @@ import io.github.aedev.flow.data.profile.ProfileFiles
         AutoMigration(from = 33, to = 34),
         AutoMigration(from = 34, to = 35),
     ],
-    // FORK VERSIONING: ≤ 35 upstream AutoMigration chain, fork Migration block 10001+ (next 10007→10008), idempotent on upstream columns (MigrationColumns.kt).
-    version = 10007,
+    // FORK VERSIONING: ≤ 35 upstream AutoMigration chain, fork Migration block 10001+ (next 10008→10009), idempotent on upstream columns (MigrationColumns.kt).
+    version = 10008,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {

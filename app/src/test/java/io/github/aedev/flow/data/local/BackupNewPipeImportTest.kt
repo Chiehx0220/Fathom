@@ -90,9 +90,8 @@ class BackupNewPipeImportTest {
                     .videoDao()
                     .getAllVideos()
                     .associateBy { it.id }
-            assertThat(videos.getValue("dQw4w9WgXcQ").serviceId).isEqualTo(0)
             assertThat(videos.getValue("dQw4w9WgXcQ").thumbnailUrl).contains("dQw4w9WgXcQ")
-            assertThat(videos.getValue("BV1xx411c7mD").serviceId).isEqualTo(BILIBILI_SERVICE_ID)
+            assertThat(videos.getValue("BV1xx411c7mD").toDomain().serviceId).isEqualTo(BILIBILI_SERVICE_ID)
             assertThat(videos.getValue("BV1xx411c7mD").thumbnailUrl).isEmpty()
             assertThat(videos.getValue("BV1yy411c7mE").thumbnailUrl).isEmpty()
         }

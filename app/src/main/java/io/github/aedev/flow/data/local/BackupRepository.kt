@@ -1065,13 +1065,13 @@ class BackupRepository(
                         android.database.sqlite.SQLiteDatabase.OPEN_READONLY,
                     )
 
-                val streamMap = mutableMapOf<Long, Pair<String, Int>>()
+                val streamMap = mutableMapOf<Long, String>()
                 db.rawQuery("SELECT uid, service_id, url FROM streams", null).use { cursor ->
                     while (cursor.moveToNext()) {
                         val uid = cursor.getLong(0)
                         val serviceId = cursor.getInt(1)
                         val url = cursor.getString(2)
-                        importedVideoId(url, serviceId, ::extractYouTubeVideoId)?.let { streamMap[uid] = it to serviceId }
+                        importedVideoId(url, serviceId, ::extractYouTubeVideoId)?.let { streamMap[uid] = it }
                     }
                 }
 
@@ -1114,7 +1114,7 @@ class BackupRepository(
                     if (videoIds.isEmpty()) return@forEachIndexed
 
                     val playlistId = "newpipe_pl_${playlist.uid}_${System.currentTimeMillis()}"
-                    val firstThumb = ThumbnailUrlResolver.buildHighQualityYoutubeThumbnail(videoIds.first().first)
+                    val firstThumb = ThumbnailUrlResolver.buildHighQualityYoutubeThumbnail(videoIds.first())
 
                     database.withTransaction {
                         database.playlistDao().insertPlaylist(
@@ -1129,7 +1129,7 @@ class BackupRepository(
                                 isUserCreated = true,
                             ),
                         )
-                        videoIds.forEachIndexed { index, (videoId, serviceId) ->
+                        videoIds.forEachIndexed { index, videoId ->
                             database.videoDao().insertVideoOrIgnore(
                                 VideoEntity(
                                     id = videoId,
@@ -1143,7 +1143,6 @@ class BackupRepository(
                                     description = "",
                                     channelThumbnailUrl = "",
                                     isMusic = false,
-                                    serviceId = serviceId,
                                 ),
                             )
                             database.playlistDao().insertPlaylistVideoCrossRef(

@@ -289,7 +289,6 @@ class VideoDownloadManager
                     duration = video.duration.toLong(),
                     thumbnailUrl = video.thumbnailUrl,
                     createdAt = System.currentTimeMillis(),
-                    serviceId = video.serviceId,
                 ),
                 items,
             )

@@ -57,8 +57,7 @@ internal fun RequestContext.handleApiDownloads(): Listing {
         dbHelper.finishedDownloads().map { entry ->
             val download = entry.download
             val id = LocalServerMedia.getVideoId(download.videoId)
-            // recovered rows lack serviceId: derived from id
-            val serviceId = serviceIdOfVideo(id, download.serviceId)
+            val serviceId = serviceIdOfVideo(id)
             VideoCard(
                 id = id,
                 url = videoIdToUrl(download.videoId, serviceId),

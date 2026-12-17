@@ -57,7 +57,6 @@ class LegacyServiceIdRowsTest {
     @Test
     fun `saved video round trip keeps the service resolved`() {
         val saved = VideoEntity.fromDomain(video(bilibiliVideo).toDomain())
-        assertThat(saved.serviceId).isEqualTo(BILIBILI_SERVICE_ID)
         assertThat(saved.toDomain().serviceId).isEqualTo(BILIBILI_SERVICE_ID)
     }
 

@@ -20,7 +20,6 @@ data class SubscriptionFeedEntity(
     val isLive: Boolean = false,
     val isUpcoming: Boolean = false,
     val cachedAt: Long = System.currentTimeMillis(),
-    val serviceId: Int = 0,
     /**
      * Blank for a channel's own upload. For a collaboration it is the followed channel that brought
      * the row in, while [channelId] stays the uploader the viewer may not follow.

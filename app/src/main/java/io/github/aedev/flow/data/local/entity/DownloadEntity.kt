@@ -44,5 +44,4 @@ data class DownloadEntity(
     val trackNumber: Int? = null,
     /** The serialized request, so a retry or a resume after the app was killed asks for the same thing. */
     val requestJson: String? = null,
-    val serviceId: Int = 0,
 )

@@ -568,7 +568,6 @@ internal fun Video.toEntity(
         isLive = live,
         isUpcoming = upcoming,
         cachedAt = cachedAtMillis,
-        serviceId = serviceId,
         feedChannelId = feedChannelId,
         collaboratorsJson = if (collaborators.size > 1) collaboratorJson.encodeToString(collaborators) else "",
         timestampIsExact = timestampIsExact,
