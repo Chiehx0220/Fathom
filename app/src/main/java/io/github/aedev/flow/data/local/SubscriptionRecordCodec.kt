@@ -1,10 +1,8 @@
 package io.github.aedev.flow.data.local
 
-import io.github.aedev.flow.bilibili.serviceIdOfChannel
-
 /**
  * The stored form of a subscription:
- * `id|name|thumbnail|subscribedAt|lastVideoId|lastCheckTime|notify|isMusic|lastFeedFetchAt`, plus `|serviceId` for a non-YouTube channel.
+ * `id|name|thumbnail|subscribedAt|lastVideoId|lastCheckTime|notify|isMusic|lastFeedFetchAt`; legacy fork rows add `|serviceId`, read and dropped.
  *
  * Text fields escape `|` as `%7C`, and `%` as `%25` only where it would otherwise read as an escape,
  * so a record without either is byte-identical to what older versions wrote. An older version
@@ -35,18 +33,17 @@ internal object SubscriptionRecordCodec {
     private val VideoIdPattern = Regex("[A-Za-z0-9_-]{11}")
 
     fun encode(channel: ChannelSubscription): String =
-        buildList {
-            add(escape(channel.channelId))
-            add(escape(channel.channelName))
-            add(channel.channelThumbnail.replace(SEPARATOR.toString(), ESCAPED_SEPARATOR))
-            add(channel.subscribedAt.toString())
-            add(escape(channel.lastVideoId.orEmpty()))
-            add(channel.lastCheckTime.toString())
-            add(channel.isNotificationEnabled.toString())
-            add(channel.isMusic.toString())
-            add(channel.lastFeedFetchAt.toString())
-            if (channel.serviceId != 0) add(channel.serviceId.toString())
-        }.joinToString(SEPARATOR.toString())
+        listOf(
+            escape(channel.channelId),
+            escape(channel.channelName),
+            channel.channelThumbnail.replace(SEPARATOR.toString(), ESCAPED_SEPARATOR),
+            channel.subscribedAt.toString(),
+            escape(channel.lastVideoId.orEmpty()),
+            channel.lastCheckTime.toString(),
+            channel.isNotificationEnabled.toString(),
+            channel.isMusic.toString(),
+            channel.lastFeedFetchAt.toString(),
+        ).joinToString(SEPARATOR.toString())
 
     fun decode(data: String): ChannelSubscription? {
         val parts = data.split(SEPARATOR)
@@ -85,9 +82,8 @@ internal object SubscriptionRecordCodec {
         val (name, thumbnail) = splitNameAndThumbnail(parts.subList(1, offset))
 
         fun at(index: Int) = parts.getOrNull(offset + index).orEmpty()
-        val channelId = unescape(parts[0])
         return ChannelSubscription(
-            channelId = channelId,
+            channelId = unescape(parts[0]),
             channelName = unescape(name),
             channelThumbnail = thumbnail,
             subscribedAt = at(0).toLong(),
@@ -96,7 +92,6 @@ internal object SubscriptionRecordCodec {
             isNotificationEnabled = at(3).toBoolean(),
             isMusic = at(4).toBoolean(),
             lastFeedFetchAt = at(5).toLongOrNull() ?: 0L,
-            serviceId = serviceIdOfChannel(channelId, at(6).toIntOrNull() ?: 0),
         )
     }
 

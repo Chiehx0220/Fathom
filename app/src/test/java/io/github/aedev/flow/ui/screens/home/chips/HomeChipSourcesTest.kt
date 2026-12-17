@@ -10,11 +10,10 @@ import io.github.aedev.flow.data.source.VideoSources
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
+private const val BILIBILI_ID = "BV1xx411c7mD"
+
 class HomeChipSourcesTest {
-    private fun video(
-        id: String,
-        serviceId: Int,
-    ) = Video(id, "t", "c", "ch-$id", "https://img/$id", 60, 1, uploadDate = "1 day ago", serviceId = serviceId)
+    private fun video(id: String) = Video(id, "t", "c", "ch-$id", "https://img/$id", 60, 1, uploadDate = "1 day ago")
 
     private fun context(filter: HomeContentSourceFilter) =
         ChipFeedContext(
@@ -35,7 +34,8 @@ class HomeChipSourcesTest {
             filter: SearchFilter,
         ): List<Video> {
             asked += query to filter
-            return listOf(Video("$serviceId-$query", "t", "c", "ch", "", 60, 1, uploadDate = "1 day ago", serviceId = serviceId))
+            val id = if (serviceId == BILIBILI_SERVICE_ID) BILIBILI_ID else "$serviceId-$query"
+            return listOf(Video(id, "t", "c", "ch", "", 60, 1, uploadDate = "1 day ago"))
         }
 
         override suspend fun related(videoId: String): List<Video> = emptyList()
@@ -49,9 +49,9 @@ class HomeChipSourcesTest {
     @Test
     fun `videos of a service the filter excludes drop out`() =
         runTest {
-            val pool = listOf(video("y", 0), video("b", BILIBILI_SERVICE_ID))
+            val pool = listOf(video("y"), video(BILIBILI_ID))
 
-            assertThat(context(HomeContentSourceFilter.BILIBILI).inSource(pool).map { it.id }).containsExactly("b")
+            assertThat(context(HomeContentSourceFilter.BILIBILI).inSource(pool).map { it.id }).containsExactly(BILIBILI_ID)
             assertThat(context(HomeContentSourceFilter.YOUTUBE).inSource(pool).map { it.id }).containsExactly("y")
             assertThat(context(HomeContentSourceFilter.MIX).inSource(pool)).hasSize(2)
         }
@@ -74,7 +74,7 @@ class HomeChipSourcesTest {
 
             val found = sources.searchAll(HomeContentSourceFilter.MIX, listOf("a", "b"), SearchFilter.LIVE)
 
-            assertThat(found.map { it.id }).containsExactly("0-a", "0-b", "$BILIBILI_SERVICE_ID-a")
+            assertThat(found.map { it.id }).containsExactly("0-a", "0-b", BILIBILI_ID)
             assertThat(youtube.asked).containsExactly("a" to SearchFilter.LIVE, "b" to SearchFilter.LIVE)
 
             val only = Source(0)
@@ -84,7 +84,7 @@ class HomeChipSourcesTest {
 
     @Test
     fun `a mix-seed cover is high quality for YouTube and untouched elsewhere`() {
-        assertThat(video("dQw4w9WgXcQ", 0).withHighQualityThumbnail().thumbnailUrl).contains("dQw4w9WgXcQ")
-        assertThat(video("BV1xx411c7mD", BILIBILI_SERVICE_ID).withHighQualityThumbnail().thumbnailUrl).isEqualTo("https://img/BV1xx411c7mD")
+        assertThat(video("dQw4w9WgXcQ").withHighQualityThumbnail().thumbnailUrl).contains("dQw4w9WgXcQ")
+        assertThat(video(BILIBILI_ID).withHighQualityThumbnail().thumbnailUrl).isEqualTo("https://img/$BILIBILI_ID")
     }
 }

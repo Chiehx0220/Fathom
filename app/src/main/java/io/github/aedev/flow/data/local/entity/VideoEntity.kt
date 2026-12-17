@@ -36,7 +36,6 @@ data class VideoEntity(
             channelThumbnailUrl = channelThumbnailUrl,
             timestamp = timestamp,
             isMusic = isMusic,
-            serviceId = serviceIdOfVideo(id, serviceId)
         )
     }
 

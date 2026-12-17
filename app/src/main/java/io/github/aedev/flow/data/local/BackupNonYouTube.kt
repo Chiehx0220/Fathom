@@ -1,7 +1,6 @@
 package io.github.aedev.flow.data.local
 
 import android.content.Context
-import io.github.aedev.flow.bilibili.BILIBILI_SERVICE_ID
 import io.github.aedev.flow.data.model.isYouTubeServiceId
 import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.localserver.videoIdToUrl
@@ -83,6 +82,5 @@ internal suspend fun bilibiliSubscriptionFromNewPipe(
         channelId = mid.toString(),
         channelName = name.ifBlank { info?.name.orEmpty() }.ifBlank { mid.toString() },
         channelThumbnail = info?.avatarUrl.orEmpty(),
-        serviceId = BILIBILI_SERVICE_ID,
     )
 }

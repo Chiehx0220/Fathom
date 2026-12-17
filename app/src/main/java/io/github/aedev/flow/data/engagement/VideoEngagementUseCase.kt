@@ -1,7 +1,6 @@
 package io.github.aedev.flow.data.engagement
 
 import android.util.Log
-import io.github.aedev.flow.bilibili.serviceIdOfChannel
 import io.github.aedev.flow.data.local.ChannelSubscription
 import io.github.aedev.flow.data.local.LikedVideoInfo
 import io.github.aedev.flow.data.local.LikedVideosRepository
@@ -109,7 +108,6 @@ class VideoEngagementUseCase
                         channelId = channelId,
                         channelName = channelName,
                         channelThumbnail = channelThumbnail,
-                        serviceId = serviceIdOfChannel(channelId),
                     ),
                 )
             } else {
@@ -144,7 +142,6 @@ class VideoEngagementUseCase
                     title = video.title,
                     thumbnail = video.thumbnailUrl,
                     channelName = video.channelName,
-                    serviceId = video.serviceId,
                     channelId = video.channelId.takeIf(String::isNotBlank),
                     durationSeconds = video.duration,
                 ),

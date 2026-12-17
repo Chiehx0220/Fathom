@@ -1,6 +1,5 @@
 package io.github.aedev.flow.localserver
 
-import io.github.aedev.flow.bilibili.serviceIdOfChannel
 import io.github.aedev.flow.content.ChannelInfoItem
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.data.local.subscribeOrUpdateInfo
@@ -41,7 +40,7 @@ fun HistoryDbHelper.addSubscription(
     val name = channelName.orEmpty()
     val avatar = channelAvatar.orEmpty()
     if (runBlocking { subscriptionRepository().isSubscribed(channelId).first() }) {
-        runBlocking { subscriptionRepository().subscribeOrUpdateInfo(channelId, name, avatar, serviceIdOfChannel(channelId)) }
+        runBlocking { subscriptionRepository().subscribeOrUpdateInfo(channelId, name, avatar) }
     } else {
         applySubscription(channelId, name, avatar, subscribed = true)
     }

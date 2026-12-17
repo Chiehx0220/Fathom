@@ -30,7 +30,6 @@ object BilibiliVideoMapper {
             uploadDate = uploadDateOf(item.uploadTimeSec) ?: "Unknown",
             channelThumbnailUrl = item.uploader.avatarUrl,
             tags = tagsOf(item.category),
-            serviceId = BILIBILI_SERVICE_ID,
         )
 
     /** Uploader list row (no uploader fields). */
@@ -51,7 +50,6 @@ object BilibiliVideoMapper {
             duration = video.durationSec,
             uploadDate = uploadDateOf(video.uploadTimeSec) ?: "",
             timestamp = video.uploadTimeSec * 1000,
-            serviceId = BILIBILI_SERVICE_ID,
         )
 
     fun videoFromSearch(item: BilibiliSearchItem.Video): Video =
@@ -68,7 +66,6 @@ object BilibiliVideoMapper {
             channelThumbnailUrl = item.uploader.avatarUrl,
             channelThumbnailUrls = listOfNotNull(item.uploader.avatarUrl.takeIf { it.isNotBlank() }),
             tags = tagsOf(item.category, item.tags),
-            serviceId = BILIBILI_SERVICE_ID,
         )
 
     /** [videoId]: screen id ("BV...?p=N"), preserved for queue/history/preload; [fallback]: prior screen data. */
@@ -93,7 +90,6 @@ object BilibiliVideoMapper {
             description = info.description,
             channelThumbnailUrl = info.uploader.avatarUrl.ifBlank { fallback?.channelThumbnailUrl.orEmpty() },
             tags = tagsOf(info.category).ifEmpty { fallback?.tags.orEmpty() },
-            serviceId = BILIBILI_SERVICE_ID,
         )
 
     /** Live room as [Video]; screen id "live:<roomId>" preserved. */
@@ -114,7 +110,6 @@ object BilibiliVideoMapper {
             channelThumbnailUrl = room.uploader.avatarUrl.ifBlank { fallback?.channelThumbnailUrl.orEmpty() },
             tags = room.tags,
             isLive = true,
-            serviceId = BILIBILI_SERVICE_ID,
         )
 
     /** Live list entry; no duration. */
@@ -130,7 +125,6 @@ object BilibiliVideoMapper {
             uploadDate = "",
             channelThumbnailUrl = item.uploaderAvatarUrl,
             isLive = true,
-            serviceId = BILIBILI_SERVICE_ID,
         )
 
     /** Recommender tags: partition + uploader tags. */

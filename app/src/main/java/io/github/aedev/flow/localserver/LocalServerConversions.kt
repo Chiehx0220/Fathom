@@ -39,7 +39,6 @@ fun StreamInfoItem.toFlowVideo(): FlowVideo {
         tags = emptyList(),
         isLive = this.streamType == StreamType.LIVE_STREAM,
         isShort = this.isShortFormContent,
-        serviceId = this.serviceId,
     )
 }
 
@@ -61,7 +60,6 @@ fun StreamInfo.toFlowVideo(): FlowVideo {
         tags = this.tags,
         isLive = this.streamType == StreamType.LIVE_STREAM,
         isShort = this.isShortFormContent,
-        serviceId = this.serviceId,
     )
 }
 

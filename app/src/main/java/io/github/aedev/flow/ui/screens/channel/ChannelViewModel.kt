@@ -381,7 +381,6 @@ class ChannelViewModel
                             channelName = channelName,
                             channelThumbnail = channelThumbnail,
                             subscribedAt = System.currentTimeMillis(),
-                            serviceId = state.serviceId,
                         )
                     subscriptionRepository.subscribe(subscription)
                 }

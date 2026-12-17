@@ -137,7 +137,6 @@ class ViewHistory private constructor(
                 isMusic = isMusic,
                 isShort = isShort,
                 isLocal = isLocal,
-                serviceId = serviceIdOfVideo(videoId),
             ),
         )
         announce(videoId)
@@ -250,7 +249,6 @@ class ViewHistory private constructor(
                 channelId = channelId.ifBlank { existing?.channelId.orEmpty() },
                 isMusic = false,
                 isShort = isShort,
-                serviceId = serviceIdOfVideo(videoId),
                 isLocal = LocalMediaIds.isLocal(videoId),
             ),
         )
@@ -286,7 +284,6 @@ class ViewHistory private constructor(
             channelId = channelId,
             isMusic = isMusic,
             isShort = isShort,
-            serviceId = serviceIdOfVideo(videoId, serviceId),
         )
 
     suspend fun clearVideoHistory(videoId: String) {
@@ -463,8 +460,9 @@ data class VideoHistoryEntry(
     val isMusic: Boolean = false,
     val isShort: Boolean = false,
     val isLocal: Boolean = false,
-    val serviceId: Int = 0,
 ) {
+    val serviceId: Int get() = serviceIdOfVideo(videoId)
+
     val progressPercentage: Float
         get() = if (duration > 0) (position.toFloat() / duration.toFloat()) * 100f else 0f
 }

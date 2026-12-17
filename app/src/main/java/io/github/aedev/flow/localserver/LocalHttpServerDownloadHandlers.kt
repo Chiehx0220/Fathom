@@ -70,7 +70,6 @@ private fun RequestContext.startNativeDownload(
             viewCount = info.viewCount.coerceAtLeast(0),
             uploadDate = "",
             description = info.description.content ?: "",
-            serviceId = serviceId,
         )
 
     runBlocking {

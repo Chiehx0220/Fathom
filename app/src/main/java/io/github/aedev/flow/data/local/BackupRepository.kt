@@ -708,7 +708,6 @@ class BackupRepository(
                                     channelName = channelName,
                                     channelId = channelId,
                                     isMusic = false,
-                                    serviceId = serviceId,
                                 )
                             entries.add(historyEntry)
                             rememberNeuroBootstrapCandidate(neuroBootstrapCandidates, historyEntry)

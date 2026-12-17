@@ -40,7 +40,6 @@
         
       ],
       addedAtInPlaylist=null,
-      serviceId=5,
       channelHandle=null
     ),
     Video(
@@ -83,7 +82,6 @@
         
       ],
       addedAtInPlaylist=null,
-      serviceId=5,
       channelHandle=null
     )
   ],
@@ -128,7 +126,6 @@
         
       ],
       addedAtInPlaylist=null,
-      serviceId=5,
       channelHandle=null
     )
   ],
@@ -176,7 +173,6 @@
         
       ],
       addedAtInPlaylist=null,
-      serviceId=5,
       channelHandle=null
     )
   ],
@@ -221,7 +217,6 @@
         
       ],
       addedAtInPlaylist=null,
-      serviceId=5,
       channelHandle=null
     ),
     Video(
@@ -264,7 +259,6 @@
         
       ],
       addedAtInPlaylist=null,
-      serviceId=5,
       channelHandle=null
     )
   ],
@@ -308,7 +302,6 @@
       
     ],
     addedAtInPlaylist=null,
-    serviceId=5,
     channelHandle=null
   ),
   Video(
@@ -351,7 +344,6 @@
       
     ],
     addedAtInPlaylist=null,
-    serviceId=5,
     channelHandle=null
   ),
   Video(
@@ -396,7 +388,6 @@
       
     ],
     addedAtInPlaylist=null,
-    serviceId=5,
     channelHandle=null
   ),
   [
@@ -440,7 +431,6 @@
         
       ],
       addedAtInPlaylist=null,
-      serviceId=5,
       channelHandle=null
     ),
     Video(
@@ -483,7 +473,6 @@
         
       ],
       addedAtInPlaylist=null,
-      serviceId=5,
       channelHandle=null
     )
   ]

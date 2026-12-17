@@ -12,7 +12,7 @@ class PlatformBadgeMixTest {
         id: String,
         serviceId: Int,
     ) = Video(
-        id = id,
+        id = if (serviceId == BILIBILI_SERVICE_ID) "BV1xx411c7m${id.last()}" else id,
         title = id,
         channelName = "c",
         channelId = "c",
@@ -20,7 +20,6 @@ class PlatformBadgeMixTest {
         duration = 0,
         viewCount = 0L,
         uploadDate = "",
-        serviceId = serviceId,
     )
 
     @Test

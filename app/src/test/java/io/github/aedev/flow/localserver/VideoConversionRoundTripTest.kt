@@ -20,7 +20,6 @@ class VideoConversionRoundTripTest {
         uploadDate = "3 days ago",
         isLive = isLive,
         isShort = isShort,
-        serviceId = 0,
     )
 
     @Test

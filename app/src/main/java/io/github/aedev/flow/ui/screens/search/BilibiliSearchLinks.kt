@@ -30,7 +30,6 @@ internal fun sharedBilibiliVideo(
     duration = 0,
     viewCount = 0L,
     uploadDate = "",
-    serviceId = BILIBILI_SERVICE_ID,
 )
 
 /** Pasted Bilibili link: [onVideoClick], else [submit]. */

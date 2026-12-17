@@ -58,5 +58,5 @@ private fun videoOf(
     params: Query,
 ): FlowVideo {
     val videoId = LocalServerMedia.getVideoId(url).ifEmpty { throw BadRequestException("Not a video") }
-    return buildFlowVideoFromParams(videoId, ClientVideoMeta.of(params)).copy(serviceId = serviceIdOfVideo(videoId))
+    return buildFlowVideoFromParams(videoId, ClientVideoMeta.of(params))
 }

@@ -191,7 +191,7 @@ class SubscriptionRefreshPlannerTest {
 
     @Test
     fun `a Bilibili channel carries its subscribed name and avatar`() {
-        val bilibili = subscription("455557356", lastFeedFetchAt = 0L).copy(channelThumbnail = "https://i0.hdslb.com/a.jpg", serviceId = 5)
+        val bilibili = subscription("455557356", lastFeedFetchAt = 0L).copy(channelThumbnail = "https://i0.hdslb.com/a.jpg")
         val youtube = subscription("UCabc", lastFeedFetchAt = 0L)
 
         val plan = SubscriptionRefreshPlanner.plan(listOf(bilibili, youtube), now)

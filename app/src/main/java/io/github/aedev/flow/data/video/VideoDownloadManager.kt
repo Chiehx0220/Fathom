@@ -546,7 +546,6 @@ class VideoDownloadManager
                         uploadDate = "",
                         description = dwi.download.description,
                         likeCount = dwi.download.likeCount,
-                        serviceId = dwi.download.serviceId,
                     ),
                 filePath = dwi.primaryFilePath ?: "",
                 downloadedAt = dwi.download.createdAt,

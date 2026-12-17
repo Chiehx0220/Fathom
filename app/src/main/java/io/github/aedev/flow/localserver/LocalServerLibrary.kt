@@ -124,7 +124,7 @@ internal fun HistoryDbHelper.likeVideo(
 ) {
     val videoId = LocalServerMedia.getVideoId(url)
     if (videoId.isEmpty()) return
-    val video = buildFlowVideoFromParams(videoId, meta, durationSeconds).copy(serviceId = serviceId)
+    val video = buildFlowVideoFromParams(videoId, meta, durationSeconds)
     runBlocking { engagement().like(video, signalVideo = video) }
 }
 

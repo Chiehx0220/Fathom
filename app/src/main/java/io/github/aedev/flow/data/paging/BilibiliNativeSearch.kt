@@ -101,6 +101,5 @@ internal object BilibiliNativeSearch {
             description = description,
             videoCount = videoCount,
             url = "https://space.bilibili.com/$mid",
-            serviceId = BILIBILI_SERVICE_ID,
         )
 }

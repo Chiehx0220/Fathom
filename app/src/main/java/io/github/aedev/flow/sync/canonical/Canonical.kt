@@ -38,7 +38,6 @@ data class CanonicalWatchHistory(
     val isShort: Boolean = false,
     val hlc: String = "",
     val deleted: Boolean = false,
-    val serviceId: Int = 0,
 )
 
 @Serializable
@@ -100,7 +99,6 @@ data class CanonicalLike(
     val title: String = "",
     val channelName: String = "",
     val thumbnailUrl: String = "",
-    val serviceId: Int = 0,
 ) {
     companion object {
         const val KIND_VIDEO = "video"
@@ -186,7 +184,6 @@ data class CanonicalSubscribedChannel(
     val isMusic: Boolean = false,
     val hlc: String = "",
     val deleted: Boolean = false,
-    val serviceId: Int = 0,
 )
 
 // --- Brain CRDT primitives (wire forms must match the desktop's `canonical.rs` byte for byte) ---

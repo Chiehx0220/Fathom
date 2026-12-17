@@ -6,51 +6,39 @@ import io.github.aedev.flow.content.ServiceIds
 import org.junit.Test
 
 class VideoServiceIdentityTest {
-    private val youTube = ServiceIds.YOUTUBE
-
-    private fun video(
-        id: String,
-        serviceId: Int,
-    ) = Video(
-        id = id,
-        title = "t",
-        channelName = "c",
-        channelId = "1",
-        thumbnailUrl = "",
-        duration = 60,
-        viewCount = 1,
-        uploadDate = "",
-        serviceId = serviceId,
-    )
+    private fun video(id: String) =
+        Video(
+            id = id,
+            title = "t",
+            channelName = "c",
+            channelId = "1",
+            thumbnailUrl = "",
+            duration = 60,
+            viewCount = 1,
+            uploadDate = "",
+        )
 
     @Test
-    fun `a Bilibili id wins over a stored YouTube service id`() {
-        val saved = video("BV1xx411c7mD", serviceId = youTube)
-
-        assertThat(saved.resolvedServiceId).isEqualTo(BILIBILI_SERVICE_ID)
-        assertThat(saved.isYouTube).isFalse()
+    fun `a Bilibili video or live id is Bilibili`() {
+        assertThat(video("BV1xx411c7mD").serviceId).isEqualTo(BILIBILI_SERVICE_ID)
+        assertThat(video("BV1xx411c7mD?p=2").serviceId).isEqualTo(BILIBILI_SERVICE_ID)
+        assertThat(video("live:12345").isYouTube).isFalse()
     }
 
     @Test
-    fun `a Bilibili live id wins over a stored YouTube service id`() {
-        assertThat(video("live:12345", serviceId = youTube).isYouTube).isFalse()
-        assertThat(video("BV1xx411c7mD?p=2", serviceId = youTube).resolvedServiceId).isEqualTo(BILIBILI_SERVICE_ID)
+    fun `a YouTube id is YouTube`() {
+        assertThat(video("dQw4w9WgXcQ").isYouTube).isTrue()
+        assertThat(video("dQw4w9WgXcQ").serviceId).isEqualTo(ServiceIds.YOUTUBE)
     }
 
     @Test
-    fun `a YouTube id keeps the stored service id`() {
-        assertThat(video("dQw4w9WgXcQ", serviceId = youTube).isYouTube).isTrue()
-        assertThat(video("dQw4w9WgXcQ", serviceId = BILIBILI_SERVICE_ID).resolvedServiceId).isEqualTo(BILIBILI_SERVICE_ID)
+    fun `a local media id has no shape of its own and is YouTube`() {
+        assertThat(video("local:42").serviceId).isEqualTo(ServiceIds.YOUTUBE)
     }
 
     @Test
-    fun `a local media id has no shape of its own and keeps the stored service id`() {
-        assertThat(video("local:42", serviceId = youTube).resolvedServiceId).isEqualTo(youTube)
-    }
-
-    @Test
-    fun `bullet comments follow the id's service, not the stored one`() {
-        assertThat(video("BV1xx411c7mD", serviceId = youTube).supportsBulletComments).isTrue()
-        assertThat(video("dQw4w9WgXcQ", serviceId = youTube).supportsBulletComments).isFalse()
+    fun `bullet comments follow the video service`() {
+        assertThat(video("BV1xx411c7mD").supportsBulletComments).isTrue()
+        assertThat(video("dQw4w9WgXcQ").supportsBulletComments).isFalse()
     }
 }

@@ -13,7 +13,7 @@ import org.junit.Test
 class YouTubeVideoIdsTest {
     private fun video(serviceId: Int) =
         Video(
-            id = "v",
+            id = if (serviceId == BILIBILI_SERVICE_ID) "BV1xx411c7mD" else "v",
             title = "t",
             channelName = "A & B",
             channelId = "1",
@@ -21,7 +21,6 @@ class YouTubeVideoIdsTest {
             duration = 60,
             viewCount = 1,
             uploadDate = "",
-            serviceId = serviceId,
         )
 
     @Test

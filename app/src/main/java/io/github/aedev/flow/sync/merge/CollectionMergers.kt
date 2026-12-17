@@ -47,7 +47,6 @@ object WatchHistoryMerger {
             isShort = x.isShort || y.isShort,
             hlc = Crdt.maxHlc(x.hlc, y.hlc),
             deleted = Crdt.resolveDeleted(x.deleted, x.hlc, y.deleted, y.hlc),
-            serviceId = if (primary.serviceId != 0) primary.serviceId else secondary.serviceId,
         )
     }
 
@@ -144,7 +143,6 @@ object SubscribedChannelsMerger {
             isMusic = x.isMusic || y.isMusic, // same music↔video leak rule as watch history
             hlc = Crdt.maxHlc(x.hlc, y.hlc),
             deleted = Crdt.resolveDeleted(x.deleted, x.hlc, y.deleted, y.hlc),
-            serviceId = if (winner.serviceId != 0) winner.serviceId else loser.serviceId,
         )
     }
 
