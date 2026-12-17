@@ -355,6 +355,7 @@ class PlayerPreferences(
         val SUBS_SORT_MODE = stringPreferencesKey("subs_sort_mode")
         val SUBS_SELECTED_GROUP = stringPreferencesKey("subs_selected_group")
         val SUBS_UNGROUPED_ENABLED = booleanPreferencesKey("subs_ungrouped_enabled")
+        val SUBS_GROUPS_ENABLED = booleanPreferencesKey("subs_groups_enabled")
         val SUBS_UNGROUPED_POSITION = intPreferencesKey("subs_ungrouped_position")
         val SUBS_POSTS_CHIP = booleanPreferencesKey("subs_posts_chip")
         val SUBS_HIDDEN_GROUPS = stringSetPreferencesKey("subs_hidden_groups")
@@ -607,11 +608,13 @@ class PlayerPreferences(
         val REMEMBERED_BRIGHTNESS_LEVEL = device(floatPreferencesKey("remembered_brightness_level"))
         val VOLUME_SWIPE_GESTURES_ENABLED = device(booleanPreferencesKey("volume_swipe_gestures_enabled"))
         val SEEK_SWIPE_GESTURES_ENABLED = device(booleanPreferencesKey("seek_swipe_gestures_enabled"))
+        val SEEK_BAR_DRAG = device(stringPreferencesKey("seek_bar_drag"))
         val MORE_VIDEOS_SWIPE_ENABLED = device(booleanPreferencesKey("more_videos_swipe_enabled"))
         val CHAPTER_SKIP_GESTURE_ENABLED = device(booleanPreferencesKey("chapter_skip_gesture_enabled"))
         val DOUBLE_TAP_SEEK_SECONDS = device(intPreferencesKey("double_tap_seek_seconds"))
         val DOUBLE_TAP_SEEK_ZONE = device(stringPreferencesKey("double_tap_seek_zone"))
         val WAIT_FOR_DOUBLE_TAP = device(booleanPreferencesKey("wait_for_double_tap"))
+        val CONTROLS_SHOW_DELAY_MS = device(intPreferencesKey("controls_show_delay_ms"))
         val SEEK_INDICATOR_STYLE = device(stringPreferencesKey("seek_indicator_style"))
 
         // Notification preferences
@@ -700,6 +703,9 @@ class PlayerPreferences(
 
         // Newest-first, newline-delimited so the list can be trimmed to a bounded size.
         val UNPLAYABLE_VIDEO_IDS = device(stringPreferencesKey("unplayable_video_ids"))
+
+        // Newest-first "id<TAB>epochMillis" lines; see FailedPlaybackMarks.kt.
+        val FAILED_PLAYBACK_VIDEO_IDS = device(stringPreferencesKey("failed_playback_video_ids"))
 
         // Auto-backup settings
         val AUTO_BACKUP_FREQUENCY = device(stringPreferencesKey("auto_backup_frequency"))
@@ -1090,6 +1096,7 @@ class PlayerPreferences(
                     maxPaddingDp = MAX_PORTRAIT_SEEKBAR_PADDING_DP,
                 ),
             idleProgressBar = resolveIdleProgressBar(device[DeviceKeys.PORTRAIT_IDLE_PROGRESS_BAR]),
+            seekBarDrag = resolveSeekBarDrag(device[DeviceKeys.SEEK_BAR_DRAG]),
             scrubPreviewStyle = resolveScrubPreviewStyle(profile[Keys.SCRUB_PREVIEW_STYLE]),
             frameStepButtonsEnabled =
                 device[DeviceKeys.FRAME_STEP_BUTTONS_ENABLED] ?: overlayDefaults.frameStepButtonsEnabled,
@@ -2203,6 +2210,17 @@ class PlayerPreferences(
         }
     }
 
+    val seekBarDrag: Flow<SeekBarDrag> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> resolveSeekBarDrag(preferences[DeviceKeys.SEEK_BAR_DRAG]) }
+            .distinctUntilChanged()
+
+    suspend fun setSeekBarDrag(drag: SeekBarDrag) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.SEEK_BAR_DRAG] = drag.name
+        }
+    }
+
     val doubleTapSeekZone: Flow<DoubleTapSeekZone> =
         context.devicePreferencesDataStore.data
             .map { preferences ->
@@ -2217,14 +2235,22 @@ class PlayerPreferences(
         }
     }
 
-    /** A tap shows the player controls only once it can no longer be the first of a double tap (#2751). */
-    val waitForDoubleTap: Flow<Boolean> =
+    /**
+     * How long a tap waits before it shows the player controls (#2254). Until it is set, the switch it
+     * replaced decides: on waited for the double-tap window (#2751), off showed them at once.
+     */
+    val controlsShowDelay: Flow<ControlsShowDelay> =
         context.devicePreferencesDataStore.data
-            .map { preferences -> preferences[DeviceKeys.WAIT_FOR_DOUBLE_TAP] ?: true }
+            .map { preferences ->
+                ControlsShowDelay.resolve(
+                    storedMs = preferences[DeviceKeys.CONTROLS_SHOW_DELAY_MS],
+                    waitForDoubleTap = preferences[DeviceKeys.WAIT_FOR_DOUBLE_TAP],
+                )
+            }
 
-    suspend fun setWaitForDoubleTap(enabled: Boolean) {
+    suspend fun setControlsShowDelay(delay: ControlsShowDelay) {
         context.devicePreferencesDataStore.edit { preferences ->
-            preferences[DeviceKeys.WAIT_FOR_DOUBLE_TAP] = enabled
+            preferences[DeviceKeys.CONTROLS_SHOW_DELAY_MS] = delay.storedMs
         }
     }
 
@@ -4190,6 +4216,15 @@ class PlayerPreferences(
         }
     }
 
+    /** Off takes channel groups out of Subscriptions without deleting them; the feed then covers every channel. */
+    val subscriptionGroupsEnabled: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.SUBS_GROUPS_ENABLED] ?: true }
+
+    suspend fun setSubscriptionGroupsEnabled(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences -> preferences[Keys.SUBS_GROUPS_ENABLED] = enabled }
+    }
+
     val subscriptionUngroupedEnabled: Flow<Boolean> =
         context.playerPreferencesDataStore.data
             .map { preferences -> preferences[Keys.SUBS_UNGROUPED_ENABLED] ?: false }
@@ -4961,20 +4996,38 @@ class PlayerPreferences(
         }
     }
 
+    /** When each recently failed playback gave up, by video id; see [markPlaybackFailed]. */
+    val failedPlaybackMarks: Flow<Map<String, Long>> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> decodeFailedPlaybackMarks(preferences[DeviceKeys.FAILED_PLAYBACK_VIDEO_IDS]) }
+
     /**
-     * Clears the flag when a video turns out to play fine after all. Reads before writing so the
+     * Records that playback of [videoId] gave up for a reason that may pass, such as a bot wall or a
+     * network drop. It hides the video from Subscriptions only for a day, unlike [markVideoUnplayable].
+     */
+    suspend fun markPlaybackFailed(videoId: String) {
+        if (videoId.isBlank()) return
+        context.devicePreferencesDataStore.edit { preferences ->
+            val current = decodeFailedPlaybackMarks(preferences[DeviceKeys.FAILED_PLAYBACK_VIDEO_IDS])
+            preferences[DeviceKeys.FAILED_PLAYBACK_VIDEO_IDS] =
+                encodeFailedPlaybackMarks(withFailedPlayback(current, videoId, System.currentTimeMillis()))
+        }
+    }
+
+    /**
+     * Clears the flags when a video turns out to play fine after all. Reads before writing so the
      * common case (video was never flagged) costs no disk write — this runs on every playback start.
      */
     suspend fun clearVideoUnplayable(videoId: String) {
         if (videoId.isBlank()) return
-        val current =
-            context.devicePreferencesDataStore.data
-                .first()[DeviceKeys.UNPLAYABLE_VIDEO_IDS]
-                .decodeUnplayableIds()
-        if (videoId !in current) return
+        val stored = context.devicePreferencesDataStore.data.first()
+        val current = stored[DeviceKeys.UNPLAYABLE_VIDEO_IDS].decodeUnplayableIds()
+        val failed = decodeFailedPlaybackMarks(stored[DeviceKeys.FAILED_PLAYBACK_VIDEO_IDS])
+        if (videoId !in current && videoId !in failed) return
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.UNPLAYABLE_VIDEO_IDS] =
                 current.asSequence().filter { it != videoId }.joinToString("\n")
+            preferences[DeviceKeys.FAILED_PLAYBACK_VIDEO_IDS] = encodeFailedPlaybackMarks(failed - videoId)
         }
     }
 
@@ -6829,6 +6882,30 @@ enum class AudioBarTap {
     }
 }
 
+/**
+ * How long a tap on the player waits before it shows the controls (#2254). [DOUBLE_TAP] waits for the
+ * double-tap window to close, so the first tap of a double tap never shows them; the fixed delays are
+ * shorter than that window, so a double tap that follows still seeks.
+ */
+enum class ControlsShowDelay(
+    val storedMs: Int,
+) {
+    INSTANT(0),
+    SHORT(100),
+    MEDIUM(200),
+    DOUBLE_TAP(-1),
+    ;
+
+    companion object {
+        fun resolve(
+            storedMs: Int?,
+            waitForDoubleTap: Boolean?,
+        ): ControlsShowDelay =
+            entries.firstOrNull { it.storedMs == storedMs }
+                ?: if (waitForDoubleTap ?: true) DOUBLE_TAP else INSTANT
+    }
+}
+
 /** How a double-tap seek shows on the video: the tinted side zone, or a compact pill (#2254). */
 enum class SeekIndicatorStyle {
     DOME,
@@ -6949,6 +7026,18 @@ enum class IdleProgressBar {
 
 internal fun resolveIdleProgressBar(stored: String?): IdleProgressBar =
     stored?.let { value -> IdleProgressBar.entries.firstOrNull { it.name == value } } ?: IdleProgressBar.ON_VIDEO
+
+/** How the video seek bar follows a drag (#2823). */
+enum class SeekBarDrag {
+    /** A touch only grabs the bar; the playhead moves by the finger's travel, as in YouTube. */
+    FROM_PLAYHEAD,
+
+    /** A touch moves the playhead to the finger. */
+    JUMP_TO_TOUCH,
+}
+
+internal fun resolveSeekBarDrag(stored: String?): SeekBarDrag =
+    stored?.let { value -> SeekBarDrag.entries.firstOrNull { it.name == value } } ?: SeekBarDrag.FROM_PLAYHEAD
 
 /** What a scrub shows above the bar: a filmstrip around the target, or the single frame under it. */
 enum class ScrubPreviewStyle {

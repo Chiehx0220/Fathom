@@ -1901,7 +1901,7 @@ class EnhancedPlayerManager private constructor() {
     }
 
     private fun abandonDeniedVideo(videoId: String) {
-        appContext?.let { context -> scope.launch(Dispatchers.IO) { PlayerPreferences(context).markVideoUnplayable(videoId) } }
+        appContext?.let { context -> scope.launch(Dispatchers.IO) { PlayerPreferences(context).markPlaybackFailed(videoId) } }
         if (skipAbandonedVideo()) return
         player?.stop()
         player?.clearMediaItems()

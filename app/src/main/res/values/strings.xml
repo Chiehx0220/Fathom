@@ -497,6 +497,8 @@
     <string name="uploaded">Uploaded</string>
     <string name="description_premiered">Premiered</string>
     <string name="description_streamed">Streamed</string>
+    <string name="description_started_streaming">Started streaming</string>
+    <string name="live_watching_now">Watching now</string>
     <string name="itag">iTag</string>
     <string name="mime_type">Mime Type</string>
     <!-- Video Status & Metadata -->
@@ -910,6 +912,7 @@
     <string name="no_playlists_found">No playlists found</string>
     <string name="subscribers_count_template">%1$s subscribers</string>
     <string name="views_count_short_template">%1$s views</string>
+    <string name="live_watching_short_template">%1$s watching</string>
     <!-- Channel Search -->
     <string name="channel_search_hint">Search in channel</string>
     <string name="channel_search_open">Search in channel</string>
@@ -1251,6 +1254,11 @@
     <string name="player_appearance_volume_gesture_subtitle">Swipe the right edge in fullscreen to adjust volume</string>
     <string name="player_appearance_seek_gesture_title">Seek Gesture</string>
     <string name="player_appearance_seek_gesture_subtitle">Swipe sideways on the video to seek</string>
+    <string name="player_settings_seek_bar_drag_title">Seek bar drag</string>
+    <string name="player_settings_seek_bar_drag_from_playhead">From the playhead</string>
+    <string name="player_settings_seek_bar_drag_from_playhead_detail">A touch only grabs the bar. Dragging moves the video by as much as you drag</string>
+    <string name="player_settings_seek_bar_drag_jump">Jump to where you touch</string>
+    <string name="player_settings_seek_bar_drag_jump_detail">A touch moves the video to that point</string>
     <string name="player_appearance_more_videos_gesture_title">Swipe up for more videos</string>
     <string name="player_appearance_more_videos_gesture_subtitle">Swipe up in fullscreen to see related videos</string>
     <string name="player_appearance_chapter_skip_gesture_title">Two-finger double tap for chapters</string>
@@ -1588,6 +1596,10 @@
     <string name="settings_keywords_count_imported_watched">takeout, import, youtube history, seen</string>
     <string name="content_settings_watched_threshold_dialog_body">How much of a video you need to watch before it counts as watched.</string>
     <string name="content_settings_watched_threshold_90">90% played</string>
+    <string name="content_settings_watched_threshold_85">85% played</string>
+    <string name="content_settings_watched_threshold_80">80% played</string>
+    <string name="content_settings_watched_threshold_75">75% played</string>
+    <string name="content_settings_watched_threshold_70">70% played</string>
     <string name="content_settings_watched_threshold_95">95% played</string>
     <string name="content_settings_watched_threshold_99">99% played</string>
     <string name="content_settings_watched_threshold_almost">Almost finished (last minute)</string>
@@ -1639,6 +1651,8 @@
     <string name="content_settings_subs_collaborations_subtitle">Videos made with channels you follow</string>
     <string name="content_settings_subs_posts_chip_title">Posts chip</string>
     <string name="content_settings_subs_posts_chip_subtitle">Show the Posts chip above the feed</string>
+    <string name="content_settings_subs_groups_title">Channel groups</string>
+    <string name="content_settings_subs_groups_subtitle">Off hides groups from Subscriptions and shows every channel</string>
     <string name="content_settings_subs_all_chip_title">All chip</string>
     <string name="content_settings_subs_all_chip_subtitle">Off opens the feed on your first group</string>
     <string name="content_settings_subs_ungrouped_title">Ungrouped group</string>
@@ -1958,8 +1972,10 @@
     <string name="player_settings_speed_swipe_left">Left side</string>
     <string name="player_settings_speed_swipe_right">Right side</string>
     <string name="player_settings_speed_swipe_step">Speed step</string>
-    <string name="player_settings_wait_for_double_tap">Wait for double tap</string>
-    <string name="player_settings_wait_for_double_tap_summary">Show the controls after a short pause, so a double tap never flashes them</string>
+    <string name="player_settings_controls_show_delay">Show controls after a tap</string>
+    <string name="player_settings_controls_show_delay_dialog_body">Waiting lets a double tap seek without the controls flashing</string>
+    <string name="player_settings_controls_show_delay_instant">Instantly</string>
+    <string name="player_settings_controls_show_delay_double_tap">After a double tap</string>
     <string name="player_settings_two_finger_speed_swipe">Two-finger swipe for speed</string>
     <string name="player_settings_two_finger_speed_swipe_summary">Swipe up or down with two fingers in fullscreen</string>
     <string name="player_settings_hold_speed_slide">Slide while holding</string>

@@ -149,7 +149,10 @@ internal fun SettingsListScope.playbackSections(
                 )
             }
         }
-        switch(PlaybackGesturesIndex.waitForDoubleTap, viewModel.waitForDoubleTap, viewModel::setWaitForDoubleTap)
+        choice(PlaybackGesturesIndex.controlsShowDelay, onClick = { openDialog(PlaybackDialog.CONTROLS_SHOW_DELAY) }) {
+            val delay by viewModel.controlsShowDelay.collectAsStateWithLifecycle()
+            controlsShowDelayLabel(delay)
+        }
         switch(
             PlaybackGesturesIndex.brightnessGesture,
             viewModel.brightnessGesture,
@@ -182,6 +185,10 @@ internal fun SettingsListScope.playbackSections(
             }
         }
         switch(PlaybackGesturesIndex.seekGesture, viewModel.seekGesture, viewModel::setSeekGesture)
+        choice(PlaybackGesturesIndex.seekBarDrag, onClick = { openDialog(PlaybackDialog.SEEK_BAR_DRAG) }) {
+            val drag by viewModel.seekBarDrag.collectAsStateWithLifecycle()
+            seekBarDragLabel(drag)
+        }
         switch(PlaybackGesturesIndex.moreVideosGesture, viewModel.moreVideosGesture, viewModel::setMoreVideosGesture)
         switch(PlaybackGesturesIndex.chapterSkipGesture, viewModel.chapterSkipGesture, viewModel::setChapterSkipGesture)
         switch(PlaybackGesturesIndex.controlsWhileLoading, viewModel.controlsWhileLoading, viewModel::setControlsWhileLoading)

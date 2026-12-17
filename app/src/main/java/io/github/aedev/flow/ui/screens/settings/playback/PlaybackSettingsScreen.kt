@@ -23,6 +23,7 @@ internal enum class PlaybackDialog {
     LONG_PRESS_SPEED,
     DOUBLE_TAP_SEEK,
     SEEK_ZONE_WIDTH,
+    CONTROLS_SHOW_DELAY,
     SPEED_SWIPE_SIDE,
     SPEED_SWIPE_STEP,
     AUDIO_LANGUAGE,
@@ -36,6 +37,7 @@ internal enum class PlaybackDialog {
     SEEK_CROSSFADE_DURATION,
     TRACK_GAP,
     AUDIO_BAR_TAP,
+    SEEK_BAR_DRAG,
 }
 
 /**

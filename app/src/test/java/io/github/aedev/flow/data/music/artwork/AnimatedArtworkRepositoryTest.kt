@@ -50,6 +50,22 @@ class AnimatedArtworkRepositoryTest {
     private val canvasUrl = "https://canvaz.scdn.co/upload/artist/a/video/b.cnvs.mp4"
     private val canvasRequests = mutableListOf<Map<String, String>>()
     private var canvasAnswer: (Map<String, String>) -> CanvasAnswer = { CanvasAnswer("39LLxExYz6ewLAcYrzQQyP", canvasUrl) }
+    private val zaraSa =
+        antiHero.copy(
+            videoId = "zv-tbc4F818",
+            title = "Zara Sa (From \"Jannat\")",
+            artists = listOf(MusicArtist("Pritam")),
+            album = "I Love You...Forever",
+        )
+    private val powerBallad = zaraSa.copy(videoId = "Chp2DAqpKqU", title = "Zara Sa (Power Ballad)", album = "Jannat")
+
+    private fun versionCanvas(params: Map<String, String>): CanvasAnswer =
+        if (params["s"] == powerBallad.title) {
+            CanvasAnswer("0s8kr3ffO4lW7YxusmRXfu", null)
+        } else {
+            CanvasAnswer("2J6qyaMWEolvvAgw4jE3tQ", canvasUrl)
+        }
+
     private var clock = 0L
     private val cache = MemoryCache()
     private val repository =
@@ -481,6 +497,25 @@ class AnimatedArtworkRepositoryTest {
         }
 
     @Test
+    fun `another version of the song without a canvas does not hide this one's`() =
+        runTest {
+            canvasAnswer = ::versionCanvas
+
+            assertThat(repository.loopFor(powerBallad, ArtworkSource.SPOTIFY_CANVAS)).isNull()
+            assertThat(repository.loopFor(zaraSa, ArtworkSource.SPOTIFY_CANVAS)?.isCanvas).isTrue()
+            assertThat(canvasRequests.map { it["s"] }).containsExactly(powerBallad.title, zaraSa.title).inOrder()
+        }
+
+    @Test
+    fun `a canvas is not shown on another version of the song`() =
+        runTest {
+            canvasAnswer = ::versionCanvas
+
+            assertThat(repository.loopFor(zaraSa, ArtworkSource.SPOTIFY_CANVAS)?.isCanvas).isTrue()
+            assertThat(repository.loopFor(powerBallad, ArtworkSource.SPOTIFY_CANVAS)).isNull()
+        }
+
+    @Test
     fun `a song with no canvas or no match is remembered as none`() =
         runTest {
             canvasAnswer = { CanvasAnswer(trackId = "39LLxExYz6ewLAcYrzQQyP", videoUrl = null) }
@@ -488,6 +523,20 @@ class AnimatedArtworkRepositoryTest {
             canvasAnswer = { CanvasAnswer(error = "No matching track") }
             assertThat(repository.loopFor(antiHero.copy(title = "Lavender Haze"), ArtworkSource.SPOTIFY_CANVAS)).isNull()
 
+            repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)
+            assertThat(canvasRequests).hasSize(2)
+        }
+
+    @Test
+    fun `a song with no canvas is asked about again after a day`() =
+        runTest {
+            canvasAnswer = { CanvasAnswer(error = "No matching track") }
+            repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)
+            clock += 23L * 60 * 60 * 1000
+            repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)
+            assertThat(canvasRequests).hasSize(1)
+
+            clock += 60L * 60 * 1000
             repository.loopFor(antiHero, ArtworkSource.SPOTIFY_CANVAS)
             assertThat(canvasRequests).hasSize(2)
         }

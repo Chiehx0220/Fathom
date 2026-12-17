@@ -5,6 +5,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.AudioBarTap
+import io.github.aedev.flow.data.local.ControlsShowDelay
+import io.github.aedev.flow.data.local.SeekBarDrag
 import io.github.aedev.flow.data.local.SpeedSwipeSide
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.ui.components.shared.playbackSpeedLabel
@@ -51,6 +53,14 @@ internal fun speedSwipeStepLabel(step: Float): String =
     stringResource(R.string.player_settings_speed_swipe_step_value, formatMultiplierLabel(step))
 
 @Composable
+internal fun controlsShowDelayLabel(delay: ControlsShowDelay): String =
+    when (delay) {
+        ControlsShowDelay.INSTANT -> stringResource(R.string.player_settings_controls_show_delay_instant)
+        ControlsShowDelay.SHORT, ControlsShowDelay.MEDIUM -> stringResource(R.string.settings_milliseconds_value, delay.storedMs.toString())
+        ControlsShowDelay.DOUBLE_TAP -> stringResource(R.string.player_settings_controls_show_delay_double_tap)
+    }
+
+@Composable
 internal fun doubleTapSeekLabel(seconds: Int): String =
     if (seconds <= 0) {
         stringResource(R.string.player_settings_double_tap_seek_off)
@@ -73,6 +83,24 @@ internal fun subtitleLanguageLabel(code: String): String =
     } else {
         LanguageCatalog.displayName(code)
     }
+
+@Composable
+internal fun seekBarDragLabel(drag: SeekBarDrag): String =
+    stringResource(
+        when (drag) {
+            SeekBarDrag.FROM_PLAYHEAD -> R.string.player_settings_seek_bar_drag_from_playhead
+            SeekBarDrag.JUMP_TO_TOUCH -> R.string.player_settings_seek_bar_drag_jump
+        },
+    )
+
+@Composable
+internal fun seekBarDragDetail(drag: SeekBarDrag): String =
+    stringResource(
+        when (drag) {
+            SeekBarDrag.FROM_PLAYHEAD -> R.string.player_settings_seek_bar_drag_from_playhead_detail
+            SeekBarDrag.JUMP_TO_TOUCH -> R.string.player_settings_seek_bar_drag_jump_detail
+        },
+    )
 
 @Composable
 internal fun audioBarTapLabel(tap: AudioBarTap): String =

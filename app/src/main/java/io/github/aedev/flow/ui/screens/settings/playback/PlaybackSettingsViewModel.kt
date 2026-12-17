@@ -4,6 +4,7 @@ import android.content.Context
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.local.AudioBarTap
+import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.CrossfadeCurve
 import io.github.aedev.flow.data.local.DEFAULT_BACKGROUND_PLAY_ENABLED
 import io.github.aedev.flow.data.local.DEFAULT_CROSSFADE_MS
@@ -17,6 +18,7 @@ import io.github.aedev.flow.data.local.DoubleTapSeekZone
 import io.github.aedev.flow.data.local.PlayerOverlayPreferences
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlayerRelatedCardStyle
+import io.github.aedev.flow.data.local.SeekBarDrag
 import io.github.aedev.flow.data.local.SeekIndicatorStyle
 import io.github.aedev.flow.data.local.SpeedSwipeSide
 import io.github.aedev.flow.data.lyrics.LyricsProviderOrder
@@ -86,7 +88,7 @@ class PlaybackSettingsViewModel
         val speedSwipeStep = preferences.speedSwipeStep.asState(DEFAULT_SPEED_SWIPE_STEP)
         val twoFingerSpeedSwipe = preferences.twoFingerSpeedSwipe.asState(false)
         val holdSpeedSlide = preferences.holdSpeedSlide.asState(true)
-        val waitForDoubleTap = preferences.waitForDoubleTap.asState(true)
+        val controlsShowDelay = preferences.controlsShowDelay.asState(ControlsShowDelay.DOUBLE_TAP)
         val seekGesture = preferences.seekSwipeGesturesEnabled.asState(true)
         val moreVideosGesture = preferences.moreVideosSwipeEnabled.asState(true)
         val chapterSkipGesture = preferences.chapterSkipGestureEnabled.asState(true)
@@ -108,6 +110,7 @@ class PlaybackSettingsViewModel
         val continueWatchingMiniPlayer = preferences.miniPlayerContinueWatchingEnabled.asState(true)
         val minimizeToAudioBar = preferences.minimizeToAudioBar.asState(false)
         val audioBarTap = preferences.audioBarTap.asState(AudioBarTap.SOUND_ONLY_PLAYER)
+        val seekBarDrag = preferences.seekBarDrag.asState(SeekBarDrag.FROM_PLAYHEAD)
         val restoreMusicMiniPlayer = preferences.showRestoredMusicMiniPlayer.asState(true)
         val openMusicPlayerOnPlay = preferences.openMusicPlayerOnPlay.asState(false)
 
@@ -277,7 +280,7 @@ class PlaybackSettingsViewModel
 
         fun setHoldSpeedSlide(enabled: Boolean) = write { preferences.setHoldSpeedSlide(enabled) }
 
-        fun setWaitForDoubleTap(enabled: Boolean) = write { preferences.setWaitForDoubleTap(enabled) }
+        fun setControlsShowDelay(delay: ControlsShowDelay) = write { preferences.setControlsShowDelay(delay) }
 
         fun setBrightnessGesture(value: Boolean) = write { preferences.setBrightnessSwipeGesturesEnabled(value) }
 
@@ -328,6 +331,8 @@ class PlaybackSettingsViewModel
         fun setMinimizeToAudioBar(value: Boolean) = write { preferences.setMinimizeToAudioBar(value) }
 
         fun setAudioBarTap(tap: AudioBarTap) = write { preferences.setAudioBarTap(tap) }
+
+        fun setSeekBarDrag(drag: SeekBarDrag) = write { preferences.setSeekBarDrag(drag) }
 
         fun setRestoreMusicMiniPlayer(value: Boolean) = write { preferences.setShowRestoredMusicMiniPlayer(value) }
 

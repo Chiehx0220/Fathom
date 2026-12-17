@@ -10,8 +10,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.AudioBarTap
+import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.CrossfadeCurve
 import io.github.aedev.flow.data.local.SPEED_SWIPE_STEPS
+import io.github.aedev.flow.data.local.SeekBarDrag
 import io.github.aedev.flow.data.local.SpeedSwipeSide
 import io.github.aedev.flow.player.crossfade.CrossfadePolicy
 import io.github.aedev.flow.player.crossfade.PauseFadePolicy
@@ -84,6 +86,17 @@ internal fun PlaybackDialogs(
             )
         }
 
+        PlaybackDialog.SEEK_BAR_DRAG -> {
+            val drag by viewModel.seekBarDrag.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.player_settings_seek_bar_drag_title),
+                options = SeekBarDrag.entries.map { FlowChoice(it, seekBarDragLabel(it), seekBarDragDetail(it)) },
+                selected = drag,
+                onSelect = viewModel::setSeekBarDrag,
+                onDismiss = onDismiss,
+            )
+        }
+
         PlaybackDialog.AUDIO_BAR_TAP -> {
             val tap by viewModel.audioBarTap.collectAsStateWithLifecycle()
             FlowChoiceDialog(
@@ -115,6 +128,19 @@ internal fun PlaybackDialogs(
                 stepSeconds = seconds,
                 onSelect = viewModel::setSeekZone,
                 onDismiss = onDismiss,
+            )
+        }
+
+        PlaybackDialog.CONTROLS_SHOW_DELAY -> {
+            val delay by viewModel.controlsShowDelay.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.player_settings_controls_show_delay),
+                description = stringResource(R.string.player_settings_controls_show_delay_dialog_body),
+                options = ControlsShowDelay.entries.map { FlowChoice(it, controlsShowDelayLabel(it)) },
+                selected = delay,
+                onSelect = viewModel::setControlsShowDelay,
+                onDismiss = onDismiss,
+                searchable = false,
             )
         }
 
