@@ -180,6 +180,7 @@ class PlayerPreferences(
         val MINI_COVER_TAP = stringPreferencesKey("mini_cover_tap")
         val MINI_LONG_PRESS = stringPreferencesKey("mini_long_press")
         val MUSIC_SPLIT_TRANSPORT = booleanPreferencesKey("music_split_transport")
+        val MUSIC_CLASSIC_PLAIN_PLAY = booleanPreferencesKey("music_classic_plain_play")
         val MUSIC_PLAYER_FOLLOW_LIGHT_THEME = booleanPreferencesKey("music_player_follow_light_theme")
         val SHORTS_PLAYER_UI_MODE = stringPreferencesKey("shorts_player_ui_mode")
         val GESTURE_OVERLAY_STYLE = stringPreferencesKey("gesture_overlay_style")
@@ -320,6 +321,7 @@ class PlayerPreferences(
         val DEARROW_BADGE_ENABLED = booleanPreferencesKey("dearrow_badge_enabled")
         val DEARROW_RANDOM_FRAME = booleanPreferencesKey("dearrow_random_frame")
         val DEARROW_THUMBNAILS_ONLY = booleanPreferencesKey("dearrow_thumbnails_only")
+        val DEARROW_TITLES_ONLY = booleanPreferencesKey("dearrow_titles_only")
 
         // AI channel list
         val AI_LIST_BLOCK_ENABLED = booleanPreferencesKey("ai_list_block_enabled")
@@ -384,6 +386,7 @@ class PlayerPreferences(
         val ANIMATED_ARTWORK = booleanPreferencesKey("animated_artwork")
         val ANIMATED_ARTWORK_SOURCE = stringPreferencesKey("animated_artwork_source")
         val ANIMATED_ARTWORK_CANVAS_FIRST = booleanPreferencesKey("animated_artwork_canvas_first")
+        val ANIMATED_ARTWORK_MUSIC_VIDEO = booleanPreferencesKey("animated_artwork_music_video")
         val MUSIC_REPEAT_MODE = intPreferencesKey("music_repeat_mode")
         val MUSIC_RESUME_LONG_TRACKS = booleanPreferencesKey("music_resume_long_tracks")
         val MUSIC_CROSSFADE_SECONDS = intPreferencesKey("music_crossfade_seconds")
@@ -602,6 +605,7 @@ class PlayerPreferences(
         // UI preferences
         val PLAYER_HAPTICS_ENABLED = device(booleanPreferencesKey("player_haptics_enabled"))
         val HAPTICS_IGNORE_SYSTEM = device(booleanPreferencesKey("haptics_ignore_system"))
+        val ANIMATIONS_IGNORE_SYSTEM = device(booleanPreferencesKey("animations_ignore_system"))
         val SWIPE_GESTURES_ENABLED = device(booleanPreferencesKey("swipe_gestures_enabled"))
         val BRIGHTNESS_SWIPE_GESTURES_ENABLED = device(booleanPreferencesKey("brightness_swipe_gestures_enabled"))
         val REMEMBER_BRIGHTNESS_ENABLED = device(booleanPreferencesKey("remember_brightness_enabled"))
@@ -632,6 +636,7 @@ class PlayerPreferences(
         val OVERLAY_LOCK_MODE_ENABLED = device(booleanPreferencesKey("overlay_lock_mode_enabled"))
         val OVERLAY_SPEED_INDICATOR_ENABLED = device(booleanPreferencesKey("overlay_speed_indicator_enabled"))
         val OVERLAY_COMMENTS_ENABLED = device(booleanPreferencesKey("overlay_comments_enabled"))
+        val OVERLAY_FULLSCREEN_ACTIONS_ENABLED = device(booleanPreferencesKey("overlay_fullscreen_actions_enabled"))
         val OVERLAY_SPONSORBLOCK_ENABLED = device(booleanPreferencesKey("overlay_sponsorblock_enabled"))
         val OVERLAY_NEXT_PREV_ENABLED = device(booleanPreferencesKey("overlay_next_prev_enabled"))
 
@@ -691,6 +696,7 @@ class PlayerPreferences(
         val AUDIO_BAR_TAP = device(stringPreferencesKey("audio_bar_tap"))
         val SPEED_SWIPE_STEP = device(floatPreferencesKey("speed_swipe_step"))
         val TWO_FINGER_SPEED_SWIPE = device(booleanPreferencesKey("speed_two_finger_swipe"))
+        val PINCH_ZOOM_MODE = device(stringPreferencesKey("pinch_zoom_mode"))
         val HOLD_SPEED_SLIDE = device(booleanPreferencesKey("hold_speed_slide"))
 
         // Cache size
@@ -1073,6 +1079,8 @@ class PlayerPreferences(
             speedIndicatorEnabled =
                 device[DeviceKeys.OVERLAY_SPEED_INDICATOR_ENABLED] ?: overlayDefaults.speedIndicatorEnabled,
             commentsEnabled = device[DeviceKeys.OVERLAY_COMMENTS_ENABLED] ?: overlayDefaults.commentsEnabled,
+            fullscreenActionsEnabled =
+                device[DeviceKeys.OVERLAY_FULLSCREEN_ACTIONS_ENABLED] ?: overlayDefaults.fullscreenActionsEnabled,
             sponsorBlockEnabled = device[DeviceKeys.OVERLAY_SPONSORBLOCK_ENABLED] ?: overlayDefaults.sponsorBlockEnabled,
             nextPrevButtonsEnabled = device[DeviceKeys.OVERLAY_NEXT_PREV_ENABLED] ?: overlayDefaults.nextPrevButtonsEnabled,
             showControlsWhileLoading =
@@ -1406,6 +1414,17 @@ class PlayerPreferences(
         }
     }
 
+    /** Whether the Classic style's play button drops its filled shape for a plain icon. */
+    val musicClassicPlainPlay: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.MUSIC_CLASSIC_PLAIN_PLAY] ?: false }
+
+    suspend fun setMusicClassicPlainPlay(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.MUSIC_CLASSIC_PLAIN_PLAY] = enabled
+        }
+    }
+
     /** The colors the controls use when artwork colors are off. */
     val musicPlainControlColors: Flow<MusicPlainControlColors> =
         context.playerPreferencesDataStore.data
@@ -1512,6 +1531,17 @@ class PlayerPreferences(
     suspend fun setHapticsIgnoreSystem(enabled: Boolean) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.HAPTICS_IGNORE_SYSTEM] = enabled
+        }
+    }
+
+    /** Flow animates even while the system's animations are turned off (#2643). */
+    val animationsIgnoreSystem: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.ANIMATIONS_IGNORE_SYSTEM] ?: false }
+
+    suspend fun setAnimationsIgnoreSystem(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.ANIMATIONS_IGNORE_SYSTEM] = enabled
         }
     }
 
@@ -2978,6 +3008,17 @@ class PlayerPreferences(
         }
     }
 
+    /** Swap titles only and keep the uploader's thumbnail (#2841). */
+    val deArrowTitlesOnly: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.DEARROW_TITLES_ONLY] ?: false }
+
+    suspend fun setDeArrowTitlesOnly(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.DEARROW_TITLES_ONLY] = enabled
+        }
+    }
+
     // AI channel list
     val aiListBlockEnabled: Flow<Boolean> =
         context.playerPreferencesDataStore.data
@@ -3213,6 +3254,15 @@ class PlayerPreferences(
     suspend fun setOverlayCommentsEnabled(enabled: Boolean) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.OVERLAY_COMMENTS_ENABLED] = enabled
+        }
+    }
+
+    val overlayFullscreenActionsEnabled: Flow<Boolean> =
+        overlayPreferences.map { it.fullscreenActionsEnabled }.distinctUntilChanged()
+
+    suspend fun setOverlayFullscreenActionsEnabled(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.OVERLAY_FULLSCREEN_ACTIONS_ENABLED] = enabled
         }
     }
 
@@ -4000,6 +4050,18 @@ class PlayerPreferences(
         }
     }
 
+    /** Whether a song with no loop or Canvas shows clips of its official music video instead. */
+    val animatedArtworkMusicVideo: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.ANIMATED_ARTWORK_MUSIC_VIDEO] ?: false }
+            .distinctUntilChanged()
+
+    suspend fun setAnimatedArtworkMusicVideo(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.ANIMATED_ARTWORK_MUSIC_VIDEO] = enabled
+        }
+    }
+
     val animatedArtworkWifiOnly: Flow<Boolean> =
         context.devicePreferencesDataStore.data
             .map { preferences -> preferences[DeviceKeys.ANIMATED_ARTWORK_WIFI_ONLY] ?: true }
@@ -4164,6 +4226,20 @@ class PlayerPreferences(
     suspend fun setTwoFingerSpeedSwipe(enabled: Boolean) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.TWO_FINGER_SPEED_SWIPE] = enabled
+        }
+    }
+
+    val pinchZoomMode: Flow<PinchZoomMode> =
+        context.devicePreferencesDataStore.data
+            .map { preferences ->
+                preferences[DeviceKeys.PINCH_ZOOM_MODE]
+                    ?.let { stored -> runCatching { PinchZoomMode.valueOf(stored) }.getOrNull() }
+                    ?: PinchZoomMode.ZOOM_IN_OUT
+            }
+
+    suspend fun setPinchZoomMode(mode: PinchZoomMode) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.PINCH_ZOOM_MODE] = mode.name
         }
     }
 
@@ -6838,6 +6914,7 @@ enum class LyricsBackdrop {
 enum class ImmersiveArtworkLook {
     FILL,
     WHOLE_COVER,
+    REFLECTION,
     ;
 
     companion object {
@@ -6863,6 +6940,13 @@ enum class SpeedSwipeSide {
     OFF,
     LEFT,
     RIGHT,
+}
+
+/** What a two-finger pinch does to the video (#2859). */
+enum class PinchZoomMode {
+    OFF,
+    ZOOM_IN,
+    ZOOM_IN_OUT,
 }
 
 /** What tapping the background audio bar opens (#2289). */

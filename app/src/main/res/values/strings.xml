@@ -108,6 +108,9 @@
     <string name="history_tab_shorts">Shorts</string>
     <string name="history_tab_local_videos">Local videos</string>
     <string name="history_tab_local_music">Local music</string>
+    <string name="history_tab_unfinished">Unfinished</string>
+    <string name="history_unfinished_empty">Nothing left half-watched</string>
+    <string name="history_unfinished_empty_body">Videos you stop partway through will appear here</string>
     <string name="liked">Liked</string>
     <string name="liked_music">Liked Music</string>
     <string name="liked_videos">Likes</string>
@@ -191,6 +194,7 @@
     <string name="player_appearance_immersive_look_subtitle">Fill the screen or show the whole cover</string>
     <string name="player_appearance_immersive_look_fill">Fill</string>
     <string name="player_appearance_immersive_look_whole_cover">Whole cover</string>
+    <string name="player_appearance_immersive_look_reflection">Reflection</string>
     <string name="player_appearance_full_artwork_title">Full artwork</string>
     <string name="player_appearance_full_artwork_subtitle">No blur or shade behind the controls</string>
     <string name="player_appearance_hide_title_title">Hide the Now playing title</string>
@@ -229,6 +233,8 @@
     <string name="player_appearance_button_style_vintage">Vintage</string>
     <string name="player_appearance_split_transport_title">Split buttons</string>
     <string name="player_appearance_split_transport_subtitle">Previous and next sit flat against play/pause</string>
+    <string name="player_appearance_classic_plain_play_title">Plain play button</string>
+    <string name="player_appearance_classic_plain_play_subtitle">No shape behind play and pause</string>
     <string name="player_appearance_player_buttons_title">Player buttons</string>
     <string name="player_appearance_player_buttons_subtitle">Up to five under the controls, in the order you set</string>
     <string name="settings_section_music_mini_player">Music mini player</string>
@@ -1839,7 +1845,9 @@
     <string name="dearrow_badge_toggle">Show DeArrow Badge</string>
     <string name="dearrow_random_frame">Use a video frame</string>
     <string name="dearrow_random_frame_subtitle">When nothing is submitted, show a frame from the video</string>
-    <string name="dearrow_thumbnails_only">DeArrow thumbnails only</string>
+    <string name="dearrow_thumbnails_only">No uploader thumbnails</string>
+    <string name="dearrow_titles_only">DeArrow titles only</string>
+    <string name="dearrow_titles_only_subtitle">Keep the uploader\'s thumbnails</string>
     <string name="dearrow_thumbnails_only_subtitle">Never show the uploader\'s thumbnail</string>
     <string name="dearrow_badge_toggle_subtitle">Display a badge on thumbnails corrected by DeArrow</string>
     <string name="global_loop">Global Video Loop</string>
@@ -1978,6 +1986,12 @@
     <string name="player_settings_controls_show_delay_double_tap">After a double tap</string>
     <string name="player_settings_two_finger_speed_swipe">Two-finger swipe for speed</string>
     <string name="player_settings_two_finger_speed_swipe_summary">Swipe up or down with two fingers in fullscreen</string>
+    <string name="settings_pinch_zoom_title">Pinch to zoom</string>
+    <string name="settings_pinch_zoom_dialog_body">What pinching the video with two fingers does. The resize button still switches between fit and fill.</string>
+    <string name="settings_pinch_zoom_off">Off</string>
+    <string name="settings_pinch_zoom_in">Zoom in only</string>
+    <string name="settings_pinch_zoom_in_out">Zoom in and out</string>
+    <string name="settings_pinch_zoom_keywords">zoom, pinch, fill, crop, shrink, two fingers</string>
     <string name="player_settings_hold_speed_slide">Slide while holding</string>
     <string name="player_settings_hold_speed_slide_summary">Slide sideways during a hold to change its speed</string>
     <string name="player_settings_speed_swipe_step_dialog_body">How much each step of a speed swipe changes the speed.</string>
@@ -2809,6 +2823,8 @@
     <string name="player_appearance_animated_artwork_source_apple">Apple Music</string>
     <string name="player_appearance_animated_artwork_source_canvas">Spotify</string>
     <string name="player_appearance_animated_artwork_source_both">Both</string>
+    <string name="player_appearance_animated_artwork_music_video_title">YouTube music videos</string>
+    <string name="player_appearance_animated_artwork_music_video_subtitle">Show short clips of the music video when a song has no loop</string>
     <string name="player_appearance_animated_artwork_quality_title">Animated artwork quality</string>
     <string name="player_appearance_animated_artwork_quality_subtitle">Auto matches the artwork\'s size on screen</string>
     <string name="player_appearance_animated_artwork_quality_auto">Auto</string>
@@ -3232,6 +3248,8 @@
     <string name="dlna_google_cast_unsupported">Chromecast and other Google Cast devices aren\'t supported.</string>
     <string name="dlna_now_casting">Now casting: %1$s</string>
     <string name="dlna_cast_no_stream">This video can\'t be cast</string>
+    <string name="open_in_external_player">Open in another player</string>
+    <string name="external_player_unavailable">This video can\'t be opened in another player</string>
     <string name="dlna_stop_casting">Stop Casting</string>
     <string name="cast_to_tv_desc">Play the queue on a TV or speaker</string>
     <string name="cast_song_unavailable">Can\'t cast %1$s, skipped</string>
@@ -3814,6 +3832,8 @@
     <string name="player_settings_overlay_speed_indicator_subtitle">Show the current speed on the video player overlay</string>
     <string name="player_settings_overlay_comments">Comments Button</string>
     <string name="player_settings_overlay_comments_subtitle">Open comments in a side panel in fullscreen</string>
+    <string name="player_settings_overlay_fullscreen_actions">Fullscreen action row</string>
+    <string name="player_settings_overlay_fullscreen_actions_subtitle">Like, comments, save and share under the seek bar</string>
     <string name="player_settings_overlay_sponsorblock">SponsorBlock Button</string>
     <string name="player_settings_overlay_sponsorblock_subtitle">Shown when SponsorBlock is on and the video has segments</string>
     <string name="player_settings_overlay_next_prev">Previous and Next Buttons</string>
@@ -4119,7 +4139,6 @@
     <string name="search_in_flow">Search in Flow</string>
     <string name="recognition_from_file">From a file</string>
     <string name="recognition_file_unreadable">This file has no audio Flow can read.</string>
-    <string name="recognition_finding">Finding it…</string>
     <string name="recognition_no_match_hint">No match. Try closer to the speaker.</string>
     <string name="recognition_file_no_match">No match found in this file.</string>
     <string name="recognition_open_in_shazam">Open in Shazam</string>
@@ -4862,6 +4881,9 @@
     <string name="settings_marquee_title">Scrolling text</string>
     <string name="settings_marquee_summary">Scroll long titles and names. Turn off on slower devices</string>
     <string name="settings_marquee_keywords">marquee, scrolling title, artist name, low end, performance</string>
+    <string name="settings_keep_animations_title">Keep animations</string>
+    <string name="settings_keep_animations_summary">Animate even when system animations are off</string>
+    <string name="settings_keep_animations_keywords">animations, motion, transitions, remove animations, animator duration scale</string>
     <string name="settings_classic_loader_title">Classic loading indicator</string>
     <string name="settings_classic_loader_summary">Use the spinning circle instead of the shape-shifting indicator</string>
     <string name="settings_classic_loader_keywords">loader, spinner, progress, circle, loading animation</string>
@@ -5548,6 +5570,7 @@
     <string name="liked_videos_empty_body">Videos you like show up here</string>
     <string name="remove_selected_likes_text">They will be unliked.</string>
     <string name="removed_from_liked_music">Removed from Liked music</string>
+    <string name="removed_from_liked_videos">Removed from Liked videos</string>
     <string name="liked_video_template">Liked %1$s</string>
     <string name="liked_music_empty_title">No liked songs yet</string>
     <string name="liked_music_empty_body">Songs you like in the music player show up here</string>

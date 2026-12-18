@@ -42,6 +42,7 @@ import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.player.SleepTimerManager
 import io.github.aedev.flow.ui.components.musicplayer.common.ImmersiveArt
+import io.github.aedev.flow.ui.components.musicplayer.common.MusicTransport
 import io.github.aedev.flow.ui.components.musicplayer.common.PlayerBackdropColors
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsBackdrop
 import io.github.aedev.flow.ui.components.musicplayer.motion.MusicSideSwipeHud
@@ -65,12 +66,13 @@ import io.github.aedev.flow.ui.utils.LocalWindowSizeClass
 internal fun FullMusicPlayerContent(
     track: MusicTrack,
     isPlayerSheetExpanded: Boolean,
+    sheetDragged: Boolean = false,
     palette: MediaPalette,
     backdrop: PlayerBackdropColors,
     backgroundStyle: MusicPlayerBackgroundStyle,
     hideArtwork: Boolean,
     rowButtons: List<PlayerRowButton>,
-    splitTransport: Boolean = false,
+    transport: MusicTransport = MusicTransport(),
     buttonStyle: MusicButtonStyle = MusicButtonStyle.MODERN,
     lyricsOnCover: Boolean = false,
     lyricsBackdrop: LyricsBackdrop = LyricsBackdrop.HIDE_ART,
@@ -238,7 +240,7 @@ internal fun FullMusicPlayerContent(
                 // Immersive mode plays it as the background, so hiding the artwork box does not hide it there.
                 allowed = videoPlayer == null && (immersiveBackground || cover.composed || !hideArtwork),
                 running =
-                    isPlayerSheetExpanded && !showLyricsSheet && !queueCoversArtwork &&
+                    isPlayerSheetExpanded && !sheetDragged && !showLyricsSheet && !queueCoversArtwork &&
                         (!lyricsInPlaceShown || loopShowsUnderLyrics(immersiveBackground, lyricsBackdrop)),
                 // Whole cover plays the square loop, which lands on the uncropped still.
                 tallSpace = immersiveBackground && !artworkAtStart && immersiveArt.look == ImmersiveArtworkLook.FILL,
@@ -305,7 +307,7 @@ internal fun FullMusicPlayerContent(
                 title = displayTitle,
                 artist = displayArtist,
                 animating = isPlayerSheetExpanded && !showLyricsSheet && !playerCovered,
-                splitTransport = splitTransport,
+                transport = transport,
                 positionState = positionState,
                 sheets = sheets,
                 artistScope = artistScope,

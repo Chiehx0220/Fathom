@@ -155,6 +155,14 @@ internal object PlayerAppearanceIndex {
             section = R.string.settings_section_music_player,
             revealVia = animatedArtworkSource.key,
         )
+    val animatedArtworkMusicVideo =
+        entry(
+            "animated_artwork_music_video",
+            R.string.player_appearance_animated_artwork_music_video_title,
+            R.string.player_appearance_animated_artwork_music_video_subtitle,
+            R.string.settings_section_music_player,
+            revealVia = animatedArtwork.key,
+        )
     val animatedArtworkWifiOnly =
         entry(
             "animated_artwork_wifi_only",
@@ -197,6 +205,14 @@ internal object PlayerAppearanceIndex {
             "music_split_transport",
             R.string.player_appearance_split_transport_title,
             R.string.player_appearance_split_transport_subtitle,
+            R.string.settings_section_music_player,
+            revealVia = musicButtonStyle.key,
+        )
+    val classicPlainPlay =
+        entry(
+            "music_classic_plain_play",
+            R.string.player_appearance_classic_plain_play_title,
+            R.string.player_appearance_classic_plain_play_subtitle,
             R.string.settings_section_music_player,
             revealVia = musicButtonStyle.key,
         )
@@ -456,12 +472,14 @@ internal object PlayerAppearanceIndex {
             animatedArtwork,
             animatedArtworkSource,
             animatedArtworkFirst,
+            animatedArtworkMusicVideo,
             animatedArtworkWifiOnly,
             animatedArtworkQuality,
             artworkControlColors,
             plainControlColors,
             musicButtonStyle,
             splitTransport,
+            classicPlainPlay,
             playerButtons,
             miniCoverShape,
             miniCoverMotion,

@@ -74,6 +74,7 @@ class PlayerAppearanceViewModel
         val animatedArtworkQuality = preferences.animatedArtworkQuality.asState(ArtworkLoopQuality.AUTO)
         val animatedArtworkSource = preferences.animatedArtworkSource.asState(ArtworkSource.APPLE_MUSIC)
         val animatedArtworkCanvasFirst = preferences.animatedArtworkCanvasFirst.asState(false)
+        val animatedArtworkMusicVideo = preferences.animatedArtworkMusicVideo.asState(false)
         val plainControlColors = preferences.musicPlainControlColors.asState(MusicPlainControlColors.MONOCHROME)
         val playerButtons = preferences.musicPlayerButtons.asState(defaultPlayerRowButtons(sleepTimerButton = false))
         val miniCoverShape = preferences.miniCoverShape.asState(MiniCoverShape.MORPHING)
@@ -92,6 +93,7 @@ class PlayerAppearanceViewModel
         val lyricsBackground = preferences.lyricsBackground.asState(LyricsBackgroundStyle.SOLID)
         val lyricsTextAlign = preferences.lyricsTextAlign.asState(LYRICS_ALIGN_CENTER)
         val splitTransport = preferences.musicSplitTransport.asState(true)
+        val classicPlainPlay = preferences.musicClassicPlainPlay.asState(false)
         val adaptivePlayerSize = preferences.adaptivePlayerSizeEnabled.asState(true)
         val playerScrollAway = preferences.playerScrollAwayEnabled.asState(false)
         val ambientMode = preferences.videoAmbientModeEnabled.asState(false)
@@ -159,6 +161,8 @@ class PlayerAppearanceViewModel
 
         fun setAnimatedArtworkWifiOnly(value: Boolean) = write { preferences.setAnimatedArtworkWifiOnly(value) }
 
+        fun setAnimatedArtworkMusicVideo(value: Boolean) = write { preferences.setAnimatedArtworkMusicVideo(value) }
+
         fun setAnimatedArtworkQuality(value: ArtworkLoopQuality) = write { preferences.setAnimatedArtworkQuality(value) }
 
         fun setAnimatedArtworkSource(value: ArtworkSource) = write { preferences.setAnimatedArtworkSource(value) }
@@ -206,6 +210,8 @@ class PlayerAppearanceViewModel
         fun setLyricsTextAlign(value: String) = write { preferences.setLyricsTextAlign(value) }
 
         fun setSplitTransport(value: Boolean) = write { preferences.setMusicSplitTransport(value) }
+
+        fun setClassicPlainPlay(value: Boolean) = write { preferences.setMusicClassicPlainPlay(value) }
 
         fun setAdaptivePlayerSize(value: Boolean) = write { preferences.setAdaptivePlayerSizeEnabled(value) }
 

@@ -28,7 +28,7 @@ internal fun VideoLoadEffect(
     viewModel: VideoPlayerViewModel,
 ) {
     LaunchedEffect(videoId) {
-        screenState.resetForNewVideo()
+        screenState.resetForNewVideo(videoId)
 
         viewModel.loadVideoInfo(videoId, NetworkState.isOnWifi(context))
     }
@@ -105,7 +105,7 @@ internal fun GlobalVideoSyncEffect(
         val current = currentVideo() ?: return@LaunchedEffect
         if (uiState.isRestoredSession || commentsLoadedFor == current.id) return@LaunchedEffect
         commentsLoadedFor = current.id
-        viewModel.loadComments(current.id)
+        viewModel.ensureCommentsLoaded(current.id)
     }
 }
 

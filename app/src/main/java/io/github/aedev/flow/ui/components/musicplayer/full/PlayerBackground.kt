@@ -178,10 +178,12 @@ private fun PlayerBackgroundLayers(
                         animatedArtwork = animatedArtwork,
                         fade = layers.fade,
                         fillScreen = layers.fillScreen,
+                        ground = ground,
                     )
                 }
 
-                ImmersiveArtworkLook.WHOLE_COVER -> {
+                ImmersiveArtworkLook.WHOLE_COVER, ImmersiveArtworkLook.REFLECTION -> {
+                    if (layers.reflection) ReflectionLayer(thumbnailUrl = cover)
                     WholeCoverLayer(thumbnailUrl = cover, atStart = artworkAtStart, fade = layers.fade)
                     if (animatedArtwork != null) {
                         WholeLoopLayer(animatedArtwork = animatedArtwork, atStart = artworkAtStart, ground = ground, fade = layers.fade)

@@ -33,18 +33,30 @@ internal fun ImmersiveArtworkLayer(
     fade: Boolean = true,
     // Full artwork with Fill: the art covers the whole screen in portrait, cropped from the centre.
     fillScreen: Boolean = false,
+    // Hides the still around a loop shown at its own shape.
+    ground: Color = Color.Transparent,
 ) {
-    // The fade-out mask is drawn over the still art and the loop together, so both melt into the
-    // blurred continuation the same way.
+    // The still and the loop each carry the same fade-out mask, so both melt into the blurred
+    // continuation the same way.
     val box =
         when {
             atStart -> Modifier.fillMaxHeight().fillMaxWidth(ImmersiveArtGeometry.START_WIDTH_FRACTION)
             fillScreen -> Modifier.fillMaxSize()
             else -> Modifier.immersiveArtBox()
         }
+    // The loop is placed by itself, at its own shape in a tall window, and fades on its own node: a fade drawn
+    // over a parent box leaves a TextureView's frames unmasked, ending the loop on a hard edge.
+    val loopOwnShape = animatedArtwork != null
     Box(modifier = if (fade) box.immersiveFade(atStart) else box) {
         ImmersiveStill(thumbnailUrl, if (atStart || fillScreen) Alignment.Center else Alignment.TopCenter)
-        animatedArtwork?.invoke()
+        if (!loopOwnShape) animatedArtwork?.invoke()
+    }
+    if (loopOwnShape) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            CompositionLocalProvider(
+                LocalWholeLoop provides WholeLoop(atStart = atStart, ground = ground, fade = fade, fill = true, fillScreen = fillScreen),
+            ) { animatedArtwork?.invoke() }
+        }
     }
 }
 
@@ -144,4 +156,24 @@ private fun Modifier.wholeCoverBox(atStart: Boolean): Modifier =
         val offset = ImmersiveArtGeometry.wholeCoverOffset(constraints.maxWidth, constraints.maxHeight, atStart)
         val placeable = measurable.measure(Constraints.fixed(side, side))
         layout(offset.x + side, offset.y + side) { placeable.placeRelative(offset.x, offset.y) }
+    }
+
+/**
+ * The cover's blurred mirror image in the square below the whole cover, melting into the ground. It takes the
+ * place of the full-screen blurred copy, so it is the same single static blur surface.
+ */
+@Composable
+internal fun ReflectionLayer(thumbnailUrl: String?) {
+    Box(modifier = Modifier.reflectionBox().immersiveFade(atStart = false).graphicsLayer { scaleY = -1f }) {
+        BlurredArtworkLayer(thumbnailUrl = thumbnailUrl, alpha = 0.85f, crossfadeMillis = 450)
+    }
+}
+
+/** The whole cover's square, moved down by its own side so it starts where the cover ends. */
+private fun Modifier.reflectionBox(): Modifier =
+    layout { measurable, constraints ->
+        val side = ImmersiveArtGeometry.wholeCoverSide(constraints.maxWidth, constraints.maxHeight, atStart = false)
+        val offset = ImmersiveArtGeometry.wholeCoverOffset(constraints.maxWidth, constraints.maxHeight, atStart = false)
+        val placeable = measurable.measure(Constraints.fixed(side, side))
+        layout(constraints.maxWidth, constraints.maxHeight) { placeable.placeRelative(offset.x, offset.y + side) }
     }

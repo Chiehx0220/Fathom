@@ -29,6 +29,7 @@ import io.github.aedev.flow.innertube.pages.VideoCommentSort
 import io.github.aedev.flow.innertube.pages.VideoDescriptionPage
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.LifecyclePlaybackPreferences
+import io.github.aedev.flow.player.external.ExternalPlayerHandoff
 import io.github.aedev.flow.player.queue.QueuePageSource
 import io.github.aedev.flow.player.stream.PlaybackLoadResolver
 import io.github.aedev.flow.player.stream.ResetYouTubeSession
@@ -88,6 +89,7 @@ class VideoPlayerViewModel
         private val autoDownload: AutoDownloadTrigger,
         private val resetYouTubeSession: ResetYouTubeSession,
         private val feedback: VideoFeedbackUseCase,
+        private val externalPlayer: ExternalPlayerHandoff,
         @NetworkIoDispatcher private val networkDispatcher: CoroutineDispatcher,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
@@ -329,6 +331,14 @@ class VideoPlayerViewModel
 
         fun retryLoadVideo(reuseLoadedStreams: Boolean = true) = requests.retryLoadVideo(reuseLoadedStreams)
 
+        /** Pauses here and plays the open video in another app on this phone, or says why it can't. */
+        fun openInExternalPlayer(
+            videoId: String,
+            title: String,
+            isShort: Boolean,
+            isLive: Boolean,
+        ) = externalPlayer.open(videoId, title, isShort, isLive)
+
         fun streamOnline() = requests.streamOnline()
 
         fun ensurePlaybackPrepared(videoId: String) = loads.ensurePrepared(videoId)
@@ -455,9 +465,25 @@ class VideoPlayerViewModel
             channelId: String = "",
         ) = engagementState.like(videoId, title, thumbnail, channelName, channelId)
 
-        fun dislikeVideo(videoId: String) = engagementState.dislike(videoId)
+        /** Likes [video] under [title], the one the screen shows, or clears a like already there. */
+        fun toggleLike(
+            video: Video,
+            title: String,
+        ) {
+            if (_uiState.value.likeState == "LIKED") {
+                engagementState.removeLike(video.id)
+            } else {
+                likeVideo(video.id, title, video.thumbnailUrl, video.channelName)
+            }
+        }
 
-        fun removeLikeState(videoId: String) = engagementState.removeLike(videoId)
+        fun toggleDislike(videoId: String) {
+            if (_uiState.value.likeState == "DISLIKED") {
+                engagementState.removeLike(videoId)
+            } else {
+                engagementState.dislike(videoId)
+            }
+        }
 
         fun loadSubscriptionAndLikeState(
             channelId: String,
