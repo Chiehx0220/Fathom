@@ -10,15 +10,15 @@ const APP = path.join(ROOT, 'app/src/main/assets/web/app');
 const ROUTES = path.join(ROOT, 'app/src/main/java/io/github/aedev/flow/localserver/LocalHttpRoutes.kt');
 const JS = path.join(APP, 'js');
 
-// Every module on disk; `main.js` is the entry that imports the rest in load order.
+// Modules on disk; entry `main.js`, load order by import.
 const moduleFiles = () => fs.readdirSync(JS).filter((name) => name.endsWith('.js')).sort();
 
 // Relative imports of one module source: `from './x.js'`, `import './x.js'`.
 const importsOf = (source) => [...source.matchAll(/(?:\bfrom\s+|\bimport\s+)(['"])(\.\/[A-Za-z0-9._-]+\.js)\1/g)].map((m) => m[2].slice(2));
 
-// IIFE bundle of the given modules (entry list: imported in order); memoized per list.
+// IIFE bundle per entry list, imported in order; memoized.
 const bundles = new Map();
-// Entry: imports the modules in order and exposes every named export on app (test handle; production code imports directly).
+// Entry: ordered imports, named exports on `app` (test handle).
 const entry = (list) => {
   const files = list.flatMap((name) => (name === 'main.js' ? importsOf(fs.readFileSync(path.join(JS, name), 'utf8')) : [name]));
   return [

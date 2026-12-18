@@ -14,7 +14,7 @@ test('every import names a module that exists', () => {
 });
 
 test('every import is a sibling path the server can version', () => {
-  // WebAssets.versioned rewrites exactly the statements `importsOf` finds; any other import form would ship without `?v=`.
+  // WebAssets.versioned rewrites only statements `importsOf` finds; other import forms ship without `?v=`.
   for (const name of moduleFiles()) {
     const statements = source(name).split('\n').filter((line) => /^import\b/.test(line));
     for (const line of statements) assert.ok(importsOf(line).length === 1, `${name}: "${line}" is not a ./sibling.js import the server can version`);

@@ -90,7 +90,7 @@ function pill({ small, big, icon: iconName }, t) {
   ].join(''));
 }
 
-// Language chip, 32 px high: filled with a check when it is the page being read, outlined when it links away.
+// Language chip, 32 px: filled + check = current page, outlined = link.
 function chip({ label, current }, t) {
   const H = 32;
   const size = 14;
