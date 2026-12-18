@@ -5,7 +5,7 @@ import { reload } from './router.js';
 import { videoRow, scroller, shelfHead, failure, pill } from './ui.js';
 import { store } from './store.js';
 import { t, h, $ } from './util.js';
-import { STALE_MS, RESUME_KEY, recall, localShelves, feedItems, picksFetch, trackResume, offerFresh, trackImpressions } from './home-feed.js';
+import { STALE_MS, RESUME_KEY, recall, localShelves, feedItems, picksFetch, trackResume, offerHeld, offerFresh, trackImpressions } from './home-feed.js';
 
 // Strip item cap.
 const RESUME_MAX = 12;
@@ -47,8 +47,6 @@ export const renderGrid = async (root, scope) => {
     if (!scope.live()) return;
     /** @type {any[]} */
     let feed = [];
-    /** @type {any[]} */
-    let picks = [];
     let tab = TAB_ALL;
     /** @type {any} */
     let current = null;
@@ -64,11 +62,7 @@ export const renderGrid = async (root, scope) => {
             const next = picksFetch(service);
             trackImpressions(inner, box, service);
             return {
-                async fetch(cursor) {
-                    const page = await next(cursor);
-                    if (!cursor) picks = page.items;
-                    return page;
-                },
+                fetch: next,
                 decorate: (card) => { if (card.item?.id) card.dataset.vid = card.item.id; },
                 empty: { art: 'search', title: t('nothing_yet'), text: t('nothing_yet_hint') },
             };
@@ -109,6 +103,7 @@ export const renderGrid = async (root, scope) => {
     resume.show(true);
     paintTabs();
     root.replaceChildren(slotNew, slotSeen, slotTabs, box);
+    offerHeld(scope, service, slotNew);
     // Subscriptions pill once the feed is known.
     feedItems(service).then((items) => {
         if (!scope.live()) return;
@@ -117,7 +112,7 @@ export const renderGrid = async (root, scope) => {
     }).catch(() => {});
     scope.onResume((away) => {
         resume.sync();
-        if (away >= STALE_MS) offerFresh(scope, service, () => picks, slotNew);
+        if (away >= STALE_MS) offerFresh(scope, service, slotNew);
     });
     await open(TAB_ALL);
 };

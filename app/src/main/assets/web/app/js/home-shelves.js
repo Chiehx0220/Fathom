@@ -5,7 +5,7 @@ import { reload } from './router.js';
 import { videoCard, scroller, shelfHead, button, failure, link, meta, empty } from './ui.js';
 import { store } from './store.js';
 import { fullImage, duration, t, toast, h, $ } from './util.js';
-import { STALE_MS, LATER_KEY, RESUME_KEY, recall, localShelves, feedItems, trackResume, offerFresh, trackImpressions } from './home-feed.js';
+import { STALE_MS, LATER_KEY, RESUME_KEY, recall, localShelves, feedItems, firstPicks, trackResume, offerHeld, offerFresh, trackImpressions } from './home-feed.js';
 
 // Cards per chunk on sideways scroll.
 const SHELF_CHUNK = 14;
@@ -69,7 +69,7 @@ export const renderShelves = async (root, scope) => {
     // Recommendations settled: { body } | { error }; null while pending.
     /** @type {any} */
     let recs = null;
-    const arriving = api.recommendations(service).catch(() => api.home(service))
+    const arriving = firstPicks(service)
         .then((body) => { recs = { body }; }, (error) => { recs = { error }; });
     const { seen, later } = await localShelves(service);
     // Early paint with local blocks; hero source required.
@@ -105,6 +105,7 @@ export const renderShelves = async (root, scope) => {
         return;
     }
     root.replaceChildren(...[slotNew, slotHero, slotSeen, later.length ? laterShelf(scope, later) : null, slotPicks, slotSubs].filter(Boolean));
+    offerHeld(scope, service, slotNew);
 
     if (pending) arriving.then(() => {
         if (!scope.live()) return;
@@ -119,7 +120,7 @@ export const renderShelves = async (root, scope) => {
     }).catch(() => {});
     scope.onResume((away) => {
         resume.sync();
-        if (away >= STALE_MS) offerFresh(scope, service, () => picks, slotNew);
+        if (away >= STALE_MS) offerFresh(scope, service, slotNew);
     });
 };
 

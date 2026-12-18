@@ -7,8 +7,6 @@ import { t, local } from './util.js';
 
 // Recommendation recheck after this much time away.
 export const STALE_MS = 5 * 60 * 1000;
-// Change-detection sample size.
-const NEW_CHECK = 10;
 const IMPRESSION_FLUSH_MS = 4000;
 
 // Optional blocks of the last visit (skeleton layout).
@@ -32,12 +30,18 @@ export const localShelves = async (service) => {
 
 export const feedItems = (service) => api.feed(service).then((body) => (body.videos || []).filter(ofService(service)));
 
-// Recommendation pages: cache, home-feed fallback, discovery rounds; URL dedupe.
+// First recommendation page; the server's trending fallback is a failure, never shown as picks.
+export const firstPicks = (service) => api.recommendations(service).then((body) => {
+    if (body.kind === 'trending') throw new Error(t('recs_unavailable'));
+    return body;
+});
+
+// Recommendation pages: first page, discovery rounds; URL dedupe.
 export const picksFetch = (service) => {
     const known = new Set();
     let served = false;
     return async (cursor) => {
-        const body = !cursor && !served ? await api.recommendations(service).catch(() => api.home(service)) : await api.recommendations(service, true);
+        const body = !cursor && !served ? await firstPicks(service) : await api.recommendations(service, true);
         served = true;
         const items = (body.videos || []).filter((v) => !v.isShort && !known.has(v.url));
         items.forEach((v) => known.add(v.url));
@@ -75,15 +79,20 @@ export const trackResume = (scope, service, initial, holds, paint) => {
     return { items: () => items, show, sync };
 };
 
-// Fresh-recommendations button; no in-place swap.
-export const offerFresh = (scope, service, shown, slot) => {
-    api.forget();
+// Held-feed button: the server keeps a newer feed until it is accepted. Same read as the page's own (memoized).
+export const offerHeld = (scope, service, slot) => {
     api.recommendations(service).then((body) => {
-        const urls = (list) => list.filter((v) => !v.isShort).slice(0, NEW_CHECK).map((v) => v.url).join();
-        if (!scope.live() || !shown().length || urls(body.videos || []) === urls(shown())) return;
-        slot.replaceChildren(button(t('new_content'), 'refresh', () => refresh(), 'primary', 'new-content'));
+        if (!scope.live() || !body.pending) return;
+        const accept = () => api.applyRecommendations(service).catch(() => {}).then(() => refresh());
+        slot.replaceChildren(button(t('new_content'), 'refresh', accept, 'primary', 'new-content'));
         slot.hidden = false;
     }).catch(() => {});
+};
+
+// After time away: asked again, so the server may now hold one.
+export const offerFresh = (scope, service, slot) => {
+    api.forget();
+    offerHeld(scope, service, slot);
 };
 
 // Impressions: half-visible cards, once each, batched.

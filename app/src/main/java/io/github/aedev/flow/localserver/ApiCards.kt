@@ -85,6 +85,9 @@ internal fun List<InfoItem>.toCards(): List<JsonElement> =
 internal fun List<InfoItem>.toSearchResult(
     next: Page?,
     hasMore: Boolean? = null,
+    kind: String? = null,
+    rev: Long? = null,
+    pending: Boolean? = null,
 ): SearchResult =
     SearchResult(
         videos = filter { it !is ChannelInfoItem && it !is PlaylistInfoItem }.map { it.toVideoCard() },
@@ -92,6 +95,9 @@ internal fun List<InfoItem>.toSearchResult(
         playlists = filterIsInstance<PlaylistInfoItem>().map { it.toCard() },
         nextPage = next.token(),
         hasMore = hasMore,
+        kind = kind,
+        rev = rev,
+        pending = pending,
     )
 
 internal fun ChannelHeader.toDto(

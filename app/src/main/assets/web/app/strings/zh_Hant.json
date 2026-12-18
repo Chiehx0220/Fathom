@@ -140,6 +140,7 @@
   "filter_all": "全部",
   "percent_left": "剩 {percent}%",
   "new_content": "有新的推薦，點選重新整理",
+  "recs_unavailable": "推薦還沒準備好，稍後再試。",
   "featured": "精選",
   "resume": "繼續",
   "play": "播放",

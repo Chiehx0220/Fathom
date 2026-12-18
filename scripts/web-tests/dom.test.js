@@ -34,10 +34,18 @@ test('home with nothing to show says so instead of rendering a blank page', asyn
   assert.strictEqual(empty.querySelector('h2').textContent, page.app.t('nothing_yet'));
 });
 
-test('home falls back to the plain home feed when recommendations fail', async () => {
-  const page = await open({ routes: { '/api/v1/recommendations': { status: 500, body: { error: 'down' } }, '/api/v1/home': { videos: [video(7)] }, '/api/v1/history': { videos: [] } } });
-  assert.deepStrictEqual(text(page.window.document.querySelectorAll('#screen .card .card-title')), ['Video 7']);
-  assert.ok(page.requests.some((r) => r.path === '/api/v1/home'));
+test('home shows a failure with retry when recommendations fail, not another list', async () => {
+  const page = await open({ routes: { '/api/v1/recommendations': { status: 500, body: { error: 'down' } }, '/api/v1/history': { videos: [] } } });
+  const { document } = page.window;
+  assert.strictEqual(document.querySelector('#screen .empty h2').textContent, page.app.t('load_failed_title'));
+  assert.ok(!page.requests.some((r) => r.path === '/api/v1/home'));
+});
+
+test('a trending fallback is a failure, never shown as picks', async () => {
+  const page = await open({ routes: { '/api/v1/recommendations': { videos: [video(7)], hasMore: false, kind: 'trending' }, '/api/v1/history': { videos: [] } } });
+  const { document } = page.window;
+  assert.strictEqual(document.querySelector('#screen .empty p').textContent, page.app.t('recs_unavailable'));
+  assert.deepStrictEqual(text(document.querySelectorAll('#screen .card .card-title')), []);
 });
 
 test('a failed screen offers a retry that loads it again', async () => {
@@ -312,21 +320,32 @@ test('removing a selected card hands the selection to its neighbour', async () =
 });
 
 test('a home page kept for a long time offers new picks and swaps them in only when asked', async () => {
+  let held = false;
   let list = picks;
-  const page = await open({ routes: { ...away, '/api/v1/recommendations': () => ({ videos: list, hasMore: false }) } });
+  const apply = () => { list = [video(9), ...picks]; held = false; return { videos: list, hasMore: true, pending: false }; };
+  const page = await open({ routes: { ...away, '/api/v1/recommendations': () => ({ videos: list, hasMore: true, pending: held }), '/api/v1/recommendations/apply': apply } });
   const { window } = page;
   const { document } = window;
   await leave(page, '#/settings');
   const now = window.Date.now();
   window.Date.now = () => now + 6 * 60 * 1000;
-  list = [video(9), ...picks];
+  held = true;
   await leave(page, '#/home');
   assert.deepStrictEqual(text(document.querySelectorAll('#screen .card .card-title')), ['Video 1', 'Video 2', 'Video 4']);
   const bar = document.querySelector('.newbar');
   assert.strictEqual(bar.hidden, false);
+  assert.ok(!page.requests.some((r) => r.path === '/api/v1/recommendations/apply'));
   bar.querySelector('button').click();
   await page.settle();
+  assert.ok(page.requests.some((r) => r.path === '/api/v1/recommendations/apply'));
   assert.deepStrictEqual(text(document.querySelectorAll('#screen .card .card-title')), ['Video 9', 'Video 1', 'Video 2', 'Video 4']);
+});
+
+test('a home loaded while a newer feed is held offers it at once', async () => {
+  const page = await open({ routes: { ...away, '/api/v1/recommendations': { videos: picks, hasMore: true, pending: true } } });
+  const bar = page.window.document.querySelector('.newbar');
+  assert.strictEqual(bar.hidden, false);
+  assert.strictEqual(page.requests.filter((r) => r.path === '/api/v1/recommendations').length, 1);
 });
 
 test('a long-kept home with the same picks stays quiet', async () => {

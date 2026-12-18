@@ -34,6 +34,13 @@ private const val FEED_TTL_MS = 30 * 60 * 1000L
 /** Phone-side cache write newer than this host's last read: phone refresh. */
 private const val PHONE_REFRESH_MARGIN_MS = 30_000L
 
+/** Served home feed: revision of the applied snapshot, whether a newer one is held. */
+internal class HomeFeed(
+    val items: List<Video>,
+    val rev: Long,
+    val pending: Boolean,
+)
+
 internal data class FeedProgress(
     val size: Int,
     val loading: Boolean,
@@ -55,6 +62,7 @@ private class LocalServerHome(
     private val pin = IsolatedHomeFeed.context(pinned)
     private val mutex = Mutex()
     private val host = HeadlessViewModel(HomeViewModel::class.java) { homeViewModel(localServerEntryPoint(app)) }
+    private val book = HomeFeedBook<Video> { it.id }
     private var builtAt = 0L
 
     /** [HomeFeedCache] stamp at this host's last read. */
@@ -98,22 +106,44 @@ private class LocalServerHome(
         }
     }
 
-    /** Current feed; [more]: one load-more page first. */
-    suspend fun feed(more: Boolean): List<Video> =
+    /** Served feed; [more]: one load-more page first. Engine output is held until [apply]. */
+    suspend fun feed(more: Boolean): HomeFeed? =
         mutex.withLock {
             withContext(pin) {
-                val firstBuild = host.current == null
+                val previous = host.current
                 val home = current()
                 awaitLoaded(home)
-                if (firstBuild) awaitSettled(home)
-                // No screen to tap the New videos button.
-                if (home.uiState.value.pendingFeed != null) home.showNewVideos()
-                if (more) appendPage(home)
+                // Rebuild (TTL, phone refresh) included: an unsettled build is empty.
+                if (home !== previous) awaitSettled(home)
+                offerEngine(home)
+                if (more) {
+                    val before = home.uiState.value.videos.size
+                    appendPage(home)
+                    val videos = home.uiState.value.videos
+                    book.extend(videos.drop(before))
+                }
                 seenStamp = HomeFeedCache.timestamp
-                home.uiState.value.videos
-                    .distinctBy { it.id }
+                served()
             }
         }
+
+    /** The viewer accepted the held feed. */
+    suspend fun apply(): HomeFeed? =
+        mutex.withLock {
+            withContext(pin) {
+                host.current?.takeIf { it.uiState.value.pendingFeed != null }?.showNewVideos()
+                book.apply()
+                served()
+            }
+        }
+
+    private fun offerEngine(home: HomeViewModel) {
+        val state = home.uiState.value
+        book.offer(state.videos.distinctBy { it.id })
+        state.pendingFeed?.let { book.offer(it.videos.distinctBy { video -> video.id }) }
+    }
+
+    private fun served() = book.snapshot?.let { HomeFeed(it.items, it.rev, book.pending != null) }
 
     private suspend fun awaitLoaded(home: HomeViewModel) {
         withTimeoutOrNull(LOAD_TIMEOUT_MS) { home.uiState.first { !it.isLoading && !it.isRefreshing } }
@@ -169,17 +199,27 @@ private suspend fun HistoryDbHelper.homeFor(serviceId: Int): LocalServerHome {
     return synchronized(homes) { homes.getOrPut(pinned) { LocalServerHome(appContext, pinned) } }
 }
 
-/** Home videos of [serviceId]; [more]: next page. */
-internal fun HistoryDbHelper.phoneHomeItems(
+/** Served home of [serviceId]; [more]: next page. Null until the engine has produced one. */
+internal fun HistoryDbHelper.phoneHome(
     serviceId: Int,
     more: Boolean,
-): List<InfoItem> =
-    runBlocking {
-        homeFor(serviceId)
-            .feed(more)
-            .filter { it.serviceId == serviceId }
-            .map { it.toStreamInfoItem(serviceId) }
-    }
+): PhoneHome? = runBlocking { homeFor(serviceId).feed(more)?.toPhoneHome(serviceId) }
+
+/** Accepts the held feed of [serviceId]. */
+internal fun HistoryDbHelper.applyPhoneHome(serviceId: Int): PhoneHome? = runBlocking { homeFor(serviceId).apply()?.toPhoneHome(serviceId) }
+
+internal class PhoneHome(
+    val items: List<InfoItem>,
+    val rev: Long,
+    val pending: Boolean,
+)
+
+private fun HomeFeed.toPhoneHome(serviceId: Int) =
+    PhoneHome(
+        items = items.filter { it.serviceId == serviceId }.map { it.toStreamInfoItem(serviceId) },
+        rev = rev,
+        pending = pending,
+    )
 
 /** Viewport impressions to the recommendation engine. */
 internal fun HistoryDbHelper.recordHomeImpressions(

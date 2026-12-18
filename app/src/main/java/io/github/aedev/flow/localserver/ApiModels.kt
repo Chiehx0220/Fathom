@@ -87,7 +87,15 @@ internal class SearchResult(
     val playlists: List<PlaylistCard>,
     val nextPage: String?,
     val hasMore: Boolean? = null,
+    /** Recommendations: [KIND_TRENDING] marks a fallback list. */
+    val kind: String? = null,
+    /** Recommendations: revision of the applied snapshot. */
+    val rev: Long? = null,
+    /** Recommendations: a newer feed is held until accepted. */
+    val pending: Boolean? = null,
 )
+
+internal const val KIND_TRENDING = "trending"
 
 @Serializable
 internal class Listing(

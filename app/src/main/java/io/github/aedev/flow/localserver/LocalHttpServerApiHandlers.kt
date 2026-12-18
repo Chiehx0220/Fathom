@@ -41,12 +41,26 @@ internal fun RequestContext.handleApiHome(params: Query): SearchResult {
 // Headless HomeViewModel feed; empty first page: source list.
 internal fun RequestContext.handleApiRecommendations(params: Query): SearchResult {
     val serviceId = getServiceId(params)
-    val loadMore = params.flag("more")
-    val feed = dbHelper.homeVisible(dbHelper.phoneHomeItems(serviceId, loadMore))
-    if (feed.isNotEmpty() || loadMore) return feed.toSearchResult(null, feed.isNotEmpty())
-    val fallback =
-        if (serviceId == LocalServerMedia.SERVICE_YOUTUBE) source.trending(serviceId) else source.home(serviceId, null).items
-    return dbHelper.homeVisible(fallback).toSearchResult(null, false)
+    return servedRecommendations(serviceId, dbHelper.phoneHome(serviceId, params.flag("more")), params.flag("more"))
+}
+
+/** The viewer accepted the held feed. */
+internal fun RequestContext.handleApiRecommendationsApply(params: Query): SearchResult {
+    val serviceId = getServiceId(params)
+    return servedRecommendations(serviceId, dbHelper.applyPhoneHome(serviceId), false)
+}
+
+private fun RequestContext.servedRecommendations(
+    serviceId: Int,
+    home: PhoneHome?,
+    loadMore: Boolean,
+): SearchResult {
+    val feed = dbHelper.homeVisible(home?.items.orEmpty())
+    if (feed.isNotEmpty() || loadMore) return feed.toSearchResult(null, feed.isNotEmpty(), rev = home?.rev, pending = home?.pending)
+    // No feed yet: a different list, marked so no client shows it as recommendations.
+    val youtube = serviceId == LocalServerMedia.SERVICE_YOUTUBE
+    val fallback = if (youtube) source.trending(serviceId) else source.home(serviceId, null).items
+    return dbHelper.homeVisible(fallback).toSearchResult(null, false, kind = if (youtube) KIND_TRENDING else null)
 }
 
 internal fun RequestContext.handleApiChannel(params: Query): ChannelPageDto {

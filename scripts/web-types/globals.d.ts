@@ -14,6 +14,7 @@ interface Api {
   reachable(): Promise<boolean>;
   fresh(): void;
   recommendations(service: number, more?: boolean | number): Promise<Json>;
+  applyRecommendations(service: number): Promise<Json>;
   home(service: number): Promise<Json>;
   feed(service: number, group?: string): Promise<Json>;
   groups(): Promise<Json>;

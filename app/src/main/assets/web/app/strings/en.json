@@ -141,6 +141,7 @@
   "filter_all": "All",
   "percent_left": "{percent}% left",
   "new_content": "New picks available",
+  "recs_unavailable": "Recommendations are not ready yet. Try again in a moment.",
   "featured": "Featured",
   "resume": "Resume",
   "play": "Play",
