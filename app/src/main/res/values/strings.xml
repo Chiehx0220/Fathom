@@ -144,6 +144,10 @@
     <string name="music_player_tab_up_next">Up next</string>
     <string name="music_player_tab_lyrics">Lyrics</string>
     <string name="music_player_lyrics_full_screen">Full screen lyrics</string>
+    <string name="lyrics_open_page">Open lyrics page</string>
+    <string name="lyrics_on_cover_expand">Expand lyrics</string>
+    <string name="lyrics_on_cover_collapse">Show controls</string>
+    <string name="lyrics_on_cover_menu">Lyrics options</string>
     <string name="lyrics_play_from_line">Play from this line</string>
     <!-- After a lyric line that repeats the one before it: (×2), (×3). -->
     <string name="lyrics_repeat_count">(×%1$d)</string>
@@ -174,6 +178,18 @@
     <string name="lyrics_animation_classic_detail">Words lift as they fill</string>
     <string name="lyrics_animation_calm">Calm</string>
     <string name="lyrics_animation_calm_detail">Fill only, no movement</string>
+    <string name="lyrics_animation_apple_music">Apple Music</string>
+    <string name="lyrics_animation_apple_music_detail">Words rise softly, short held words swell</string>
+    <string name="lyrics_animation_braccato">Braccato</string>
+    <string name="lyrics_animation_braccato_detail">Letters ride a low wave behind the fill</string>
+    <string name="lyrics_colour">Lyrics colour</string>
+    <string name="lyrics_colour_summary">The colour sung lines take in the music player</string>
+    <string name="lyrics_colour_artwork">Artwork</string>
+    <string name="lyrics_colour_controls">Like the controls</string>
+    <string name="lyrics_colour_neutral">Neutral</string>
+    <string name="lyrics_colour_artwork_detail">Takes the cover\'s main colour</string>
+    <string name="lyrics_colour_controls_detail">Matches the play button</string>
+    <string name="lyrics_colour_neutral_detail">The player\'s plain text colour</string>
     <string name="lyrics_glow">Held-note glow</string>
     <string name="lyrics_glow_summary">How brightly long notes glow while sung</string>
     <string name="lyrics_glow_off">Off</string>
@@ -197,10 +213,19 @@
     <string name="player_appearance_immersive_look_reflection">Reflection</string>
     <string name="player_appearance_full_artwork_title">Full artwork</string>
     <string name="player_appearance_full_artwork_subtitle">No blur or shade behind the controls</string>
+    <string name="player_appearance_behind_art_title">Behind the art</string>
+    <string name="player_appearance_behind_art_subtitle">What fills the space around the cover</string>
+    <string name="player_appearance_behind_art_blur">Blur</string>
+    <string name="player_appearance_behind_art_colours">Cover colors</string>
+    <string name="player_appearance_behind_art_plain">Plain</string>
+    <string name="player_appearance_moving_reflection_title">Moving reflection</string>
+    <string name="player_appearance_moving_reflection_subtitle">The mirror follows animated artwork. Uses more battery</string>
     <string name="player_appearance_hide_title_title">Hide the Now playing title</string>
     <string name="player_appearance_hide_title_subtitle">Show only the artwork at the top of the player</string>
+    <string name="player_appearance_accent_title_title">Coloured song title</string>
+    <string name="player_appearance_accent_title_subtitle">Show the song title in the controls\' colour</string>
     <string name="player_appearance_lyric_line_title">Lyric line</string>
-    <string name="player_appearance_lyric_line_subtitle">Shows the line being sung under the title</string>
+    <string name="player_appearance_lyric_line_subtitle">Shows the line being sung above the title</string>
     <string name="player_appearance_cover_tap_title">Tap the cover</string>
     <string name="player_appearance_cover_tap_immersive">Immersive</string>
     <string name="player_appearance_cover_tap_fullscreen">Full screen</string>
@@ -299,6 +324,7 @@
     <string name="player_background_style_color">Solid Color</string>
     <string name="player_background_style_cover_colours">Cover Colors</string>
     <string name="player_background_style_moving_colours">Moving Colors</string>
+    <string name="player_background_style_liquid">Liquid</string>
     <string name="player_background_style_shapes">Cover Shapes</string>
     <string name="player_background_style_black">True Black</string>
     <string name="player_appearance_mini_background_title">Background</string>
@@ -657,6 +683,7 @@
     <string name="view_artist">View Artist</string>
     <string name="view_album">View Album</string>
     <string name="album_art">Album art</string>
+    <string name="music_lyrics_show_cover">Show the cover</string>
     <string name="close_player">Close player</string>
     <string name="views_template">%1$s views</string>
     <string name="chapters">Chapters</string>
@@ -1352,6 +1379,7 @@
     <string name="lyrics_provider_kugou">KuGou</string>
     <string name="lyrics_provider_paxsenix">Apple Music (Paxsenix)</string>
     <string name="lyrics_provider_unison">Unison</string>
+    <string name="lyrics_provider_limusic">Limusic</string>
     <string name="lyrics_provider_netease">NetEase</string>
     <string name="lyrics_provider_amll">AMLL</string>
     <string name="lyrics_provider_youtube_captions">YouTube captions</string>
@@ -1364,6 +1392,7 @@
     <string name="lyrics_provider_paxsenix_desc">Word sync</string>
     <string name="lyrics_provider_lrclib_desc">Line sync · open database</string>
     <string name="lyrics_provider_unison_desc">Community lyrics · small catalogue</string>
+    <string name="lyrics_provider_limusic_desc">Word sync · community lyrics by video</string>
     <string name="lyrics_provider_netease_desc">Line sync · large catalogue</string>
     <string name="lyrics_provider_amll_desc">Word sync · community lyrics</string>
     <string name="lyrics_provider_youtube_captions_desc">Line sync · the video\'s captions</string>
@@ -1376,6 +1405,7 @@
     <string name="lyrics_provider_paxsenix_hosts" translatable="false">lyrics.paxsenix.org, itunes.apple.com, amp-api.music.apple.com, beta.music.apple.com</string>
     <string name="lyrics_provider_lrclib_hosts" translatable="false">lrclib.net</string>
     <string name="lyrics_provider_unison_hosts" translatable="false">unison.boidu.dev</string>
+    <string name="lyrics_provider_limusic_hosts" translatable="false">lyrics.limusic.app</string>
     <string name="lyrics_provider_netease_hosts" translatable="false">music.163.com</string>
     <string name="lyrics_provider_amll_hosts" translatable="false">api.amll.dev</string>
     <string name="lyrics_provider_youtube_hosts" translatable="false">music.youtube.com</string>
@@ -1710,6 +1740,12 @@
     <string name="player_settings_minimize_to_audio_bar_title">Minimize to audio bar</string>
     <string name="player_settings_minimize_to_audio_bar_subtitle">Collapsed videos keep playing as sound only</string>
     <string name="player_settings_audio_bar_tap_title">Tapping the audio bar</string>
+    <string name="player_settings_sheet_speed_title">Player open and close speed</string>
+    <string name="player_settings_sheet_speed_standard">Standard</string>
+    <string name="player_settings_sheet_speed_standard_detail">A calm glide in and out of the mini player</string>
+    <string name="player_settings_sheet_speed_fast">Fast</string>
+    <string name="player_settings_sheet_speed_fast_detail">About a third quicker, for both players</string>
+    <string name="player_settings_sheet_speed_keywords">speed, fast, slow, animation, swipe, collapse, expand, mini player, minibar</string>
     <string name="player_settings_audio_bar_tap_sound_only">Opens the player, sound only</string>
     <string name="player_settings_audio_bar_tap_sound_only_detail">Every part of the player, with video still off</string>
     <string name="player_settings_audio_bar_tap_card">Opens a control card</string>
@@ -2779,6 +2815,8 @@
     <string name="music_radio_similar_mix_desc">Endless radio adds songs other listeners pair with this one</string>
     <string name="settings_music_video_switch_title">Song and video switch</string>
     <string name="settings_music_video_switch_summary">Switch between a song and its music video in the player</string>
+    <string name="settings_music_video_quality_title">Music video quality</string>
+    <string name="settings_music_video_quality_summary">Auto plays up to 720p on Wi-Fi and 480p on mobile data</string>
     <string name="settings_lock_screen_player_title">Lock screen player</string>
     <string name="settings_lock_screen_player_summary">Shows the cover and controls when you lock the phone during music</string>
     <string name="settings_lock_screen_player_permission">Allow Display over other apps so the player can open over the lock screen</string>
@@ -2817,14 +2855,20 @@
     <string name="player_appearance_animated_artwork_wifi_title">Animated artwork on Wi-Fi only</string>
     <string name="player_appearance_animated_artwork_wifi_subtitle">Keep artwork still on mobile data</string>
     <string name="animated_artwork_wifi_only_toast">Animated artwork plays on Wi-Fi only</string>
-    <string name="player_appearance_animated_artwork_source_title">Animated artwork source</string>
-    <string name="player_appearance_animated_artwork_source_subtitle">Both tries one, then the other</string>
-    <string name="player_appearance_animated_artwork_first_title">Try first</string>
+    <string name="player_appearance_animated_artwork_sources_title">Animated artwork sources</string>
+    <string name="player_appearance_animated_artwork_sources_subtitle">Tried in this order until one has a loop</string>
+    <string name="player_appearance_animated_artwork_sources_none">None</string>
     <string name="player_appearance_animated_artwork_source_apple">Apple Music</string>
+    <string name="player_appearance_animated_artwork_source_apple_desc">The album\'s motion loop</string>
     <string name="player_appearance_animated_artwork_source_canvas">Spotify</string>
-    <string name="player_appearance_animated_artwork_source_both">Both</string>
-    <string name="player_appearance_animated_artwork_music_video_title">YouTube music videos</string>
-    <string name="player_appearance_animated_artwork_music_video_subtitle">Show short clips of the music video when a song has no loop</string>
+    <string name="player_appearance_animated_artwork_source_canvas_desc">The song\'s Canvas</string>
+    <string name="player_appearance_animated_artwork_source_music_video">YouTube music video</string>
+    <string name="player_appearance_animated_artwork_source_music_video_desc">Clips of the song\'s official music video</string>
+    <string name="player_appearance_music_video_artwork_quality_title">Music video artwork quality</string>
+    <string name="player_appearance_music_video_artwork_length_title">Music video artwork</string>
+    <string name="player_appearance_music_video_artwork_short_clips">Short clips</string>
+    <string name="player_appearance_music_video_artwork_full_video">Full video</string>
+    <string name="player_appearance_music_video_artwork_full_video_cost">Downloads the whole video, about 25 to 35 MB a song</string>
     <string name="player_appearance_animated_artwork_quality_title">Animated artwork quality</string>
     <string name="player_appearance_animated_artwork_quality_subtitle">Auto matches the artwork\'s size on screen</string>
     <string name="player_appearance_animated_artwork_quality_auto">Auto</string>
@@ -3838,6 +3882,16 @@
     <string name="player_settings_overlay_sponsorblock_subtitle">Shown when SponsorBlock is on and the video has segments</string>
     <string name="player_settings_overlay_next_prev">Previous and Next Buttons</string>
     <string name="player_settings_overlay_next_prev_subtitle">Show previous and next video buttons on the video player overlay</string>
+    <string name="player_settings_notification_seek">Rewind and forward in notification</string>
+    <string name="player_settings_notification_seek_subtitle">Instead of previous and next</string>
+    <plurals name="video_notification_seek_back">
+        <item quantity="one">Back %d second</item>
+        <item quantity="other">Back %d seconds</item>
+    </plurals>
+    <plurals name="video_notification_seek_forward">
+        <item quantity="one">Forward %d second</item>
+        <item quantity="other">Forward %d seconds</item>
+    </plurals>
     <string name="player_action_background">Background</string>
     <string name="player_action_copy_link">Copy link</string>
     <string name="player_action_copy_link_at_time">Copy at time</string>
@@ -4994,6 +5048,7 @@
     <string name="settings_keywords_captions">subtitles, cc, closed captions</string>
     <string name="settings_keywords_watch_actions">reorder, hide, like, save, download, share, copy link</string>
     <string name="settings_keywords_next_prev">skip, previous video, next video, double tap</string>
+    <string name="settings_keywords_notification_seek">notification, lock screen, rewind, forward, seek</string>
     <string name="settings_keywords_gestures">swipe, double tap, touch</string>
     <string name="settings_keywords_haptics">haptics, haptic feedback, vibrate, touch</string>
     <string name="settings_keywords_tilt_fullscreen">rotate, rotation lock, auto-rotate, landscape, sideways</string>

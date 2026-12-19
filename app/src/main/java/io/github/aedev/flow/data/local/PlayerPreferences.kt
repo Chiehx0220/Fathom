@@ -9,9 +9,14 @@ import io.github.aedev.flow.applock.AppLockSettings
 import io.github.aedev.flow.applock.DEFAULT_APP_LOCK_DELAY_MINUTES
 import io.github.aedev.flow.data.model.SponsorBlockCategories
 import io.github.aedev.flow.data.music.artwork.ArtworkLoopQuality
-import io.github.aedev.flow.data.music.artwork.ArtworkSource
+import io.github.aedev.flow.data.music.artwork.ArtworkSourceOrder
+import io.github.aedev.flow.data.music.artwork.MusicVideoArtworkLength
+import io.github.aedev.flow.data.music.artwork.MusicVideoArtworkOptions
+import io.github.aedev.flow.data.music.artwork.MusicVideoArtworkQuality
+import io.github.aedev.flow.data.music.artwork.RankedArtworkSource
 import io.github.aedev.flow.data.music.artwork.resolveArtworkLoopQuality
-import io.github.aedev.flow.data.music.artwork.resolveArtworkSource
+import io.github.aedev.flow.data.music.artwork.resolveMusicVideoArtworkLength
+import io.github.aedev.flow.data.music.artwork.resolveMusicVideoArtworkQuality
 import io.github.aedev.flow.data.playlist.PlaylistListOrder
 import io.github.aedev.flow.data.profile.StoreScope
 import io.github.aedev.flow.data.translation.TranslationServerType
@@ -24,6 +29,8 @@ import io.github.aedev.flow.data.video.storage.DownloadLocation
 import io.github.aedev.flow.network.AppProxyConfig
 import io.github.aedev.flow.network.AppProxyType
 import io.github.aedev.flow.notification.UpcomingReminder
+import io.github.aedev.flow.player.musicvideo.MusicVideoQuality
+import io.github.aedev.flow.player.musicvideo.resolveMusicVideoQuality
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleBoxShape
 import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleEdgeType
@@ -243,9 +250,13 @@ class PlayerPreferences(
         val IMMERSIVE_LYRICS_ON_COVER = booleanPreferencesKey("immersive_lyrics_on_cover")
         val IMMERSIVE_ARTWORK_LOOK = stringPreferencesKey("immersive_artwork_look")
         val MUSIC_LYRICS_BACKDROP = stringPreferencesKey("music_lyrics_backdrop")
+        val MUSIC_LYRICS_COLOUR = stringPreferencesKey("music_lyrics_colour")
         val IMMERSIVE_FULL_ARTWORK = booleanPreferencesKey("immersive_full_artwork")
+        val IMMERSIVE_BEHIND_ART = stringPreferencesKey("immersive_behind_art")
+        val IMMERSIVE_MOVING_REFLECTION = booleanPreferencesKey("immersive_moving_reflection")
         val MUSIC_PLAYER_LYRIC_LINE = booleanPreferencesKey("music_player_lyric_line")
         val MUSIC_PLAYER_HIDE_TITLE = booleanPreferencesKey("music_player_hide_title")
+        val MUSIC_PLAYER_ACCENT_TITLE = booleanPreferencesKey("music_player_accent_title")
         val MUSIC_COVER_TAP = stringPreferencesKey("music_cover_tap")
         val MUSIC_BUTTON_STYLE = stringPreferencesKey("music_button_style")
         val LYRICS_ON_DEMAND = booleanPreferencesKey("lyrics_on_demand")
@@ -270,6 +281,7 @@ class PlayerPreferences(
         val LYRICS_PROVIDER_ENABLED_UNISON = booleanPreferencesKey("lyrics_provider_enabled_unison")
         val LYRICS_PROVIDER_ENABLED_NETEASE = booleanPreferencesKey("lyrics_provider_enabled_netease")
         val LYRICS_PROVIDER_ENABLED_AMLL = booleanPreferencesKey("lyrics_provider_enabled_amll")
+        val LYRICS_PROVIDER_ENABLED_LIMUSIC = booleanPreferencesKey("lyrics_provider_enabled_limusic")
         val CONTINUE_WATCHING_ENABLED = booleanPreferencesKey("continue_watching_enabled")
         val SHOW_RELATED_VIDEOS = booleanPreferencesKey("show_related_videos")
         val SHOW_RELATED_COLLECTIONS = booleanPreferencesKey("show_related_collections")
@@ -384,9 +396,14 @@ class PlayerPreferences(
         val MUSIC_AT_NORMAL_SPEED = booleanPreferencesKey("music_at_normal_speed")
         val MUSIC_VIDEO_SWITCH = booleanPreferencesKey("music_video_switch")
         val ANIMATED_ARTWORK = booleanPreferencesKey("animated_artwork")
+
+        // Replaced by ANIMATED_ARTWORK_SOURCES and only read until that list is first saved.
         val ANIMATED_ARTWORK_SOURCE = stringPreferencesKey("animated_artwork_source")
         val ANIMATED_ARTWORK_CANVAS_FIRST = booleanPreferencesKey("animated_artwork_canvas_first")
         val ANIMATED_ARTWORK_MUSIC_VIDEO = booleanPreferencesKey("animated_artwork_music_video")
+        val ANIMATED_ARTWORK_SOURCES = stringPreferencesKey("animated_artwork_sources")
+        val ANIMATED_ARTWORK_VIDEO_QUALITY = stringPreferencesKey("animated_artwork_video_quality")
+        val ANIMATED_ARTWORK_VIDEO_LENGTH = stringPreferencesKey("animated_artwork_video_length")
         val MUSIC_REPEAT_MODE = intPreferencesKey("music_repeat_mode")
         val MUSIC_RESUME_LONG_TRACKS = booleanPreferencesKey("music_resume_long_tracks")
         val MUSIC_CROSSFADE_SECONDS = intPreferencesKey("music_crossfade_seconds")
@@ -624,6 +641,7 @@ class PlayerPreferences(
         // Notification preferences
         val NOTIF_DOWNLOADS_ENABLED = device(booleanPreferencesKey("notif_downloads_enabled"))
         val NOTIF_UPDATES_ENABLED = device(booleanPreferencesKey("notif_updates_enabled"))
+        val NOTIF_SEEK_BUTTONS = device(booleanPreferencesKey("notif_seek_buttons"))
         val UPDATE_PAGE_ON_LAUNCH = device(booleanPreferencesKey("update_page_on_launch"))
 
         // Overlay Controls preferences
@@ -681,6 +699,7 @@ class PlayerPreferences(
         val APP_LOCK_HIDE_IN_RECENTS = device(booleanPreferencesKey("app_lock_hide_in_recents"))
         val ANIMATED_ARTWORK_WIFI_ONLY = device(booleanPreferencesKey("animated_artwork_wifi_only"))
         val ANIMATED_ARTWORK_QUALITY = device(stringPreferencesKey("animated_artwork_quality"))
+        val MUSIC_VIDEO_QUALITY = device(stringPreferencesKey("music_video_quality"))
         val SHORTS_CAPTIONS = device(stringPreferencesKey("shorts_captions"))
         val COMMENT_GIFS_WIFI_ONLY = device(booleanPreferencesKey("comment_gifs_wifi_only"))
         val AUTO_DOWNLOAD_LIKED_MUSIC = device(booleanPreferencesKey("auto_download_liked_music"))
@@ -697,6 +716,7 @@ class PlayerPreferences(
         val SPEED_SWIPE_STEP = device(floatPreferencesKey("speed_swipe_step"))
         val TWO_FINGER_SPEED_SWIPE = device(booleanPreferencesKey("speed_two_finger_swipe"))
         val PINCH_ZOOM_MODE = device(stringPreferencesKey("pinch_zoom_mode"))
+        val PLAYER_SHEET_SPEED = device(stringPreferencesKey("player_sheet_speed"))
         val HOLD_SPEED_SLIDE = device(booleanPreferencesKey("hold_speed_slide"))
 
         // Cache size
@@ -3188,6 +3208,17 @@ class PlayerPreferences(
         }
     }
 
+    /** The video media card shows rewind and forward in place of previous and next. */
+    val notificationSeekButtons: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.NOTIF_SEEK_BUTTONS] ?: false }
+
+    suspend fun setNotificationSeekButtons(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.NOTIF_SEEK_BUTTONS] = enabled
+        }
+    }
+
     val notifRemindersEnabled: Flow<Boolean> =
         context.playerPreferencesDataStore.data
             .map { preferences -> preferences[Keys.NOTIF_REMINDERS_ENABLED] ?: true }
@@ -3722,6 +3753,18 @@ class PlayerPreferences(
         }
     }
 
+    /** The tallest picture the song and video switch plays, on this device. */
+    val musicVideoQuality: Flow<MusicVideoQuality> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> resolveMusicVideoQuality(preferences[DeviceKeys.MUSIC_VIDEO_QUALITY]) }
+            .distinctUntilChanged()
+
+    suspend fun setMusicVideoQuality(quality: MusicVideoQuality) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.MUSIC_VIDEO_QUALITY] = quality.name
+        }
+    }
+
     val musicVideoSwitch: Flow<Boolean> =
         context.playerPreferencesDataStore.data
             .map { preferences -> preferences[Keys.MUSIC_VIDEO_SWITCH] ?: false }
@@ -4027,38 +4070,46 @@ class PlayerPreferences(
         }
     }
 
-    val animatedArtworkSource: Flow<ArtworkSource> =
+    /**
+     * The animated artwork sources in the order they are asked, each on or off. Until the list is first saved it
+     * is read from the single source choice, Canvas-first and music video switches it replaced.
+     */
+    val animatedArtworkSources: Flow<List<RankedArtworkSource>> =
         context.playerPreferencesDataStore.data
-            .map { preferences -> resolveArtworkSource(preferences[Keys.ANIMATED_ARTWORK_SOURCE]) }
-            .distinctUntilChanged()
+            .map { preferences ->
+                ArtworkSourceOrder.resolve(
+                    stored = preferences[Keys.ANIMATED_ARTWORK_SOURCES],
+                    legacySource = preferences[Keys.ANIMATED_ARTWORK_SOURCE],
+                    legacyCanvasFirst = preferences[Keys.ANIMATED_ARTWORK_CANVAS_FIRST] ?: false,
+                    legacyMusicVideo = preferences[Keys.ANIMATED_ARTWORK_MUSIC_VIDEO] ?: false,
+                )
+            }.distinctUntilChanged()
 
-    suspend fun setAnimatedArtworkSource(source: ArtworkSource) {
+    suspend fun setAnimatedArtworkSources(sources: List<RankedArtworkSource>) {
         context.playerPreferencesDataStore.edit { preferences ->
-            preferences[Keys.ANIMATED_ARTWORK_SOURCE] = source.name
+            preferences[Keys.ANIMATED_ARTWORK_SOURCES] = ArtworkSourceOrder.encode(sources)
         }
     }
 
-    /** With [ArtworkSource.BOTH], whether the song's Canvas is tried before the album's loop. */
-    val animatedArtworkCanvasFirst: Flow<Boolean> =
+    /** How a music video plays as animated artwork: its quality, and short clips or the whole video. */
+    val musicVideoArtworkOptions: Flow<MusicVideoArtworkOptions> =
         context.playerPreferencesDataStore.data
-            .map { preferences -> preferences[Keys.ANIMATED_ARTWORK_CANVAS_FIRST] ?: false }
-            .distinctUntilChanged()
+            .map { preferences ->
+                MusicVideoArtworkOptions(
+                    quality = resolveMusicVideoArtworkQuality(preferences[Keys.ANIMATED_ARTWORK_VIDEO_QUALITY]),
+                    length = resolveMusicVideoArtworkLength(preferences[Keys.ANIMATED_ARTWORK_VIDEO_LENGTH]),
+                )
+            }.distinctUntilChanged()
 
-    suspend fun setAnimatedArtworkCanvasFirst(canvasFirst: Boolean) {
+    suspend fun setMusicVideoArtworkQuality(quality: MusicVideoArtworkQuality) {
         context.playerPreferencesDataStore.edit { preferences ->
-            preferences[Keys.ANIMATED_ARTWORK_CANVAS_FIRST] = canvasFirst
+            preferences[Keys.ANIMATED_ARTWORK_VIDEO_QUALITY] = quality.name
         }
     }
 
-    /** Whether a song with no loop or Canvas shows clips of its official music video instead. */
-    val animatedArtworkMusicVideo: Flow<Boolean> =
-        context.playerPreferencesDataStore.data
-            .map { preferences -> preferences[Keys.ANIMATED_ARTWORK_MUSIC_VIDEO] ?: false }
-            .distinctUntilChanged()
-
-    suspend fun setAnimatedArtworkMusicVideo(enabled: Boolean) {
+    suspend fun setMusicVideoArtworkLength(length: MusicVideoArtworkLength) {
         context.playerPreferencesDataStore.edit { preferences ->
-            preferences[Keys.ANIMATED_ARTWORK_MUSIC_VIDEO] = enabled
+            preferences[Keys.ANIMATED_ARTWORK_VIDEO_LENGTH] = length.name
         }
     }
 
@@ -4240,6 +4291,21 @@ class PlayerPreferences(
     suspend fun setPinchZoomMode(mode: PinchZoomMode) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.PINCH_ZOOM_MODE] = mode.name
+        }
+    }
+
+    /** How quickly the video and music players settle when they open or close (#2068). */
+    val playerSheetSpeed: Flow<PlayerSheetSpeed> =
+        context.devicePreferencesDataStore.data
+            .map { preferences ->
+                preferences[DeviceKeys.PLAYER_SHEET_SPEED]
+                    ?.let { stored -> runCatching { PlayerSheetSpeed.valueOf(stored) }.getOrNull() }
+                    ?: PlayerSheetSpeed.STANDARD
+            }
+
+    suspend fun setPlayerSheetSpeed(speed: PlayerSheetSpeed) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.PLAYER_SHEET_SPEED] = speed.name
         }
     }
 
@@ -5888,6 +5954,7 @@ class PlayerPreferences(
             "Unison" to Keys.LYRICS_PROVIDER_ENABLED_UNISON,
             "NetEase" to Keys.LYRICS_PROVIDER_ENABLED_NETEASE,
             "AMLL" to Keys.LYRICS_PROVIDER_ENABLED_AMLL,
+            "Limusic" to Keys.LYRICS_PROVIDER_ENABLED_LIMUSIC,
         )
 
     fun isLyricsProviderEnabled(providerName: String): Flow<Boolean> =
@@ -5967,6 +6034,14 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { it[Keys.MUSIC_LYRICS_BACKDROP] = backdrop.name }
     }
 
+    /** Which colour sung lyrics take in the music player. */
+    val musicLyricsColour: Flow<LyricsColour> =
+        context.playerPreferencesDataStore.data.map { LyricsColour.fromStored(it[Keys.MUSIC_LYRICS_COLOUR]) }
+
+    suspend fun setMusicLyricsColour(colour: LyricsColour) {
+        context.playerPreferencesDataStore.edit { it[Keys.MUSIC_LYRICS_COLOUR] = colour.name }
+    }
+
     /** How Immersive Artwork draws a still cover: filling the top of the screen, or whole. */
     val immersiveArtworkLook: Flow<ImmersiveArtworkLook> =
         context.playerPreferencesDataStore.data.map { ImmersiveArtworkLook.fromStored(it[Keys.IMMERSIVE_ARTWORK_LOOK]) }
@@ -5983,6 +6058,22 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_FULL_ARTWORK] = enabled }
     }
 
+    /** What Immersive Artwork shows around and below the art: its blurred copy, the cover's colours, or plain ground. */
+    val immersiveBehindArt: Flow<ImmersiveBehindArt> =
+        context.playerPreferencesDataStore.data.map { ImmersiveBehindArt.fromStored(it[Keys.IMMERSIVE_BEHIND_ART]) }
+
+    suspend fun setImmersiveBehindArt(behind: ImmersiveBehindArt) {
+        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_BEHIND_ART] = behind.name }
+    }
+
+    /** Whether the Reflection look's mirror follows animated artwork as it plays, instead of mirroring the still cover. */
+    val immersiveMovingReflection: Flow<Boolean> =
+        context.playerPreferencesDataStore.data.map { it[Keys.IMMERSIVE_MOVING_REFLECTION] ?: false }
+
+    suspend fun setImmersiveMovingReflection(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_MOVING_REFLECTION] = enabled }
+    }
+
     /** Whether the full music player shows the line being sung under the title, as the lock screen does. */
     val musicPlayerLyricLine: Flow<Boolean> =
         context.playerPreferencesDataStore.data.map { it[Keys.MUSIC_PLAYER_LYRIC_LINE] ?: false }
@@ -5997,6 +6088,14 @@ class PlayerPreferences(
 
     suspend fun setMusicPlayerHideTitle(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { it[Keys.MUSIC_PLAYER_HIDE_TITLE] = enabled }
+    }
+
+    /** Whether the song title takes the controls' accent colour instead of the plain text colour (#2439). */
+    val musicPlayerAccentTitle: Flow<Boolean> =
+        context.playerPreferencesDataStore.data.map { it[Keys.MUSIC_PLAYER_ACCENT_TITLE] ?: false }
+
+    suspend fun setMusicPlayerAccentTitle(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { it[Keys.MUSIC_PLAYER_ACCENT_TITLE] = enabled }
     }
 
     /** What a tap on the full music player's cover does. */
@@ -6871,13 +6970,17 @@ enum class MiniCoverMotion {
 
 /**
  * How a synced line moves as it is sung: letters that rise with the fill, held notes that swell and
- * syllable runs that climb (Cadence); words that lift as they fill (Classic); or the fill alone (Calm).
+ * syllable runs that climb (Cadence); words that lift as they fill (Classic); the fill alone (Calm); words that
+ * rise and stay up, short held words swelling letter by letter (Apple Music); or letters riding a low wave
+ * behind a trailing fill (Braccato).
  * Stored by name.
  */
 enum class LyricsAnimationStyle {
     CADENCE,
     CLASSIC,
     CALM,
+    APPLE_MUSIC,
+    BRACCATO,
 }
 
 /** How strongly a long held note glows while it is sung. Normal is how it always glowed. Stored by name. */
@@ -6911,6 +7014,30 @@ enum class LyricsBackdrop {
     }
 }
 
+/** Sung lyrics in the artwork's accent, in the controls' accent, or in the plain text colour. */
+enum class LyricsColour {
+    ARTWORK,
+    CONTROLS,
+    NEUTRAL,
+    ;
+
+    companion object {
+        fun fromStored(stored: String?): LyricsColour = entries.firstOrNull { it.name == stored } ?: ARTWORK
+    }
+}
+
+/** What Immersive Artwork shows behind the art. Stored by name. */
+enum class ImmersiveBehindArt {
+    BLUR,
+    COVER_COLOURS,
+    PLAIN,
+    ;
+
+    companion object {
+        fun fromStored(stored: String?): ImmersiveBehindArt = entries.firstOrNull { it.name == stored } ?: BLUR
+    }
+}
+
 enum class ImmersiveArtworkLook {
     FILL,
     WHOLE_COVER,
@@ -6931,6 +7058,7 @@ enum class MusicPlayerBackgroundStyle {
     COLOR,
     COVER_COLOURS,
     MOVING_COLOURS,
+    LIQUID,
     SHAPES,
     BLACK,
 }
@@ -6947,6 +7075,12 @@ enum class PinchZoomMode {
     OFF,
     ZOOM_IN,
     ZOOM_IN_OUT,
+}
+
+/** How quickly the players settle when they open or close (#2068). */
+enum class PlayerSheetSpeed {
+    STANDARD,
+    FAST,
 }
 
 /** What tapping the background audio bar opens (#2289). */

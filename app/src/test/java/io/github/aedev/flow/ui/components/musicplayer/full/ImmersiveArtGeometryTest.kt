@@ -86,8 +86,11 @@ class ImmersiveArtGeometryTest {
     }
 
     @Test
-    fun `Full artwork centres a 3 to 4 loop at full width instead of zooming it to the screen`() {
-        assertEquals(IntRect(0, 480, 1080, 1920), ImmersiveArtGeometry.fillLoopRect(1080, 2400, 3f / 4f, fillScreen = true))
+    fun `Full artwork covers the screen with a loop of any shape, leaving no band above or below it`() {
+        val screen = IntRect(0, 0, 1080, 2400)
+        listOf(9f / 16f, 3f / 4f, 16f / 9f, 1f).forEach { aspect ->
+            assertEquals(screen, ImmersiveArtGeometry.fillLoopRect(1080, 2400, aspect, fillScreen = true))
+        }
     }
 
     @Test
@@ -96,6 +99,12 @@ class ImmersiveArtGeometryTest {
             ImmersiveArtGeometry.fillStillRect(1080, 2400, fillScreen = true),
             ImmersiveArtGeometry.fillLoopRect(1080, 2400, 0f, fillScreen = true),
         )
+    }
+
+    @Test
+    fun `the landscape shade starts past the whole cover and spans the window under fill`() {
+        assertEquals(1080, ImmersiveArtGeometry.landscapeShadeStart(2400, 1080, ImmersiveArtworkLook.WHOLE_COVER))
+        assertEquals(0, ImmersiveArtGeometry.landscapeShadeStart(2400, 1080, ImmersiveArtworkLook.FILL))
     }
 
     @Test
@@ -108,5 +117,12 @@ class ImmersiveArtGeometryTest {
     fun `beside a landscape window's details the loop takes the still's box at the start side`() {
         assertEquals(IntRect(0, 0, 1488, 1080), ImmersiveArtGeometry.fillStillRect(2400, 1080, fillScreen = false, atStart = true))
         assertEquals(IntRect(0, 0, 1488, 1080), ImmersiveArtGeometry.fillLoopRect(2400, 1080, 16f / 9f, fillScreen = false, atStart = true))
+    }
+
+    @Test
+    fun `landscape Fill's box is wide enough for a square cover, within the details' room`() {
+        assertEquals(1488, ImmersiveArtGeometry.fillStartWidth(2400, 1080))
+        assertEquals(1344, ImmersiveArtGeometry.fillStartWidth(1920, 1080))
+        assertEquals(1792, ImmersiveArtGeometry.fillStartWidth(2560, 1600))
     }
 }

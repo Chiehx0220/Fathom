@@ -13,22 +13,29 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import io.github.aedev.flow.data.local.ImmersiveArtworkLook
+import io.github.aedev.flow.data.local.ImmersiveBehindArt
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
 import io.github.aedev.flow.ui.components.musicplayer.common.ImmersiveArt
 import io.github.aedev.flow.ui.components.musicplayer.common.PlayerBackdropColors
@@ -54,6 +61,8 @@ fun PlayerBackground(
     dim: () -> Float = { 0f },
     // Immersive only: the art fades under a scrim it shows through, instead of into the ground.
     dimWithScrim: Boolean = false,
+    // Immersive only: what the art fades into instead of the ground when it is not dimmed under a scrim.
+    hiddenArt: (@Composable () -> Unit)? = null,
     // Immersive only: whether a still cover fills the top of the screen or shows whole, and whether the art shows in full.
     immersiveArt: ImmersiveArt = ImmersiveArt(),
 ) {
@@ -90,6 +99,7 @@ fun PlayerBackground(
                 motionRunning,
                 dim,
                 dimWithScrim,
+                hiddenArt,
                 immersiveArt,
             )
         }
@@ -107,6 +117,7 @@ private fun PlayerBackgroundLayers(
     motionRunning: Boolean,
     dim: () -> Float,
     dimWithScrim: Boolean,
+    hiddenArt: (@Composable () -> Unit)?,
     immersiveArt: ImmersiveArt,
 ) {
     val baseColor = backdrop.base.copy(alpha = 0.78f)
@@ -128,6 +139,10 @@ private fun PlayerBackgroundLayers(
                 moving = style == MusicPlayerBackgroundStyle.MOVING_COLOURS,
                 running = motionRunning,
             )
+        }
+
+        MusicPlayerBackgroundStyle.LIQUID -> {
+            LiquidCoverLayer(thumbnailUrl = thumbnailUrl, ground = ground, running = motionRunning)
         }
 
         MusicPlayerBackgroundStyle.SHAPES -> {
@@ -169,7 +184,13 @@ private fun PlayerBackgroundLayers(
             // artwork (#2439) drops all three and shows the art itself behind the controls.
             val cover = rememberLoadedCover(thumbnailUrl)
             val layers = immersiveLayers(immersiveArt, artworkAtStart)
-            if (layers.blur) BlurredArtworkLayer(thumbnailUrl = cover, alpha = 0.85f, crossfadeMillis = 450)
+            if (layers.blur) {
+                when (immersiveArt.behind) {
+                    ImmersiveBehindArt.BLUR -> BlurredArtworkLayer(thumbnailUrl = cover, alpha = 0.85f, crossfadeMillis = 450)
+                    ImmersiveBehindArt.COVER_COLOURS -> CoverColoursLayer(cover, ground, moving = false, running = false)
+                    ImmersiveBehindArt.PLAIN -> Unit
+                }
+            }
             when (immersiveArt.look) {
                 ImmersiveArtworkLook.FILL -> {
                     ImmersiveArtworkLayer(
@@ -183,23 +204,50 @@ private fun PlayerBackgroundLayers(
                 }
 
                 ImmersiveArtworkLook.WHOLE_COVER, ImmersiveArtworkLook.REFLECTION -> {
-                    if (layers.reflection) ReflectionLayer(thumbnailUrl = cover)
+                    val movingFrames =
+                        if (layers.reflection && immersiveArt.movingReflection && animatedArtwork != null) {
+                            remember(cover) { ReflectionFrames() }
+                        } else {
+                            null
+                        }
                     WholeCoverLayer(thumbnailUrl = cover, atStart = artworkAtStart, fade = layers.fade)
-                    if (animatedArtwork != null) {
-                        WholeLoopLayer(animatedArtwork = animatedArtwork, atStart = artworkAtStart, ground = ground, fade = layers.fade)
+                    // Over the cover: the mirror fades in across its bottom, so the two meet with no line.
+                    if (layers.reflection) ReflectionBleedLayer(thumbnailUrl = cover)
+                    if (movingFrames != null) MovingReflectionLayer(movingFrames)
+                    when {
+                        animatedArtwork == null -> {
+                            Unit
+                        }
+
+                        layers.reflection -> {
+                            ReflectionLoopLayer(animatedArtwork, movingFrames)
+                        }
+
+                        else -> {
+                            WholeLoopLayer(
+                                animatedArtwork = animatedArtwork,
+                                atStart = artworkAtStart,
+                                ground = ground,
+                                fade = layers.fade,
+                            )
+                        }
                     }
                 }
             }
-            if (layers.shade) ImmersiveShade()
+            if (layers.shade) ImmersiveShade(atStart = artworkAtStart, look = immersiveArt.look, light = layers.reflection)
             // Lyrics in place hide or dim the art behind them, which would otherwise make them hard to read.
-            val dimColor = if (dimWithScrim) MaterialTheme.colorScheme.scrim else ground
-            Box(
-                modifier =
-                    Modifier.fillMaxSize().drawBehind {
-                        val alpha = dim()
-                        if (alpha > 0f) drawRect(dimColor, alpha = alpha)
-                    },
-            )
+            if (hiddenArt != null && !dimWithScrim) {
+                HiddenArtLayer(dim, hiddenArt)
+            } else {
+                val dimColor = if (dimWithScrim) MaterialTheme.colorScheme.scrim else ground
+                Box(
+                    modifier =
+                        Modifier.fillMaxSize().drawBehind {
+                            val alpha = dim()
+                            if (alpha > 0f) drawRect(dimColor, alpha = alpha)
+                        },
+                )
+            }
         }
 
         MusicPlayerBackgroundStyle.BLUR_GRADIENT -> {
@@ -225,25 +273,53 @@ private fun PlayerBackgroundLayers(
     }
 }
 
-/** Immersive's shade over the art, darkest at the bottom where the controls sit. */
+/**
+ * Immersive's shade, darkest at the bottom where the controls sit. In a landscape window it covers only the
+ * details side, so the cover beside them keeps its own colours (#2439).
+ */
 @Composable
-private fun ImmersiveShade() {
+private fun ImmersiveShade(
+    atStart: Boolean,
+    look: ImmersiveArtworkLook,
+    light: Boolean,
+) {
+    val brush = if (light) ReflectionShadeBrush else ImmersiveShadeBrush
     Box(
         modifier =
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colorStops =
-                            arrayOf(
-                                0.00f to Color.Transparent,
-                                0.52f to Color.Black.copy(alpha = 0.28f),
-                                1.00f to Color.Black.copy(alpha = 0.86f),
-                            ),
-                    ),
-                ),
+            Modifier.fillMaxSize().drawBehind {
+                val start =
+                    if (atStart) {
+                        ImmersiveArtGeometry.landscapeShadeStart(size.width.toInt(), size.height.toInt(), look).toFloat()
+                    } else {
+                        0f
+                    }
+                val left = if (layoutDirection == LayoutDirection.Rtl) 0f else start
+                drawRect(brush = brush, topLeft = Offset(left, 0f), size = Size(size.width - start, size.height))
+            },
     )
 }
+
+/** Reflection's mirror already fades into the ground, so its shade only starts at the title, and stays light. */
+private val ReflectionShadeBrush =
+    Brush.verticalGradient(
+        colorStops =
+            arrayOf(
+                0.00f to Color.Transparent,
+                0.55f to Color.Transparent,
+                0.70f to Color.Black.copy(alpha = 0.12f),
+                1.00f to Color.Black.copy(alpha = 0.5f),
+            ),
+    )
+
+private val ImmersiveShadeBrush =
+    Brush.verticalGradient(
+        colorStops =
+            arrayOf(
+                0.00f to Color.Transparent,
+                0.52f to Color.Black.copy(alpha = 0.28f),
+                1.00f to Color.Black.copy(alpha = 0.86f),
+            ),
+    )
 
 /**
  * The cover to draw for [url]: the previous one until [url] is in Coil's memory, so a crossfade always
@@ -282,4 +358,16 @@ internal fun BlurredArtworkLayer(
             contentScale = ContentScale.Crop,
         )
     }
+}
+
+/** Composed only while any of it shows, and faded in the draw phase so the fade never recomposes. */
+@Composable
+private fun HiddenArtLayer(
+    dim: () -> Float,
+    content: @Composable () -> Unit,
+) {
+    val currentDim by rememberUpdatedState(dim)
+    val shown by remember { derivedStateOf { currentDim() > 0f } }
+    if (!shown) return
+    Box(modifier = Modifier.fillMaxSize().graphicsLayer { alpha = currentDim() }) { content() }
 }

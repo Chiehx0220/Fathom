@@ -13,6 +13,7 @@ import io.github.aedev.flow.data.local.AudioBarTap
 import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.CrossfadeCurve
 import io.github.aedev.flow.data.local.PinchZoomMode
+import io.github.aedev.flow.data.local.PlayerSheetSpeed
 import io.github.aedev.flow.data.local.SPEED_SWIPE_STEPS
 import io.github.aedev.flow.data.local.SeekBarDrag
 import io.github.aedev.flow.data.local.SpeedSwipeSide
@@ -20,6 +21,7 @@ import io.github.aedev.flow.player.crossfade.CrossfadePolicy
 import io.github.aedev.flow.player.crossfade.PauseFadePolicy
 import io.github.aedev.flow.player.crossfade.SeekCrossfadePolicy
 import io.github.aedev.flow.player.crossfade.TrackGapPolicy
+import io.github.aedev.flow.player.musicvideo.MusicVideoQuality
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.ui.components.shared.FlowChoice
 import io.github.aedev.flow.ui.components.shared.FlowChoiceDialog
@@ -48,6 +50,18 @@ internal fun PlaybackDialogs(
                 options = AutoplayCountdownOptions.map { FlowChoice(it, countdownLabel(it)) },
                 selected = seconds,
                 onSelect = viewModel::setAutoplayCountdown,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PlaybackDialog.MUSIC_VIDEO_QUALITY -> {
+            val quality by viewModel.musicVideoQuality.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.settings_music_video_quality_title),
+                description = stringResource(R.string.settings_music_video_quality_summary),
+                options = MusicVideoQuality.entries.map { FlowChoice(it, musicVideoQualityLabel(it)) },
+                selected = quality,
+                onSelect = viewModel::setMusicVideoQuality,
                 onDismiss = onDismiss,
             )
         }
@@ -117,6 +131,17 @@ internal fun PlaybackDialogs(
                 options = AudioBarTap.entries.map { FlowChoice(it, audioBarTapLabel(it), audioBarTapDetail(it)) },
                 selected = tap,
                 onSelect = viewModel::setAudioBarTap,
+                onDismiss = onDismiss,
+            )
+        }
+
+        PlaybackDialog.SHEET_SPEED -> {
+            val speed by viewModel.sheetSpeed.collectAsStateWithLifecycle()
+            FlowChoiceDialog(
+                title = stringResource(R.string.player_settings_sheet_speed_title),
+                options = PlayerSheetSpeed.entries.map { FlowChoice(it, sheetSpeedLabel(it), sheetSpeedDetail(it)) },
+                selected = speed,
+                onSelect = viewModel::setSheetSpeed,
                 onDismiss = onDismiss,
             )
         }

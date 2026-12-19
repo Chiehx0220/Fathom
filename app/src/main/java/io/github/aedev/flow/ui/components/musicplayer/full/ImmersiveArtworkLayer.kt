@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -22,6 +23,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 
 @Composable
@@ -31,7 +33,7 @@ internal fun ImmersiveArtworkLayer(
     animatedArtwork: (@Composable () -> Unit)?,
     // Off for Full artwork, whose art ends on a clean edge instead of melting into the blur.
     fade: Boolean = true,
-    // Full artwork with Fill: the art covers the whole screen in portrait, cropped from the centre.
+    // Full artwork with Fill: the loop covers the whole screen in portrait, the still up to a capped zoom.
     fillScreen: Boolean = false,
     // Hides the still around a loop shown at its own shape.
     ground: Color = Color.Transparent,
@@ -40,7 +42,7 @@ internal fun ImmersiveArtworkLayer(
     // continuation the same way.
     val box =
         when {
-            atStart -> Modifier.fillMaxHeight().fillMaxWidth(ImmersiveArtGeometry.START_WIDTH_FRACTION)
+            atStart -> Modifier.fillStartBox()
             fillScreen -> Modifier.fillMaxSize()
             else -> Modifier.immersiveArtBox()
         }
@@ -48,7 +50,11 @@ internal fun ImmersiveArtworkLayer(
     // over a parent box leaves a TextureView's frames unmasked, ending the loop on a hard edge.
     val loopOwnShape = animatedArtwork != null
     Box(modifier = if (fade) box.immersiveFade(atStart) else box) {
-        ImmersiveStill(thumbnailUrl, if (atStart || fillScreen) Alignment.Center else Alignment.TopCenter)
+        if (fillScreen) {
+            FullArtworkStillLayer(thumbnailUrl)
+        } else {
+            ImmersiveStill(thumbnailUrl, if (atStart) Alignment.Center else Alignment.TopCenter)
+        }
         if (!loopOwnShape) animatedArtwork?.invoke()
     }
     if (loopOwnShape) {
@@ -149,6 +155,14 @@ private fun Modifier.immersiveArtBox(): Modifier =
         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
 
+/** Fill's box at the start of a landscape window, as wide as [ImmersiveArtGeometry.fillStartWidth]. */
+private fun Modifier.fillStartBox(): Modifier =
+    layout { measurable, constraints ->
+        val width = ImmersiveArtGeometry.fillStartWidth(constraints.maxWidth, constraints.maxHeight)
+        val placeable = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
+        layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+    }
+
 /** The whole cover's square at its [ImmersiveArtGeometry] offset, measured from the parent's start corner. */
 private fun Modifier.wholeCoverBox(atStart: Boolean): Modifier =
     layout { measurable, constraints ->
@@ -159,21 +173,30 @@ private fun Modifier.wholeCoverBox(atStart: Boolean): Modifier =
     }
 
 /**
- * The cover's blurred mirror image in the square below the whole cover, melting into the ground. It takes the
- * place of the full-screen blurred copy, so it is the same single static blur surface.
+ * The motion loop cropped to the whole cover's square, so a tall loop never covers the mirror below it. Its bottom
+ * fades out where the mirror fades in, so the loop melts into the mirror instead of ending at a line. With
+ * [movingFrames] it copies its frames there for a mirror that moves with it.
  */
 @Composable
-internal fun ReflectionLayer(thumbnailUrl: String?) {
-    Box(modifier = Modifier.reflectionBox().immersiveFade(atStart = false).graphicsLayer { scaleY = -1f }) {
-        BlurredArtworkLayer(thumbnailUrl = thumbnailUrl, alpha = 0.85f, crossfadeMillis = 450)
+internal fun ReflectionLoopLayer(
+    animatedArtwork: @Composable () -> Unit,
+    movingFrames: ReflectionFrames? = null,
+) {
+    Box(modifier = Modifier.wholeCoverBox(atStart = false).reflectionSeamFade()) {
+        CompositionLocalProvider(LocalReflectionFrames provides movingFrames) { animatedArtwork() }
     }
 }
 
-/** The whole cover's square, moved down by its own side so it starts where the cover ends. */
-private fun Modifier.reflectionBox(): Modifier =
-    layout { measurable, constraints ->
-        val side = ImmersiveArtGeometry.wholeCoverSide(constraints.maxWidth, constraints.maxHeight, atStart = false)
-        val offset = ImmersiveArtGeometry.wholeCoverOffset(constraints.maxWidth, constraints.maxHeight, atStart = false)
-        val placeable = measurable.measure(Constraints.fixed(side, side))
-        layout(constraints.maxWidth, constraints.maxHeight) { placeable.placeRelative(offset.x, offset.y + side) }
-    }
+private fun Modifier.reflectionSeamFade(): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            drawRect(
+                brush =
+                    Brush.verticalGradient(
+                        1f - ReflectionBleed.LEAD to Color.Black,
+                        1f to Color.Transparent,
+                    ),
+                blendMode = BlendMode.DstIn,
+            )
+        }

@@ -110,11 +110,34 @@ internal object PlayerAppearanceIndex {
             R.string.settings_section_music_player,
             revealVia = musicBackground.key,
         )
+    val immersiveBehindArt =
+        entry(
+            "music_immersive_behind_art",
+            R.string.player_appearance_behind_art_title,
+            R.string.player_appearance_behind_art_subtitle,
+            R.string.settings_section_music_player,
+            revealVia = musicBackground.key,
+        )
+    val immersiveMovingReflection =
+        entry(
+            "music_immersive_moving_reflection",
+            R.string.player_appearance_moving_reflection_title,
+            R.string.player_appearance_moving_reflection_subtitle,
+            R.string.settings_section_music_player,
+            revealVia = immersiveLook.key,
+        )
     val hideTitle =
         entry(
             "music_player_hide_title",
             R.string.player_appearance_hide_title_title,
             R.string.player_appearance_hide_title_subtitle,
+            R.string.settings_section_music_player,
+        )
+    val accentTitle =
+        entry(
+            "music_player_accent_title",
+            R.string.player_appearance_accent_title_title,
+            R.string.player_appearance_accent_title_subtitle,
             R.string.settings_section_music_player,
         )
     val lyricLine =
@@ -140,28 +163,27 @@ internal object PlayerAppearanceIndex {
             R.string.player_appearance_animated_artwork_subtitle,
             R.string.settings_section_music_player,
         )
-    val animatedArtworkSource =
+    val animatedArtworkSources =
         entry(
             "animated_artwork_source",
-            R.string.player_appearance_animated_artwork_source_title,
-            R.string.player_appearance_animated_artwork_source_subtitle,
+            R.string.player_appearance_animated_artwork_sources_title,
+            R.string.player_appearance_animated_artwork_sources_subtitle,
             R.string.settings_section_music_player,
             revealVia = animatedArtwork.key,
         )
-    val animatedArtworkFirst =
+    val musicVideoArtworkQuality =
         entry(
-            "animated_artwork_first",
-            R.string.player_appearance_animated_artwork_first_title,
+            "music_video_artwork_quality",
+            R.string.player_appearance_music_video_artwork_quality_title,
             section = R.string.settings_section_music_player,
-            revealVia = animatedArtworkSource.key,
+            revealVia = animatedArtworkSources.key,
         )
-    val animatedArtworkMusicVideo =
+    val musicVideoArtworkLength =
         entry(
-            "animated_artwork_music_video",
-            R.string.player_appearance_animated_artwork_music_video_title,
-            R.string.player_appearance_animated_artwork_music_video_subtitle,
-            R.string.settings_section_music_player,
-            revealVia = animatedArtwork.key,
+            "music_video_artwork_length",
+            R.string.player_appearance_music_video_artwork_length_title,
+            section = R.string.settings_section_music_player,
+            revealVia = animatedArtworkSources.key,
         )
     val animatedArtworkWifiOnly =
         entry(
@@ -435,6 +457,8 @@ internal object PlayerAppearanceIndex {
 
     val lyricsAnimation =
         entry("lyrics_animation", R.string.lyrics_animation, R.string.lyrics_animation_summary, R.string.settings_section_lyrics)
+    val lyricsColour =
+        entry("lyrics_colour", R.string.lyrics_colour, R.string.lyrics_colour_summary, R.string.settings_section_lyrics)
     val lyricsGlow =
         entry("lyrics_glow", R.string.lyrics_glow, R.string.lyrics_glow_summary, R.string.settings_section_lyrics)
     val lyricsBlurOtherLines =
@@ -465,14 +489,17 @@ internal object PlayerAppearanceIndex {
             lyricsBackdrop,
             immersiveLook,
             immersiveFullArtwork,
+            immersiveBehindArt,
+            immersiveMovingReflection,
             hideTitle,
+            accentTitle,
             lyricLine,
             musicCoverTap,
             hideMusicArtwork,
             animatedArtwork,
-            animatedArtworkSource,
-            animatedArtworkFirst,
-            animatedArtworkMusicVideo,
+            animatedArtworkSources,
+            musicVideoArtworkQuality,
+            musicVideoArtworkLength,
             animatedArtworkWifiOnly,
             animatedArtworkQuality,
             artworkControlColors,
@@ -514,6 +541,7 @@ internal object PlayerAppearanceIndex {
             miniBarSwipeLeft,
             miniBarSwipeRight,
             lyricsAnimation,
+            lyricsColour,
             lyricsGlow,
             lyricsBlurOtherLines,
             lyricsBackground,

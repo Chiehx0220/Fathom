@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.min
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import io.github.aedev.flow.data.local.ImmersiveArtworkLook
 import io.github.aedev.flow.data.local.LyricsBackdrop
+import io.github.aedev.flow.data.local.LyricsColour
 import io.github.aedev.flow.data.local.MusicButtonStyle
 import io.github.aedev.flow.data.local.MusicCoverTap
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
@@ -42,8 +43,10 @@ import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.player.SleepTimerManager
 import io.github.aedev.flow.ui.components.musicplayer.common.ImmersiveArt
+import io.github.aedev.flow.ui.components.musicplayer.common.InPlaceLyricsSettings
 import io.github.aedev.flow.ui.components.musicplayer.common.MusicTransport
 import io.github.aedev.flow.ui.components.musicplayer.common.PlayerBackdropColors
+import io.github.aedev.flow.ui.components.musicplayer.common.lyricsAccentColor
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsBackdrop
 import io.github.aedev.flow.ui.components.musicplayer.motion.MusicSideSwipeHud
 import io.github.aedev.flow.ui.components.musicplayer.motion.musicSideSwipes
@@ -74,11 +77,13 @@ internal fun FullMusicPlayerContent(
     rowButtons: List<PlayerRowButton>,
     transport: MusicTransport = MusicTransport(),
     buttonStyle: MusicButtonStyle = MusicButtonStyle.MODERN,
-    lyricsOnCover: Boolean = false,
+    inPlaceLyrics: InPlaceLyricsSettings = InPlaceLyricsSettings(),
     lyricsBackdrop: LyricsBackdrop = LyricsBackdrop.HIDE_ART,
+    lyricsColour: LyricsColour = LyricsColour.ARTWORK,
     immersiveArt: ImmersiveArt = ImmersiveArt(),
     lyricLine: Boolean = false,
     hideTitle: Boolean = false,
+    accentTitle: Boolean = false,
     coverTap: MusicCoverTap = MusicCoverTap.NOTHING,
     // The transport, seek bar, like and download and the action row draw with this scheme.
     controlScheme: ColorScheme = MaterialTheme.colorScheme,
@@ -98,6 +103,7 @@ internal fun FullMusicPlayerContent(
     val positionState = viewModel.currentPositionMs.collectAsState()
     val density = LocalDensity.current
     val colorScheme = MaterialTheme.colorScheme
+    val lyricsAccent = lyricsAccentColor(lyricsColour, colorScheme, controlScheme)
 
     val thumbnailUrl = uiState.currentTrack?.highResThumbnailUrl ?: track.highResThumbnailUrl
     val sheets = remember { FullPlayerSheetState() }
@@ -166,8 +172,10 @@ internal fun FullMusicPlayerContent(
             if (it == MusicPlayerLayout.WIDE && !panes.showsSidePane) MusicPlayerLayout.SPLIT else it
         }
     val isWide = layout == MusicPlayerLayout.WIDE
-    val inPlaceAvailable = lyricsShowInPlace(lyricsOnCover, layout)
+    val inPlaceAvailable = inPlaceLyricsAvailable(inPlaceLyrics, layout)
     val lyricsInPlaceShown = lyricsInPlace && inPlaceAvailable
+    val coverLyrics = rememberLyricsOnCoverState()
+    LyricsOnCoverEffects(coverLyrics, lyricsInPlaceShown, visible = isPlayerSheetExpanded && !showLyricsSheet)
     var sidePaneTab by rememberSaveable { mutableStateOf(PlayerSidePaneTab.UP_NEXT) }
     val selectSidePaneTab: (PlayerSidePaneTab) -> Unit = { tab ->
         if (tab == PlayerSidePaneTab.LYRICS) uiState.currentTrack?.let { viewModel.ensureLyricsLoaded(it) }
@@ -275,6 +283,8 @@ internal fun FullMusicPlayerContent(
                 videoSwitchEnabled = videoSwitchEnabled,
                 videoMode = videoMode,
                 hideTitle = hideTitle,
+                compactTopBar = layout == MusicPlayerLayout.SPLIT,
+                accentTitle = accentTitle,
                 expanded = isPlayerSheetExpanded,
                 contentColorScheme = colorScheme,
                 controlScheme = controlScheme,
@@ -323,8 +333,28 @@ internal fun FullMusicPlayerContent(
                         onQueueClick = { if (isWide) selectSidePaneTab(PlayerSidePaneTab.UP_NEXT) else queueState.open() },
                         onAnimatedArtworkClick = artworkViewModel::toggleFromPlayer,
                     ),
+                headerTrailing =
+                    if (lyricsInPlaceShown) {
+                        { LyricsOnCoverButtons(coverLyrics, style = buttonStyle, plainPlay = transport.plainPlay) }
+                    } else {
+                        null
+                    },
+                headerLeading =
+                    if (inPlaceAvailable && !hideArtwork) {
+                        { LyricsCoverThumbnail(lyricsInPlaceShown, thumbnailUrl) { lyricsInPlace = false } }
+                    } else {
+                        null
+                    },
             )
 
+        val hideArtGround =
+            rememberInPlaceLyricsGround(
+                style = uiState.lyricsBackground,
+                artworkUrl = thumbnailUrl,
+                baseColor = palette.base,
+                enabled = lyricsInPlaceShown && immersiveBackground && lyricsBackdrop == LyricsBackdrop.HIDE_ART,
+            )
+        val lyricsActive = inPlaceLyricsActive(isPlayerSheetExpanded, lyricsInPlaceShown, showLyricsSheet, queueCoversArtwork)
         val lyricsDim =
             animateFloatAsState(
                 targetValue = if (lyricsInPlaceShown) inPlaceLyricsDim(lyricsBackdrop) else 0f,
@@ -345,6 +375,7 @@ internal fun FullMusicPlayerContent(
             motionRunning = isPlayerSheetExpanded && uiState.isPlaybackActive && !showLyricsSheet && !playerCovered,
             dim = { lyricsDim.value },
             dimWithScrim = lyricsBackdrop == LyricsBackdrop.DIM_ART,
+            hiddenArt = { InPlaceLyricsGroundLayer(hideArtGround, running = lyricsActive && !sheetDragged && uiState.isPlaying) },
             immersiveArt = immersiveArt,
         )
 
@@ -353,17 +384,19 @@ internal fun FullMusicPlayerContent(
                 queueState.fraction() > 0f || showLyricsSheet || lyricsInPlaceShown
             }
         val pullUpQueue = Modifier.musicSideSwipes(sideSwipes).queuePullUpGesture(queueState, enabled = isPlayerSheetExpanded && !isWide)
-        val paneLyricsBackdrop = remember(palette.base) { lyricsBackdrop(palette.base) }
-        val inPlaceLyrics: @Composable (Modifier) -> Unit = { modifier ->
+        val paneLyricsBackdrop =
+            if (immersiveBackground && lyricsBackdrop == LyricsBackdrop.HIDE_ART) hideArtGround.backdrop else lyricsBackdrop(palette.base)
+        val inPlaceLyricsContent: @Composable (Modifier) -> Unit = { modifier ->
             NowPlayingLyricsInPlace(
                 uiState = uiState,
                 viewModel = viewModel,
-                accentColor = colorScheme.primary,
+                accentColor = lyricsAccent,
                 backdropColor = paneLyricsBackdrop,
-                contentColor = colorScheme.onSurface,
+                artworkUrl = thumbnailUrl,
                 positionState = positionState,
-                active = inPlaceLyricsActive(isPlayerSheetExpanded, lyricsInPlaceShown, showLyricsSheet, queueCoversArtwork),
-                onOpenFullScreen = openLyricsSheet,
+                active = lyricsActive,
+                menuState = coverLyrics.menu,
+                onOpenLyricsPage = openLyricsSheet,
                 modifier = modifier,
             )
         }
@@ -376,8 +409,9 @@ internal fun FullMusicPlayerContent(
                         queueFraction = queueState::fraction,
                         bottomInset = bottomInset,
                         modifier = pullUpQueue,
-                        lyrics = inPlaceLyrics.takeIf { lyricsInPlaceShown },
+                        lyrics = inPlaceLyricsContent.takeIf { lyricsInPlaceShown },
                         lyricLine = lyricLineSlot,
+                        controlsFolded = lyricsInPlaceShown && coverLyrics.expanded,
                     )
                 }
 
@@ -397,8 +431,9 @@ internal fun FullMusicPlayerContent(
                         slots = slots,
                         queueFraction = queueState::fraction,
                         modifier = pullUpQueue,
-                        lyrics = inPlaceLyrics.takeIf { lyricsInPlaceShown },
+                        lyrics = inPlaceLyricsContent.takeIf { lyricsInPlaceShown },
                         lyricLine = lyricLineSlot,
+                        controlsFolded = lyricsInPlaceShown && coverLyrics.expanded,
                     )
                 }
 
@@ -409,6 +444,7 @@ internal fun FullMusicPlayerContent(
                             onTabChange = selectSidePaneTab,
                             onOpenFullLyrics = openLyricsSheet,
                             lyricsBackdrop = paneLyricsBackdrop,
+                            lyricsAccent = lyricsAccent,
                             uiState = uiState,
                             viewModel = viewModel,
                             positionState = positionState,
@@ -441,6 +477,7 @@ internal fun FullMusicPlayerContent(
             animatedArtwork = animatedArtwork.takeUnless { coverOverPlayerArt }.placedAt(cover.holdsLoop),
             immersiveArt = immersiveArt,
             controlScheme = controlScheme,
+            lyricsAccent = lyricsAccent,
             positionState = positionState,
             layout = layout,
             expanded = isPlayerSheetExpanded,

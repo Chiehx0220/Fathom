@@ -7,8 +7,10 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.AudioBarTap
 import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.PinchZoomMode
+import io.github.aedev.flow.data.local.PlayerSheetSpeed
 import io.github.aedev.flow.data.local.SeekBarDrag
 import io.github.aedev.flow.data.local.SpeedSwipeSide
+import io.github.aedev.flow.player.musicvideo.MusicVideoQuality
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.ui.components.shared.playbackSpeedLabel
 import io.github.aedev.flow.utils.LanguageCatalog
@@ -124,6 +126,24 @@ internal fun audioBarTapLabel(tap: AudioBarTap): String =
     )
 
 @Composable
+internal fun sheetSpeedLabel(speed: PlayerSheetSpeed): String =
+    stringResource(
+        when (speed) {
+            PlayerSheetSpeed.STANDARD -> R.string.player_settings_sheet_speed_standard
+            PlayerSheetSpeed.FAST -> R.string.player_settings_sheet_speed_fast
+        },
+    )
+
+@Composable
+internal fun sheetSpeedDetail(speed: PlayerSheetSpeed): String =
+    stringResource(
+        when (speed) {
+            PlayerSheetSpeed.STANDARD -> R.string.player_settings_sheet_speed_standard_detail
+            PlayerSheetSpeed.FAST -> R.string.player_settings_sheet_speed_fast_detail
+        },
+    )
+
+@Composable
 internal fun audioBarTapDetail(tap: AudioBarTap): String =
     stringResource(
         when (tap) {
@@ -132,3 +152,7 @@ internal fun audioBarTapDetail(tap: AudioBarTap): String =
             AudioBarTap.VIDEO -> R.string.player_settings_audio_bar_tap_video_detail
         },
     )
+
+@Composable
+internal fun musicVideoQualityLabel(quality: MusicVideoQuality): String =
+    quality.height?.let { stringResource(R.string.quality_badge_height_template, it) } ?: stringResource(R.string.quality_auto)

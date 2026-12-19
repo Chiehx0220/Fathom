@@ -3,6 +3,7 @@ package io.github.aedev.flow.ui.components.musicplayer.full
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import io.github.aedev.flow.data.local.ImmersiveArtworkLook
 
 /** Where Immersive Artwork draws in a window of [width] x [height] pixels. */
 internal object ImmersiveArtGeometry {
@@ -15,11 +16,25 @@ internal object ImmersiveArtGeometry {
     /** Where the art starts fading in its box, so it has melted away by the bottom edge. */
     const val FADE_START = 0.72f
 
-    /** Where the art starts fading across its box in a landscape window. */
-    const val START_FADE_START = 0.50f
+    /** Fill's box beside a landscape window's details is at least this many times the window's height wide. */
+    const val FILL_START_HEIGHT_RATIO = 1.25f
+
+    /** ...but never wider than this share of the window, so the details keep their room. */
+    const val FILL_START_MAX_WIDTH_FRACTION = 0.70f
+
+    /** Where the art starts fading across its box in a landscape window: late, so most of it stays solid (#2439). */
+    const val START_FADE_START = 0.85f
 
     /** A whole cover in a landscape window ends before the details start, so only its far edge fades. */
     const val WHOLE_START_FADE_START = 0.85f
+
+    /** How wide Fill's art box is at the start of a landscape window: wide enough that a square cover is barely cropped. */
+    fun fillStartWidth(
+        width: Int,
+        height: Int,
+    ): Int =
+        maxOf((height * FILL_START_HEIGHT_RATIO).toInt(), (width * START_WIDTH_FRACTION).toInt())
+            .coerceAtMost((width * FILL_START_MAX_WIDTH_FRACTION).toInt())
 
     /** Full width at the 3:4 of the album's tall loop, unless the window is too short for it. */
     fun fillHeight(
@@ -41,6 +56,17 @@ internal object ImmersiveArtGeometry {
         } else {
             minOf(width, (height * MAX_HEIGHT_FRACTION).toInt())
         }
+
+    /**
+     * Where Immersive's shade starts across a landscape window, measured from the art's side: past the whole
+     * cover's square, so the cover itself is never darkened. Fill's art fades into the details side with no
+     * edge to start at, so its shade spans the window as in portrait.
+     */
+    fun landscapeShadeStart(
+        width: Int,
+        height: Int,
+        look: ImmersiveArtworkLook,
+    ): Int = if (look == ImmersiveArtworkLook.FILL) 0 else wholeCoverSide(width, height, atStart = true)
 
     /** Centred across a tall window and down a landscape one, so a capped square never hugs one side. */
     fun wholeCoverOffset(
@@ -82,17 +108,17 @@ internal object ImmersiveArtGeometry {
         atStart: Boolean = false,
     ): IntRect =
         when {
-            atStart -> IntRect(0, 0, (width * START_WIDTH_FRACTION).toInt(), height)
+            atStart -> IntRect(0, 0, fillStartWidth(width, height), height)
             fillScreen -> IntRect(0, 0, width, height)
             else -> IntRect(0, 0, width, fillHeight(width, height))
         }
 
     /**
-     * A loop of [aspect] under Fill: full width at its own height, so only a loop taller than the window is
-     * cropped. It starts at the top of a tall window, or is centred for Full artwork. A loop shorter than the
-     * still's box, such as a square loop or a music video, fills that box as the still does, since a band of
-     * ground would show under it. Beside a landscape window's details, and for an unknown aspect, it takes the
-     * still's box.
+     * A loop of [aspect] under Fill: full width at its own height from the top of a tall window, so only a loop
+     * taller than the window is cropped. A loop shorter than the still's box, such as a square loop or a music
+     * video, fills that box as the still does, since a band of ground would show under it. Full artwork covers
+     * the whole screen, cropping the loop's sides, so no ground shows above or below it (#2439). Beside a
+     * landscape window's details, and for an unknown aspect, it takes the still's box.
      */
     fun fillLoopRect(
         width: Int,
@@ -102,11 +128,10 @@ internal object ImmersiveArtGeometry {
         atStart: Boolean = false,
     ): IntRect {
         val still = fillStillRect(width, height, fillScreen, atStart)
-        if (aspect <= 0f || atStart) return still
+        if (aspect <= 0f || atStart || fillScreen) return still
         val loopHeight = minOf(height, (width / aspect).toInt())
-        if (!fillScreen && loopHeight < still.height) return still
-        val top = if (fillScreen) (height - loopHeight) / 2 else 0
-        return IntRect(0, top, width, top + loopHeight)
+        if (loopHeight < still.height) return still
+        return IntRect(0, 0, width, loopHeight)
     }
 
     private fun placed(

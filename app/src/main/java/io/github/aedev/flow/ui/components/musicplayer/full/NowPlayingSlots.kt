@@ -71,6 +71,8 @@ internal fun nowPlayingSlots(
     videoSwitchEnabled: Boolean,
     videoMode: Boolean,
     hideTitle: Boolean,
+    compactTopBar: Boolean,
+    accentTitle: Boolean,
     expanded: Boolean,
     contentColorScheme: ColorScheme,
     controlScheme: ColorScheme,
@@ -87,12 +89,15 @@ internal fun nowPlayingSlots(
     sheets: FullPlayerSheetState,
     artistScope: CoroutineScope,
     actions: NowPlayingActionSlot,
+    headerTrailing: (@Composable () -> Unit)? = null,
+    headerLeading: (@Composable () -> Unit)? = null,
 ): NowPlayingSlots =
     NowPlayingSlots(
         topBar = { modifier ->
             PlayerTopBar(
                 playingFrom = uiState.playingFrom,
                 showTitle = !hideTitle,
+                compact = compactTopBar,
                 modifier = modifier,
                 contentColor = contentColorScheme.onSurface,
                 modeSwitch =
@@ -145,6 +150,9 @@ internal fun nowPlayingSlots(
                 modifier = modifier,
                 rowButtons = actions.buttons,
                 plainActions = actions.style != MusicButtonStyle.MODERN,
+                accentTitle = accentTitle,
+                trailing = headerTrailing,
+                leading = headerLeading,
             )
         },
         progress = { modifier ->
@@ -179,10 +187,10 @@ internal fun nowPlayingSlots(
         actions = { modifier ->
             MaterialTheme(colorScheme = controlScheme) {
                 PlayerActionRow(
-                    // A local file can't be liked or downloaded, so its row leaves those out as the title does.
+                    // A local file can't be downloaded, so its row leaves that out as the title does.
                     buttons =
                         if (LocalMediaIds.isLocal(uiState.currentTrack?.videoId)) {
-                            actions.buttons - setOf(PlayerRowButton.LIKE, PlayerRowButton.DOWNLOAD)
+                            actions.buttons - PlayerRowButton.DOWNLOAD
                         } else {
                             actions.buttons
                         },

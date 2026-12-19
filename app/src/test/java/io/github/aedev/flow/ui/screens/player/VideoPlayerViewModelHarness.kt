@@ -91,6 +91,7 @@ internal class VideoPlayerViewModelHarness(
             likedVideosRepository = likedVideosRepository,
             signals = VideoEngagementSignals(context, repository),
             videoStats = videoStats,
+            localMedia = mockk(relaxed = true),
         )
     }
 

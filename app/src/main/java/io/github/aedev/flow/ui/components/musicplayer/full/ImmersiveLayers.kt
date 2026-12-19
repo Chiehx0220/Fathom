@@ -16,20 +16,24 @@ internal data class ImmersiveLayers(
 )
 
 /**
- * Full artwork drops the blur, the shade and the fade. With Fill the art then covers a portrait screen; a
+ * Full artwork drops the blur, the shade and the fade. A whole cover beside the details in a landscape window
+ * ends before them, so it never fades (#2439). With Fill the art then covers a portrait screen; a
  * landscape window keeps it in its start-side box, which would otherwise crop a square cover to a strip.
  */
 internal fun immersiveLayers(
     art: ImmersiveArt,
     atStart: Boolean,
 ): ImmersiveLayers {
-    // A landscape window has no room below the cover, so Reflection shows as Whole cover there.
-    val reflection = !art.full && !atStart && art.look == ImmersiveArtworkLook.REFLECTION
+    // A landscape window has no room below the cover, so Reflection shows as Whole cover there. Full artwork keeps
+    // the mirror, since without it the space below the cover is bare ground (#2439).
+    val reflection = !atStart && art.look == ImmersiveArtworkLook.REFLECTION
+    val fillScreen = art.full && art.look == ImmersiveArtworkLook.FILL && !atStart
     return ImmersiveLayers(
-        blur = !art.full && !reflection,
+        // A full-screen Fill still stops at its zoom cap, with the blurred cover below it.
+        blur = (!art.full && !reflection) || fillScreen,
         shade = !art.full,
-        fade = !art.full && !reflection,
-        fillScreen = art.full && art.look == ImmersiveArtworkLook.FILL && !atStart,
+        fade = !art.full && !reflection && !(atStart && art.look != ImmersiveArtworkLook.FILL),
+        fillScreen = fillScreen,
         reflection = reflection,
     )
 }

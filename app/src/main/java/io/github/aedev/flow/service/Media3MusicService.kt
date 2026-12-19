@@ -77,6 +77,7 @@ import io.github.aedev.flow.player.MusicRadioPlanner
 import io.github.aedev.flow.player.MusicResumeTracker
 import io.github.aedev.flow.player.MutePausePolicy
 import io.github.aedev.flow.player.PlaybackPriority
+import io.github.aedev.flow.player.PlaybackTarget
 import io.github.aedev.flow.player.PlaylistQueueOrder
 import io.github.aedev.flow.player.analytics.DedupingAnalyticsCollector
 import io.github.aedev.flow.player.audio.AudioSessionAnnouncer
@@ -100,7 +101,7 @@ import io.github.aedev.flow.player.error.StreamDenialKind
 import io.github.aedev.flow.player.factory.LoadControlFactory
 import io.github.aedev.flow.player.isVideoListItem
 import io.github.aedev.flow.player.musicvideo.MusicMediaSourceFactory
-import io.github.aedev.flow.player.musicvideo.MusicVideoFormats
+import io.github.aedev.flow.player.musicvideo.MusicVideoQuality
 import io.github.aedev.flow.player.musicvideo.MusicVideoSwitch
 import io.github.aedev.flow.player.refreshSessionArtwork
 import io.github.aedev.flow.player.reorderAround
@@ -124,7 +125,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -247,6 +250,8 @@ class Media3MusicService : MediaLibraryService() {
     private var radioSeedId: String? = null
     private var radioContinuation: String? = null
     private var radioEndpoint: WatchEndpoint? = null
+
+    @Volatile private var musicVideoQuality = MusicVideoQuality.AUTO
 
     @Volatile private var radioAnchors: List<String> = emptyList()
 
@@ -426,7 +431,16 @@ class Media3MusicService : MediaLibraryService() {
         // the moment it changes, so a restart or a new song keeps it.
         lifecycleScope.launch { player.repeatMode = prefs.musicRepeatMode.first() }
         videoSwitch.attach(lifecycleScope, prefs.musicVideoSwitch)
+        lifecycleScope.launch { prefs.musicVideoQuality.collect { musicVideoQuality = it } }
         lockScreenPlayer.attach(lifecycleScope, prefs.lockScreenPlayer)
+        // A cast keeps the player here paused, so the service follows the renderer's play state.
+        lifecycleScope.launch {
+            PlaybackTarget.followed
+                .map { it?.playing == true }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { onPlaybackActivityChanged(isPlaybackActive()) }
+        }
 
         lifecycleScope.launch {
             prefs.playDuringCalls
@@ -612,7 +626,7 @@ class Media3MusicService : MediaLibraryService() {
                     DefaultMediaSourceFactory(downloadUtil.getPlayerDataSourceFactory())
                         .setLoadErrorHandlingPolicy(MusicLoadErrorPolicy { !connectivityObserver.checkCurrentConnectivity() }),
                 videoDataSource = DefaultDataSource.Factory(this, YouTubeHttpDataSource.Factory()),
-                maxVideoHeight = { MusicVideoFormats.maxHeight(NetworkState.isOnWifi(this)) },
+                maxVideoHeight = { musicVideoQuality.maxHeight(NetworkState.isOnWifi(this)) },
             )
 
         val renderersFactory = musicRenderers(equalizer)
@@ -1687,7 +1701,8 @@ class Media3MusicService : MediaLibraryService() {
 
     private fun isPlaybackActive(): Boolean {
         if (!::player.isInitialized) return false
-        return player.isPlaying ||
+        return PlaybackTarget.followed.value?.playing == true ||
+            player.isPlaying ||
             trackGap?.waiting == true ||
             player.playbackState == Player.STATE_BUFFERING ||
             (

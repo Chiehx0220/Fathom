@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -77,6 +78,9 @@ private const val HIDDEN_DECODER_KEEP_MS = 30_000L
 /** Long enough for the next song's cover to fade in underneath, so the old song's still never shows. */
 private const val NEXT_COVER_WAIT_MS = 500
 
+/** How long after a clip starts its frame is measured for bars. */
+private const val BAR_SAMPLE_DELAY_MS = 250L
+
 /** How long a held frame outlives the move it was taken for: past the end of the cover's slide. */
 private const val MOVE_HOLD_MS = 1_500L
 
@@ -85,7 +89,7 @@ private const val HELD_FRAME_MAX_PX = 720f
 
 /**
  * Where the loop shows at its own shape over the still's area of [ground]: whole, keeping to the top or the
- * [atStart] edge, or under [fill] at full width, centred over the screen for [fillScreen].
+ * [atStart] edge, or under [fill] at full width, covering the screen for [fillScreen].
  */
 @Immutable
 internal class WholeLoop(
@@ -133,14 +137,13 @@ internal fun rememberAnimatedArtwork(
     val enabled by viewModel.isEnabled.collectAsState()
     val loop by viewModel.loop.collectAsState()
     val quality by viewModel.quality.collectAsState()
-    val source by viewModel.source.collectAsState()
-    val canvasFirst by viewModel.canvasFirst.collectAsState()
-    val musicVideo by viewModel.musicVideo.collectAsState()
+    val sources by viewModel.sources.collectAsState()
+    val musicVideoOptions by viewModel.musicVideoOptions.collectAsState()
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val mounted = enabled && allowed && lifecycleState.isAtLeast(Lifecycle.State.STARTED)
     val active = mounted && running
-    LaunchedEffect(track, active, source, canvasFirst, musicVideo) {
-        if (active && track != null) viewModel.load(track, source, canvasFirst, musicVideo) else viewModel.stopLookup()
+    LaunchedEffect(track, active, sources, musicVideoOptions) {
+        if (active && track != null) viewModel.load(track, sources, musicVideoOptions) else viewModel.stopLookup()
     }
     if (!mounted) return null
     val video = loop?.videoFor(track?.videoId, tallSpace)
@@ -229,6 +232,10 @@ internal fun PlayerAnimatedArtwork(
     val reportFailure by rememberUpdatedState(onFailed)
     var hasFrame by remember(video) { mutableStateOf(false) }
     var aspect by remember(video) { mutableFloatStateOf(0f) }
+    var videoSize by remember(video) { mutableStateOf(VideoSize.UNKNOWN) }
+    val letterbox = remember(video) { LetterboxProbe() }
+    // Shown without its bars: the box takes the picture's own shape, and a zoom pushes the bars past its edges.
+    val shownAspect = if (letterbox.bar > 0f) aspect / (1f - 2f * letterbox.bar) else aspect
     val whole = LocalWholeLoop.current
     val player =
         remember(dataSourceFactory) {
@@ -248,18 +255,33 @@ internal fun PlayerAnimatedArtwork(
         }
     DisposableEffect(player) { onDispose { player.release() } }
     SideEffect { hold?.drawn = hasFrame }
+    LocalReflectionFrames.current?.let { frames -> ReflectionSampling(frames, running && hasFrame && shown) { hold?.view } }
 
     DisposableEffect(player, video) {
         val listener =
             object : Player.Listener {
                 override fun onRenderedFirstFrame() {
                     hasFrame = true
+                    measureBars()
                 }
 
-                override fun onVideoSizeChanged(videoSize: VideoSize) {
-                    if (videoSize.width > 0 && videoSize.height > 0) {
-                        aspect = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+                override fun onMediaItemTransition(
+                    mediaItem: MediaItem?,
+                    reason: Int,
+                ) = measureBars()
+
+                override fun onVideoSizeChanged(size: VideoSize) {
+                    if (size.width > 0 && size.height > 0) {
+                        aspect = size.width * size.pixelWidthHeightRatio / size.height
+                        videoSize = size
                     }
+                }
+
+                // Each clip's first frame, once, a moment after it starts so its own picture is on the surface.
+                private fun measureBars() {
+                    if (video.musicVideo == null || !hasFrame) return
+                    val clip = player.currentMediaItemIndex
+                    letterbox.view?.postDelayed({ letterbox.sample(clip) }, BAR_SAMPLE_DELAY_MS)
                 }
 
                 override fun onPlayerError(error: PlaybackException) = reportFailure(error.errorCode)
@@ -317,9 +339,9 @@ internal fun PlayerAnimatedArtwork(
         val loopRect =
             whole?.let {
                 if (it.fill) {
-                    ImmersiveArtGeometry.fillLoopRect(widthPx, heightPx, aspect, it.fillScreen, it.atStart)
+                    ImmersiveArtGeometry.fillLoopRect(widthPx, heightPx, shownAspect, it.fillScreen, it.atStart)
                 } else {
-                    ImmersiveArtGeometry.wholeLoopRect(widthPx, heightPx, aspect, it.atStart)
+                    ImmersiveArtGeometry.wholeLoopRect(widthPx, heightPx, shownAspect, it.atStart)
                 }
             }
         if (whole != null) {
@@ -347,13 +369,28 @@ internal fun PlayerAnimatedArtwork(
                     subtitleView?.visibility = View.GONE
                     this.player = player
                     hold?.view = this
+                    letterbox.view = this
                 }
             },
             onRelease = {
                 it.player = null
                 hold?.view = null
+                letterbox.view = null
             },
-            modifier = loopBox.graphicsLayer { this.alpha = alpha },
+            modifier =
+                loopBox.clipToBounds().graphicsLayer {
+                    this.alpha = alpha
+                    val zoom =
+                        LetterboxTrim.extraScale(
+                            size.width,
+                            size.height,
+                            videoSize.width * videoSize.pixelWidthHeightRatio,
+                            videoSize.height.toFloat(),
+                            letterbox.bar,
+                        )
+                    scaleX = zoom
+                    scaleY = zoom
+                },
         )
     }
 }
