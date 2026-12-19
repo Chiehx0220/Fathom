@@ -5,7 +5,7 @@ import { reload } from './router.js';
 import { videoRow, scroller, shelfHead, failure, pill } from './ui.js';
 import { store } from './store.js';
 import { t, h, $ } from './util.js';
-import { STALE_MS, RESUME_KEY, recall, localShelves, feedItems, picksFetch, trackResume, offerHeld, offerFresh, trackImpressions } from './home-feed.js';
+import { STALE_MS, RESUME_KEY, recall, localShelves, feedItems, picksFetch, trackResume, trackHeld, offerFresh, trackImpressions } from './home-feed.js';
 
 // Strip item cap.
 const RESUME_MAX = 12;
@@ -103,7 +103,7 @@ export const renderGrid = async (root, scope) => {
     resume.show(true);
     paintTabs();
     root.replaceChildren(slotNew, slotSeen, slotTabs, box);
-    offerHeld(scope, service, slotNew);
+    trackHeld(scope, service, slotNew);
     // Subscriptions pill once the feed is known.
     feedItems(service).then((items) => {
         if (!scope.live()) return;

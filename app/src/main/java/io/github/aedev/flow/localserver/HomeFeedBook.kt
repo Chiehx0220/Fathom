@@ -1,6 +1,6 @@
 package io.github.aedev.flow.localserver
 
-/** Head size compared when deciding whether a candidate differs from what is shown. */
+/** Head size compared for "differs from shown". */
 private const val HEAD = 10
 
 /** Served recommendations: applied snapshot, one held candidate; swapped only by [apply]. */
@@ -18,7 +18,7 @@ internal class HomeFeedBook<T>(
     var pending: List<T>? = null
         private set
 
-    /** Engine output: first non-empty becomes the snapshot; later differing heads are held. True when held changed. */
+    /** Engine output: first non-empty = snapshot, differing head = held; true when held changed. */
     fun offer(candidate: List<T>): Boolean {
         if (candidate.isEmpty()) return false
         val shown = snapshot

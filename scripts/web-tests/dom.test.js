@@ -348,6 +348,29 @@ test('a home loaded while a newer feed is held offers it at once', async () => {
   assert.strictEqual(page.requests.filter((r) => r.path === '/api/v1/recommendations').length, 1);
 });
 
+test('home waits while the first snapshot is built and shows it when the server announces it', async () => {
+  let ready = false;
+  const page = await open({ routes: { ...away, '/api/v1/recommendations': () => (ready ? { videos: picks, hasMore: true } : { videos: [], kind: 'loading' }) } });
+  const { document } = page.window;
+  assert.ok(text(document.querySelectorAll('#screen .card .card-title')).every((title) => title === ''));
+  assert.strictEqual(document.querySelector('#screen .empty h2'), null);
+  ready = true;
+  page.sockets[0].message('recs');
+  await page.settle();
+  assert.deepStrictEqual(text(document.querySelectorAll('#screen .card .card-title')), ['Video 1', 'Video 2', 'Video 4']);
+});
+
+test('a held feed announced by the server shows the button without leaving the page', async () => {
+  let held = false;
+  const page = await open({ routes: { ...away, '/api/v1/recommendations': () => ({ videos: picks, hasMore: true, pending: held }) } });
+  const bar = page.window.document.querySelector('.newbar');
+  assert.strictEqual(bar.hidden, true);
+  held = true;
+  page.sockets[0].message('recs');
+  await page.settle();
+  assert.strictEqual(bar.hidden, false);
+});
+
 test('a long-kept home with the same picks stays quiet', async () => {
   const page = await open({ routes: away });
   const { window } = page;

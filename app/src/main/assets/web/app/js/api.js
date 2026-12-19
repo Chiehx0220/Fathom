@@ -83,7 +83,7 @@ export const api = /** @type {Api} */ ({
     recommendations: (service, more) => more
         ? getJson('/api/v1/recommendations', { serviceId: service, more: 1 })
         : remembered(`rec:${service}`, 120000, () => getJson('/api/v1/recommendations', { serviceId: service })),
-    // Accept the held feed; the remembered first page is stale after it.
+    // Accept held feed; drops the memoized first page.
     applyRecommendations: (service) => { memo.delete(`rec:${service}`); return getJson('/api/v1/recommendations/apply', { serviceId: service }); },
     home: (service) => remembered(`home:${service}`, 120000, () => getJson('/api/v1/home', { serviceId: service })),
     feed: (service, group) => remembered(`feed:${service}:${group || ''}`, 300000, () => getJson('/api/v1/feed', { serviceId: service, group })),

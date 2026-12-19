@@ -97,6 +97,9 @@ internal class SearchResult(
 
 internal const val KIND_TRENDING = "trending"
 
+/** Recommendations: no snapshot yet, the first is still being built. */
+internal const val KIND_LOADING = "loading"
+
 @Serializable
 internal class Listing(
     val videos: List<VideoCard>,

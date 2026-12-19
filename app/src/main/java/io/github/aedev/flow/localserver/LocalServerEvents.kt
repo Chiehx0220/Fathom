@@ -5,9 +5,11 @@ import io.github.aedev.flow.data.local.likedVideosDataStore
 import io.ktor.websocket.DefaultWebSocketSession
 import io.ktor.websocket.Frame
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -32,6 +34,9 @@ internal const val TOPIC_HISTORY = "history"
 
 /** Continue shelf membership or order. */
 internal const val TOPIC_CONTINUE = "continue"
+
+/** A newer recommendation feed is held, or the first one arrived. */
+internal const val TOPIC_RECS = "recs"
 
 /** Single card percent; payload `{url, progress}`. */
 internal const val TOPIC_PROGRESS = "progress"
@@ -75,7 +80,7 @@ internal fun appChangeTopics(dbHelper: HistoryDbHelper): Flow<String> {
                 TOPIC_HISTORY to dbHelper.viewHistory().getRecentLibraryHistory(HISTORY_WINDOW).map { rows -> rows.map { it.videoId } },
             ),
         )
-    return merge(topics, continueFrames(dbHelper.continueWatching(), SETTLE_MS))
+    return merge(topics, continueFrames(dbHelper.continueWatching(), SETTLE_MS), RecsEvents.frames)
 }
 
 /** Topic stream for connection lifetime. */
@@ -88,5 +93,16 @@ internal suspend fun serveEvents(
         session.incoming.consumeEach { }
     } finally {
         sender.cancel()
+    }
+}
+
+/** Recommendation feed events from the home hosts. */
+internal object RecsEvents {
+    private val shared = MutableSharedFlow<String>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    val frames: Flow<String> = shared
+
+    fun publish() {
+        shared.tryEmit(TOPIC_RECS)
     }
 }

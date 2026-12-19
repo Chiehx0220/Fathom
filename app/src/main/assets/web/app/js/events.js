@@ -43,5 +43,13 @@ export const events = {
         listeners.get(topic).add(fn);
         return () => listeners.get(topic).delete(fn);
     },
+    // Resolves on the topic's next frame or after ms.
+    next(topic, ms) {
+        return new Promise((resolve) => {
+            const done = () => { off(); clearTimeout(timer); resolve(undefined); };
+            const off = events.on(topic, done);
+            const timer = setTimeout(done, ms);
+        });
+    },
 };
 document.addEventListener('visibilitychange', connect);

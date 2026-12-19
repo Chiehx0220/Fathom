@@ -52,12 +52,13 @@ internal fun RequestContext.handleApiRecommendationsApply(params: Query): Search
 
 private fun RequestContext.servedRecommendations(
     serviceId: Int,
-    home: PhoneHome?,
+    home: PhoneHome,
     loadMore: Boolean,
 ): SearchResult {
-    val feed = dbHelper.homeVisible(home?.items.orEmpty())
-    if (feed.isNotEmpty() || loadMore) return feed.toSearchResult(null, feed.isNotEmpty(), rev = home?.rev, pending = home?.pending)
-    // No feed yet: a different list, marked so no client shows it as recommendations.
+    if (home.phase == HomePhase.LOADING) return emptyList<InfoItem>().toSearchResult(null, false, kind = KIND_LOADING)
+    val feed = dbHelper.homeVisible(home.items)
+    if (feed.isNotEmpty() || loadMore) return feed.toSearchResult(null, feed.isNotEmpty(), rev = home.rev, pending = home.pending)
+    // Engine settled empty: marked fallback list.
     val youtube = serviceId == LocalServerMedia.SERVICE_YOUTUBE
     val fallback = if (youtube) source.trending(serviceId) else source.home(serviceId, null).items
     return dbHelper.homeVisible(fallback).toSearchResult(null, false, kind = if (youtube) KIND_TRENDING else null)

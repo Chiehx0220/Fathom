@@ -1,10 +1,14 @@
 // Home data and behaviour shared by the shelf and grid layouts.
 import { api } from './api.js';
+import { events } from './events.js';
 import { focus } from './focus.js';
 import { refresh } from './router.js';
 import { button } from './ui.js';
 import { t, local } from './util.js';
 
+// First snapshot wait: poll interval, attempts.
+const LOADING_POLL_MS = 5000;
+const LOADING_TRIES = 36;
 // Recommendation recheck after this much time away.
 export const STALE_MS = 5 * 60 * 1000;
 const IMPRESSION_FLUSH_MS = 4000;
@@ -30,11 +34,17 @@ export const localShelves = async (service) => {
 
 export const feedItems = (service) => api.feed(service).then((body) => (body.videos || []).filter(ofService(service)));
 
-// First recommendation page; the server's trending fallback is a failure, never shown as picks.
-export const firstPicks = (service) => api.recommendations(service).then((body) => {
-    if (body.kind === 'trending') throw new Error(t('recs_unavailable'));
-    return body;
-});
+// First page: waits for the first snapshot (`recs` push, else poll); trending fallback fails.
+export const firstPicks = async (service) => {
+    for (let attempt = 0; attempt < LOADING_TRIES; attempt++) {
+        const body = await api.recommendations(service);
+        if (body.kind === 'trending') break;
+        if (body.kind !== 'loading') return body;
+        await events.next('recs', LOADING_POLL_MS);
+        api.forget();
+    }
+    throw new Error(t('recs_unavailable'));
+};
 
 // Recommendation pages: first page, discovery rounds; URL dedupe.
 export const picksFetch = (service) => {
@@ -79,7 +89,7 @@ export const trackResume = (scope, service, initial, holds, paint) => {
     return { items: () => items, show, sync };
 };
 
-// Held-feed button: the server keeps a newer feed until it is accepted. Same read as the page's own (memoized).
+// Held-feed button; reads the page's own memoized response.
 export const offerHeld = (scope, service, slot) => {
     api.recommendations(service).then((body) => {
         if (!scope.live() || !body.pending) return;
@@ -89,7 +99,13 @@ export const offerHeld = (scope, service, slot) => {
     }).catch(() => {});
 };
 
-// After time away: asked again, so the server may now hold one.
+// Held-feed button on load and on `recs`.
+export const trackHeld = (scope, service, slot) => {
+    offerHeld(scope, service, slot);
+    scope.subscribe(() => events.on('recs', () => offerFresh(scope, service, slot)));
+};
+
+// After time away: re-asked.
 export const offerFresh = (scope, service, slot) => {
     api.forget();
     offerHeld(scope, service, slot);
