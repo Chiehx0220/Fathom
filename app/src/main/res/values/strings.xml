@@ -209,7 +209,7 @@
     <string name="player_appearance_immersive_look_title">Immersive look</string>
     <string name="player_appearance_immersive_look_subtitle">Fill the screen or show the whole cover</string>
     <string name="player_appearance_immersive_look_fill">Fill</string>
-    <string name="player_appearance_immersive_look_whole_cover">Whole cover</string>
+    <string name="player_appearance_immersive_look_whole_cover">Backdrop</string>
     <string name="player_appearance_immersive_look_reflection">Reflection</string>
     <string name="player_appearance_full_artwork_title">Full artwork</string>
     <string name="player_appearance_full_artwork_subtitle">No blur or shade behind the controls</string>
@@ -426,6 +426,7 @@
     <string name="lyrics_source_edited">Edited</string>
     <string name="lyrics_source_local_file">Lyrics file</string>
     <string name="lyrics_source_embedded">Embedded lyrics</string>
+    <string name="lyrics_source_saved">Saved lyrics</string>
     <string name="lyrics_current_source">Current source: %1$s</string>
     <string name="lyrics_display_header">Display</string>
     <string name="playing">Playing</string>
@@ -590,6 +591,20 @@
     <string name="verified">Verified</string>
     <string name="comments_with_count_template">Comments · %1$s</string>
     <string name="no_comments_yet">No comments yet</string>
+    <string name="save_comment">Save comment</string>
+    <string name="comment_saved_on_device">Comment saved on this device only</string>
+    <string name="no_saved_comments">No saved comments</string>
+    <string name="saved_comments_title">Saved comments</string>
+    <string name="saved_comments_library_subtitle">Comments you kept with the thumb</string>
+    <plurals name="saved_comments_count">
+        <item quantity="one">%d comment</item>
+        <item quantity="other">%d comments</item>
+    </plurals>
+    <string name="saved_comments_search_placeholder">Search saved comments</string>
+    <string name="saved_comments_empty_body">Tap the thumb on a comment to keep it on this device</string>
+    <string name="saved_comments_no_match">No saved comments match</string>
+    <string name="saved_comment_remove">Remove saved comment</string>
+    <string name="saved_comment_removed">Comment removed</string>
     <string name="comments_turned_off">Comments are turned off</string>
     <string name="add_comment_placeholder">Add a comment...</string>
     <string name="comment_edited">edited</string>
@@ -2880,7 +2895,7 @@
     <string name="music_content_language_dialog_title">Select content language</string>
     <string name="music_content_country_title">Content country</string>
     <string name="music_normalize_volume_title">Normalize volume</string>
-    <string name="music_normalize_volume_desc">Level every track to the YouTube Music loudness target</string>
+    <string name="music_normalize_volume_desc">Turn loud songs down so every song plays at a similar level</string>
     <string name="music_audio_offload_title">Audio offload</string>
     <string name="music_audio_offload_desc">Saves battery. Some phones play silence with it on</string>
     <string name="section_other_versions">Other versions</string>
@@ -4980,6 +4995,11 @@
     <string name="settings_nav_style_summary">Full width, or floating above the page</string>
     <string name="settings_nav_style_standard">Standard</string>
     <string name="settings_nav_style_floating">Floating</string>
+    <string name="settings_keywords_nav_colours">color, colour, theme, artwork, background, bottom bar</string>
+    <string name="settings_nav_colours_title">Bar colours</string>
+    <string name="settings_nav_colours_summary">Your theme, or the music player while a song is open</string>
+    <string name="settings_nav_colours_theme">Active theme</string>
+    <string name="settings_nav_colours_music">Music player</string>
     <string name="settings_nav_scroll_title">When you scroll</string>
     <string name="settings_nav_scroll_summary">Hide the bar, or shrink it to the open tab</string>
     <string name="settings_nav_scroll_hide">Hide</string>
@@ -5130,6 +5150,8 @@
     <string name="settings_quality_metered_wifi">Metered Wi-Fi uses mobile data quality</string>
     <string name="settings_quality_metered_wifi_summary">Hotspots and networks marked metered in Android</string>
     <string name="settings_quality_limit_frame_rate_summary">Saves data and battery on older phones</string>
+    <string name="settings_quality_sizes">Show sizes in the quality menu</string>
+    <string name="settings_quality_sizes_summary">About how much data each quality uses</string>
     <string name="quality_high_frame_rate_hidden">60 fps qualities are hidden</string>
     <string name="quality_stream_online">Stream online</string>
     <string name="quality_stream_online_summary">Plays from YouTube instead of the download, with every quality</string>
@@ -5673,6 +5695,7 @@
     <string name="daily_mix_saved_as_playlist">Saved %1$s to your playlists</string>
     <string name="home_reason_channel_memory">From a channel you watch</string>
     <string name="details_why_shown">Why you see this</string>
+    <string name="details_data_use">Data use by quality</string>
     <string name="home_origin_subscription">From a channel you follow</string>
     <string name="home_origin_related">Related to %1$s</string>
     <string name="home_origin_related_watched">Related to a video you watched</string>

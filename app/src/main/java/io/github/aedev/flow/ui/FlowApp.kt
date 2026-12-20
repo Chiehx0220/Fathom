@@ -420,6 +420,7 @@ fun FlowApp(
             barScrollState = navScrollState,
             barLook = bottomNavLook,
             barBlur = barBlur,
+            barSongCover = currentMusicTrack?.highResThumbnailUrl.takeIf { isMusicSheetShown && !musicPlayerSheetState.isDismissed },
             railVisible = isNavigationRailVisible,
             onBarHeightChanged = { navigationBarHeight = it },
             onRailWidthChanged = { navigationRailWidth = it },

@@ -192,6 +192,7 @@ class PlayerPreferences(
         val SHORTS_PLAYER_UI_MODE = stringPreferencesKey("shorts_player_ui_mode")
         val GESTURE_OVERLAY_STYLE = stringPreferencesKey("gesture_overlay_style")
         val GROUPED_QUALITY_SELECTOR_ENABLED = booleanPreferencesKey("grouped_quality_selector_enabled")
+        val QUALITY_SIZES_ENABLED = booleanPreferencesKey("quality_sizes_enabled")
         val PAID_PROMOTION_LABEL = booleanPreferencesKey("paid_promotion_label")
         val SHORTS_CONTENT_ENABLED = booleanPreferencesKey("shorts_content_enabled")
         val CHANNEL_SHORTS_TAB_WHEN_HIDDEN = booleanPreferencesKey("channel_shorts_tab_when_hidden")
@@ -229,6 +230,7 @@ class PlayerPreferences(
         val BOTTOM_NAV_BOUNCY_PILL = booleanPreferencesKey("bottom_nav_bouncy_pill")
         val BOTTOM_NAV_SCROLL = stringPreferencesKey("bottom_nav_scroll")
         val BOTTOM_NAV_MINI_BESIDE = booleanPreferencesKey("bottom_nav_mini_beside")
+        val BOTTOM_NAV_COLOURS = stringPreferencesKey("bottom_nav_colours")
         val SEARCH_SHOWS_NAV_BAR = booleanPreferencesKey("search_shows_nav_bar")
         val SUBS_SEARCH_OPENS_GLOBAL = booleanPreferencesKey("subs_search_opens_global")
         val HIDE_TOP_SEARCH_WITH_TAB = booleanPreferencesKey("hide_top_search_with_tab")
@@ -1583,6 +1585,15 @@ class PlayerPreferences(
         }
     }
 
+    /** Shows about how much data each quality uses in the player's quality menu (#1519). */
+    val qualitySizesEnabled: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.QUALITY_SIZES_ENABLED] ?: false }
+
+    suspend fun setQualitySizesEnabled(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences -> preferences[Keys.QUALITY_SIZES_ENABLED] = enabled }
+    }
+
     val paidPromotionLabel: Flow<Boolean> =
         context.playerPreferencesDataStore.data
             .map { preferences -> preferences[Keys.PAID_PROMOTION_LABEL] ?: false }
@@ -2052,6 +2063,20 @@ class PlayerPreferences(
         }
     }
 
+    val bottomNavColours: Flow<NavBarColours> =
+        context.playerPreferencesDataStore.data
+            .map { preferences ->
+                preferences[Keys.BOTTOM_NAV_COLOURS]
+                    ?.let { stored -> runCatching { NavBarColours.valueOf(stored) }.getOrNull() }
+                    ?: NavBarColours.ACTIVE_THEME
+            }.distinctUntilChanged()
+
+    suspend fun setBottomNavColours(colours: NavBarColours) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.BOTTOM_NAV_COLOURS] = colours.name
+        }
+    }
+
     val bottomNavLook: Flow<NavBarLook> =
         combine(
             bottomNavStyle,
@@ -2063,6 +2088,7 @@ class PlayerPreferences(
             NavBarLook(style, labels, scrub, iconPop, scroll)
         }.combine(bottomNavMiniBeside) { look, miniBeside -> look.copy(miniBeside = miniBeside) }
             .combine(bottomNavBouncyPill) { look, bounce -> look.copy(bounce = bounce) }
+            .combine(bottomNavColours) { look, colours -> look.copy(colours = colours) }
             .distinctUntilChanged()
 
     // Search keeps its full-screen layout unless this is on.
@@ -2478,7 +2504,7 @@ class PlayerPreferences(
     val musicLoudnessNormalizationEnabled: Flow<Boolean> =
         context.playerPreferencesDataStore.data
             .map { preferences ->
-                preferences[Keys.MUSIC_LOUDNESS_NORMALIZATION_ENABLED] ?: true
+                preferences[Keys.MUSIC_LOUDNESS_NORMALIZATION_ENABLED] ?: DEFAULT_MUSIC_LOUDNESS_NORMALIZATION
             }
 
     suspend fun setMusicLoudnessNormalizationEnabled(enabled: Boolean) {
@@ -6591,6 +6617,9 @@ private val FirstSeenSerializer = MapSerializer(String.serializer(), Long.serial
 /** Loud videos are turned down to YouTube's loudness level until the user turns levelling off. */
 const val DEFAULT_VIDEO_VOLUME_NORMALIZATION = true
 
+/** Songs play as loud as they were mastered until the user turns levelling on (#2920). */
+const val DEFAULT_MUSIC_LOUDNESS_NORMALIZATION = false
+
 const val DEFAULT_VIDEO_STABLE_VOLUME = false
 
 const val DEFAULT_METERED_WIFI_AS_MOBILE = true
@@ -7351,7 +7380,14 @@ data class NavBarLook(
     val scroll: NavBarScroll = NavBarScroll.SHRINK,
     val miniBeside: Boolean = false,
     val bounce: Boolean = false,
+    val colours: NavBarColours = NavBarColours.ACTIVE_THEME,
 )
+
+/** Whose colours the bottom bar takes: the app theme's, or the music player's while a song is open. */
+enum class NavBarColours {
+    ACTIVE_THEME,
+    MUSIC_PLAYER,
+}
 
 /** What scrolling does to the floating bar, when the bar reacts to scrolling at all. */
 enum class NavBarScroll {

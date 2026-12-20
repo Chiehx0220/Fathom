@@ -2,6 +2,8 @@ package io.github.aedev.flow.data.local.migrations
 
 import androidx.sqlite.db.SupportSQLiteDatabase
 
+// Fork versioning: upstream AutoMigration chain up to 36, fork Migration block 10001+ (next 10009→10010); each step idempotent on upstream columns.
+
 /** Column presence guard: duplicate ALTER TABLE ("duplicate column name") blocks database open. */
 internal fun SupportSQLiteDatabase.hasColumn(
     table: String,
