@@ -203,3 +203,25 @@ test('the loading mark morphs and turns, sits on a base over images, and only tu
   assert.strictEqual(window.animations.filter((a) => a.element === still.firstChild).length, 1, 'rotation only');
   assert.ok(still.firstChild.style.clipPath.startsWith('polygon('), 'fixed outline');
 });
+
+test('a replaced dock glide keeps the new one styled when the old cancel event arrives late', async () => {
+  const { P, element } = await stage();
+  const runs = [];
+  element.getBoundingClientRect = () => (element.classList.contains('mini')
+    ? { left: 700, top: 500, width: 280, height: 157 }
+    : { left: 30, top: 96, width: 950, height: 534 });
+  element.animate = () => {
+    const run = { cancelled: false, cancel() { run.cancelled = true; setTimeout(() => run.oncancel?.(), 0); } };
+    runs.push(run);
+    return run;
+  };
+  P.dock.set('full');
+  P.dock.set('mini');
+  P.dock.set('full');
+  assert.strictEqual(runs.length, 2);
+  assert.ok(runs[0].cancelled);
+  await tick();
+  assert.strictEqual(element.style.clipPath, 'none');
+  P.dock.set('mini');
+  assert.ok(runs[1].cancelled);
+});

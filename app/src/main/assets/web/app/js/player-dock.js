@@ -4,7 +4,9 @@ import { player } from './player.js';
 import { link } from './ui.js';
 import { $, $$, icon, t, frame } from './util.js';
 import { P } from './player-state.js';
+import { motion } from './layout.js';
 const MINI_CTRL = '.mini-ctrl';
+const GLIDE_MS = 300;
 // Own click handler: no drag, no expand.
 const SKIP = '.skip-btn';
 /** @type {{ x: number, y: number } | null} */
@@ -32,6 +34,29 @@ const place = () => {
 // Stage visibility: off, dismissed mini, native picture-in-picture.
 const paintVisible = () => {
     P.stage().hidden = P.dockMode === 'off' || (P.dockMode === 'mini' && (miniDismissed || P.pip.active()));
+};
+
+/** @type {Animation | null} */
+let gliding = null;
+const radiusOf = (el) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+// FLIP from the previous box; radius counter-scaled, clip-path off meanwhile.
+const glide = (stage, from, fromRadius) => {
+    const to = stage.getBoundingClientRect();
+    if (!to.width || !to.height) return;
+    const sx = from.width / to.width;
+    const sy = from.height / to.height;
+    stage.style.clipPath = 'none';
+    stage.style.transformOrigin = '0 0';
+    const run = gliding = stage.animate([
+        { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${sx}, ${sy})`, borderRadius: `${fromRadius / sx}px / ${fromRadius / sy}px` },
+        { transform: 'none', borderRadius: `${radiusOf(stage)}px` },
+    ], { duration: GLIDE_MS, easing: getComputedStyle(document.documentElement).getPropertyValue('--ease').trim() });
+    // Late cancel event of a replaced glide must not clear the current one.
+    run.onfinish = run.oncancel = () => {
+        if (gliding !== run) return;
+        gliding = null;
+        stage.style.clipPath = stage.style.transformOrigin = '';
+    };
 };
 
 const paintPlay = () => {
@@ -98,13 +123,19 @@ P.dock = {
         if (P.dockMode === 'mini' && miniDismissed && route.name !== 'watch') return player.close();
         if (P.dockMode !== 'mini') miniDismissed = false;
         const el = P.stage();
-        if (P.dockMode !== 'mini') P.pip.exit();
+        const toMini = P.dockMode === 'mini';
+        const gliable = !el.hidden && el.classList.contains('mini') !== toMini && !drag && !motion.still();
+        const from = gliable ? el.getBoundingClientRect() : null;
+        const fromRadius = gliable ? radiusOf(el) : 0;
+        gliding?.cancel();
+        if (!toMini) P.pip.exit();
         paintVisible();
-        el.classList.toggle('mini', P.dockMode === 'mini');
-        if (P.tree) P.tree.skin.toggleAttribute('data-mini', P.dockMode === 'mini');
-        $$(MINI_CTRL).forEach((btn) => { btn.hidden = P.dockMode !== 'mini'; });
-        if (P.dockMode === 'mini') paintPlay();
+        el.classList.toggle('mini', toMini);
+        if (P.tree) P.tree.skin.toggleAttribute('data-mini', toMini);
+        $$(MINI_CTRL).forEach((btn) => { btn.hidden = !toMini; });
+        if (toMini) paintPlay();
         place();
+        if (from && !el.hidden) glide(el, from, fromRadius);
         if (P.dockMode === 'off') P.upNext.cancel();
         else P.upNext.sync();
     },
