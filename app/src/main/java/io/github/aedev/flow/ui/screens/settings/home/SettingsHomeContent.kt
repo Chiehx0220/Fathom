@@ -18,9 +18,9 @@ import io.github.aedev.flow.ui.components.shared.DeepFlowState
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
 import io.github.aedev.flow.ui.components.shared.FlowSwitchRow
 import io.github.aedev.flow.ui.components.shared.deepFlowStatus
-import io.github.aedev.flow.ui.screens.settings.LocalServerSettingsSection
 import io.github.aedev.flow.ui.screens.settings.index.DestinationIndex
 import io.github.aedev.flow.ui.screens.settings.index.HomeIndex
+import io.github.aedev.flow.ui.screens.settings.localserver.LocalServerSettingsSection
 
 @Immutable
 internal data class SettingsHomeState(

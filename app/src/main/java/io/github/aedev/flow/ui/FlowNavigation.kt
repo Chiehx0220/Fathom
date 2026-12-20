@@ -401,7 +401,7 @@ fun NavGraphBuilder.flowAppGraph(
     }
 
     page("donations") {
-        io.github.aedev.flow.ui.screens.settings.FathomDonationsScreen(
+        io.github.aedev.flow.ui.screens.settings.about.FathomDonationsScreen(
             onNavigateBack = { navController.popBackStack() },
         )
     }

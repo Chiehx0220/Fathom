@@ -1,4 +1,4 @@
-package io.github.aedev.flow.ui.screens.settings
+package io.github.aedev.flow.ui.screens.settings.localserver
 
 import android.content.Intent
 import androidx.compose.foundation.background

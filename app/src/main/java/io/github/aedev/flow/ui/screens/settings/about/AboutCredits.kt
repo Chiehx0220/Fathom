@@ -1,4 +1,4 @@
-package io.github.aedev.flow.ui.screens.settings
+package io.github.aedev.flow.ui.screens.settings.about
 
 import io.github.aedev.flow.R
 

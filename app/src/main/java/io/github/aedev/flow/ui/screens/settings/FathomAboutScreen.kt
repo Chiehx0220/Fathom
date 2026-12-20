@@ -46,6 +46,8 @@ import io.github.aedev.flow.ui.components.LauncherIconImage
 import io.github.aedev.flow.ui.components.settings.SettingsGroupScope
 import io.github.aedev.flow.ui.components.settings.SettingsPage
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
+import io.github.aedev.flow.ui.screens.settings.about.AboutLinks
+import io.github.aedev.flow.ui.screens.settings.about.CREDITS
 import io.github.aedev.flow.ui.screens.settings.about.DeviceInfoDialog
 import io.github.aedev.flow.ui.screens.settings.about.IconReddit
 
