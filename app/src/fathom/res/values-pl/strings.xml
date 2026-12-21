@@ -66,8 +66,6 @@
     <string name="taste_card_hint">Zobacz, jak widzi Cię Fathom</string>
     <string name="taste_reset_video_body">Fathom zapomina, czego dowiedział się z Twoich filmów i wyszukiwań. Historia, polubienia, playlisty i ukryte elementy pozostają, a Strona główna nadal z nich korzysta.</string>
     <string name="taste_reset_music_body">To usuwa to, czego Fathom nauczył się z Twojej muzyki i zaczyna od nowa. Twoje podsumowanie pozostaje.</string>
-    <string name="content_settings_shared_links_subtitle">Co robi film udostępniony Fathom</string>
-    <string name="taste_starter_searches_detail">%1$s. Używane, dopóki Fathom nie dowie się, co oglądasz.</string>
     <string name="recap_title">Podsumowanie Fathom</string>
     <string name="recap_total_time">Czas w Fathom</string>
     <string name="recap_empty_body">Fathom przechowuje te statystyki tylko na tym urządzeniu. Oglądaj i słuchaj przez chwilę, a one się wypełniają.</string>
@@ -90,6 +88,8 @@
     <string name="location_downloads_label">Pobrane / Fathom</string>
     <string name="location_movies_label">Filmy / Fathom</string>
     <string name="settings_music_folder_label">Muzyka / Fathom</string>
+    <string name="content_settings_shared_links_subtitle">Co robi film udostępniony Fathom</string>
+    <string name="taste_starter_searches_detail">%1$s. Używane, dopóki Fathom nie dowie się, co oglądasz.</string>
     <string name="music_service_disabled">Nie można odtwarzać muzyki. Usługa muzyczna Fathom jest wyłączona na tym urządzeniu.</string>
     <string name="deep_flow_long_press_hint">Naciśnij długo logo lub nazwę Fathom na stronie głównej, aby przełączyć Deep Flow</string>
     <string name="playback_background_restricted_subtitle">Twój telefon może się zatrzymać Fathom, gdy go przesuniesz. Kliknij, aby na to pozwolić.</string>

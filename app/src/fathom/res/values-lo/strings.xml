@@ -67,8 +67,6 @@
     <string name="taste_card_hint">ເບິ່ງວ່າ Fathom ເຫັນທ່ານແນວໃດ</string>
     <string name="taste_reset_video_body">Fathom ລືມສິ່ງທີ່ມັນຮຽນຮູ້ຈາກວິດີໂອ ແລະການຊອກຫາຂອງເຈົ້າ. ປະຫວັດ, ການມັກ, ລາຍການຫຼິ້ນ ແລະລາຍການທີ່ເຊື່ອງໄວ້ຈະຍັງຄົງຢູ່, ແລະ Home ຍັງໃຊ້ພວກມັນຢູ່.</string>
     <string name="taste_reset_music_body">ນີ້ຈະເປັນການລຶບລ້າງສິ່ງທີ່ Fathom ໄດ້ຮຽນຮູ້ຈາກດົນຕີຂອງເຈົ້າ ແລະເລີ່ມອີກຄັ້ງຈາກສູນ. ສະຫຼຸບຂອງທ່ານຍັງຄົງຢູ່.</string>
-    <string name="content_settings_shared_links_subtitle">ວິດີໂອທີ່ແບ່ງປັນກັບ Fathom ເຮັດຫຍັງ</string>
-    <string name="taste_starter_searches_detail">%1$s. ໃຊ້ຈົນກ່ວາ Fathom ຮຽນຮູ້ສິ່ງທີ່ທ່ານເບິ່ງ.</string>
     <string name="recap_title">Fathom ສະຫຼຸບ</string>
     <string name="recap_total_time">ເວລາໃນ Fathom</string>
     <string name="recap_empty_body">Fathom ຮັກສາສະຖິຕິເຫຼົ່ານີ້ຢູ່ໃນອຸປະກອນນີ້ເທົ່ານັ້ນ. ເບິ່ງແລະຟັງຊົ່ວຄາວແລະເຂົາເຈົ້າຕື່ມຂໍ້ມູນໃສ່ໃນ.</string>
@@ -91,6 +89,8 @@
     <string name="location_downloads_label">ດາວໂຫຼດ / Fathom</string>
     <string name="location_movies_label">ຮູບເງົາ / Fathom</string>
     <string name="settings_music_folder_label">ດົນຕີ / Fathom</string>
+    <string name="content_settings_shared_links_subtitle">ວິດີໂອທີ່ແບ່ງປັນກັບ Fathom ເຮັດຫຍັງ</string>
+    <string name="taste_starter_searches_detail">%1$s. ໃຊ້ຈົນກ່ວາ Fathom ຮຽນຮູ້ສິ່ງທີ່ທ່ານເບິ່ງ.</string>
     <string name="music_service_disabled">ດົນຕີບໍ່ສາມາດຫຼິ້ນໄດ້. ບໍລິການເພງຂອງ Fathom ປິດຢູ່ໃນອຸປະກອນນີ້.</string>
     <string name="deep_flow_long_press_hint">ກົດປຸ່ມ Fathom ຄ້າງໄວ້ ຫຼືຊື່ຢູ່ໜ້າຫຼັກເພື່ອປ່ຽນ Deep Flow</string>
     <string name="playback_background_restricted_subtitle">ໂທລະສັບຂອງທ່ານອາດຈະຢຸດ Fathom ເມື່ອທ່ານປັດມັນອອກໄປ. ແຕະເພື່ອອະນຸຍາດໃຫ້ມັນ.</string>

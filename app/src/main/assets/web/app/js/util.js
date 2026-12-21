@@ -119,7 +119,7 @@ const codesFor = (tag) => {
 const pickLang = () => {
     const tags = navigator.languages?.length ? navigator.languages : [navigator.language || 'en'];
     for (const tag of tags) {
-        const found = codesFor(tag).find((code) => STRINGS[code]);
+        const found = codesFor(tag).find((code) => Object.keys(STRINGS[code] || {}).length);
         if (found) return found;
     }
     return 'en';
@@ -131,9 +131,9 @@ const BASE = STRINGS.en || {};
 const BCP47 = lang.replace('_', '-');
 const fill = (text, values) => (values ? text.replace(/\{(\w+)\}/g, (all, name) => (name in values ? values[name] : all)) : text);
 
-const hasT = (key) => key in WORDS || key in BASE;
-// Key text with {name} substitution; missing: fallback, else key.
-export const t = (key, values, fallback) => fill(WORDS[key] ?? BASE[key] ?? fallback ?? key, values);
+const hasT = (key) => Boolean(WORDS[key]) || key in BASE;
+// Key text with {name} substitution; empty or missing: English, then fallback, else key.
+export const t = (key, values, fallback) => fill(WORDS[key] || BASE[key] || fallback || key, values);
 // Plural by CLDR category: key_one, key_other, ...; {count} filled.
 const plurals = new Intl.PluralRules(BCP47);
 export const tn = (key, n, values) => {

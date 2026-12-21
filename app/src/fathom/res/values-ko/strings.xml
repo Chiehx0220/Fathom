@@ -62,8 +62,6 @@
     <string name="taste_card_hint">Fathom가 당신을 어떻게 보는지 확인하세요</string>
     <string name="taste_reset_video_body">Fathom는 동영상과 검색을 통해 배운 내용을 잊어버립니다. 기록, 좋아요, 재생목록 및 숨겨진 항목은 유지되며 홈에서는 계속 사용됩니다.</string>
     <string name="taste_reset_music_body">Fathom가 음악에서 배운 내용을 지우고 0부터 다시 시작합니다. 요약은 그대로 유지됩니다.</string>
-    <string name="content_settings_shared_links_subtitle">Fathom에 공유된 비디오의 기능</string>
-    <string name="taste_starter_searches_detail">%1$s. Fathom가 사용자가 시청하는 내용을 학습할 때까지 사용됩니다.</string>
     <string name="recap_title">Fathom 요약</string>
     <string name="recap_total_time">Fathom의 시간</string>
     <string name="recap_empty_body">Fathom는 이 장치에서만 이러한 통계를 유지합니다. 잠시 동안 보고 들으면 채워집니다.</string>
@@ -86,6 +84,8 @@
     <string name="location_downloads_label">다운로드/Fathom</string>
     <string name="location_movies_label">영화/Fathom</string>
     <string name="settings_music_folder_label">음악 / Fathom</string>
+    <string name="content_settings_shared_links_subtitle">Fathom에 공유된 비디오의 기능</string>
+    <string name="taste_starter_searches_detail">%1$s. Fathom가 사용자가 시청하는 내용을 학습할 때까지 사용됩니다.</string>
     <string name="music_service_disabled">음악을 재생할 수 없습니다. 이 기기에서는 Fathom의 음악 서비스가 꺼져 있습니다.</string>
     <string name="deep_flow_long_press_hint">Deep Flow를 전환하려면 홈에서 Fathom 로고나 이름을 길게 누르세요.</string>
     <string name="playback_background_restricted_subtitle">휴대폰을 스와이프하면 Fathom가 중지될 수 있습니다. 허용하려면 탭하세요.</string>

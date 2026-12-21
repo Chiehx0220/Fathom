@@ -67,8 +67,6 @@
     <string name="taste_card_hint">Veja como Fathom o vê</string>
     <string name="taste_reset_video_body">Fathom esquece o que aprendeu com os seus vídeos e pesquisas. O histórico, os gostos, as playlists e os itens ocultos permanecem, e o Home ainda os utiliza.</string>
     <string name="taste_reset_music_body">Isto limpa o que Fathom aprendeu com a sua música e começa novamente do zero. A sua recapitulação fica.</string>
-    <string name="content_settings_shared_links_subtitle">O que faz um vídeo partilhado em Fathom</string>
-    <string name="taste_starter_searches_detail">%1$s. Utilizado até que o Fathom aprenda o que vê.</string>
     <string name="recap_title">Recapitulação Fathom</string>
     <string name="recap_total_time">Hora em Fathom</string>
     <string name="recap_empty_body">Fathom mantém estas estatísticas apenas neste dispositivo. Observe e ouça um pouco e eles preenchem.</string>
@@ -91,6 +89,8 @@
     <string name="location_downloads_label">Downloads/Fathom</string>
     <string name="location_movies_label">Filmes / Fathom</string>
     <string name="settings_music_folder_label">Música / Fathom</string>
+    <string name="content_settings_shared_links_subtitle">O que faz um vídeo partilhado em Fathom</string>
+    <string name="taste_starter_searches_detail">%1$s. Utilizado até que o Fathom aprenda o que vê.</string>
     <string name="music_service_disabled">A música não pode tocar. O serviço de música do Fathom está desativado neste dispositivo.</string>
     <string name="deep_flow_long_press_hint">Pressione longamente o logótipo ou o nome Fathom em Home para alternar Deep Flow</string>
     <string name="playback_background_restricted_subtitle">O seu telefone pode parar de Fathom quando o desliza. Toque para permitir.</string>

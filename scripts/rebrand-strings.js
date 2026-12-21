@@ -6,8 +6,9 @@
 //   node scripts/rebrand-strings.js --report  undecided "Flow" occurrences: exit 1
 //
 // Upstream strings.xml untouched (conflict-free merges); app/src/fathom/res overlay:
-//   fathom_strings.xml   hand-written, never regenerated
-//   strings.xml          generated, "Flow" → "Fathom"
+//   fathom_strings.xml        hand-written, Weblate-hosted
+//   fathom_brand_strings.xml  English only, outside Weblate (translations generated)
+//   strings.xml               generated, "Flow" → "Fathom"
 
 const fs = require('fs');
 const path = require('path');
@@ -16,6 +17,7 @@ const ROOT = path.join(__dirname, '..');
 const MAIN = path.join(ROOT, 'app/src/main/res');
 const FATHOM = path.join(ROOT, 'app/src/fathom/res');
 const HAND = 'fathom_strings.xml';
+const BRAND_HAND = 'fathom_brand_strings.xml';
 const GENERATED = 'strings.xml';
 
 // Translations upstream wrote with the app's name although the English text has none.
@@ -124,19 +126,20 @@ function render(entries) {
 }
 
 const english = parse(read(path.join(MAIN, 'values/strings.xml')));
-const fathomEnglish = parse(read(path.join(FATHOM, 'values', HAND)));
+const fathomEnglish = new Map([HAND, BRAND_HAND].flatMap((file) => [...parse(read(path.join(FATHOM, 'values', file)))]));
 const rebranded = new Set(EXTRA_KEYS);
 for (const [key, text] of fathomEnglish) {
   if (english.has(key) && hasBrand(english.get(key)) && !hasBrand(text)) rebranded.add(key);
 }
 
 const stale = [];
+const readOnly = process.argv.includes('--check') || process.argv.includes('--report');
 // Generated file: write, delete (null) or report under --check.
 function sync(target, next) {
   const current = fs.existsSync(target) ? read(target) : null;
   if (next === current) return;
   stale.push(path.relative(ROOT, target));
-  if (process.argv.includes('--check')) return;
+  if (readOnly) return;
   if (next === null) fs.unlinkSync(target);
   else {
     fs.mkdirSync(path.dirname(target), { recursive: true });
@@ -167,7 +170,7 @@ if (process.argv.includes('--check') && stale.length) {
   console.error(`Out of date, run node scripts/rebrand-strings.js:\n  ${stale.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`${rebranded.size} keys rebranded across ${locales.length} locales, ${stale.length} files ${process.argv.includes('--check') ? 'stale' : 'updated'}.`);
+console.log(`${rebranded.size} keys rebranded across ${locales.length} locales, ${stale.length} files ${readOnly ? 'stale' : 'updated'}.`);
 
 if (process.argv.includes('--report')) {
   const decided = (key) => rebranded.has(key) || fathomEnglish.has(key) || KEEP_KEYS.has(key);

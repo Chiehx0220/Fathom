@@ -67,8 +67,6 @@
     <string name="taste_card_hint">ببینید Fathom شما را چگونه می بیند</string>
     <string name="taste_reset_video_body">Fathom آنچه را که از ویدیوها و جستجوهای شما آموخته را فراموش می کند. تاریخچه، لایکها، فهرستهای پخش و موارد پنهان باقی میمانند و Home همچنان از آنها استفاده میکند.</string>
     <string name="taste_reset_music_body">این کار آنچه را که Fathom از موسیقی شما آموخته پاک می کند و دوباره از صفر شروع می شود. خلاصه شما می ماند.</string>
-    <string name="content_settings_shared_links_subtitle">کاری که یک ویدیو به اشتراک گذاشته شده با Fathom انجام می دهد</string>
-    <string name="taste_starter_searches_detail">%1$s. تا زمانی که Fathom آنچه را که تماشا میکنید یاد نگیرد، استفاده میشود.</string>
     <string name="recap_title">Fathom خلاصه</string>
     <string name="recap_total_time">زمان در Fathom</string>
     <string name="recap_empty_body">Fathom این آمار را فقط در این دستگاه نگه می دارد. مدتی تماشا و گوش کن و آنها پر می کنند.</string>
@@ -91,6 +89,8 @@
     <string name="location_downloads_label">دانلودها / Fathom</string>
     <string name="location_movies_label">فیلمها / Fathom</string>
     <string name="settings_music_folder_label">موسیقی / Fathom</string>
+    <string name="content_settings_shared_links_subtitle">کاری که یک ویدیو به اشتراک گذاشته شده با Fathom انجام می دهد</string>
+    <string name="taste_starter_searches_detail">%1$s. تا زمانی که Fathom آنچه را که تماشا میکنید یاد نگیرد، استفاده میشود.</string>
     <string name="music_service_disabled">موسیقی نمی تواند پخش شود. سرویس موسیقی Fathom در این دستگاه خاموش است.</string>
     <string name="deep_flow_long_press_hint">برای تعویض Deep Flow، لوگو یا نام Fathom را در صفحه اصلی فشار دهید</string>
     <string name="playback_background_restricted_subtitle">تلفن شما ممکن است وقتی Fathom را کنار میکشید متوقف شود. برای اجازه دادن به آن ضربه بزنید.</string>

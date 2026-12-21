@@ -67,8 +67,6 @@
     <string name="taste_card_hint">ਦੇਖੋ ਕਿ Fathom ਤੁਹਾਨੂੰ ਕਿਵੇਂ ਦੇਖਦਾ ਹੈ</string>
     <string name="taste_reset_video_body">Fathom ਭੁੱਲ ਜਾਂਦਾ ਹੈ ਕਿ ਇਸ ਨੇ ਤੁਹਾਡੇ ਵੀਡੀਓ ਅਤੇ ਖੋਜਾਂ ਤੋਂ ਕੀ ਸਿੱਖਿਆ ਹੈ। ਇਤਿਹਾਸ, ਪਸੰਦਾਂ, ਪਲੇਲਿਸਟਾਂ ਅਤੇ ਲੁਕੀਆਂ ਹੋਈਆਂ ਆਈਟਮਾਂ ਰਹਿੰਦੀਆਂ ਹਨ, ਅਤੇ ਹੋਮ ਅਜੇ ਵੀ ਉਹਨਾਂ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ।</string>
     <string name="taste_reset_music_body">ਇਹ ਸਾਫ਼ ਕਰਦਾ ਹੈ ਕਿ Fathom ਨੇ ਤੁਹਾਡੇ ਸੰਗੀਤ ਤੋਂ ਕੀ ਸਿੱਖਿਆ ਹੈ ਅਤੇ ਜ਼ੀਰੋ ਤੋਂ ਦੁਬਾਰਾ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ। ਤੁਹਾਡਾ ਰੀਕੈਪ ਰਹਿੰਦਾ ਹੈ।</string>
-    <string name="content_settings_shared_links_subtitle">Fathom ਨਾਲ ਸਾਂਝਾ ਕੀਤਾ ਗਿਆ ਵੀਡੀਓ ਕੀ ਕਰਦਾ ਹੈ</string>
-    <string name="taste_starter_searches_detail">%1$s। ਉਦੋਂ ਤੱਕ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ ਜਦੋਂ ਤੱਕ Fathom ਇਹ ਨਹੀਂ ਸਿੱਖਦਾ ਕਿ ਤੁਸੀਂ ਕੀ ਦੇਖਦੇ ਹੋ।</string>
     <string name="recap_title">Fathom ਰੀਕੈਪ</string>
     <string name="recap_total_time">Fathom ਵਿੱਚ ਸਮਾਂ</string>
     <string name="recap_empty_body">Fathom ਇਹਨਾਂ ਅੰਕੜਿਆਂ ਨੂੰ ਸਿਰਫ਼ ਇਸ ਡੀਵਾਈਸ \'ਤੇ ਰੱਖਦਾ ਹੈ। ਕੁਝ ਸਮੇਂ ਲਈ ਦੇਖੋ ਅਤੇ ਸੁਣੋ ਅਤੇ ਉਹ ਭਰ ਜਾਂਦੇ ਹਨ.</string>
@@ -91,6 +89,8 @@
     <string name="location_downloads_label">ਡਾਊਨਲੋਡਸ / Fathom</string>
     <string name="location_movies_label">ਮੂਵੀਜ਼ / Fathom</string>
     <string name="settings_music_folder_label">ਸੰਗੀਤ / Fathom</string>
+    <string name="content_settings_shared_links_subtitle">Fathom ਨਾਲ ਸਾਂਝਾ ਕੀਤਾ ਗਿਆ ਵੀਡੀਓ ਕੀ ਕਰਦਾ ਹੈ</string>
+    <string name="taste_starter_searches_detail">%1$s। ਉਦੋਂ ਤੱਕ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ ਜਦੋਂ ਤੱਕ Fathom ਇਹ ਨਹੀਂ ਸਿੱਖਦਾ ਕਿ ਤੁਸੀਂ ਕੀ ਦੇਖਦੇ ਹੋ।</string>
     <string name="music_service_disabled">ਸੰਗੀਤ ਨਹੀਂ ਚੱਲ ਸਕਦਾ। Fathom ਦੀ ਸੰਗੀਤ ਸੇਵਾ ਇਸ ਡਿਵਾਈਸ \'ਤੇ ਬੰਦ ਹੈ।</string>
     <string name="deep_flow_long_press_hint">ਡੀਪ Fathom ਨੂੰ ਬਦਲਣ ਲਈ ਹੋਮ \'ਤੇ Fathom ਲੋਗੋ ਜਾਂ ਨਾਮ ਨੂੰ ਦੇਰ ਤੱਕ ਦਬਾਓ</string>
     <string name="playback_background_restricted_subtitle">ਜਦੋਂ ਤੁਸੀਂ ਇਸਨੂੰ ਸਵਾਈਪ ਕਰਦੇ ਹੋ ਤਾਂ ਤੁਹਾਡਾ ਫ਼ੋਨ Fathom ਬੰਦ ਕਰ ਸਕਦਾ ਹੈ। ਇਸਨੂੰ ਇਜਾਜ਼ਤ ਦੇਣ ਲਈ ਟੈਪ ਕਰੋ।</string>

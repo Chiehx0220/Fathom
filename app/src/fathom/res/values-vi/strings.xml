@@ -64,8 +64,6 @@
     <string name="taste_card_hint">Xem Fathom nhìn bạn như thế nào</string>
     <string name="taste_reset_video_body">Fathom quên những gì đã học từ video và tìm kiếm của bạn. Lịch sử, lượt thích, danh sách phát và mục bị ẩn vẫn được giữ, và Trang chủ vẫn dùng chúng.</string>
     <string name="taste_reset_music_body">Thao tác này xóa những gì Fathom đã học từ nhạc của bạn và bắt đầu lại từ đầu. Bản tổng kết của bạn vẫn được giữ.</string>
-    <string name="content_settings_shared_links_subtitle">Điều gì xảy ra khi video được chia sẻ đến Fathom</string>
-    <string name="taste_starter_searches_detail">%1$s. Được dùng cho đến khi Fathom học được nội dung bạn xem.</string>
     <string name="recap_title">Tổng kết Fathom</string>
     <string name="recap_total_time">Thời gian trong Fathom</string>
     <string name="recap_empty_body">Fathom chỉ lưu các số liệu này trên thiết bị này. Hãy xem và nghe một lúc, chúng sẽ được điền vào.</string>
@@ -88,6 +86,8 @@
     <string name="location_downloads_label">Downloads / Fathom</string>
     <string name="location_movies_label">Movies / Fathom</string>
     <string name="settings_music_folder_label">Nhạc / Fathom</string>
+    <string name="content_settings_shared_links_subtitle">Điều gì xảy ra khi video được chia sẻ đến Fathom</string>
+    <string name="taste_starter_searches_detail">%1$s. Được dùng cho đến khi Fathom học được nội dung bạn xem.</string>
     <string name="music_service_disabled">Không thể phát nhạc. Dịch vụ nhạc của Fathom đã bị tắt trên thiết bị này.</string>
     <string name="deep_flow_long_press_hint">Nhấn giữ logo hoặc tên Fathom trên Trang chủ để bật/tắt Deep Flow</string>
     <string name="playback_background_restricted_subtitle">Điện thoại có thể dừng Fathom khi bạn vuốt ứng dụng đi. Nhấn để cho phép.</string>

@@ -67,8 +67,6 @@
     <string name="taste_card_hint">睇下 Fathom 點睇你</string>
     <string name="taste_reset_video_body">Fathom 唔記得咗佢喺你嘅影片同搜尋入面學到啲咩。記錄、讚好、播放清單同隱藏項目會保留，而 Home 仍然會用佢哋。</string>
     <string name="taste_reset_music_body">噉樣就清除咗 Fathom 喺你嘅音樂入面學到嘅嘢，然後由零開始。你嘅總結會留低。</string>
-    <string name="content_settings_shared_links_subtitle">分享畀 Fathom 嘅影片有咩作用</string>
-    <string name="taste_starter_searches_detail">%1$s 。用到 Fathom 學識你睇嘅嘢。</string>
     <string name="recap_title">Fathom 總結</string>
     <string name="recap_total_time">喺 Fathom 嘅時間</string>
     <string name="recap_empty_body">Fathom 只會喺呢部裝置上面保留呢啲統計資料。睇同聽一陣，佢哋就會填補。</string>
@@ -91,6 +89,8 @@
     <string name="location_downloads_label">Download/Fathom</string>
     <string name="location_movies_label">電影 / Fathom</string>
     <string name="settings_music_folder_label">Music/Fathom</string>
+    <string name="content_settings_shared_links_subtitle">分享畀 Fathom 嘅影片有咩作用</string>
+    <string name="taste_starter_searches_detail">%1$s 。用到 Fathom 學識你睇嘅嘢。</string>
     <string name="music_service_disabled">音樂播唔到。呢部裝置閂咗 Fathom 嘅音樂服務。</string>
     <string name="deep_flow_long_press_hint">長按主頁上嘅 Fathom 標誌或者名稱，就可以切換深 Fathom</string>
     <string name="playback_background_restricted_subtitle">當你滑動手機嗰陣，你部手機可能會停止 Fathom 。㩒一下就可以允許。</string>

@@ -1,18 +1,18 @@
 #!/usr/bin/env node
-// One entry for every check; local runs, sync-upstream.js and CI run the same steps.
+// Single entry: local, sync-upstream.js, CI.
 //
 //   node scripts/check.js                  web, strings, fork
 //   node scripts/check.js web fork         chosen groups
 //   node scripts/check.js --full           plus kotlin (ktlint, foss compile, unit tests)
 //   node scripts/check.js --keep-going     run every step, fail at the end
-//   node scripts/check.js --serial         one step at a time (always under CI: parallelism there is across jobs)
+//   node scripts/check.js --serial         one step at a time (always under CI)
 //
 // web      string keys, ESLint, DOM tests, types
-// strings  rebranded overlay current, no undecided "Flow"
+// strings  locale parity, rebranded overlay current, no undecided "Flow"
 // fork     upstream-edit budget, FORK-DIFF.md current
 // kotlin   formatting, compile, unit tests (one Gradle run)
 // device   phone web server smoke check over adb (named only, never default)
-// Steps inside a group run in parallel locally, in order under CI; output is shown only for a failing step.
+// Steps in a group: parallel locally, serial under CI; output only for a failing step.
 
 const fs = require('fs');
 const path = require('path');
@@ -40,6 +40,7 @@ const GROUPS = {
     ['web types', tsc],
   ],
   strings: () => [
+    ['locale parity', node('scripts/check-locales.js')],
     ['rebrand overlay current', node('scripts/rebrand-strings.js', '--check')],
     ['rebrand undecided', node('scripts/rebrand-strings.js', '--report')],
   ],

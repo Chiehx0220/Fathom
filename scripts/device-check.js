@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Smoke check of the phone web server over adb; the part tests cannot cover (real database, real engine).
+// Phone web server smoke check over adb: real database, real engine.
 //
 //   node scripts/device-check.js                 debug package on the only attached device
 //   node scripts/device-check.js --package <id>  other package
 //
-// Prerequisite: app installed (adb install -r keeps the database: upgrade path) and the in-app web server on.
+// Prerequisite: app installed (adb install -r), in-app web server on.
 // Exit: 0 pass, 1 check failed, 3 no device or server.
 
 const { spawnSync } = require('child_process');

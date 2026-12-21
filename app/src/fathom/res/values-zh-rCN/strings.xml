@@ -66,8 +66,6 @@
     <string name="taste_card_hint">查看 Fathom 如何理解你的偏好</string>
     <string name="taste_reset_video_body">Fathom 会清除从视频和搜索中学到的偏好。历史记录、点赞、播放列表和隐藏项目会保留，首页也会继续参考这些数据。</string>
     <string name="taste_reset_music_body">这会清除 Fathom 学到的音乐偏好，重新开始学习。你的回顾记录会保留。</string>
-    <string name="content_settings_shared_links_subtitle">设置将视频分享到 Fathom 时的操作</string>
-    <string name="taste_starter_searches_detail">%1$s。Fathom 了解你的观看偏好之前，会使用这些搜索词。</string>
     <string name="recap_title">Fathom 回顾</string>
     <string name="recap_total_time">使用 Fathom 的时长</string>
     <string name="recap_story_intro">你在 Fathom 的 %1$s</string>
@@ -78,7 +76,6 @@
     <string name="playlist_import_not_a_playlist">此文件并非 Fathom 播放列表</string>
     <string name="scrobbling_import_offer_body">Fathom 会将你过去一年最常听的 20 位艺人加入收藏。你之后可以随时移除。</string>
     <string name="discord_presence_playing_fallback">正在 Fathom 中播放</string>
-    <string name="player_frame_saved">画面已保存至 Pictures/Fathom</string>
     <string name="export_watch_history_desc">导出为 YouTube-历史记录 JSON（导入到 LibreTube 和 Fathom）</string>
     <string name="whats_new_in_flow">Fathom 的新功能</string>
     <string name="cache_size_applies_on_restart">下次启动 Fathom 时生效。</string>
@@ -90,6 +87,16 @@
     <string name="location_downloads_label">下载 / Fathom</string>
     <string name="location_movies_label">电影 / Fathom</string>
     <string name="settings_music_folder_label">Music / Fathom</string>
+    <string name="linked_error_restore_unfinished">恢复尚未完成。Fathom 会在下次同步时完成恢复。</string>
+    <string name="crossfade_pause_desc">直到 Fathom 重启</string>
+    <string name="app_lock_summary">打开 Fathom 时验证手机解锁方式</string>
+    <string name="app_lock_footer">Fathom 锁定时，音乐、媒体控件和画中画仍可正常使用。</string>
+    <string name="app_lock_after_description">设置 Fathom 离开屏幕后多久需要重新解锁</string>
+    <string name="app_lock_prompt_title">解锁 Fathom</string>
+    <string name="app_lock_screen_title">Fathom 已锁定</string>
+    <string name="content_settings_shared_links_subtitle">设置将视频分享到 Fathom 时的操作</string>
+    <string name="taste_starter_searches_detail">%1$s。Fathom 了解你的观看偏好之前，会使用这些搜索词。</string>
+    <string name="player_frame_saved">画面已保存至 Pictures/Fathom</string>
     <string name="music_service_disabled">无法播放音乐。此设备上的 Fathom 音乐服务已关闭。</string>
     <string name="deep_flow_long_press_hint">长按首页的 Fathom 标志或名称可切换 Deep Flow</string>
     <string name="playback_background_restricted_subtitle">从最近使用的应用中划掉 Fathom 时，手机可能会停止播放。点按允许后台播放。</string>
@@ -101,13 +108,6 @@
     <string name="linked_profile_switch_body">只能为当前个人资料开启同步。Fathom 会先切换到该资料并重启，请在重启后开启同步。</string>
     <string name="buffer_cache_size_link_summary">设置 Fathom 在磁盘上保留的视频和音乐大小</string>
     <string name="linked_replace_words_body">Fathom 会为你的设备生成新恢复词和加密密钥。旧恢复词将失效，无法恢复同步组，也无法读取今后同步的数据。新恢复词出现时请记下来。</string>
-    <string name="linked_error_restore_unfinished">恢复尚未完成。Fathom 会在下次同步时完成恢复。</string>
-    <string name="crossfade_pause_desc">直到 Fathom 重启</string>
-    <string name="app_lock_summary">打开 Fathom 时验证手机解锁方式</string>
-    <string name="app_lock_footer">Fathom 锁定时，音乐、媒体控件和画中画仍可正常使用。</string>
-    <string name="app_lock_after_description">设置 Fathom 离开屏幕后多久需要重新解锁</string>
-    <string name="app_lock_prompt_title">解锁 Fathom</string>
-    <string name="app_lock_screen_title">Fathom 已锁定</string>
     <string name="downloads_folder_lost_body">Fathom 无法访问你选的下载文件夹，重新安装后可能会出现这种情况。请重新选择该文件夹，以找回之前的下载并继续保存到这里。</string>
     <string name="export_playlists_desc">将播放列表、「稍后观看」、点赞和已保存的 Shorts 放入同一个可供 Fathom 导入的文件</string>
     <string name="translation_server_dialog_body">Fathom 会将你选择翻译的文字发送到此服务器。Fathom 没有自建翻译服务器。</string>

@@ -5,7 +5,7 @@
 //   node scripts/sync-upstream.js --continue  post-merge steps after a conflict was resolved and committed
 //   node scripts/sync-upstream.js --full      post-merge steps plus ktlint, compile, unit tests (check.js --full)
 //
-// Order matters: the budget is measured only after the merge commit exists, and the doc after the budget.
+// Order: merge commit, budget, doc.
 
 const path = require('path');
 const { spawnSync } = require('child_process');
@@ -13,6 +13,7 @@ const { spawnSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const UPSTREAM = require('./fork.json').upstream;
 const OVERLAY = 'app/src/fathom/res';
+const WEB_STRINGS = 'app/src/main/assets/web/app/strings';
 const DOC = 'FORK-DIFF.md';
 const args = process.argv.slice(2);
 
@@ -27,7 +28,7 @@ const step = (name, ok) => {
   console.log(`${ok ? 'OK  ' : 'FAIL'} ${name}`);
   if (!ok) process.exit(1);
 };
-// Only the generated paths are staged: a dirty tree elsewhere never lands in a generated-output commit.
+// Staged paths: generated output only.
 const commit = (paths, subject, ...bullets) => {
   git('add', '--', ...paths);
   step(subject, git('commit', '-q', '-m', subject, '-m', bullets.map((b) => `- ${b}`).join('\n'), '--', ...paths).ok);
@@ -54,6 +55,8 @@ const sync = () => {
 };
 
 const after = () => {
+  step('locale files', node('scripts/check-locales.js', '--write').ok);
+  if (dirty(OVERLAY, WEB_STRINGS)) commit([OVERLAY, WEB_STRINGS], 'chore(i18n): language files for new upstream languages', 'check-locales.js --write: empty Android and web files');
   step('rebrand strings', node('scripts/rebrand-strings.js').ok);
   if (dirty(OVERLAY)) commit([OVERLAY], 'chore(i18n): regenerate Fathom string overlay', 'rebrand-strings.js output for the merged upstream strings');
   step('rebrand strings current', node('scripts/rebrand-strings.js', '--check').ok);

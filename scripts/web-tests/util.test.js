@@ -41,6 +41,11 @@ test('t fills placeholders and falls back to English, then to the key', () => {
   assert.strictEqual(t('hello', { other: 1 }), '哈囉 {name}');
 });
 
+test('t treats an empty translation as missing', () => {
+  const { t } = ft(['de'], { en: { hello: 'Hello' }, de: { hello: '' } });
+  assert.strictEqual(t('hello'), 'Hello');
+});
+
 test('tn picks the plural form and fills count', () => {
   const { tn } = ft();
   assert.strictEqual(tn('item', 1), '1 item');
@@ -55,6 +60,7 @@ test('language comes from the first browser language the strings cover', () => {
   assert.strictEqual(ft(['pt-PT']).lang, 'pt');
   assert.strictEqual(ft(['xx', 'zh-TW']).lang, 'zh_Hant');
   assert.strictEqual(ft(['xx']).lang, 'en');
+  assert.strictEqual(ft(['de'], { en: { hello: 'Hello' }, de: {} }).lang, 'en');
 });
 
 test('count and views leave out unknown counts', () => {

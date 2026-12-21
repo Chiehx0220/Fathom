@@ -67,8 +67,6 @@
     <string name="taste_card_hint">Fathom があなたをどのように見ているかを確認してください</string>
     <string name="taste_reset_video_body">Fathom は動画や検索から学んだことを忘れてしまいます。履歴、高評価、再生リスト、非表示のアイテムは残り、ホームでは引き続き使用されます。</string>
     <string name="taste_reset_music_body">これにより、Fathom が音楽から学んだ内容がクリアされ、再びゼロから始まります。あなたのハイライトは残ります。</string>
-    <string name="content_settings_shared_links_subtitle">Fathom に共有された動画の動作</string>
-    <string name="taste_starter_searches_detail">%1$s。 Fathom が視聴内容を学習するまで使用されます。</string>
     <string name="recap_title">Fathom ハイライト</string>
     <string name="recap_total_time">Fathomの時間</string>
     <string name="recap_empty_body">Fathom は、これらの統計をこのデバイス上でのみ保持します。しばらく見たり聞いたりすると、さらに表示されます。</string>
@@ -91,6 +89,8 @@
     <string name="location_downloads_label">ダウンロード / Fathom</string>
     <string name="location_movies_label">映画 / Fathom</string>
     <string name="settings_music_folder_label">音楽 / Fathom</string>
+    <string name="content_settings_shared_links_subtitle">Fathom に共有された動画の動作</string>
+    <string name="taste_starter_searches_detail">%1$s。 Fathom が視聴内容を学習するまで使用されます。</string>
     <string name="music_service_disabled">音楽が再生できません。このデバイスでは Fathom の音楽サービスがオフになっています。</string>
     <string name="deep_flow_long_press_hint">ホーム上の Fathom ロゴまたは名前を長押しして Deep Flow を切り替えます</string>
     <string name="playback_background_restricted_subtitle">携帯電話をスワイプすると Fathom が停止する場合があります。タップして許可します。</string>

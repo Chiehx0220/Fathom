@@ -67,8 +67,6 @@
     <string name="taste_card_hint">Nézze meg, hogyan lát Önt az Fathom</string>
     <string name="taste_reset_video_body">Az Fathom elfelejti, hogy mit tanult a videóidból és a keresésekből. Az előzmények, a tetszésnyilvánítások, a lejátszási listák és a rejtett elemek megmaradnak, és a Home továbbra is használja őket.</string>
     <string name="taste_reset_music_body">Ezzel törli azt, amit az Fathom tanult meg a zenéjéből, és újra a nulláról indul. Az összefoglalója megmarad.</string>
-    <string name="content_settings_shared_links_subtitle">Mit csinál az Fathom oldalon megosztott videó</string>
-    <string name="taste_starter_searches_detail">%1$s. Addig használható, amíg az Fathom meg nem tanulja, hogy mit néz.</string>
     <string name="recap_title">Fathom Összefoglaló</string>
     <string name="recap_total_time">Idő: Fathom</string>
     <string name="recap_empty_body">Az Fathom ezeket a statisztikákat csak ezen az eszközön tárolja. Nézz és hallgass egy darabig, és betelnek.</string>
@@ -91,6 +89,8 @@
     <string name="location_downloads_label">Letöltések / Fathom</string>
     <string name="location_movies_label">Filmek / Fathom</string>
     <string name="settings_music_folder_label">Zene / Fathom</string>
+    <string name="content_settings_shared_links_subtitle">Mit csinál az Fathom oldalon megosztott videó</string>
+    <string name="taste_starter_searches_detail">%1$s. Addig használható, amíg az Fathom meg nem tanulja, hogy mit néz.</string>
     <string name="music_service_disabled">A zene nem játszható le. Az Fathom zeneszolgáltatása ki van kapcsolva ezen az eszközön.</string>
     <string name="deep_flow_long_press_hint">Nyomja meg hosszan az Fathom logót vagy nevet a Kezdőlapon a Deep Flow váltáshoz</string>
     <string name="playback_background_restricted_subtitle">Előfordulhat, hogy telefonja leállítja az Fathom funkciót, ha elcsúsztatja. Érintse meg az engedélyezéshez.</string>

@@ -65,8 +65,6 @@
     <string name="taste_card_hint">Lihat cara Fathom melihat Anda</string>
     <string name="taste_reset_video_body">Fathom melupakan hal yang dipelajarinya dari video dan penelusuran Anda. Riwayat, suka, playlist, dan item tersembunyi tetap tersimpan dan masih digunakan oleh Beranda.</string>
     <string name="taste_reset_music_body">Tindakan ini menghapus data yang dipelajari Fathom dari musik Anda dan memulai kembali dari nol. Rekap Anda tetap ada.</string>
-    <string name="content_settings_shared_links_subtitle">Tindakan untuk video yang dibagikan ke Fathom</string>
-    <string name="taste_starter_searches_detail">%1$s. Digunakan hingga Fathom mempelajari tontonan Anda.</string>
     <string name="recap_title">Rekap Fathom</string>
     <string name="recap_total_time">Waktu di Fathom</string>
     <string name="recap_empty_body">Fathom menyimpan statistik ini hanya di perangkat ini. Tonton dan dengarkan selama beberapa waktu, lalu statistik akan terisi.</string>
@@ -89,6 +87,15 @@
     <string name="location_downloads_label">Unduhan / Fathom</string>
     <string name="location_movies_label">Film / Fathom</string>
     <string name="settings_music_folder_label">Musik / Fathom</string>
+    <string name="linked_error_restore_unfinished">Pemulihan belum selesai. Fathom akan menyelesaikannya pada sinkronisasi berikutnya.</string>
+    <string name="crossfade_pause_desc">Hingga Fathom dimulai ulang</string>
+    <string name="app_lock_summary">Minta autentikasi pembuka kunci ponsel untuk membuka Fathom</string>
+    <string name="app_lock_footer">Musik, kontrol media, dan picture-in-picture tetap berfungsi saat Fathom terkunci.</string>
+    <string name="app_lock_after_description">Durasi Fathom dapat berada di luar layar sebelum meminta autentikasi kembali</string>
+    <string name="app_lock_prompt_title">Buka kunci Fathom</string>
+    <string name="app_lock_screen_title">Fathom terkunci</string>
+    <string name="content_settings_shared_links_subtitle">Tindakan untuk video yang dibagikan ke Fathom</string>
+    <string name="taste_starter_searches_detail">%1$s. Digunakan hingga Fathom mempelajari tontonan Anda.</string>
     <string name="music_service_disabled">Musik tidak dapat diputar. Layanan musik Fathom dinonaktifkan di perangkat ini.</string>
     <string name="deep_flow_long_press_hint">Tekan lama logo atau nama Fathom di Beranda untuk mengaktifkan atau menonaktifkan Deep Flow</string>
     <string name="playback_background_restricted_subtitle">Ponsel Anda mungkin menghentikan Fathom saat Anda menggesernya dari daftar aplikasi terbaru. Ketuk untuk mengizinkan aktivitas latar belakang.</string>
@@ -100,11 +107,4 @@
     <string name="linked_profile_switch_body">Hanya profil yang sedang digunakan yang dapat memulai sinkronisasi, sehingga Fathom akan dimulai ulang dengan profil tersebut terlebih dahulu. Setelah itu, aktifkan sinkronisasi di profil tersebut.</string>
     <string name="buffer_cache_size_link_summary">Jumlah video dan musik yang disimpan Fathom di disk</string>
     <string name="linked_replace_words_body">Fathom membuat kata pemulihan dan kunci enkripsi baru untuk perangkat Anda. Kata pemulihan lama tidak lagi berfungsi: kata tersebut tidak dapat memulihkan grup ini atau membaca data yang disinkronkan mulai sekarang. Catat kata pemulihan baru saat ditampilkan.</string>
-    <string name="linked_error_restore_unfinished">Pemulihan belum selesai. Fathom akan menyelesaikannya pada sinkronisasi berikutnya.</string>
-    <string name="crossfade_pause_desc">Hingga Fathom dimulai ulang</string>
-    <string name="app_lock_summary">Minta autentikasi pembuka kunci ponsel untuk membuka Fathom</string>
-    <string name="app_lock_footer">Musik, kontrol media, dan picture-in-picture tetap berfungsi saat Fathom terkunci.</string>
-    <string name="app_lock_after_description">Durasi Fathom dapat berada di luar layar sebelum meminta autentikasi kembali</string>
-    <string name="app_lock_prompt_title">Buka kunci Fathom</string>
-    <string name="app_lock_screen_title">Fathom terkunci</string>
 </resources>

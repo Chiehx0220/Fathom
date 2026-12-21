@@ -55,6 +55,7 @@ for (const key of Object.keys(base)) {
 for (const [code, words] of Object.entries(languages)) {
   if (code === 'en') continue;
   for (const [key, text] of Object.entries(words)) {
+    if (text === '') { problems.push(`${code}: "${key}" is empty, leave it out instead`); continue; }
     if (!(key in base) && !keysOfBase.has(plural(key))) { problems.push(`${code}: "${key}" is not in en.json`); continue; }
     const model = key in base ? base[key] : base[`${plural(key)}_other`] || base[`${plural(key)}_one`];
     if (values(text) !== values(model)) problems.push(`${code}: "${key}" has {${values(text)}}, en.json has {${values(model)}}`);

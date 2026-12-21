@@ -67,8 +67,6 @@
     <string name="taste_card_hint">Wali amek i k-id-iwala Fathom</string>
     <string name="taste_reset_video_body">Fathom yettu ayen i d-yeslem seg yimyagen-ik d tiferkiwin-ik. Amzruy, iḥemmlen, isekkilen d tɣawsiwin yeffer qqimen, yerna Home mazal-it tt-yesseqdec.</string>
     <string name="taste_reset_music_body">D aya i d-yessufɣen ayen i d-yeslemmed Fathom seg ccna-k, dɣa yebda-d seg zzeru. Ad teqqim usegzaw-im.</string>
-    <string name="content_settings_shared_links_subtitle">Ayen i yebḍan tavidyut i Fathom</string>
-    <string name="taste_starter_searches_detail">%1$s. Yesseqdac alamma Fathom yelmed ayen i tettwaliḍ.</string>
     <string name="recap_title">Agzul n Fathom</string>
     <string name="recap_total_time">Akud deg Fathom</string>
     <string name="recap_empty_body">Fathom yettḥerrez ismaḍan-a kan deg uselkim-a. Ttmuqleḍ, tesliḍ kra n lweqt, ad d-rren.</string>
@@ -91,6 +89,8 @@
     <string name="location_downloads_label">Iberdanen / Fathom</string>
     <string name="location_movies_label">Isura / Fathom</string>
     <string name="settings_music_folder_label">Aẓawan / Fathom</string>
+    <string name="content_settings_shared_links_subtitle">Ayen i yebḍan tavidyut i Fathom</string>
+    <string name="taste_starter_searches_detail">%1$s. Yesseqdac alamma Fathom yelmed ayen i tettwaliḍ.</string>
     <string name="music_service_disabled">Ur tezmir ara ad t-tessurar ccna. Sseḥbes-d uselmed n tmaziɣt n Fathom deg uselkim-a.</string>
     <string name="deep_flow_long_press_hint">Sεeddaḍ-d tagga neɣ isem n Fathom deg uxxam akken ad tεeddiḍ ɣer Deep Flow</string>
     <string name="playback_background_restricted_subtitle">Ad yeqqel tilifun-ik Fathom mi ara t-id-tessersem. Tessneḍ akken ad t-tεeǧǧeḍ.</string>
