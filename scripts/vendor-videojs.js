@@ -12,7 +12,7 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const VERSION = process.argv[2] || '10.9.0';
+const VERSION = process.argv[2] || '10.10.0';
 const ROOT = path.join(__dirname, '..');
 const DEST = path.join(ROOT, 'app/src/main/assets/web/vendor/videojs');
 
