@@ -3,7 +3,7 @@
 Generated from the diff to the last upstream commit this branch contains. Regenerate it after a merge with:
 
 ```
-node scripts/fork-diff.js > FORK-DIFF.md
+node scripts/fork-diff.js --write
 ```
 
 The rows that matter for a merge are **modified upstream files** (upstream has the file, we changed lines
@@ -11,7 +11,9 @@ in it). **New files** never conflict; they are ours alone.
 
 ## Merging upstream
 
-1. `git fetch upstream` and merge often - small merges conflict less than one big one.
+1. `node scripts/sync-upstream.js` fetches, merges and runs the post-merge steps in order (`--continue` after a
+   resolved conflict, `--full` adds ktlint, compile and unit tests). Merge often - small merges conflict less
+   than one big one. The upstream address is `scripts/fork.json`, read by the script and by CI.
 2. `git config rerere.enabled true` is set in this clone: a conflict resolved once is resolved the same
    way next time.
 3. After a merge, compile (`gradlew.bat compileGithubNightlyKotlin`). The likely breakage is in the
@@ -37,7 +39,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **106** (878 changed lines). New files: **339**.
+- Modified upstream files: **106** (878 changed lines). New files: **341**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
@@ -74,11 +76,11 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | utils/ThumbnailUrlResolver.kt | 6 | 4 |
 | data/local/WatchHistoryJson.kt | 2 | 7 |
 | data/local/dao/WatchHistoryDao.kt | 9 | 0 |
+| data/local/migrations/Migrations.kt | 9 | 0 |
 | data/video/VideoDownloadManager.kt | 7 | 2 |
 | ui/screens/player/content/RelatedVideosList.kt | 6 | 3 |
 | data/local/LocalDataManager.kt | 4 | 4 |
 | data/local/SubscriptionRecordCodec.kt | 5 | 3 |
-| data/local/migrations/Migrations.kt | 8 | 0 |
 | player/stream/PlaybackLoadResolver.kt | 8 | 0 |
 | ui/PlayerNavigation.kt | 5 | 3 |
 | ui/screens/player/PlaybackPreparer.kt | 6 | 2 |
@@ -105,12 +107,11 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## FlowNeuro (Chinese text handling)
 
-- Modified upstream files: **2** (16 changed lines). New files: **5**.
+- Modified upstream files: **1** (12 changed lines). New files: **3**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
 | data/recommendation/FlowNeuroEngine.kt | 9 | 3 |
-| data/recommendation/NeuroText.kt | 2 | 2 |
 
 ## Bilibili (native client, mappers, player/paging glue)
 
@@ -118,7 +119,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Local server (fork-only feature)
 
-- Modified upstream files: **0** (0 changed lines). New files: **182**.
+- Modified upstream files: **0** (0 changed lines). New files: **185**.
 
 ## Build
 
@@ -135,7 +136,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Tests
 
-- Modified upstream files: **17** (130 changed lines). New files: **97**.
+- Modified upstream files: **17** (130 changed lines). New files: **98**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|

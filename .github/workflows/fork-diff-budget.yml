@@ -31,7 +31,7 @@ jobs:
 
       - name: Fetch upstream Flow
         run: |
-          git remote add upstream https://github.com/A-EDev/Flow.git
+          git remote add upstream "$(node -p "require('./scripts/fork.json').upstream")"
           git fetch --no-tags upstream main
 
       - name: Compare with the budget

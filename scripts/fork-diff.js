@@ -68,7 +68,7 @@ let md=`# Where this fork differs from upstream
 Generated from the diff to the last upstream commit this branch contains. Regenerate it after a merge with:
 
 \`\`\`
-node scripts/fork-diff.js > FORK-DIFF.md
+node scripts/fork-diff.js --write
 \`\`\`
 
 The rows that matter for a merge are **modified upstream files** (upstream has the file, we changed lines
@@ -76,7 +76,9 @@ in it). **New files** never conflict; they are ours alone.
 
 ## Merging upstream
 
-1. \`git fetch upstream\` and merge often - small merges conflict less than one big one.
+1. \`node scripts/sync-upstream.js\` fetches, merges and runs the post-merge steps in order (\`--continue\` after a
+   resolved conflict, \`--full\` adds ktlint, compile and unit tests). Merge often - small merges conflict less
+   than one big one. The upstream address is \`scripts/fork.json\`, read by the script and by CI.
 2. \`git config rerere.enabled true\` is set in this clone: a conflict resolved once is resolved the same
    way next time.
 3. After a merge, compile (\`gradlew.bat compileGithubNightlyKotlin\`). The likely breakage is in the
@@ -118,9 +120,12 @@ for(const g of order){
   md+="\n";
  }
 }
+const file=path.join(__dirname,"..","FORK-DIFF.md");
+if(process.argv.includes("--write")){
+ fs.writeFileSync(file,md);console.log("FORK-DIFF.md written.");process.exit(0);
+}
 if(process.argv.includes("--check-doc")){
- const file=path.join(__dirname,"..","FORK-DIFF.md");
  if(fs.existsSync(file)&&fs.readFileSync(file,"utf8")===md){console.log("FORK-DIFF.md is up to date.");process.exit(0);}
- console.error("FORK-DIFF.md is out of date: run node scripts/fork-diff.js > FORK-DIFF.md");process.exit(1);
+ console.error("FORK-DIFF.md is out of date: run node scripts/fork-diff.js --write");process.exit(1);
 }
 process.stdout.write(md);
