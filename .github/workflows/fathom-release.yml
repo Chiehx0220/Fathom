@@ -87,6 +87,13 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
+      # Unit tests run before R8; the guard reads the shrunk dex for Gson models and generic signatures R8 may have dropped.
+      - name: Check R8 output
+        run: |
+          python3 .github/scripts/release_apk_guard.py \
+            app/build/outputs/apk/github/release/app-github-arm64-v8a-release.apk \
+            app/build/outputs/apk/foss/release/app-foss-arm64-v8a-release.apk
+
       # In-app updater picks by name: fathom.apk = universal, fathom-<abi>.apk = per CPU; do not rename.
       # foss builds (no updater, no Discord): fathom-foss*.apk, never picked.
       - name: Name the APKs

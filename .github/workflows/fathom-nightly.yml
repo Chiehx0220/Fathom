@@ -91,6 +91,10 @@ jobs:
           NIGHTLY_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           NIGHTLY_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
+      # Unit tests run before R8; the guard reads the shrunk dex for Gson models and generic signatures R8 may have dropped.
+      - name: Check R8 output
+        run: python3 .github/scripts/release_apk_guard.py app/build/outputs/apk/github/nightly/app-github-universal-nightly.apk
+
       - name: Verify the signature and name the APK
         run: |
           set -euo pipefail
