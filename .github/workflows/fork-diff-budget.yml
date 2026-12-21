@@ -34,8 +34,5 @@ jobs:
           git remote add upstream "$(node -p "require('./scripts/fork.json').upstream")"
           git fetch --no-tags upstream main
 
-      - name: Compare with the budget
-        run: node scripts/fork-diff.js --check
-
-      - name: Check that FORK-DIFF.md is current
-        run: node scripts/fork-diff.js --check-doc
+      - name: Check the budget and FORK-DIFF.md
+        run: node scripts/check.js fork
