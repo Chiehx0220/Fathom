@@ -140,6 +140,7 @@
     <string name="about_credit_localtube">本機網頁伺服器的靈感來源</string>
     <string name="about_credit_videojs">本機伺服器的網頁播放器</string>
     <string name="about_credit_hlsjs">網頁播放器的 HLS 串流引擎，用於直播間</string>
+    <string name="about_fathom_notices_summary">來自其他專案的字詞清單、字型與程式碼</string>
     <string name="welcome_to_flow">歡迎使用 Fathom</string>
     <string name="onboarding_import_source_flow">Flow / Fathom 備份</string>
     <string name="onboarding_welcome_title">打造專屬於你的 Fathom</string>

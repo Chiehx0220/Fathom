@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Public
@@ -49,9 +50,10 @@ import io.github.aedev.flow.ui.components.shared.FlowNavRow
 import io.github.aedev.flow.ui.screens.settings.about.AboutLinks
 import io.github.aedev.flow.ui.screens.settings.about.CREDITS
 import io.github.aedev.flow.ui.screens.settings.about.DeviceInfoDialog
+import io.github.aedev.flow.ui.screens.settings.about.FathomNoticesDialog
 import io.github.aedev.flow.ui.screens.settings.about.IconReddit
 
-private enum class FathomAboutDialog { DEVICE }
+private enum class FathomAboutDialog { DEVICE, NOTICES }
 
 private const val FATHOM_CREATOR_NAME = "Chiehx0220"
 private const val FATHOM_CREATOR_URL = "https://github.com/Chiehx0220"
@@ -157,6 +159,13 @@ internal fun FathomAboutScreen(onBack: (() -> Unit)?) {
                     onClick = { open(credit.url) },
                 )
             }
+            link(
+                key = "about.legal.notices",
+                title = { stringResource(R.string.about_notices) },
+                subtitle = { stringResource(R.string.about_fathom_notices_summary) },
+                icon = Icons.Outlined.Gavel,
+                onClick = { dialog = FathomAboutDialog.NOTICES },
+            )
         }
         group(key = "about.device", header = R.string.section_device) {
             link(
@@ -171,6 +180,7 @@ internal fun FathomAboutScreen(onBack: (() -> Unit)?) {
 
     when (dialog) {
         FathomAboutDialog.DEVICE -> DeviceInfoDialog(onDismiss = { dialog = null })
+        FathomAboutDialog.NOTICES -> FathomNoticesDialog(onDismiss = { dialog = null })
         null -> Unit
     }
 }

@@ -36,10 +36,11 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | Fork code | Mirrors | Note |
 |---|---|---|
 | app/src/main/assets/web/app/js/shorts-signals.js | `ShortsReelEffects, ShortsPagerEffects` | shown, progress, watched, dwell, abandon, timed advance |
+| ui/screens/settings/about/FathomNoticesDialog.kt | `NoticesDialog` | upstream notices, then the Fathom notices (web page font, icons, player). |
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **106** (878 changed lines). New files: **341**.
+- Modified upstream files: **106** (878 changed lines). New files: **343**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
