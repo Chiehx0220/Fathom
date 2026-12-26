@@ -21,15 +21,21 @@ const report = (quiet) => {
     // Ended: `pause` precedes `ended`; [finish] reports.
     if (!P.media().ended && moved() && send(undefined, quiet !== true)) viewing = true;
 };
+// Playback heartbeat; self-stopping on pause.
+let timer = 0;
+const tick = () => {
+    if (P.media().paused) { clearInterval(timer); timer = 0; return; }
+    report(true);
+};
 const start = () => {
     if (!viewing) viewing = send('start', false);
+    if (!timer) timer = setInterval(tick, 15000);
 };
 // Close, switch, ended, page left.
 const finish = () => {
     if (!viewing && (!moved() || (lastReported < 0 && !P.media().currentTime))) return;
     if (send('end', true)) viewing = false;
 };
-setInterval(() => report(true), 15000);
 addEventListener('pagehide', finish);
 
 const sameVideo = (a, b) => a === b || (new URL(a, location.href).searchParams.get('v') || a) === (new URL(b, location.href).searchParams.get('v') || b);

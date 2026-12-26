@@ -27,6 +27,9 @@ const getJson = async (path, params) => {
     return readJson(await request(qs ? `${path}?${qs}` : path, signal ? { signal } : undefined));
 };
 
+// Mutation: no screen abort signal.
+const write = (path, params) => { ambient = null; return getJson(path, params); };
+
 // Query kept whole (empty values sent); URLSearchParams passed through.
 const raw = async (path, query) => readJson(await request(`${path}?${query instanceof URLSearchParams ? query : queryOf(query, [])}`));
 
@@ -61,7 +64,7 @@ const under = (signal) => /** @type {Api} */ (/** @type {unknown} */ (Object.fro
     try { return fn(...args); } finally { ambient = null; }
 }]))));
 
-const playlistAction = (params) => getJson('/playlist_action', params);
+const playlistAction = (params) => write('/playlist_action', params);
 
 // Local report; phone push, tab return (`remote`).
 const follow = (topic, handler) => {
@@ -84,12 +87,12 @@ export const api = /** @type {Api} */ ({
         ? getJson('/api/v1/recommendations', { serviceId: service, more: 1 })
         : remembered(`rec:${service}`, 120000, () => getJson('/api/v1/recommendations', { serviceId: service })),
     // Accept held feed; drops the memoized first page.
-    applyRecommendations: (service) => { memo.delete(`rec:${service}`); return getJson('/api/v1/recommendations/apply', { serviceId: service }); },
+    applyRecommendations: (service) => { memo.delete(`rec:${service}`); return write('/api/v1/recommendations/apply', { serviceId: service }); },
     home: (service) => remembered(`home:${service}`, 120000, () => getJson('/api/v1/home', { serviceId: service })),
     feed: (service, group) => remembered(`feed:${service}:${group || ''}`, 300000, () => getJson('/api/v1/feed', { serviceId: service, group })),
     groups: () => getJson('/api/v1/groups'),
     // count: unread only; listing marks read; clear.
-    notifications: (options) => getJson('/api/v1/notifications', options),
+    notifications: (options) => (options?.clear ? write : getJson)('/api/v1/notifications', options),
     history: () => getJson('/api/v1/history'),
     // Phone resume rule: { positionMs }.
     resume: (id) => getJson('/api/v1/resume', { id }),
@@ -99,7 +102,7 @@ export const api = /** @type {Api} */ ({
     downloads: () => getJson('/api/v1/downloads'),
     search: (service, q, nextPage) => getJson('/api/v1/search', { serviceId: service, q, nextPage }),
     searchHistory: () => getJson('/search-history'),
-    forgetSearch: (q) => getJson('/search-history', { delete: q }),
+    forgetSearch: (q) => write('/search-history', { delete: q }),
     channel: (service, id, nextPage) => getJson('/api/v1/channel', { serviceId: service, id, nextPage }),
     liked: () => getJson('/api/v1/liked'),
     playlists: (videoUrl) => getJson('/api/v1/playlists', videoUrl ? { id: videoUrl } : {}),
@@ -107,14 +110,14 @@ export const api = /** @type {Api} */ ({
     playlist: (service, id, nextPage) => getJson('/api/v1/playlist', { serviceId: service, id, nextPage }),
     // retry: negative cache bypass.
     video: (service, id, retry) => getJson('/api/v1/video', { serviceId: service, id, retry: retry ? 'true' : undefined }),
-    resetSession: () => getJson('/api/v1/session/reset'),
+    resetSession: () => write('/api/v1/session/reset'),
     related: (service, id, nextPage) => getJson('/api/v1/related', { serviceId: service, id, nextPage }),
     comments: (service, id, nextPage) => getJson('/api/v1/comments', { serviceId: service, id, nextPage }),
     state: (id, channel) => getJson('/api/v1/state', { id, channel }),
     shorts: (options) => getJson('/api/v1/shorts', options),
     shortsPlay: (id) => getJson('/api/v1/shorts/play', { id }),
     shortsEvent: async (id, event, position, duration) => {
-        const response = await fetch('/api/v1/shorts/event?' + queryOf({ id, event, position: Math.round(position || 0), duration: Math.round(duration || 0) }), { keepalive: true });
+        const response = await request('/api/v1/shorts/event?' + queryOf({ id, event, position: Math.round(position || 0), duration: Math.round(duration || 0) }), { keepalive: true });
         if (!response.ok) throw new Error(response.statusText);
         return response.json();
     },
@@ -127,12 +130,12 @@ export const api = /** @type {Api} */ ({
     // Recap time-saved total.
     sponsorSkipped: (category, ms) => fetch('/api/v1/sponsor/skipped?' + queryOf({ category, ms }), { keepalive: true }).catch(() => {}),
     settings: (changes) => changes
-        ? getJson('/api/v1/settings', changes).finally(() => memo.delete('settings'))
+        ? write('/api/v1/settings', changes).finally(() => memo.delete('settings'))
         : remembered('settings', BURST_MS, () => getJson('/api/v1/settings')),
     // switchTo: target profile id (app restart).
     blockedChannels: () => remembered('blocked', BURST_MS, () => getJson('/api/v1/blocked')),
-    profiles: (switchTo) => getJson('/api/v1/profiles', switchTo ? { switch: switchTo } : {}),
-    download: (action, service, id, choice = {}) => getJson('/api/v1/download', { action, serviceId: service, id, ...choice }),
+    profiles: (switchTo) => (switchTo ? write : getJson)('/api/v1/profiles', switchTo ? { switch: switchTo } : {}),
+    download: (action, service, id, choice = {}) => (action === 'status' ? getJson : write)('/api/v1/download', { action, serviceId: service, id, ...choice }),
 
     // notify: settled playback (pause, close, switch) refreshes history; timer reports silent.
     /** @param {any} id @param {any} service @param {any} position @param {any} duration @param {{ notify?: boolean, event?: string }} [flags] */
@@ -163,7 +166,7 @@ export const api = /** @type {Api} */ ({
     dislikes: ({ id } = {}) => getJson('/api/v1/dislikes', { id }),
     // { channels, allow, name, disallow } → { channelCount?, updatedAt, allowed, verdicts }
     /** @param {{ channels?: string[], allow?: string, name?: string, disallow?: string }} [options] */
-    aiList: ({ channels, allow, name, disallow } = {}) => getJson('/api/v1/ailist', { channels: channels?.join(','), allow, name, disallow }),
+    aiList: ({ channels, allow, name, disallow } = {}) => (allow || disallow ? write : getJson)('/api/v1/ailist', { channels: channels?.join(','), allow, name, disallow }),
     // Phone remote; status in body (`status`, `message`, `release_code`).
     sendLink: (query) => raw('/send-link', query),
     remoteState: (query) => raw('/remote-state', query),

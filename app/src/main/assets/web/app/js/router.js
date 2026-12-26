@@ -11,6 +11,7 @@ import { focus } from './focus.js';
 import { loading, failure } from './ui.js';
 import { services, store } from './store.js';
 import { phone } from './phone.js';
+import { NAV_MS, TABS, tabs, light } from './tabbar.js';
 import { $, appName, brandMark, refreshBrandMark, t, toast, h, icon } from './util.js';
 // Per-key offset; manual restoration: browser's precedes `hashchange`.
 const scrolls = new Map();
@@ -34,14 +35,6 @@ const parse = () => {
     return { name: name || 'home', params: Object.fromEntries(new URLSearchParams(query)) };
 };
 
-const TABS = [
-    { name: 'home', label: t('tab_home'), icon: 'home', match: ['home'] },
-    { name: 'shorts', label: 'Shorts', icon: 'play_arrow', match: ['shorts'] },
-    { name: 'subscriptions', label: t('tab_subscriptions'), icon: 'subscriptions', match: ['subscriptions', 'channel'] },
-    { name: 'library', label: t('tab_library'), icon: 'video_library', match: ['library', 'playlist', 'mylist', 'history', 'recap'] },
-    { name: 'settings', label: t('tab_settings'), icon: 'settings', match: ['settings'] },
-];
-
 // ---- Top bar ----
 
 const chooseService = (anchor) => {
@@ -61,28 +54,34 @@ phone.onChange(() => {
     markIcon = now;
 });
 
-// Lit tab memo: pop on change.
-let litTab = '';
+// Easing token of the stylesheet.
+const ease = () => getComputedStyle(document.documentElement).getPropertyValue('--ease').trim() || 'ease';
+
+/** @type {Element | null} */
+let brand = null;
+/** @type {Element | null} */
+let tools = null;
+// Brand, tools rebuilt; tab strip persistent.
 export const renderTop = () => {
     const shown = route.name === 'watch' ? origin : route.name;
-    const lit = TABS.find((tab) => tab.match.includes(shown))?.name || '';
-    const moved = lit !== litTab;
-    litTab = lit;
-    const top = $('#top');
-    const searching = shown === 'search';
-    top.replaceChildren(
-        h('a', { class: 'brand', href: '#/home', 'aria-label': t('brand_home') }, brandMark(), h('span', {}, appName())),
-        h('nav', { class: 'tabs' }, TABS.map((tab) => h('a', {
-            class: 'tab' + (tab.match.includes(shown) ? ' on' + (moved ? ' pop' : '') : ''), href: '#/' + tab.name, data: { f: '', key: 'tab-' + tab.name },
-        }, icon(tab.icon, tab.match.includes(shown) ? 'fill' : ''), h('span', {}, tab.label)))),
-        h('div', { class: 'tools' },
-            h('button', { type: 'button', class: 'chip', data: { f: '', key: 'source' }, onclick: (e) => chooseService(e.currentTarget) },
-                h('span', {}, store.serviceName(store.service)), icon('expand_more')),
-            deepFlow.active ? h('a', { class: 'dfbadge', href: '#/settings', title: deepFlow.status(), 'aria-label': t('deep_flow_badge_label'), data: { f: '', key: 'deepflow' } },
-                deepFlow.icon(), h('span', {}, t('deep_flow_badge'))) : null,
-            inbox.button(shown === 'notifications'),
-            profiles.button(),
-            h('a', { class: 'rbtn' + (searching ? ' on' : ''), href: '#/search', 'aria-label': t('search'), data: { f: '', key: 'search' } }, icon('search'))));
+    const nextBrand = h('a', { class: 'brand', href: '#/home', 'aria-label': t('brand_home') }, brandMark(), h('span', {}, appName()));
+    const nextTools = h('div', { class: 'tools' },
+        h('button', { type: 'button', class: 'chip', data: { f: '', key: 'source' }, onclick: (e) => chooseService(e.currentTarget) },
+            h('span', {}, store.serviceName(store.service)), icon('expand_more')),
+        deepFlow.active ? h('a', { class: 'dfbadge', href: '#/settings', title: deepFlow.status(), 'aria-label': t('deep_flow_badge_label'), data: { f: '', key: 'deepflow' } },
+            deepFlow.icon(), h('span', {}, t('deep_flow_badge'))) : null,
+        inbox.button(shown === 'notifications'),
+        profiles.button(),
+        h('a', { class: 'rbtn' + (shown === 'search' ? ' on' : ''), href: '#/search', 'aria-label': t('search'), data: { f: '', key: 'search' } }, icon('search')));
+    if (brand && tools) {
+        brand.replaceWith(nextBrand);
+        tools.replaceWith(nextTools);
+    } else {
+        $('#top').replaceChildren(nextBrand, tabs, nextTools);
+    }
+    brand = nextBrand;
+    tools = nextTools;
+    light(shown);
 };
 
 // ---- Screen switching ----
@@ -172,7 +171,7 @@ const sameScreen = (name) => name === route.name && name !== 'watch';
 const visited = new Set();
 
 const swap = () => {
-    const reload = fresh;
+    const forced = fresh;
     const { name, params } = parse();
     const screen = screens[name] || screens.home;
     const calm = (!!current && sameScreen(name)) || (!!screen.calmReturn && visited.has(name));
@@ -196,7 +195,7 @@ const swap = () => {
     renderTop();
     const root = $('#screen');
     focus.clear();
-    const entry = reload ? null : kept.get(key);
+    const entry = forced ? null : kept.get(key);
     if (entry && Date.now() - entry.at <= entry.ttl) {
         current = { screen, params, key, life: entry.life, done: true };
         revive(root, entry);
@@ -214,7 +213,6 @@ const rank = (name) => {
 };
 
 // Morph source: clicked thumbnail.
-/** @type {any} */
 /** @type {any} */
 let picked = null;
 // Clicked card's loaded image as stage placeholder.
@@ -248,7 +246,7 @@ addEventListener('click', (event) => {
 let swiped = false;
 addEventListener('popstate', (event) => { swiped = !!event.hasUAVisualTransition; });
 
-// Route change: View Transition; elsewise immediate (redraw, motion off, unsupported).
+// Route change: screen slide; card-to-player: View Transition.
 const show = () => {
     const { name } = parse();
     const still = !current || fresh || swiped || !document.startViewTransition || motion.still() || sameScreen(name);
@@ -259,22 +257,33 @@ const show = () => {
     // Visible player: own morph instead.
     const from = name === 'watch' && picked?.isConnected && $('.stage')?.hidden !== false ? picked : null;
     picked = null;
-    if (from) from.style.viewTransitionName = 'morph';
+    if (!from) {
+        const result = swap();
+        const dir = Math.sign(step);
+        $('#screen').animate([
+            { opacity: 0, translate: `${dir * 72}px ${dir ? 0 : 16}px` },
+            { opacity: 1, translate: '0 0' },
+        ], { duration: NAV_MS, easing: ease() });
+        return result;
+    }
+    from.style.viewTransitionName = 'morph';
+    document.documentElement.dataset.vt = 'morph';
     /** @type {any} */
     let slot = null;
     // Render promise unreturned (else frozen frame until resolve).
     const transition = document.startViewTransition(() => {
         swap();
-        if (from) {
-            from.style.viewTransitionName = '';
-            // Landing target: stage placeholder, else slot.
-            slot = $('#stage:not([hidden])') || $('.watch-slot');
-            if (slot) slot.style.viewTransitionName = 'morph';
-        }
+        from.style.viewTransitionName = '';
+        // Landing target: stage placeholder, else slot.
+        slot = $('#stage:not([hidden])') || $('.watch-slot');
+        if (slot) slot.style.viewTransitionName = 'morph';
         // Whole-screen fades superseded.
         $('#screen').getAnimations({ subtree: true }).forEach((a) => { if (a.animationName === 'fade-in') a.finish(); });
     });
-    transition?.finished.finally(() => { if (slot) slot.style.viewTransitionName = ''; });
+    transition?.finished.finally(() => {
+        delete document.documentElement.dataset.vt;
+        if (slot) slot.style.viewTransitionName = '';
+    });
     return null;
 };
 // Full redraw (scroll, selection kept); refresh: top.

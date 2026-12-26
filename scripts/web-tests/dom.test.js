@@ -22,7 +22,7 @@ test('home lists the recommendations without shorts and leads with the first vid
 test('the top bar marks the current tab and the source', async () => {
   const page = await open({ routes: home });
   const { document } = page.window;
-  assert.deepStrictEqual(text(document.querySelectorAll('#top .tab span:last-child')), ['Home', 'Shorts', 'Subscriptions', 'Library', 'Settings']);
+  assert.deepStrictEqual(text(document.querySelectorAll('#top a.tab span:last-child')), ['Home', 'Shorts', 'Subscriptions', 'Library', 'Settings']);
   assert.strictEqual(document.querySelector('#top .tab.on').dataset.key, 'tab-home');
   assert.strictEqual(document.querySelector('#top [data-key="source"]').textContent.replace('expand_more', ''), 'YouTube');
 });
@@ -123,6 +123,8 @@ test('picking another source reloads home for that service', async () => {
   assert.strictEqual(page.app.menu.isOpen(), true);
   assert.deepStrictEqual(text(document.querySelectorAll('#menu .menu-item')), ['radio_button_checkedYouTube', 'radio_button_uncheckedBilibili']);
   [...document.querySelectorAll('#menu .menu-item')][1].click();
+  const leaving = document.querySelector('.menu-root.leaving');
+  assert.ok(leaving.inert && !leaving.id && !leaving.querySelector('[data-f]'), 'the closing copy takes no input or focus');
   await page.settle();
   assert.strictEqual(page.app.menu.isOpen(), false);
   assert.strictEqual(page.app.store.service, 5);
@@ -437,31 +439,57 @@ test('a kept home screen keeps its grid cards while detached', async () => {
   assert.strictEqual(grids.reduce((n, grid) => n + grid.querySelectorAll(':scope > :not([hidden])').length, 0), before);
 });
 
-test('a route change runs inside a view transition', async () => {
+test('a route change slides the new screen in and moves the one tab pill, leaving the bars live', async () => {
   const page = await open({ routes: { ...home, '/api/v1/settings': { deepFlow: false, hideWatched: false, hideShorts: false } } });
   const { window } = page;
-  const frames = [];
-  window.document.startViewTransition = (update) => { frames.push(update); };
-  window.Element.prototype.getAnimations = () => [];
+  const { document } = window;
+  let transitions = 0;
+  document.startViewTransition = () => { transitions++; };
+  const slides = [];
+  document.querySelector('#screen').animate = (frames, options) => slides.push({ frames, options });
+  const left = { 'tab-home': 100, 'tab-settings': 400 };
+  Object.defineProperty(window.HTMLElement.prototype, 'offsetLeft', { configurable: true, get() { return left[this.dataset?.key] ?? 0; } });
+  const strip = document.querySelector('#top .tabs');
+  const pill = strip.querySelector('.tabs-lit');
+  const current = () => [...strip.querySelectorAll('[aria-current="page"]')].map((link) => link.dataset.key);
+  assert.deepStrictEqual(current(), ['tab-home']);
+  assert.deepStrictEqual([...strip.querySelectorAll('a.tab')].map((link) => link.getAttribute('aria-label')), ['Home', 'Shorts', 'Subscriptions', 'Library', 'Settings']);
+  assert.strictEqual(pill.getAttribute('aria-hidden'), 'true');
   window.location.hash = '#/settings';
   await page.settle();
-  assert.strictEqual(frames.length, 1);
-  assert.notStrictEqual(window.document.body.dataset.route, 'settings');
-  frames[0]();
-  assert.strictEqual(window.document.body.dataset.route, 'settings');
-  assert.strictEqual(window.document.documentElement.dataset.slide, 'next');
+  assert.strictEqual(transitions, 0);
+  assert.strictEqual(document.body.dataset.route, 'settings');
+  assert.strictEqual(document.documentElement.dataset.slide, 'next');
+  assert.strictEqual(slides.length, 1);
+  assert.strictEqual(slides[0].frames[0].translate, '72px 0px');
+  assert.strictEqual(document.querySelector('#top .tabs'), strip);
+  assert.strictEqual(strip.querySelector('.tabs-lit'), pill);
+  assert.strictEqual(strip.querySelector('.tab.on').dataset.key, 'tab-settings');
+  assert.strictEqual(pill.style.getPropertyValue('--x'), '400px');
+  assert.deepStrictEqual(current(), ['tab-settings']);
   // Bar shape attribute untouched by the slide direction.
-  assert.strictEqual(window.document.documentElement.dataset.nav, 'island');
+  assert.strictEqual(document.documentElement.dataset.nav, 'island');
 
   // Setting off: immediate switch.
   await page.settle();
-  window.document.querySelector('[data-key="motion"]').click();
+  document.querySelector('[data-key="motion"]').click();
   await page.settle();
-  assert.strictEqual(window.document.documentElement.dataset.motion, 'off');
+  assert.strictEqual(document.documentElement.dataset.motion, 'off');
   window.location.hash = '#/home';
   await page.settle();
-  assert.strictEqual(frames.length, 1);
-  assert.strictEqual(window.document.body.dataset.route, 'home');
+  assert.strictEqual(slides.length, 1);
+  assert.strictEqual(document.body.dataset.route, 'home');
+  assert.strictEqual(pill.style.getPropertyValue('--x'), '100px');
+});
+
+test('tapping the lit tab again scrolls to the top without navigating', async () => {
+  const page = await open({ routes: home });
+  const { window } = page;
+  const scrolls = [];
+  window.scrollTo = (options) => scrolls.push(options);
+  window.document.querySelector('[data-key="tab-home"]').click();
+  await page.settle();
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(scrolls)), [{ top: 0, behavior: 'smooth' }]);
 });
 
 test('leaving a screen cancels its in-flight reads, and leaving a kept one does not', async () => {
@@ -492,4 +520,25 @@ test('a description shows markup as text and turns addresses into links that ope
   assert.strictEqual(link.target, '_blank');
   assert.strictEqual(link.rel, 'noopener noreferrer');
   assert.ok(box.textContent.startsWith('<img src=x onerror=alert(1)> see https://example.com/a.'));
+});
+
+test('progress reports tick only while playing and the timer ends itself once paused', async () => {
+  const page = await open({ routes: home });
+  const { P } = page.app;
+  const media = { paused: false, ended: false, currentTime: 5, duration: 100 };
+  P.tree = { media, skin: { hasAttribute: () => false } };
+  P.current = { url: 'https://www.youtube.com/watch?v=x', service: 0 };
+  const timers = [];
+  const cleared = [];
+  page.window.setInterval = (run, ms) => { timers.push({ run, ms }); return timers.length; };
+  page.window.clearInterval = (id) => cleared.push(id);
+  P.progress.start();
+  P.progress.start();
+  assert.deepStrictEqual(timers.map((timer) => timer.ms), [15000]);
+  media.paused = true;
+  timers[0].run();
+  assert.deepStrictEqual(cleared, [1]);
+  media.paused = false;
+  P.progress.start();
+  assert.strictEqual(timers.length, 2);
 });

@@ -9,6 +9,9 @@
 .menu-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.5); }
 .menu-panel { position: absolute; width: 270px; padding: 8px; border-radius: 22px; background: var(--s3); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5); }
 .menu-panel.wide { left: 50%; top: 50%; width: min(460px, 92vw); max-height: 86vh; overflow: auto; transform: translate(-50%, -50%); }
+/* Exit copy: no open-animation replay. */
+.menu-root.leaving { pointer-events: none; animation: fade-out var(--t-fast) var(--ease) forwards; }
+.menu-root.leaving * { transition: none; }
 /* Open. */
 .menu-scrim { transition: opacity 0.18s; }
 .menu-panel { transition: opacity 0.16s, scale 0.45s var(--ease); }

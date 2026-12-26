@@ -3,6 +3,7 @@ import { api } from './api.js';
 import { setBlocked } from './subscribe.js';
 import { playlistPicker } from './playlists.js';
 import { focus } from './focus.js';
+import { motion } from './layout.js';
 import { link, button } from './ui.js';
 import { $, $$, t, toast, h, icon } from './util.js';
 /** @type {HTMLElement | null} */
@@ -20,6 +21,18 @@ const place = (panel, anchor) => {
     const top = Math.max(12, Math.min(r.top, innerHeight - height - 12));
     panel.style.left = left + 'px';
     panel.style.top = top + 'px';
+};
+
+// Exit fade: inert copy, live layer closed.
+const fadeAway = (layer) => {
+    const copy = /** @type {HTMLElement} */ (layer.cloneNode(true));
+    copy.removeAttribute('id');
+    copy.classList.add('leaving');
+    copy.inert = true;
+    copy.setAttribute('aria-hidden', 'true');
+    copy.querySelectorAll('[data-f], [role]').forEach((el) => ['data-f', 'role'].forEach((name) => el.removeAttribute(name)));
+    layer.after(copy);
+    setTimeout(() => copy.remove(), 150);
 };
 
 // Scrim panel with focus trap; `position` post-insert.
@@ -95,6 +108,7 @@ export const menu = {
 
     close() {
         if (!menu.isOpen()) return;
+        if (!motion.still()) fadeAway(root());
         root().hidden = true;
         root().replaceChildren();
         focus.trap(null);

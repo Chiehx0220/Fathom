@@ -12,7 +12,6 @@
   --play: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.4 6.9v10.2l8.4-5.1z' stroke='%23000' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 /* Entrance, press: motion.css. */
-@media (hover: hover) { .card:hover .thumb { transform: scale(1.02); } }
 body[data-input="keys"] .card.sel .thumb, body[data-input="keys"] .row-item.sel .thumb { box-shadow: 0 0 0 4px var(--bg), 0 0 0 7px var(--acc2); transform: scale(1.04); }
 .dur { position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; border-radius: 7px; background: rgba(0, 0, 0, 0.75); color: #fff; font-size: 12px; font-weight: 500; }
 .dur.live { background: #D93025; }

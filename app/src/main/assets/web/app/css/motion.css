@@ -1,12 +1,13 @@
 /* Shared motion: route change, entrance, press, hover. Component open states: owning stylesheet. Motion off: shell.css, motion in layout.js. */
 
-/* Route change. `data-slide` (router): slide direction by tab order. Top bar, tab bar, tab pill, player (watch.css): own groups. */
-#top { view-transition-name: top; }
-.tab.on { view-transition-name: tab-on; }
+/* Route change: #screen slide (`data-slide`), lit-tab glide, static bars. View Transition: card-to-player morph only (`data-vt`); own bar groups, no blur in snapshots. */
+html[data-vt] #top { view-transition-name: top; }
+html[data-vt] .tabs { view-transition-name: tabs; }
+html[data-vt] :is(.brand, .tabs, .tools), html[data-vt] :is(#top, .tabs)::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
 html[data-slide="next"] { --dir: 1; }
 html[data-slide="prev"] { --dir: -1; }
 ::view-transition { pointer-events: none; }
-::view-transition-group(*) { animation-duration: 0.5s; animation-timing-function: var(--ease); }
+::view-transition-group(*) { animation-duration: var(--t-nav); animation-timing-function: var(--ease); }
 /* Bars: no geometry tween (scrollbar width change). */
 ::view-transition-group(top), ::view-transition-group(tabs) { animation-duration: 0s; }
 /* Card to stage: steady corner radius on the group clip. */
@@ -18,51 +19,34 @@ html[data-slide="prev"] { --dir: -1; }
 /* Tab step: sideways; else lift. */
 @keyframes page-in { from { opacity: 0; translate: calc(var(--dir, 0) * 72px) calc((1 - max(var(--dir, 0), -1 * var(--dir, 0))) * 16px); } }
 
-/* Entrance: staggered rise. */
-:is(.card, .row-item):not(.ghost), :is(.set-card, .menu-item, .pill, .shelf-head, .channel-head, .hero:not(.ghost), .empty) { animation: rise-in 0.5s var(--ease) backwards; }
-@keyframes rise-in { from { opacity: 0; translate: 0 28px; scale: 0.92; } }
-:is(.card, .row-item, .set-card, .menu-item, .pill) {
-  &:nth-child(2) { animation-delay: 40ms; }
-  &:nth-child(3) { animation-delay: 80ms; }
-  &:nth-child(4) { animation-delay: 120ms; }
-  &:nth-child(5) { animation-delay: 160ms; }
-  &:nth-child(6) { animation-delay: 200ms; }
-  &:nth-child(7) { animation-delay: 240ms; }
-  &:nth-child(8) { animation-delay: 280ms; }
-  &:nth-child(n + 9) { animation-delay: 320ms; }
-}
+/* Entrance: fade only; screen slide is the sole route motion. */
+:is(.card, .row-item):not(.ghost) { animation: fade-in var(--t-mid) var(--ease) backwards; }
 
 /* Calm swap (restored screen, same-screen tab or filter): no entrance replay. */
-#screen.calm :is(.card, .row-item, .set-card, .menu-item, .pill, .shelf-head, .channel-head, .hero, .empty):not(.ghost) { animation: none; }
+#screen.calm :is(.card, .row-item):not(.ghost) { animation: none; }
 #screen.calm > :is(.head, .pills, .pill-rows, .searchbar, .channel-head, .queue-start, .set-head) { animation: none; }
 /* Tab content slide, direction by tab order (`data-dir`, `--tab-dir`). */
 #screen[data-dir="next"] { --tab-dir: 1; }
 #screen[data-dir="prev"] { --tab-dir: -1; }
-#screen.calm > :not(.head, .pills, .pill-rows, .searchbar, .channel-head, .queue-start, .set-head, .loading, .ghost) { animation: tab-in 0.3s var(--ease) backwards; }
-.tab-in { animation: tab-in 0.3s var(--ease) backwards; }
+#screen.calm > :not(.head, .pills, .pill-rows, .searchbar, .channel-head, .queue-start, .set-head, .loading, .ghost) { animation: tab-in var(--t-mid) var(--ease) backwards; }
+.tab-in { animation: tab-in var(--t-mid) var(--ease) backwards; }
 @keyframes tab-in { from { opacity: 0; translate: calc(var(--tab-dir, 0) * 28px) 0; } }
+/* Sub-tab underline: centre-out. */
+.pills.subtabs .pill.on::after { animation: underline-in var(--t-mid) var(--ease); }
+@keyframes underline-in { from { scale: 0 1; } }
 
-/* Scroll-linked unfold. */
-@supports (animation-timeline: view()) {
-  :is(.grid, .list) > :not(.ghost) .thumb { animation: unfold linear both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
-}
-@keyframes unfold { from { opacity: 0.2; scale: 0.86; } }
+/* Press depth: controls, large surfaces; `scale` preserves transforms. */
+:is(.btn, .tab, .chip, .rbtn, .pill, .row-item, .menu-item) { transition: background var(--t-fast), color var(--t-fast), scale var(--t-mid) var(--ease); }
+:is(.btn, .tab, .chip, .rbtn, .pill, .mini-ctrl):active, .tab.press { scale: 0.95; transition-duration: 0.08s; }
+:is(.card, .row-item, .menu-item, .brand):active { scale: 0.98; transition-duration: 0.08s; }
 
-/* Press: quick dip, eased release. `scale`: existing transforms kept. */
-:is(.btn, .tab, .chip, .rbtn, .pill, .row-item, .menu-item) { transition: background 0.15s, color 0.15s, translate 0.4s var(--ease), scale 0.45s var(--ease); }
-:is(.btn, .tab, .chip, .rbtn, .pill, .mini-ctrl):active { scale: 0.88; transition-duration: 0.08s; }
-:is(.card, .row-item, .menu-item):active { scale: 0.96; transition-duration: 0.08s; }
-
-/* Hover (mouse). */
-.brand:active { scale: 0.96; transition-duration: 0.08s; }
-:is(.card, .row-item) .thumb img { transition: opacity 0.25s, scale 0.6s var(--ease); }
+/* Mouse hover: component colour, artwork motion. */
+:is(.card, .row-item) .thumb img { transition: opacity var(--t-mid), scale var(--t-nav) var(--ease); }
 @media (hover: hover) {
-  :is(.card, .row-item):hover .thumb img { scale: 1.08; }
-  :is(.btn, .rbtn):hover:not(:active) { scale: 1.08; }
-  .brand:hover:not(:active) { scale: 1.04; background: color-mix(in srgb, var(--fg) 8%, var(--isle)); }
-  :is(.row-item, .menu-item):hover { translate: 6px 0; }
+  :is(.card, .row-item):hover .thumb img { scale: 1.05; }
+  .brand:hover { background: color-mix(in srgb, var(--fg) 8%, var(--isle)); }
 }
 
 /* Switched on. */
-:is(.btn, .pill).on .i, .tab.on.pop .i { animation: pop-in 0.55s var(--ease); }
-@keyframes pop-in { from { scale: 0.3; rotate: -30deg; } }
+:is(.btn, .pill).on .i { animation: pop-in var(--t-nav) var(--ease); }
+@keyframes pop-in { from { scale: 0.6; } }

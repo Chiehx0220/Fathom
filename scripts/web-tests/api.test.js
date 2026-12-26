@@ -128,3 +128,22 @@ test('every endpoint the scripts call exists in the server routes', () => {
   assert.ok(used.size > 20, `found only ${used.size} endpoints, the pattern is probably stale`);
   for (const [endpoint, file] of used) assert.ok(routes.has(endpoint), `${file} calls ${endpoint}, which the server does not serve`);
 });
+
+test('a screen-scoped api cancels reads with the screen but lets changes finish', async () => {
+  const seen = {};
+  const fetch = async (url, init) => {
+    seen[String(url).split('?')[0]] = init?.signal;
+    return { ok: true, status: 200, json: async () => ({}) };
+  };
+  const { app } = load({ fetch });
+  const scoped = app.api.under(new AbortController().signal);
+  await scoped.history();
+  await scoped.settings({ theme: 'dark' });
+  await scoped.playlistSet('p', { url: 'u', title: 't' }, true);
+  await scoped.download('status', 0, 'u');
+  await scoped.download('start', 0, 'u');
+  assert.ok(seen['/api/v1/history'], 'reads carry the screen signal');
+  assert.ok(seen['/api/v1/settings'] === undefined, 'a settings change is not cancelled');
+  assert.ok(seen['/playlist_action'] === undefined, 'a playlist change is not cancelled');
+  assert.ok(seen['/api/v1/download'] === undefined, 'the last download call (start) is not cancelled');
+});

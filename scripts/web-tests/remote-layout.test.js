@@ -9,7 +9,7 @@ const routes = {
   '/send-link': { status: 200, body: { status: 'success', release_code: 'code' } },
 };
 const tick = () => new Promise((done) => { setTimeout(done, 30); });
-const dialog = (document) => document.querySelector('#menu .menu-panel.confirm, .menu-panel.confirm');
+const dialog = (document) => document.querySelector('#menu .menu-panel.confirm');
 
 test('the first phone connection on a grid layout suggests the TV layout, once, with the settings path', async () => {
   const { window, app } = await open({ routes, pointer: true });

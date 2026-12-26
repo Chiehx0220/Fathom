@@ -17,6 +17,8 @@
   --tint-hover: color-mix(in srgb, var(--acc) 24%, transparent);
   --line: color-mix(in srgb, var(--fg) 18%, transparent);
   --ease: cubic-bezier(0.2, 0, 0, 1);
+  /* Durations: feedback, component, navigation. */
+  --t-fast: 0.15s; --t-mid: 0.25s; --t-nav: 0.4s;
 }
 
 /* Palette inputs, -l light / -d dark:

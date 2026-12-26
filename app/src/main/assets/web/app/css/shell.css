@@ -46,10 +46,13 @@ body[data-input="keys"] { cursor: none; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .brand, .tabs, .tools { background: var(--s1); } }
 .brand { justify-self: start; display: flex; align-items: center; gap: 10px; padding: 0 18px 0 11px; font-size: 18px; font-weight: 500; color: var(--fg); transition: background 0.15s, scale 0.45s var(--ease); }
 .brand-mark { width: 32px; height: 32px; display: block; flex: none; }
-.tabs { display: flex; align-items: center; gap: 4px; padding: 0 6px; view-transition-name: tabs; }
-.tab { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: var(--mute); font-weight: 500; white-space: nowrap; transition: background 0.15s, color 0.15s; }
+.tabs { position: relative; display: flex; align-items: center; gap: 4px; padding: 0 6px; isolation: isolate; }
+.tab { position: relative; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: var(--mute); font-weight: 500; white-space: nowrap; transition: background 0.15s, color 0.15s; }
 .tab:hover { background: var(--isle-hover); color: var(--fg); }
-.tab.on { background: var(--fg); color: var(--bg); }
+/* Lit strip layer, clipped to moving pill window (`--x/y/w/h`, tabbar.js). */
+.tabs-lit { --x: 0px; --y: 0px; --w: 0px; --h: 0px; position: absolute; inset: 0; display: flex; align-items: center; gap: inherit; padding: inherit; background: var(--fg); pointer-events: none;
+  clip-path: inset(var(--y) calc(100% - var(--x) - var(--w)) calc(100% - var(--y) - var(--h)) var(--x) round 999px); transition: clip-path var(--nav-time) var(--ease), opacity 0.2s; }
+.tabs-lit .tab { color: var(--bg); }
 .tools { justify-self: end; display: flex; align-items: center; gap: 6px; padding: 0 6px; }
 .chip { display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 8px 0 14px; border: 0; border-radius: 999px; background: none; font-weight: 500; white-space: nowrap; }
 .rbtn { width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--mute); }
