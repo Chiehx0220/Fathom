@@ -24,12 +24,16 @@ const start = async (info, device) => {
 
 const toPhone = async (info) => {
     menu.close();
+    const wasPlaying = !player.snapshot().paused;
+    if (wasPlaying) player.toggle();
     const now = player.snapshot();
-    try {
-        await api.handoff(info.url, now.t, now.d, info.title);
-        if (!now.paused) player.toggle();
-        toast(t('handoff_sent'));
-    } catch (e) { toast(t('action_failed')); }
+    let outcome;
+    try { outcome = await api.handoff(info.url, now.t, now.d, info.title); } catch (e) { toast(t('action_failed')); }
+    if (outcome === 'opened') toast(t('handoff_sent'));
+    else {
+        if (wasPlaying) player.toggle();
+        if (outcome) toast(t(outcome === 'notified' ? 'handoff_notified' : 'handoff_unreachable'));
+    }
 };
 
 export const cast = {

@@ -9,12 +9,13 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Process
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import io.github.aedev.flow.MainActivity
 import io.github.aedev.flow.R
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.GlobalPlayerState
 
-/** [Handoff] delivery: visible app: open, else notification. */
+/** [Handoff] delivery: foreground open, else tap-to-play notification. */
 internal class HandoffDelivery(
     private val context: Context,
 ) {
@@ -25,7 +26,17 @@ internal class HandoffDelivery(
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val visible = isAppVisible()
         seekLoadedVideo(handoff, play = visible)
-        if (visible) context.startActivity(open) else notify(handoff, open)
+        if (visible) {
+            context.startActivity(open)
+        } else {
+            notify(
+                handoff,
+                Intent(context, HandoffResumeActivity::class.java)
+                    .setData(Uri.parse(handoff.url))
+                    .putExtra(HandoffResumeActivity.EXTRA_VIDEO_ID, handoff.videoId)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
     }
 
     // Loaded video: no history reseed by player route.
@@ -40,6 +51,14 @@ internal class HandoffDelivery(
             if (play) play()
         }
     }
+
+    /** Outcome: `opened`, `notified`, `unreachable` (notifications blocked). */
+    fun outcome(): String =
+        when {
+            isAppVisible() -> "opened"
+            NotificationManagerCompat.from(context).areNotificationsEnabled() -> "notified"
+            else -> "unreachable"
+        }
 
     private fun isAppVisible(): Boolean {
         val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false

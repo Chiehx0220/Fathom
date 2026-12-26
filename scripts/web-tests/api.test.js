@@ -147,3 +147,9 @@ test('a screen-scoped api cancels reads with the screen but lets changes finish'
   assert.ok(seen['/playlist_action'] === undefined, 'a playlist change is not cancelled');
   assert.ok(seen['/api/v1/download'] === undefined, 'the last download call (start) is not cancelled');
 });
+
+test('a handoff resolves to the delivery outcome the phone reports', async () => {
+  const fetch = async () => ({ ok: true, status: 200, json: async () => ({ status: 'success', message: 'notified' }) });
+  const { app } = load({ fetch });
+  assert.equal(await app.api.handoff('u', 1, 2, 't'), 'notified');
+});

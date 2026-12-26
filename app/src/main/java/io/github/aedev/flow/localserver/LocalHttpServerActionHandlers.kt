@@ -228,7 +228,7 @@ internal fun RequestContext.handleRemoteState(params: Query): Status {
 
 private const val HANDOFF_TITLE_MAX = 200
 
-/** `/handoff`: history position save, [Handoff] emission. */
+/** `/handoff`: position save, [Handoff] emission; message: delivery outcome. */
 internal fun RequestContext.handleHandoff(params: Query): Status {
     val url = params["id"].orEmpty().trim()
     val link = parseYouTubeLink(url)
@@ -238,8 +238,9 @@ internal fun RequestContext.handleHandoff(params: Query): Status {
     val duration = params.double("d")?.takeIf { it.isFinite() && it > 0 }
     val positionMs = position?.let { (it * 1000).toLong() }
     if (positionMs != null && duration != null) dbHelper.updateWatchPosition(url, positionMs, (duration * 1000).toLong())
+    val outcome = RemoteSession.handoffOutcome?.invoke() ?: "unreachable"
     RemoteSession.handOff(Handoff(url, params["title"].orEmpty().take(HANDOFF_TITLE_MAX), LocalServerMedia.getVideoId(url), positionMs))
-    return SUCCESS
+    return Status("success", message = outcome)
 }
 
 internal fun RequestContext.handleSearchHistory(params: Query): JsonElement {

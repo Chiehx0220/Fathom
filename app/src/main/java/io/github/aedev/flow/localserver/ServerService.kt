@@ -82,6 +82,7 @@ class ServerService : Service() {
             getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(localAddress))
             mutableRunning.value = true
             val delivery = HandoffDelivery(this)
+            RemoteSession.handoffOutcome = delivery::outcome
             handoffJob = serviceScope.launch { RemoteSession.handoffs.collect { runCatching { delivery.deliver(it) } } }
 
             try {
@@ -105,6 +106,7 @@ class ServerService : Service() {
     }
 
     private fun stopServer() {
+        RemoteSession.handoffOutcome = null
         handoffJob?.cancel()
         handoffJob = null
         wakeLock?.let { if (it.isHeld) runCatching { it.release() } }

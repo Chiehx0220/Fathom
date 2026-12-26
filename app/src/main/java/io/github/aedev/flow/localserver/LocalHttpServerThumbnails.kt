@@ -1,7 +1,6 @@
 package io.github.aedev.flow.localserver
 
 import io.github.aedev.flow.content.Frameset
-import java.net.URI
 import java.net.URLEncoder
 import java.util.Locale
 
@@ -53,18 +52,6 @@ private const val MAX_PREVIEW_WIDTH = 320
 // Image proxy: YouTube CORS, Bilibili Referer (403), DeArrow.
 private const val IMAGE_ROUTE = "/image-proxy?u="
 
-/** Host-required request headers; null: no proxy. */
-private fun proxiedImageHeaders(url: String): Map<String, String>? {
-    val uri = runCatching { URI(url) }.getOrNull() ?: return null
-    val host = uri.host?.lowercase() ?: return null
-    if (uri.scheme != "https") return null
-    return when {
-        host == "ytimg.com" || host.endsWith(".ytimg.com") || host == "dearrow-thumb.ajay.app" -> emptyMap()
-        host.endsWith("hdslb.com") -> mapOf("Referer" to "https://www.bilibili.com/", "Origin" to "https://www.bilibili.com")
-        else -> null
-    }
-}
-
 internal fun RequestContext.handleThumbnailsProxy(
     reply: Reply,
     params: Query,
@@ -84,18 +71,16 @@ internal fun RequestContext.handleImageProxy(
     params: Query,
 ) {
     val url = params["u"]
-    val extraHeaders = url?.let { proxiedImageHeaders(it) }
-    if (url == null || extraHeaders == null) {
+    if (url == null || imageRelayHeaders(url) == null) {
         reply.send(400, "Not a proxiable image.", "text/plain; charset=UTF-8")
         return
     }
-    val reqBuilder =
-        okhttp3.Request
-            .Builder()
-            .url(url)
-            .header("User-Agent", "Mozilla/5.0")
-    extraHeaders.forEach { (name, value) -> reqBuilder.header(name, value) }
-    LocalServerCaches.httpClient.newCall(reqBuilder.build()).execute().use { response ->
+    val fetched = fetchAllowed(url, { hop -> imageRelayHeaders(hop)?.plus("User-Agent" to "Mozilla/5.0") })
+    if (fetched == null) {
+        reply.send(502, "Image unavailable.", "text/plain; charset=UTF-8")
+        return
+    }
+    fetched.use { response ->
         val body = response.body.bytes()
         if (!response.isSuccessful) {
             reply.send(502, "Image unavailable.", "text/plain; charset=UTF-8")
@@ -108,4 +93,4 @@ internal fun RequestContext.handleImageProxy(
 
 /** Same-origin proxy URL for blocked hosts; others unchanged. */
 internal fun sameOriginImageUrl(url: String): String =
-    if (proxiedImageHeaders(url) != null) IMAGE_ROUTE + URLEncoder.encode(url, "UTF-8") else url
+    if (imageRelayHeaders(url) != null) IMAGE_ROUTE + URLEncoder.encode(url, "UTF-8") else url

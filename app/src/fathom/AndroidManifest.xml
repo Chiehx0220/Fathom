@@ -64,6 +64,12 @@
             android:exported="false"
             android:theme="@style/Theme.Flow" />
 
+        <activity
+            android:name="io.github.aedev.flow.localserver.HandoffResumeActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- Share-sheet target: plays a shared YouTube link on the paired web page. -->
         <activity
             android:name="io.github.aedev.flow.localserver.ShareToWebActivity"

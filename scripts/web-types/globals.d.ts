@@ -69,7 +69,7 @@ interface Api {
   releaseLock(code: string): Promise<Json>;
   danmaku(url: string): Promise<Json>;
   liveChat(url: string, since: number | null): Promise<Json>;
-  handoff(url: string, t: number, d: number, title: string): Promise<void>;
+  handoff(url: string, t: number, d: number, title: string): Promise<string | undefined>;
   castDevices(scan?: boolean): Promise<Json>;
   castStart(usn: string, url: string, t: number, title: string): Promise<void>;
   castStop(): Promise<void>;

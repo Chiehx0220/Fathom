@@ -17,6 +17,17 @@ class BilibiliCdnTest {
     }
 
     @Test
+    fun `look-alike hosts are not cdn hosts`() {
+        listOf(
+            "https://evilbilivideo.com/a.m4s",
+            "https://bilivideo.com.evil.example/a.m4s",
+            "https://akamaized.net.evil.example/a.m4s",
+            "https://evil.example/bilivideo.cn",
+        ).forEach { assertThat(BilibiliCdn.isCdnUrl(it)).isFalse() }
+        assertThat(BilibiliCdn.isCdnHost("UPOS-SZ.BiliVideo.com")).isTrue()
+    }
+
+    @Test
     fun `mcdn nodes are recognised by host or query`() {
         assertThat(BilibiliCdn.isMcdnUrl(mcdn)).isTrue()
         assertThat(BilibiliCdn.isMcdnUrl(edge)).isTrue()

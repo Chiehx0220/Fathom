@@ -85,6 +85,9 @@ object RemoteSession {
 
     fun handOff(handoff: Handoff) = handoffFlow.tryEmit(handoff)
 
+    /** Handoff delivery hook; server lifetime. */
+    @Volatile var handoffOutcome: (() -> String)? = null
+
     private val remoteStateFlow = MutableStateFlow(RemoteState())
     val remoteState: StateFlow<RemoteState> = remoteStateFlow.asStateFlow()
 

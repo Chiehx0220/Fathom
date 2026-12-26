@@ -38,6 +38,13 @@ private val PREFLIGHT_HEADERS =
         "Access-Control-Max-Age" to "86400",
     )
 
+/** Third-party bytes: CSP sandbox, nosniff. */
+private val RELAY_HEADERS =
+    mapOf(
+        "Content-Security-Policy" to "sandbox",
+        "X-Content-Type-Options" to "nosniff",
+    )
+
 private val CONTEXT = AttributeKey<RequestContext>("RequestContext")
 
 /** Request pipeline: network gate, header guard, pairing gate, [LOCAL_ROUTES]; blocking on [executor]. */
@@ -171,6 +178,9 @@ internal fun Route.mount(
                     } else {
                         emptyMap()
                     }
+                if (spec.access == Access.CROSS_ORIGIN) {
+                    RELAY_HEADERS.forEach { (name, value) -> call.response.headers.append(name, value) }
+                }
                 withContext(blocking) { run(call, context, spec.json, spec.handler, form) }
             }
         }

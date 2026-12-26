@@ -36,6 +36,7 @@ GET /api/v1/history
 GET /handoff?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&t=12.5&d=100&title=Me+at+the+zoo
 => 200 application/json
 {
+  "message": "unreachable",
   "status": "success"
 }
 

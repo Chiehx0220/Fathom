@@ -174,7 +174,12 @@ export const api = /** @type {Api} */ ({
     // Server-built feed addresses (watch detail); `since`: live chat sequence.
     danmaku: (url) => request(url).then(readJson),
     liveChat: (url, since) => request(since === null ? url : `${url}&since=${since}`).then(readJson),
-    handoff: (url, t, d, title) => act('/handoff', { id: url, t, d, title }),
+    // Resolves to `opened`, `notified` or `unreachable`.
+    handoff: async (url, t, d, title) => {
+        const res = await request(`/handoff?${queryOf({ id: url, t, d, title })}&back=ajax`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return (await res.json().catch(() => ({}))).message;
+    },
     castDevices: (scan) => getJson('/api/v1/cast/devices', scan ? { scan: 1 } : {}),
     castStart: (usn, url, t, title) => act('/api/v1/cast/start', { usn, id: url, t, title, serviceId: serviceOfUrl(url) }),
     castStop: () => act('/api/v1/cast/stop', {}),

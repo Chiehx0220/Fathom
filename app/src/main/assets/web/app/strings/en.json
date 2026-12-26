@@ -222,6 +222,8 @@
   "share": "Share",
   "continue_on_phone": "Continue on phone",
   "handoff_sent": "Sent to your phone",
+  "handoff_notified": "Notification sent. Tap it on your phone to continue",
+  "handoff_unreachable": "Open Fathom on your phone to continue",
   "cast": "Cast",
   "cast_to": "Cast to",
   "cast_searching": "Searching for devices…",

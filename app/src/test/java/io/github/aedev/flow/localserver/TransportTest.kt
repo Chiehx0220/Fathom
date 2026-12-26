@@ -35,6 +35,27 @@ class TransportTest {
         }
 
     @Test
+    fun `relay routes are sandboxed, the app shell is not`() =
+        serverScenario {
+            listOf("/image-proxy", "/hls", "/stream", "/hlsvod", "/subtitles", "/thumbnails").forEach { path ->
+                val relayed = client.get(path)
+                assertThat(relayed.headers["Content-Security-Policy"]).isEqualTo("sandbox")
+                assertThat(relayed.headers["X-Content-Type-Options"]).isEqualTo("nosniff")
+            }
+            assertThat(client.get("/").headers["Content-Security-Policy"]).isNull()
+        }
+
+    @Test
+    fun `look-alike image hosts are not proxied`() =
+        serverScenario {
+            listOf("https://evilhdslb.com/x.html", "https://hdslb.com.evil.example/x.html").forEach { url ->
+                assertThat(sameOriginImageUrl(url)).isEqualTo(url)
+                assertThat(client.get("/image-proxy?u=$url").status.value).isEqualTo(400)
+            }
+            assertThat(sameOriginImageUrl("https://i0.hdslb.com/a.jpg")).startsWith("/image-proxy?u=")
+        }
+
+    @Test
     fun `a small body is not compressed`() =
         serverScenario {
             val response = client.get("/api/v1/cast/stop") { header(HttpHeaders.AcceptEncoding, "gzip") }

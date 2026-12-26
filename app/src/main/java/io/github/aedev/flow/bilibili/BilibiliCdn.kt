@@ -19,7 +19,8 @@ object BilibiliCdn {
         if (isCdnUrl(url)) headers().forEach { (name, value) -> builder.header(name, value) }
     }
 
-    fun isCdnHost(host: String): Boolean = CDN_HOSTS.any { it in host }
+    /** Listed domain or subdomain; look-alikes refused. */
+    fun isCdnHost(host: String): Boolean = CDN_HOSTS.any { host.equals(it, ignoreCase = true) || host.endsWith(".$it", ignoreCase = true) }
 
     fun isCdnUrl(url: String): Boolean = url.toHttpUrlOrNull()?.host?.let(::isCdnHost) == true
 

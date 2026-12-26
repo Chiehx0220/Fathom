@@ -1,7 +1,5 @@
 package io.github.aedev.flow.localserver
 
-import io.github.aedev.flow.bilibili.BilibiliCdn
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.IOException
 import java.net.URI
 import java.net.URLEncoder
@@ -32,54 +30,25 @@ internal fun rewriteHlsPlaylist(
         }
 }
 
-/** Live master-playlist origin, allowed alongside stream CDN hosts. */
-internal fun isLiveGateway(url: String): Boolean {
-    val parsed = url.toHttpUrlOrNull() ?: return false
-    return parsed.scheme == "https" && parsed.host == "api.live.bilibili.com" && parsed.encodedPath.startsWith("/xlive/play-gateway/")
-}
-
-/** YouTube live HLS: googlevideo manifest and segment paths. */
-internal fun isYouTubeLiveHls(url: String): Boolean {
-    val parsed = url.toHttpUrlOrNull() ?: return false
-    if (parsed.scheme != "https" || !parsed.host.endsWith(".googlevideo.com")) return false
-    return parsed.encodedPath.startsWith("/api/manifest/hls") || parsed.encodedPath.startsWith("/videoplayback")
-}
-
-/** Upstream headers for a relayable [url]; null: refused (no open proxy). */
-internal fun liveRelayHeaders(url: String): Map<String, String>? =
-    when {
-        isYouTubeLiveHls(url) -> emptyMap()
-        url.startsWith("https://") && (BilibiliCdn.isCdnUrl(url) || isLiveGateway(url)) -> BilibiliCdn.headers()
-        else -> null
-    }
-
 /** Live HLS relay endpoint. */
 internal fun RequestContext.handleHlsProxy(
     reply: Reply,
     params: Query,
 ) {
-    val url = params["u"].orEmpty()
-    val headers = liveRelayHeaders(url)
-    if (headers == null) {
-        reply.send(404, "Not a live stream address.", "text/plain; charset=UTF-8")
-        return
-    }
-    relayHls(reply, url, headers)
+    relayHls(reply, params["u"].orEmpty())
 }
 
 /** [url] relay; playlist addresses rewritten. */
 internal fun relayHls(
     reply: Reply,
     url: String,
-    headers: Map<String, String> = emptyMap(),
 ) {
-    val request =
-        okhttp3.Request
-            .Builder()
-            .url(url)
-            .apply { headers.forEach { (name, value) -> header(name, value) } }
-            .build()
-    LocalServerCaches.httpClient.newCall(request).execute().use { response ->
+    val fetched = fetchAllowed(url, ::liveRelayHeaders)
+    if (fetched == null) {
+        reply.send(404, "Not a live stream address.", "text/plain; charset=UTF-8")
+        return
+    }
+    fetched.use { response ->
         val body = response.body
         if (!response.isSuccessful) {
             reply.send(502, "The live server answered ${response.code}.", "text/plain; charset=UTF-8")
