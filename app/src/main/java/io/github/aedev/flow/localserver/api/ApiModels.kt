@@ -2,8 +2,6 @@ package io.github.aedev.flow.localserver.api
 
 import io.github.aedev.flow.localserver.http.ApiFailure
 import io.github.aedev.flow.localserver.http.Reply
-import io.github.aedev.flow.localserver.phone.isNotifying
-import io.github.aedev.flow.localserver.phone.isSubscribed
 import io.github.aedev.flow.localserver.phone.thumbnailUrl
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

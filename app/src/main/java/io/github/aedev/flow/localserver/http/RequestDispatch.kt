@@ -4,7 +4,7 @@ import io.github.aedev.flow.localserver.Pairing
 import io.github.aedev.flow.localserver.api.sendJson
 import io.github.aedev.flow.localserver.control.REMOTE_PATH
 import io.github.aedev.flow.localserver.control.RemoteSockets
-import io.github.aedev.flow.localserver.phone.HistoryDbHelper
+import io.github.aedev.flow.localserver.phone.PhoneData
 import io.github.aedev.flow.localserver.serverLog
 import io.github.aedev.flow.localserver.source.ContentSource
 import io.ktor.http.ContentType
@@ -20,7 +20,6 @@ import io.ktor.server.plugins.compression.matchContentType
 import io.ktor.server.plugins.compression.minimumSize
 import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
-import io.ktor.server.request.queryString
 import io.ktor.server.request.receiveParameters
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.route
@@ -28,6 +27,7 @@ import io.ktor.server.routing.routing
 import io.ktor.server.websocket.WebSockets
 import io.ktor.server.websocket.webSocket
 import io.ktor.util.AttributeKey
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -56,7 +56,7 @@ private val CONTEXT = AttributeKey<RequestContext>("RequestContext")
 
 /** Request pipeline: network gate, header guard, pairing gate, [LOCAL_ROUTES]; blocking on [executor]. */
 internal fun Application.installLocalServer(
-    dbHelper: HistoryDbHelper,
+    phone: PhoneData,
     executor: ExecutorService,
     pairing: Pairing,
     sockets: RemoteSockets,
@@ -77,7 +77,7 @@ internal fun Application.installLocalServer(
         val context =
             RequestContext(
                 InetAddress.getByName(call.request.local.remoteAddress),
-                dbHelper,
+                phone,
                 pairing,
                 source,
                 call.request.path(),
@@ -89,7 +89,7 @@ internal fun Application.installLocalServer(
     }
     routing {
         webSocket(REMOTE_PATH) { sockets.serve(this) }
-        webSocket(EVENTS_PATH) { serveEvents(this, appChangeTopics(dbHelper)) }
+        webSocket(EVENTS_PATH) { serveEvents(this, appChangeTopics(phone)) }
         mount(LOCAL_ROUTES, blocking)
     }
 }
@@ -108,8 +108,8 @@ private fun admit(
     val request = call.request
     val method = request.httpMethod.value
     val path = request.path()
-    val query = request.queryString()
-    serverLog("Request: $method $path" + if (query.isNotEmpty()) "?$query" else "")
+    // Path only: queries carry addresses and the remote release code.
+    serverLog("Request: $method $path")
 
     if (!isLocalNetworkAddress(context.peer)) {
         serverLog("Refused a peer outside the local network")
@@ -163,7 +163,7 @@ internal class RouteTable {
     inline fun <reified T> api(
         path: String,
         access: Access = Access.ANY,
-        crossinline handler: RequestContext.(Query) -> T,
+        crossinline handler: suspend RequestContext.(Query) -> T,
     ) {
         specs += RouteSpec(path, json = true, access) { reply, params -> reply.sendJson(handler(params)) }
     }
@@ -188,13 +188,13 @@ internal fun Route.mount(
                 if (spec.access == Access.CROSS_ORIGIN) {
                     RELAY_HEADERS.forEach { (name, value) -> call.response.headers.append(name, value) }
                 }
-                withContext(blocking) { run(call, context, spec.json, spec.handler, form) }
+                withContext(blocking) { runHandler(call, context, spec.json, spec.handler, form) }
             }
         }
     }
 }
 
-private fun run(
+private suspend fun runHandler(
     call: ApplicationCall,
     context: RequestContext,
     json: Boolean,
@@ -208,6 +208,8 @@ private fun run(
         if (!call.response.isCommitted) reply.send(e.code, e.body, "application/json")
     } catch (e: BadRequestException) {
         failure(call, reply, json, 400, e)
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         serverLog("Error during route handling: $e")
         failure(call, reply, json, 500, e)

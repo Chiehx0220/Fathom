@@ -8,12 +8,10 @@ import io.github.aedev.flow.localserver.api.VideoCard
 import io.github.aedev.flow.localserver.channelUrlToId
 import io.github.aedev.flow.localserver.http.Query
 import io.github.aedev.flow.localserver.http.RequestContext
-import io.github.aedev.flow.localserver.localServerEntryPoint
 import io.github.aedev.flow.localserver.media.LocalServerMedia
 import io.github.aedev.flow.localserver.videoIdToUrl
 import io.github.aedev.flow.localserver.web.WebFormat
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -31,22 +29,20 @@ internal class InboxDto(
 )
 
 /** `count`: unread count, else list (unread flagged) + mark read; `delete`, `clear` first. */
-internal fun RequestContext.handleApiNotifications(params: Query): InboxDto {
-    val repository = localServerEntryPoint(dbHelper.appContext).notificationRepository()
+internal suspend fun RequestContext.handleApiNotifications(params: Query): InboxDto {
+    val repository = phone.graph.notificationRepository()
     params["delete"]?.toIntOrNull()?.let { id ->
-        runBlocking {
-            repository.allNotifications
-                .first()
-                .firstOrNull { it.id == id }
-                ?.let { repository.deleteNotifications(listOf(it)) }
-        }
+        repository.allNotifications
+            .first()
+            .firstOrNull { it.id == id }
+            ?.let { repository.deleteNotifications(listOf(it)) }
     }
-    if (params.bool("clear") == true) runBlocking { repository.clearAll() }
-    val rows = runBlocking { repository.allNotifications.first() }
+    if (params.bool("clear") == true) repository.clearAll()
+    val rows = repository.allNotifications.first()
     val unread = rows.count { !it.isRead }
     if (params.bool("count") == true) return InboxDto(unread, emptyList())
     val items = rows.filter { it.videoId.isNotBlank() }.map { it.toItem() }
-    if (unread > 0) runBlocking { repository.markAllAsRead() }
+    if (unread > 0) repository.markAllAsRead()
     return InboxDto(unread, items)
 }
 
@@ -87,12 +83,10 @@ internal class GroupsDto(
 )
 
 /** Groups with active subscription URLs. */
-internal fun RequestContext.handleApiGroups(): GroupsDto {
+internal suspend fun RequestContext.handleApiGroups(): GroupsDto {
     val groups =
-        runBlocking {
-            phoneChannelGroups(dbHelper.playerPreferences(), localServerEntryPoint(dbHelper.appContext).subscriptionGroupDao())
-        }
-    val urlById = dbHelper.subscriptions().associateBy({ channelUrlToId(it.url) }, { it.url })
+        phoneChannelGroups(phone.playerPreferences(), phone.graph.subscriptionGroupDao())
+    val urlById = phone.subscriptions.all().associateBy({ channelUrlToId(it.url) }, { it.url })
     return GroupsDto(
         groups.map { entity ->
             GroupDto(entity.name, entity.toUiModel().channelIds.mapNotNull { urlById[it] })
@@ -101,8 +95,8 @@ internal fun RequestContext.handleApiGroups(): GroupsDto {
 }
 
 /** Group [name] subscriptions; null or unknown: all. */
-internal fun RequestContext.groupSubscriptions(name: String?): List<InfoItem> {
-    val all = dbHelper.subscriptions()
+internal suspend fun RequestContext.groupSubscriptions(name: String?): List<InfoItem> {
+    val all = phone.subscriptions.all()
     if (name.isNullOrEmpty()) return all
     val urls =
         handleApiGroups()

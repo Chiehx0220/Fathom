@@ -2,14 +2,14 @@ package io.github.aedev.flow.localserver.http
 
 import io.github.aedev.flow.localserver.Pairing
 import io.github.aedev.flow.localserver.media.LocalServerMedia
-import io.github.aedev.flow.localserver.phone.HistoryDbHelper
+import io.github.aedev.flow.localserver.phone.PhoneData
 import io.github.aedev.flow.localserver.source.ContentSource
 import java.net.InetAddress
 
 // Per-request dependencies for handler extensions.
 internal class RequestContext(
     internal val peer: InetAddress,
-    internal val dbHelper: HistoryDbHelper,
+    internal val phone: PhoneData,
     internal val pairing: Pairing,
     internal val source: ContentSource,
     internal val requestPath: String,

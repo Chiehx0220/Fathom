@@ -10,6 +10,7 @@ import io.github.aedev.flow.player.stream.model.AudioTrackType
 import io.github.aedev.flow.player.stream.model.ItagInfo
 import io.github.aedev.flow.player.stream.model.MediaFormat
 import io.github.aedev.flow.player.stream.model.VideoStream
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import java.util.Locale
 import kotlin.random.Random
@@ -161,7 +162,7 @@ class StreamPickTest {
             val quality = qualities.random(random)
 
             val expected = legacy(lists, itag, trackId, mediaType, quality)
-            val actual = pickStreamUrl(lists, itag, trackId, mediaType) { quality }
+            val actual = runBlocking { pickStreamUrl(lists, itag, trackId, mediaType) { quality } }
 
             assertWithMessage("case $case itag=$itag track=$trackId type=$mediaType q=$quality").that(actual).isEqualTo(expected)
         }
@@ -171,7 +172,7 @@ class StreamPickTest {
     fun `quality is only read once the itag lookup misses`() {
         val lists = Lists(videoStreams = listOf(video("hit", 22, "720p")))
 
-        val url = pickStreamUrl(lists, 22, null, null) { error("quality read") }
+        val url = runBlocking { pickStreamUrl(lists, 22, null, null) { error("quality read") } }
 
         assertThat(url).isEqualTo("hit")
     }

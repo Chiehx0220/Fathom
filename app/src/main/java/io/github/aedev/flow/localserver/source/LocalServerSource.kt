@@ -6,7 +6,7 @@ import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.Page
 import io.github.aedev.flow.content.StreamInfo
 import io.github.aedev.flow.localserver.api.Bullet
-import io.github.aedev.flow.localserver.phone.HistoryDbHelper
+import io.github.aedev.flow.localserver.phone.PhoneData
 import io.github.aedev.flow.player.stream.model.AudioStream
 import io.github.aedev.flow.player.stream.model.VideoStream
 import io.github.aedev.flow.utils.youtubeVideoIdFromUrl
@@ -54,13 +54,13 @@ internal class CommentsResult(
 /** Service-id routing to [LocalServerBackend]. */
 internal object LocalServerSource {
     /** Unpersonalised home feed. */
-    fun home(
+    suspend fun home(
         context: Context,
         serviceId: Int,
         nextPage: Page?,
     ): ListPage = backendFor(serviceId).home(context, nextPage)
 
-    fun search(
+    suspend fun search(
         context: Context,
         serviceId: Int,
         query: String,
@@ -68,7 +68,7 @@ internal object LocalServerSource {
     ): ListPage = backendFor(serviceId).search(context, query, nextPage)
 
     /** [sort]: YouTube channel videos tab only. */
-    fun channel(
+    suspend fun channel(
         context: Context,
         serviceId: Int,
         channelUrl: String,
@@ -77,14 +77,14 @@ internal object LocalServerSource {
         nextPage: Page?,
     ): ChannelPage = backendFor(serviceId).channel(context, channelUrl, tab, sort, nextPage)
 
-    fun playlist(
+    suspend fun playlist(
         context: Context,
         serviceId: Int,
         playlistUrl: String,
         nextPage: Page?,
     ): PlaylistPage = backendFor(serviceId).playlist(context, playlistUrl, nextPage)
 
-    fun comments(
+    suspend fun comments(
         context: Context,
         serviceId: Int,
         videoUrl: String,
@@ -92,7 +92,7 @@ internal object LocalServerSource {
     ): CommentsResult = backendFor(serviceId).comments(context, videoUrl, nextPage)
 
     /** Uploads only; empty where unsupported. */
-    fun danmaku(
+    suspend fun danmaku(
         context: Context,
         serviceId: Int,
         mediaUrl: String,
@@ -118,7 +118,7 @@ internal class InfoStreams(
     override val hlsUrl: String? get() = info.hlsUrl
 }
 
-internal fun LocalServerSource.streams(
+internal suspend fun LocalServerSource.streams(
     context: Context,
     serviceId: Int,
     mediaUrl: String,
@@ -126,21 +126,21 @@ internal fun LocalServerSource.streams(
 ): StreamLists = backendFor(serviceId).streams(context, mediaUrl, fresh)
 
 /** Video data: watch page, downloads, subtitles. */
-internal fun LocalServerSource.streamInfo(
+internal suspend fun LocalServerSource.streamInfo(
     context: Context,
     serviceId: Int,
     mediaUrl: String,
 ): StreamInfo = backendFor(serviceId).streamInfo(context, mediaUrl)
 
 /** [streamInfo] with first related page. */
-internal fun LocalServerSource.watchInfo(
-    dbHelper: HistoryDbHelper,
+internal suspend fun LocalServerSource.watchInfo(
+    phone: PhoneData,
     serviceId: Int,
     mediaUrl: String,
 ): StreamInfo {
     val backend = backendFor(serviceId)
-    val info = backend.streamInfo(dbHelper.appContext, mediaUrl)
-    backend.related(dbHelper, info.url, serviceId, null)?.let {
+    val info = backend.streamInfo(phone.appContext, mediaUrl)
+    backend.related(phone, info.url, serviceId, null)?.let {
         info.relatedItems = it.items
         info.relatedNextPage = it.next
     }
@@ -148,9 +148,9 @@ internal fun LocalServerSource.watchInfo(
 }
 
 /** Related continuation page. */
-internal fun LocalServerSource.related(
-    dbHelper: HistoryDbHelper,
+internal suspend fun LocalServerSource.related(
+    phone: PhoneData,
     serviceId: Int,
     videoUrl: String,
     nextPage: Page,
-): ListPage = backendFor(serviceId).related(dbHelper, videoUrl, serviceId, nextPage) ?: ListPage(emptyList(), null)
+): ListPage = backendFor(serviceId).related(phone, videoUrl, serviceId, nextPage) ?: ListPage(emptyList(), null)

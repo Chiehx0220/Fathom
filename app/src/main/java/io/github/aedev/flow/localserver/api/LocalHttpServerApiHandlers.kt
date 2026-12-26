@@ -11,44 +11,12 @@ import io.github.aedev.flow.localserver.phone.HomePhase
 import io.github.aedev.flow.localserver.phone.PhoneChoice
 import io.github.aedev.flow.localserver.phone.PhoneHome
 import io.github.aedev.flow.localserver.phone.PhoneToggle
-import io.github.aedev.flow.localserver.phone.addSearchQuery
-import io.github.aedev.flow.localserver.phone.applyPhoneHome
-import io.github.aedev.flow.localserver.phone.applyWatchPreferences
-import io.github.aedev.flow.localserver.phone.bookmarkedPlaylists
-import io.github.aedev.flow.localserver.phone.channelVisible
-import io.github.aedev.flow.localserver.phone.continueCards
-import io.github.aedev.flow.localserver.phone.deepFlow
-import io.github.aedev.flow.localserver.phone.historyCards
-import io.github.aedev.flow.localserver.phone.homeVisible
-import io.github.aedev.flow.localserver.phone.isChannelBlocked
-import io.github.aedev.flow.localserver.phone.isNotifying
-import io.github.aedev.flow.localserver.phone.isPlaylistBookmarked
-import io.github.aedev.flow.localserver.phone.isSubscribed
-import io.github.aedev.flow.localserver.phone.isWatchLater
-import io.github.aedev.flow.localserver.phone.likeState
-import io.github.aedev.flow.localserver.phone.phoneHome
-import io.github.aedev.flow.localserver.phone.recordHomeImpressions
-import io.github.aedev.flow.localserver.phone.recordSearch
-import io.github.aedev.flow.localserver.phone.recordSponsorSkip
-import io.github.aedev.flow.localserver.phone.reportFlowNeuroInteraction
-import io.github.aedev.flow.localserver.phone.resumePosition
-import io.github.aedev.flow.localserver.phone.saveToHistory
-import io.github.aedev.flow.localserver.phone.searchVisible
-import io.github.aedev.flow.localserver.phone.setChoice
-import io.github.aedev.flow.localserver.phone.setDeepFlow
-import io.github.aedev.flow.localserver.phone.setToggle
-import io.github.aedev.flow.localserver.phone.settingsJson
 import io.github.aedev.flow.localserver.phone.sponsorActions
 import io.github.aedev.flow.localserver.phone.subscriptionFeed
-import io.github.aedev.flow.localserver.phone.subscriptions
-import io.github.aedev.flow.localserver.phone.suggestionVisible
 import io.github.aedev.flow.localserver.phone.toCard
 import io.github.aedev.flow.localserver.phone.trackWatch
-import io.github.aedev.flow.localserver.phone.updateWatchPosition
 import io.github.aedev.flow.localserver.phone.uploaderAvatarUrl
-import io.github.aedev.flow.localserver.phone.userPlaylists
 import io.github.aedev.flow.localserver.phone.watchInfoOrBlocked
-import io.github.aedev.flow.localserver.phone.watchLaterItems
 import io.github.aedev.flow.localserver.phone.watchSessions
 import io.github.aedev.flow.localserver.phone.webAction
 import io.github.aedev.flow.localserver.serverLog
@@ -60,19 +28,19 @@ import kotlinx.serialization.json.JsonPrimitive
 
 // `/api/v1/...` handlers.
 
-internal fun RequestContext.handleApiSearch(params: Query): SearchResult {
+internal suspend fun RequestContext.handleApiSearch(params: Query): SearchResult {
     val serviceId = getServiceId(params)
     val query = params.required("q")
     val nextPage = params.page("nextPage")
     if (nextPage == null) {
-        dbHelper.addSearchQuery(query)
-        dbHelper.recordSearch(query)
+        phone.prefs.addSearchQuery(query)
+        phone.activity.recordSearch(query)
     }
     val page = source.search(serviceId, query, nextPage)
-    return dbHelper.searchVisible(page.items).toSearchResult(page.next)
+    return phone.filters.searchVisible(page.items).toSearchResult(page.next)
 }
 
-internal fun RequestContext.handleApiHome(params: Query): SearchResult {
+internal suspend fun RequestContext.handleApiHome(params: Query): SearchResult {
     val serviceId = getServiceId(params)
     val nextPage = params.page("nextPage")
     val items: List<InfoItem>
@@ -86,36 +54,36 @@ internal fun RequestContext.handleApiHome(params: Query): SearchResult {
         items = source.trending(serviceId)
         next = null
     }
-    return dbHelper.homeVisible(items).toSearchResult(next)
+    return phone.filters.homeVisible(items).toSearchResult(next)
 }
 
 // Headless HomeViewModel feed; empty first page: source list.
-internal fun RequestContext.handleApiRecommendations(params: Query): SearchResult {
+internal suspend fun RequestContext.handleApiRecommendations(params: Query): SearchResult {
     val serviceId = getServiceId(params)
-    return servedRecommendations(serviceId, dbHelper.phoneHome(serviceId, params.flag("more")), params.flag("more"))
+    return servedRecommendations(serviceId, phone.home.phoneHome(serviceId, params.flag("more")), params.flag("more"))
 }
 
 /** The viewer accepted the held feed. */
-internal fun RequestContext.handleApiRecommendationsApply(params: Query): SearchResult {
+internal suspend fun RequestContext.handleApiRecommendationsApply(params: Query): SearchResult {
     val serviceId = getServiceId(params)
-    return servedRecommendations(serviceId, dbHelper.applyPhoneHome(serviceId), false)
+    return servedRecommendations(serviceId, phone.home.applyPhoneHome(serviceId), false)
 }
 
-private fun RequestContext.servedRecommendations(
+private suspend fun RequestContext.servedRecommendations(
     serviceId: Int,
     home: PhoneHome,
     loadMore: Boolean,
 ): SearchResult {
     if (home.phase == HomePhase.LOADING) return emptyList<InfoItem>().toSearchResult(null, false, kind = KIND_LOADING)
-    val feed = dbHelper.homeVisible(home.items)
+    val feed = phone.filters.homeVisible(home.items)
     if (feed.isNotEmpty() || loadMore) return feed.toSearchResult(null, feed.isNotEmpty(), rev = home.rev, pending = home.pending)
     // Engine settled empty: marked fallback list.
     val youtube = serviceId == LocalServerMedia.SERVICE_YOUTUBE
     val fallback = if (youtube) source.trending(serviceId) else source.home(serviceId, null).items
-    return dbHelper.homeVisible(fallback).toSearchResult(null, false, kind = if (youtube) KIND_TRENDING else null)
+    return phone.filters.homeVisible(fallback).toSearchResult(null, false, kind = if (youtube) KIND_TRENDING else null)
 }
 
-internal fun RequestContext.handleApiChannel(params: Query): ChannelPageDto {
+internal suspend fun RequestContext.handleApiChannel(params: Query): ChannelPageDto {
     val serviceId = getServiceId(params)
     val channelUrl = params.required("id")
     val tab = params["tab"] ?: "videos"
@@ -123,12 +91,12 @@ internal fun RequestContext.handleApiChannel(params: Query): ChannelPageDto {
     val sort = params["sort"]?.takeIf { it.isNotBlank() }
     val nextPage = params.page("nextPage")
     val channel = source.channel(serviceId, channelUrl, tab, sort, nextPage)
-    val isSubscribed = dbHelper.isSubscribed(channel.header.url)
-    val header = channel.header.toDto(isSubscribed, isSubscribed && dbHelper.isNotifying(channel.header.url))
-    return ChannelPageDto(header, dbHelper.channelVisible(channel.items).toCards(), channel.next.token())
+    val isSubscribed = phone.subscriptions.isSubscribed(channel.header.url)
+    val header = channel.header.toDto(isSubscribed, isSubscribed && phone.subscriptions.isNotifying(channel.header.url))
+    return ChannelPageDto(header, phone.filters.channelVisible(channel.items).toCards(), channel.next.token())
 }
 
-internal fun RequestContext.handleApiVideo(params: Query): VideoDetail {
+internal suspend fun RequestContext.handleApiVideo(params: Query): VideoDetail {
     val serviceId = getServiceId(params)
     val videoUrl = params.required("id")
     if (params.bool("retry") == true) source.forgetFailedPlayback(serviceId, videoUrl)
@@ -139,25 +107,25 @@ internal fun RequestContext.handleApiVideo(params: Query): VideoDetail {
             ?.url
             .orEmpty()
     val uploaderAvatarUrl = info.uploaderAvatars.takeIf { it.isNotEmpty() }?.let { WebFormat.getThumbnailUrl(it) }
-    dbHelper.saveToHistory(info.name, info.url, info.uploaderName, thumbUrl, serviceId, info.uploaderUrl, uploaderAvatarUrl)
+    phone.history.saveToHistory(info.name, info.url, info.uploaderName, thumbUrl, serviceId, info.uploaderUrl, uploaderAvatarUrl)
     // FlowNeuro click, best-effort.
-    dbHelper.reportFlowNeuroInteraction(info, InteractionType.CLICK)
+    phone.ranking.reportFlowNeuroInteraction(info, InteractionType.CLICK)
     return info
         .toDetail(
             serviceId,
-            dbHelper.suggestionVisible(info.relatedItems),
-        ).also { dbHelper.applyWatchPreferences(it, info.category) }
+            phone.filters.suggestionVisible(info.relatedItems),
+        ).also { phone.playback.applyWatchPreferences(it, info.category) }
 }
 
-internal fun RequestContext.handleApiRelated(params: Query): RelatedDto {
+internal suspend fun RequestContext.handleApiRelated(params: Query): RelatedDto {
     val serviceId = getServiceId(params)
     val videoUrl = params.required("id")
     val nextPage = params.page("nextPage") ?: throw BadRequestException("Missing or invalid 'nextPage' parameter")
     val page = source.related(serviceId, videoUrl, nextPage)
-    return RelatedDto(dbHelper.suggestionVisible(page.items).toRelatedCards(), page.next.token())
+    return RelatedDto(phone.filters.suggestionVisible(page.items).toRelatedCards(), page.next.token())
 }
 
-internal fun RequestContext.handleApiComments(params: Query): CommentsDto {
+internal suspend fun RequestContext.handleApiComments(params: Query): CommentsDto {
     val serviceId = getServiceId(params)
     val videoUrl = params.required("id")
     val nextPage = params.page("nextPage")
@@ -168,7 +136,7 @@ internal fun RequestContext.handleApiComments(params: Query): CommentsDto {
     return CommentsDto(page.items.map { it.toDto() }, page.next.token()?.let(::JsonPrimitive), commentsDisabled = false)
 }
 
-internal fun RequestContext.handleApiWatchProgress(params: Query): Status {
+internal suspend fun RequestContext.handleApiWatchProgress(params: Query): Status {
     val videoUrl = params.required("id")
     val positionSeconds =
         params.int("positionSeconds") ?: throw BadRequestException("Missing or invalid 'positionSeconds' parameter")
@@ -178,7 +146,7 @@ internal fun RequestContext.handleApiWatchProgress(params: Query): Status {
     // "start": playback begins, session only.
     // No duration: live, recap only.
     if (event != "start" && durationSeconds > 0 && !watchSessions.isHeld(videoId)) {
-        dbHelper.updateWatchPosition(videoUrl, positionSeconds * 1000L, durationSeconds * 1000L)
+        phone.history.updateWatchPosition(videoUrl, positionSeconds * 1000L, durationSeconds * 1000L)
     }
     // No serviceId: history only.
     params.int("serviceId")?.let { serviceId ->
@@ -191,38 +159,38 @@ internal fun RequestContext.handleApiWatchProgress(params: Query): Status {
 }
 
 /** Viewport impressions; `ids` comma-separated. */
-internal fun RequestContext.handleApiImpressions(params: Query): Status {
+internal suspend fun RequestContext.handleApiImpressions(params: Query): Status {
     val ids =
         params["ids"]
             .orEmpty()
             .split(',')
             .filter(String::isNotBlank)
             .take(MAX_IMPRESSION_IDS)
-    dbHelper.recordHomeImpressions(params.int("serviceId") ?: 0, ids)
+    phone.home.recordHomeImpressions(params.int("serviceId") ?: 0, ids)
     return Status("ok")
 }
 
 private const val MAX_IMPRESSION_IDS = 60
 
-internal fun RequestContext.handleApiResume(params: Query) = ResumeDto(dbHelper.resumePosition(params.required("id")))
+internal suspend fun RequestContext.handleApiResume(params: Query) = ResumeDto(phone.history.resumePosition(params.required("id")))
 
-internal fun RequestContext.handleApiHistory() = Listing(dbHelper.historyCards())
+internal suspend fun RequestContext.handleApiHistory() = Listing(phone.history.historyCards())
 
-internal fun RequestContext.handleApiContinue() = Listing(dbHelper.continueCards())
+internal suspend fun RequestContext.handleApiContinue() = Listing(phone.watching.continueCards())
 
 // Library: subscriptions, bookmarked playlists, watch later.
-internal fun RequestContext.handleApiLibrary(): LibraryDto =
+internal suspend fun RequestContext.handleApiLibrary(): LibraryDto =
     LibraryDto(
-        dbHelper.subscriptions().toCards(),
-        dbHelper.bookmarkedPlaylists().toCards(),
-        dbHelper.watchLaterItems().toCards(),
-        dbHelper.userPlaylists().map { it.toCard() },
+        phone.subscriptions.all().toCards(),
+        phone.library.bookmarkedPlaylists().toCards(),
+        phone.library.watchLaterItems().toCards(),
+        phone.playlists.userPlaylists().map { it.toCard() },
     )
 
 // Subscription feed: newest uploads, one request per channel.
-internal fun RequestContext.handleApiFeed(params: Query): SearchResult = subscriptionFeed(params["group"]).toSearchResult(null)
+internal suspend fun RequestContext.handleApiFeed(params: Query): SearchResult = subscriptionFeed(params["group"]).toSearchResult(null)
 
-internal fun RequestContext.handleApiPlaylist(params: Query): PlaylistPageDto {
+internal suspend fun RequestContext.handleApiPlaylist(params: Query): PlaylistPageDto {
     val serviceId = getServiceId(params)
     val playlistUrl = params.required("id")
     val nextPage = params.page("nextPage")
@@ -234,27 +202,27 @@ internal fun RequestContext.handleApiPlaylist(params: Query): PlaylistPageDto {
             playlist.header.name,
             playlist.header.uploaderName,
             playlist.header.streamCount.coerceAtLeast(-1),
-            dbHelper.isPlaylistBookmarked(playlistUrl),
+            phone.library.isPlaylistBookmarked(playlistUrl),
         )
     return PlaylistPageDto(header, playlist.items.toCards(), playlist.next.token())
 }
 
 // Watch-screen button state: subscribed/blocked, saved/liked/disliked.
-internal fun RequestContext.handleApiState(params: Query): ButtonState {
+internal suspend fun RequestContext.handleApiState(params: Query): ButtonState {
     val videoUrl = params["id"].orEmpty()
     val channelUrl = params["channel"].orEmpty()
-    val like = if (videoUrl.isEmpty()) null else dbHelper.likeState(videoUrl)
+    val like = if (videoUrl.isEmpty()) null else phone.library.likeState(videoUrl)
     return ButtonState(
-        subscribed = channelUrl.isNotEmpty() && dbHelper.isSubscribed(channelUrl),
-        notify = channelUrl.isNotEmpty() && dbHelper.isNotifying(channelUrl),
-        blocked = channelUrl.isNotEmpty() && dbHelper.isChannelBlocked(channelUrl),
-        watchLater = videoUrl.isNotEmpty() && dbHelper.isWatchLater(videoUrl),
+        subscribed = channelUrl.isNotEmpty() && phone.subscriptions.isSubscribed(channelUrl),
+        notify = channelUrl.isNotEmpty() && phone.subscriptions.isNotifying(channelUrl),
+        blocked = channelUrl.isNotEmpty() && phone.subscriptions.isChannelBlocked(channelUrl),
+        watchLater = videoUrl.isNotEmpty() && phone.library.isWatchLater(videoUrl),
         like = like.orJsonNull(),
     )
 }
 
 // SponsorBlock segments (s): skip button, seek-bar marks; YouTube only.
-internal fun RequestContext.handleApiSponsor(params: Query): SponsorSegments {
+internal suspend fun RequestContext.handleApiSponsor(params: Query): SponsorSegments {
     val serviceId = getServiceId(params)
     val videoUrl = params["id"].orEmpty()
     val segments = mutableListOf<SponsorSegment>()
@@ -283,14 +251,14 @@ internal fun RequestContext.handleApiSponsor(params: Query): SponsorSegments {
 }
 
 internal fun RequestContext.handleApiSponsorSkipped(params: Query): Status {
-    dbHelper.recordSponsorSkip(params.required("category"), (params.int("ms") ?: 0).coerceAtLeast(0).toLong())
+    phone.activity.recordSponsorSkip(params.required("category"), (params.int("ms") ?: 0).coerceAtLeast(0).toLong())
     return SUCCESS
 }
 
 // Shared phone settings; query params persisted first.
-internal fun RequestContext.handleApiSettings(params: Query): JsonObject {
-    PhoneToggle.entries.forEach { toggle -> params.bool(toggle.key)?.let { dbHelper.setToggle(toggle, it) } }
-    PhoneChoice.entries.forEach { choice -> params[choice.key]?.let { dbHelper.setChoice(choice, it) } }
-    params.bool("deepFlow")?.let(dbHelper::setDeepFlow)
-    return dbHelper.settingsJson()
+internal suspend fun RequestContext.handleApiSettings(params: Query): JsonObject {
+    PhoneToggle.entries.forEach { toggle -> params.bool(toggle.key)?.let { phone.settings.setToggle(toggle, it) } }
+    PhoneChoice.entries.forEach { choice -> params[choice.key]?.let { phone.settings.setChoice(choice, it) } }
+    params.bool("deepFlow")?.let { phone.prefs.setDeepFlow(it) }
+    return phone.settings.settingsJson()
 }

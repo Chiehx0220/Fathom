@@ -10,9 +10,7 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.localserver.LocalServerEntryPoint
 import io.github.aedev.flow.localserver.http.RecsEvents
 import io.github.aedev.flow.localserver.localServerEntryPoint
-import io.github.aedev.flow.localserver.source.ensureFlowNeuroInitialized
 import io.github.aedev.flow.localserver.source.toStreamInfoItem
-import io.github.aedev.flow.localserver.source.youTubeRepository
 import io.github.aedev.flow.ui.screens.home.HomeFeedCache
 import io.github.aedev.flow.ui.screens.home.HomeViewModel
 import kotlinx.coroutines.CancellationException
@@ -28,23 +26,27 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val LOAD_TIMEOUT_MS = 45_000L
+
 private const val MORE_START_MS = 2_000L
+
 private const val MORE_TIMEOUT_MS = 15_000L
+
 private const val SETTLE_QUIET_MS = 1_000L
 
 /** Quiet window for a still-empty list. */
 private const val SETTLE_EMPTY_QUIET_MS = 2_500L
+
 private const val SETTLE_TIMEOUT_MS = 10_000L
 
 /** First-request wait for a snapshot before answering loading. */
 private const val FIRST_WAIT_MS = 8_000L
+
 private const val FEED_TTL_MS = 30 * 60 * 1000L
 
 /** Phone-side cache write newer than this host's last read: phone refresh. */
@@ -318,26 +320,37 @@ internal fun releaseLocalServerHomes() =
         homes.clear()
     }
 
-/** Host for [serviceId]: phone source when it covers the service, else isolated. */
-private suspend fun HistoryDbHelper.homeFor(serviceId: Int): LocalServerHome {
-    ensureFlowNeuroInitialized()
-    val phone =
-        localServerEntryPoint(appContext)
-            .playerPreferences()
-            .homeContentSourceFilter
-            .first()
-    val pinned = if (phone.allows(serviceId)) null else HomeContentSourceFilter.entries.first { it.serviceId == serviceId }
-    return synchronized(homes) { homes.getOrPut(pinned) { LocalServerHome(appContext, pinned) } }
+/** Phone home feed. */
+internal class PhoneHomeBridge(
+    private val phone: PhoneData,
+) {
+    /** Host for [serviceId]: phone source when it covers the service, else isolated. */
+    private suspend fun homeFor(serviceId: Int): LocalServerHome {
+        phone.ensureFlowNeuroInitialized()
+        val onPhone =
+            phone.graph
+                .playerPreferences()
+                .homeContentSourceFilter
+                .first()
+        val pinned = if (onPhone.allows(serviceId)) null else HomeContentSourceFilter.entries.first { it.serviceId == serviceId }
+        return synchronized(homes) { homes.getOrPut(pinned) { LocalServerHome(phone.appContext, pinned) } }
+    }
+
+    /** Served home of [serviceId]; [more]: next page. */
+    suspend fun phoneHome(
+        serviceId: Int,
+        more: Boolean,
+    ): PhoneHome = homeFor(serviceId).feed(more).toPhoneHome(serviceId)
+
+    /** Accepts the held feed of [serviceId]. */
+    suspend fun applyPhoneHome(serviceId: Int): PhoneHome = homeFor(serviceId).apply().toPhoneHome(serviceId)
+
+    /** Viewport impressions to the recommendation engine. */
+    suspend fun recordHomeImpressions(
+        serviceId: Int,
+        ids: List<String>,
+    ) = homeFor(serviceId).recordImpressions(ids)
 }
-
-/** Served home of [serviceId]; [more]: next page. */
-internal fun HistoryDbHelper.phoneHome(
-    serviceId: Int,
-    more: Boolean,
-): PhoneHome = runBlocking { homeFor(serviceId).feed(more).toPhoneHome(serviceId) }
-
-/** Accepts the held feed of [serviceId]. */
-internal fun HistoryDbHelper.applyPhoneHome(serviceId: Int): PhoneHome = runBlocking { homeFor(serviceId).apply().toPhoneHome(serviceId) }
 
 internal class PhoneHome(
     val phase: HomePhase,
@@ -353,9 +366,3 @@ private fun HomeFeed.toPhoneHome(serviceId: Int) =
         rev = rev,
         pending = pending,
     )
-
-/** Viewport impressions to the recommendation engine. */
-internal fun HistoryDbHelper.recordHomeImpressions(
-    serviceId: Int,
-    ids: List<String>,
-) = runBlocking { homeFor(serviceId).recordImpressions(ids) }

@@ -56,7 +56,7 @@ private const val MAX_PREVIEW_WIDTH = 320
 // Image proxy: YouTube CORS, Bilibili Referer (403), DeArrow.
 private const val IMAGE_ROUTE = "/image-proxy?u="
 
-internal fun RequestContext.handleThumbnailsProxy(
+internal suspend fun RequestContext.handleThumbnailsProxy(
     reply: Reply,
     params: Query,
 ) {

@@ -4,14 +4,9 @@ import android.content.Context
 import io.github.aedev.flow.data.local.likedVideosDataStore
 import io.github.aedev.flow.localserver.control.REMOTE_PATH
 import io.github.aedev.flow.localserver.localServerEntryPoint
-import io.github.aedev.flow.localserver.phone.HistoryDbHelper
+import io.github.aedev.flow.localserver.phone.PhoneData
 import io.github.aedev.flow.localserver.phone.continueFrames
-import io.github.aedev.flow.localserver.phone.continueWatching
-import io.github.aedev.flow.localserver.phone.playlistRepository
 import io.github.aedev.flow.localserver.phone.settingsChangeFlows
-import io.github.aedev.flow.localserver.phone.subscriptionRepository
-import io.github.aedev.flow.localserver.phone.subscriptions
-import io.github.aedev.flow.localserver.phone.viewHistory
 import io.ktor.websocket.DefaultWebSocketSession
 import io.ktor.websocket.Frame
 import kotlinx.coroutines.FlowPreview
@@ -74,8 +69,8 @@ internal fun changeTopics(
 /** Page-visible settings; any section's flow change publishes. */
 private fun settingsValues(context: Context): Flow<List<Any?>> = combine(settingsChangeFlows(context)) { it.toList() }
 
-internal fun appChangeTopics(dbHelper: HistoryDbHelper): Flow<String> {
-    val context = dbHelper.appContext
+internal fun appChangeTopics(phone: PhoneData): Flow<String> {
+    val context = phone.appContext
     val inbox = localServerEntryPoint(context)
     val profiles = localServerEntryPoint(context)
     val topics =
@@ -84,13 +79,16 @@ internal fun appChangeTopics(dbHelper: HistoryDbHelper): Flow<String> {
                 TOPIC_SETTINGS to settingsValues(context),
                 TOPIC_SUBSCRIPTIONS to localServerEntryPoint(context).subscriptionRepository().getAllSubscriptions(),
                 TOPIC_LIKES to context.likedVideosDataStore.data.map { it.asMap() },
-                TOPIC_WATCH_LATER to dbHelper.playlistRepository().getWatchLaterIdsFlow(),
+                TOPIC_WATCH_LATER to phone.library.playlistRepository().getWatchLaterIdsFlow(),
                 TOPIC_INBOX to inbox.notificationRepository().allNotifications,
                 TOPIC_PROFILES to profiles.profileRepository().state,
-                TOPIC_HISTORY to dbHelper.viewHistory().getRecentLibraryHistory(HISTORY_WINDOW).map { rows -> rows.map { it.videoId } },
+                TOPIC_HISTORY to
+                    phone.history.viewHistory().getRecentLibraryHistory(HISTORY_WINDOW).map { rows ->
+                        rows.map { it.videoId }
+                    },
             ),
         )
-    return merge(topics, continueFrames(dbHelper.continueWatching(), SETTLE_MS), RecsEvents.frames)
+    return merge(topics, continueFrames(phone.watching.continueWatching(), SETTLE_MS), RecsEvents.frames)
 }
 
 /** Topic stream for connection lifetime. */

@@ -18,6 +18,7 @@ import io.github.aedev.flow.localserver.phone.uploaderAvatarUrl
 import io.github.aedev.flow.localserver.source.backendFor
 import io.github.aedev.flow.localserver.source.related
 import io.github.aedev.flow.localserver.source.streamInfo
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -114,89 +115,99 @@ class LocalServerBilibiliGoldenTest {
         ).joinToString("\n")
 
     @Test
-    fun home() {
-        val first = backend.home(context, null)
-        val second = backend.home(context, Page("2"))
-        verifyGolden(
-            "server-home",
-            "page1 next=${first.next.token()}\n${first.items.lines()}\npage2 next=${second.next.token()}\n${second.items.lines()}",
-        )
-    }
+    fun home() =
+        runBlocking<Unit> {
+            val first = backend.home(context, null)
+            val second = backend.home(context, Page("2"))
+            verifyGolden(
+                "server-home",
+                "page1 next=${first.next.token()}\n${first.items.lines()}\npage2 next=${second.next.token()}\n${second.items.lines()}",
+            )
+        }
 
     @Test
-    fun search() {
-        val first = backend.search(context, "cat dog", null)
-        val second = backend.search(context, "cat dog", Page("2"))
-        verifyGolden(
-            "server-search",
-            "page1 next=${first.next.token()}\n${first.items.lines()}\npage2 next=${second.next.token()}\n${second.items.lines()}",
-        )
-    }
+    fun search() =
+        runBlocking<Unit> {
+            val first = backend.search(context, "cat dog", null)
+            val second = backend.search(context, "cat dog", Page("2"))
+            verifyGolden(
+                "server-search",
+                "page1 next=${first.next.token()}\n${first.items.lines()}\npage2 next=${second.next.token()}\n${second.items.lines()}",
+            )
+        }
 
     @Test
-    fun channelVideos() {
-        val page = backend.channel(context, "https://space.bilibili.com/546195", "videos", null, null)
-        val header = page.header
-        verifyGolden(
-            "server-channel",
-            "${header.name} ${header.url} ${header.avatarUrl} ${header.bannerUrl} ${header.subscriberCount} ${header.description}\nnext=${page.next.token()}\n${page.items.lines()}",
-        )
-    }
+    fun channelVideos() =
+        runBlocking<Unit> {
+            val page = backend.channel(context, "https://space.bilibili.com/546195", "videos", null, null)
+            val header = page.header
+            verifyGolden(
+                "server-channel",
+                "${header.name} ${header.url} ${header.avatarUrl} ${header.bannerUrl} ${header.subscriberCount} ${header.description}\nnext=${page.next.token()}\n${page.items.lines()}",
+            )
+        }
 
     @Test
-    fun channelPlaylists() {
-        val page = backend.channel(context, "546195", "playlists", null, null)
-        verifyGolden("server-channel-playlists", "next=${page.next.token()}\n${page.items.lines()}")
-    }
+    fun channelPlaylists() =
+        runBlocking<Unit> {
+            val page = backend.channel(context, "546195", "playlists", null, null)
+            verifyGolden("server-channel-playlists", "next=${page.next.token()}\n${page.items.lines()}")
+        }
 
     @Test
-    fun playlist() {
-        val id =
-            io.github.aedev.flow.bilibili.BilibiliRef
-                .Series(
-                    io.github.aedev.flow.bilibili.BilibiliPlaylistKind.SERIES,
-                    546195,
-                    81,
-                    "My series",
-                ).id
-        val page = backend.playlist(context, id, null)
-        val header = page.header
-        verifyGolden(
-            "server-playlist",
-            "${header.name} ${header.url} ${header.uploaderName} ${header.streamCount}\nnext=${page.next.token()}\n${page.items.lines()}",
-        )
-    }
+    fun playlist() =
+        runBlocking<Unit> {
+            val id =
+                io.github.aedev.flow.bilibili.BilibiliRef
+                    .Series(
+                        io.github.aedev.flow.bilibili.BilibiliPlaylistKind.SERIES,
+                        546195,
+                        81,
+                        "My series",
+                    ).id
+            val page = backend.playlist(context, id, null)
+            val header = page.header
+            verifyGolden(
+                "server-playlist",
+                "${header.name} ${header.url} ${header.uploaderName} ${header.streamCount}\nnext=${page.next.token()}\n${page.items.lines()}",
+            )
+        }
 
     @Test
-    fun comments() {
-        val first = backend.comments(context, "https://www.bilibili.com/video/BV1GJ411x7h7?p=1", null)
-        val replies = backend.comments(context, "https://www.bilibili.com/video/BV1GJ411x7h7?p=1", Page("r:9001:1"))
-        verifyGolden(
-            "server-comments",
-            "first next=${first.next.token()} disabled=${first.disabled}\n${first.items.lines()}\nreplies next=${replies.next.token()}\n${replies.items.lines()}",
-        )
-    }
+    fun comments() =
+        runBlocking<Unit> {
+            val first = backend.comments(context, "https://www.bilibili.com/video/BV1GJ411x7h7?p=1", null)
+            val replies = backend.comments(context, "https://www.bilibili.com/video/BV1GJ411x7h7?p=1", Page("r:9001:1"))
+            verifyGolden(
+                "server-comments",
+                "first next=${first.next.token()} disabled=${first.disabled}\n${first.items.lines()}\nreplies next=${replies.next.token()}\n${replies.items.lines()}",
+            )
+        }
 
     @Test
-    fun liveRoomHasNoComments() {
-        val page = backend.comments(context, "https://live.bilibili.com/31069099", null)
-        assertTrue(page.disabled)
-        assertTrue(page.items.isEmpty())
-    }
+    fun liveRoomHasNoComments() =
+        runBlocking<Unit> {
+            val page = backend.comments(context, "https://live.bilibili.com/31069099", null)
+            assertTrue(page.disabled)
+            assertTrue(page.items.isEmpty())
+        }
 
     @Test
-    fun danmaku() {
-        val bullets = backend.danmaku(context, "https://www.bilibili.com/video/BV1GJ411x7h7?p=1")
-        verifyGolden("server-danmaku", bullets.joinToString("\n") { "${it.text} ${it.color} ${it.position} ${it.time} ${it.size}" })
-    }
+    fun danmaku() =
+        runBlocking<Unit> {
+            val bullets = backend.danmaku(context, "https://www.bilibili.com/video/BV1GJ411x7h7?p=1")
+            verifyGolden("server-danmaku", bullets.joinToString("\n") { "${it.text} ${it.color} ${it.position} ${it.time} ${it.size}" })
+        }
 
     @Test
-    fun streamInfoVod() {
-        verifyGolden("server-stream-vod", backend.streamInfo(context, "https://www.bilibili.com/video/BV1GJ411x7h7?p=2").render())
-    }
+    fun streamInfoVod() =
+        runBlocking<Unit> {
+            verifyGolden("server-stream-vod", backend.streamInfo(context, "https://www.bilibili.com/video/BV1GJ411x7h7?p=2").render())
+        }
 
     @Test
-    fun streamInfoLive() {
-        verifyGolden("server-stream-live", backend.streamInfo(context, "https://live.bilibili.com/545068").render())
-    }
+    fun streamInfoLive() =
+        runBlocking<Unit> {
+            verifyGolden("server-stream-live", backend.streamInfo(context, "https://live.bilibili.com/545068").render())
+        }
 }

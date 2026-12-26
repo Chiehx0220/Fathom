@@ -20,7 +20,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
@@ -37,12 +36,12 @@ internal object LocalServerBilibiliLive {
     fun roomIdOf(mediaUrl: String): Long? = BilibiliRef.Live.ofUrl(mediaUrl)?.roomId
 
     /** Room metadata + HLS playlist; FLV-only room unsupported in browser. */
-    fun streamInfo(
+    suspend fun streamInfo(
         context: Context,
         roomId: Long,
     ): StreamInfo {
         val api = bilibiliApi(context)
-        val playback = runBlocking { api.livePlayback(roomId) }
+        val playback = api.livePlayback(roomId)
         val hls =
             playback.streams.hlsMasterUrl
                 ?: throw BilibiliContentNotAvailableException("This room streams FLV only, which the web page cannot play")
@@ -60,22 +59,22 @@ internal object LocalServerBilibiliLive {
         info.uploaderUrl = LocalServerBilibili.channelUrl(room.uploader.mid.toString())
         info.uploaderAvatars = listOf(Image(room.uploader.avatarUrl))
         info.hlsUrl = hls
-        info.relatedItems = runCatching { runBlocking { api.recommendedLives() } }.getOrDefault(emptyList()).map(::bilibiliLiveItem)
+        info.relatedItems = runCatching { api.recommendedLives() }.getOrDefault(emptyList()).map(::bilibiliLiveItem)
         return info
     }
 
     /** Currently live rooms, list head. */
-    fun recommended(context: Context): List<StreamInfoItem> =
-        runCatching { runBlocking { bilibiliApi(context).recommendedLives() } }
+    suspend fun recommended(context: Context): List<StreamInfoItem> =
+        runCatching { bilibiliApi(context).recommendedLives() }
             .getOrDefault(emptyList())
             .take(RECOMMENDED_LIMIT)
             .map(::bilibiliLiveItem)
 
     /** Current live room of [mid] as row; null if offline. */
-    fun roomOf(
+    suspend fun roomOf(
         context: Context,
         mid: Long,
-    ): StreamInfoItem? = runCatching { runBlocking { bilibiliApi(context).channelLiveRoom(mid) } }.getOrNull()?.let(::bilibiliLiveItem)
+    ): StreamInfoItem? = runCatching { bilibiliApi(context).channelLiveRoom(mid) }.getOrNull()?.let(::bilibiliLiveItem)
 
     // region Chat
 

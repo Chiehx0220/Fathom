@@ -8,7 +8,7 @@ import io.github.aedev.flow.localserver.http.RequestContext
 import io.github.aedev.flow.localserver.source.streamInfo
 import okhttp3.Request
 
-internal fun RequestContext.handleSubtitlesProxy(
+internal suspend fun RequestContext.handleSubtitlesProxy(
     reply: Reply,
     params: Query,
 ) {

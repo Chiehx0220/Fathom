@@ -10,7 +10,7 @@ import io.github.aedev.flow.localserver.control.RemoteSockets
 import io.github.aedev.flow.localserver.http.PairingSnapshot
 import io.github.aedev.flow.localserver.http.PairingStorage
 import io.github.aedev.flow.localserver.http.installLocalServer
-import io.github.aedev.flow.localserver.phone.HistoryDbHelper
+import io.github.aedev.flow.localserver.phone.PhoneData
 import io.github.aedev.flow.localserver.source.ContentSource
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
@@ -103,7 +103,7 @@ internal fun serverScenario(
     // uncaught exceptions of earlier tests surface in the next runTest
     runCatching { runTest { } }
     testApplication {
-        val db = HistoryDbHelper(ApplicationProvider.getApplicationContext())
+        val db = PhoneData(ApplicationProvider.getApplicationContext())
         runBlocking { resetPersistedState(db.appContext) }
         val pool = Executors.newCachedThreadPool()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

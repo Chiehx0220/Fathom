@@ -12,14 +12,12 @@ import io.github.aedev.flow.localserver.api.fail
 import io.github.aedev.flow.localserver.api.toDto
 import io.github.aedev.flow.localserver.http.Query
 import io.github.aedev.flow.localserver.http.RequestContext
-import io.github.aedev.flow.localserver.localServerEntryPoint
 import io.github.aedev.flow.localserver.web.WebFormat
 import io.github.aedev.flow.ui.screens.recap.RecapRoutes
 import io.github.aedev.flow.ui.screens.recap.RecapSource
 import io.github.aedev.flow.ui.screens.recap.RecapUiState
 import io.github.aedev.flow.ui.screens.recap.RecapViewModel
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -32,7 +30,7 @@ private const val LOAD_TIMEOUT_MS = 20_000L
 /** Ledger snapshot: one read per ViewModel. */
 private const val SNAPSHOT_TTL_MS = 60_000L
 
-private object LocalServerRecap {
+private object PhoneRecap {
     private val mutex = Mutex()
     private var graph: LocalServerEntryPoint? = null
     private var builtAt = 0L
@@ -77,7 +75,7 @@ private object LocalServerRecap {
         }
 }
 
-internal fun releaseLocalServerRecap() = LocalServerRecap.release()
+internal fun releaseLocalServerRecap() = PhoneRecap.release()
 
 @Serializable
 internal class RankDto(
@@ -171,10 +169,10 @@ private fun RecapUiState.toDto(): RecapDto {
 }
 
 /** `period`: "2026-09", "2026", "all"; absent: newest month. */
-internal fun RequestContext.handleApiRecap(params: Query): RecapDto {
-    val graph = localServerEntryPoint(dbHelper.appContext)
+internal suspend fun RequestContext.handleApiRecap(params: Query): RecapDto {
+    val graph = phone.graph
     val state =
-        runBlocking { LocalServerRecap.state(graph, RecapRoutes.decode(params["period"])) }
+        PhoneRecap.state(graph, RecapRoutes.decode(params["period"]))
             ?: fail(503, ErrorBody(error = "Recap unavailable"))
     return state.toDto()
 }

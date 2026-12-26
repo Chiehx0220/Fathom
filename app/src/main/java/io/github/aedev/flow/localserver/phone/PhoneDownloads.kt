@@ -15,7 +15,6 @@ import io.github.aedev.flow.localserver.http.BadRequestException
 import io.github.aedev.flow.localserver.http.Query
 import io.github.aedev.flow.localserver.http.Reply
 import io.github.aedev.flow.localserver.http.RequestContext
-import io.github.aedev.flow.localserver.localServerEntryPoint
 import io.github.aedev.flow.localserver.media.LocalServerMedia
 import io.github.aedev.flow.localserver.source.streams
 import io.github.aedev.flow.localserver.videoIdToUrl
@@ -23,7 +22,6 @@ import io.github.aedev.flow.localserver.web.WebFormat
 import io.github.aedev.flow.player.stream.VideoCodecUtils
 import io.github.aedev.flow.player.stream.model.VideoStream
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
@@ -56,17 +54,17 @@ private fun DownloadWithItems.playableItem(): DownloadItemEntity? =
     items.firstOrNull { it.fileType == DownloadFileType.VIDEO && it.status == DownloadItemStatus.COMPLETED }
         ?: items.firstOrNull { it.fileType == DownloadFileType.AUDIO && it.status == DownloadItemStatus.COMPLETED }
 
-private fun HistoryDbHelper.finishedDownloads(): List<DownloadWithItems> {
-    val all = runBlocking { localServerEntryPoint(appContext).videoDownloadManager().allDownloads.first() }
+private suspend fun PhoneData.finishedDownloads(): List<DownloadWithItems> {
+    val all = graph.videoDownloadManager().allDownloads.first()
     return all
         .filter { it.overallStatus == DownloadItemStatus.COMPLETED }
         .filter { download -> download.playableItem()?.let { DownloadFiles.exists(appContext, it.filePath) } == true }
         .sortedByDescending { it.download.createdAt }
 }
 
-internal fun RequestContext.handleApiDownloads(): Listing {
+internal suspend fun RequestContext.handleApiDownloads(): Listing {
     val videos =
-        dbHelper.finishedDownloads().map { entry ->
+        phone.finishedDownloads().map { entry ->
             val download = entry.download
             val id = LocalServerMedia.getVideoId(download.videoId)
             val serviceId = serviceIdOfVideo(id)
@@ -101,7 +99,7 @@ private class DownloadSource(
     fun streamFrom(start: Long): InputStream = open(start)
 }
 
-private fun HistoryDbHelper.sourceOf(path: String): DownloadSource? {
+private fun PhoneData.sourceOf(path: String): DownloadSource? {
     if (!DownloadFiles.isDocument(path)) {
         val file = File(path)
         if (!file.isFile) return null
@@ -158,16 +156,16 @@ internal fun parseByteRange(
     return if (last >= from) from..last else null
 }
 
-internal fun RequestContext.handleDownloadFile(
+internal suspend fun RequestContext.handleDownloadFile(
     reply: Reply,
     params: Query,
     requestHeaders: Map<String, String>,
 ) {
     val videoId = params["id"]?.let(LocalServerMedia::getVideoId).orEmpty()
     if (videoId.isEmpty()) throw BadRequestException("Missing 'id' parameter")
-    val download = runBlocking { localServerEntryPoint(dbHelper.appContext).videoDownloadManager().getDownloadWithItems(videoId) }
+    val download = phone.graph.videoDownloadManager().getDownloadWithItems(videoId)
     val item = download?.takeIf { it.overallStatus == DownloadItemStatus.COMPLETED }?.playableItem()
-    val source = item?.let { dbHelper.sourceOf(it.filePath) }
+    val source = item?.let { phone.sourceOf(it.filePath) }
     if (item == null || source == null) {
         reply.send(404, "This video is not downloaded.", "text/plain; charset=UTF-8")
         return

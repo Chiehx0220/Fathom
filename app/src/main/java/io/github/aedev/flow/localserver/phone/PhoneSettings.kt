@@ -11,7 +11,6 @@ import io.github.aedev.flow.ui.screens.settings.playback.AutoplayCountdownOption
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -22,7 +21,44 @@ internal class PhoneStores(
     val aiList: AiListRepository,
 )
 
-internal fun HistoryDbHelper.phoneStores() = phoneStores(appContext)
+/** Mirrored phone settings. */
+internal class PhoneSettings(
+    private val phone: PhoneData,
+) {
+    fun phoneStores() = phoneStores(phone.appContext)
+
+    suspend fun setChoice(
+        choice: PhoneChoice,
+        value: String,
+    ) = choice.write(phoneStores(), value)
+
+    suspend fun isOn(toggle: PhoneToggle): Boolean = toggle.read(phoneStores()).first()
+
+    suspend fun setToggle(
+        toggle: PhoneToggle,
+        on: Boolean,
+    ) = toggle.write(phoneStores(), on)
+
+    /** `/api/v1/settings` body: toggles, choices, Deep Flow, launcher icon (read-only). */
+    suspend fun settingsJson(): JsonObject {
+        val deepFlow = phone.prefs.deepFlow()
+        val stores = phoneStores()
+        return JsonObject(
+            PhoneToggle.entries.associate { it.key to JsonPrimitive(it.read(stores).first()) } +
+                PhoneChoice.entries.associate { it.key to JsonPrimitive(it.read(stores).first()) } +
+                mapOf(
+                    "deepFlow" to JsonPrimitive(deepFlow.active),
+                    "deepFlowEndsAt" to JsonPrimitive(deepFlow.endsAt),
+                    "appIcon" to
+                        JsonPrimitive(
+                            stores.player.selectedAppIcon
+                                .first()
+                                .orEmpty(),
+                        ),
+                ),
+        )
+    }
+}
 
 private fun phoneStores(context: Context): PhoneStores {
     val entry = localServerEntryPoint(context)
@@ -102,40 +138,6 @@ private fun sbRead(category: String): PhoneStores.() -> Flow<String> = { player.
 
 private fun sbWrite(category: String): suspend PhoneStores.(String) -> Unit =
     { name -> WEB_ACTIONS.firstOrNull { it.name == name }?.let { player.setSbActionForCategory(category, it) } }
-
-internal fun HistoryDbHelper.setChoice(
-    choice: PhoneChoice,
-    value: String,
-) = runBlocking { choice.write(phoneStores(), value) }
-
-internal fun HistoryDbHelper.isOn(toggle: PhoneToggle): Boolean = runBlocking { toggle.read(phoneStores()).first() }
-
-internal fun HistoryDbHelper.setToggle(
-    toggle: PhoneToggle,
-    on: Boolean,
-) = runBlocking { toggle.write(phoneStores(), on) }
-
-/** `/api/v1/settings` body: toggles, choices, Deep Flow, launcher icon (read-only). */
-internal fun HistoryDbHelper.settingsJson(): JsonObject {
-    val deepFlow = deepFlow()
-    val stores = phoneStores()
-    return runBlocking {
-        JsonObject(
-            PhoneToggle.entries.associate { it.key to JsonPrimitive(it.read(stores).first()) } +
-                PhoneChoice.entries.associate { it.key to JsonPrimitive(it.read(stores).first()) } +
-                mapOf(
-                    "deepFlow" to JsonPrimitive(deepFlow.active),
-                    "deepFlowEndsAt" to JsonPrimitive(deepFlow.endsAt),
-                    "appIcon" to
-                        JsonPrimitive(
-                            stores.player.selectedAppIcon
-                                .first()
-                                .orEmpty(),
-                        ),
-                ),
-        )
-    }
-}
 
 /** Change flows: every mirrored setting, Deep Flow, AI list. */
 internal fun settingsChangeFlows(context: Context): List<Flow<Any?>> {

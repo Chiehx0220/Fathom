@@ -7,10 +7,8 @@ import io.github.aedev.flow.localserver.channelIdToUrl
 import io.github.aedev.flow.localserver.channelUrlToId
 import io.github.aedev.flow.localserver.http.Query
 import io.github.aedev.flow.localserver.http.RequestContext
-import io.github.aedev.flow.localserver.localServerEntryPoint
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 
@@ -42,16 +40,14 @@ internal fun AiVerdict.wireName(): String? =
 internal fun aiListChangeFlows(preferences: PlayerPreferences): List<Flow<Any?>> = listOf(preferences.aiListAllowed)
 
 /** Params: `allow`+`name`/`disallow` allowlist edit, `channels` verdict query. */
-internal fun RequestContext.handleApiAiList(params: Query): AiListDto {
-    val repository = localServerEntryPoint(dbHelper.appContext).aiList()
-    runBlocking {
-        params["allow"]?.let { url ->
-            channelUrlToId(url)?.let { id ->
-                repository.allow(AllowedAiChannel(id = id, name = params["name"].orEmpty(), handle = id.takeIf { it.startsWith('@') }))
-            }
+internal suspend fun RequestContext.handleApiAiList(params: Query): AiListDto {
+    val repository = phone.graph.aiList()
+    params["allow"]?.let { url ->
+        channelUrlToId(url)?.let { id ->
+            repository.allow(AllowedAiChannel(id = id, name = params["name"].orEmpty(), handle = id.takeIf { it.startsWith('@') }))
         }
-        params["disallow"]?.let { url -> channelUrlToId(url)?.let { repository.disallow(it) } }
     }
+    params["disallow"]?.let { url -> channelUrlToId(url)?.let { repository.disallow(it) } }
     val matcher = repository.currentMatcher()
     val verdicts =
         params["channels"]
@@ -62,13 +58,11 @@ internal fun RequestContext.handleApiAiList(params: Query): AiListDto {
             .take(MAX_CHANNELS)
             .mapNotNull { channel -> channelUrlToId(channel)?.let { matcher.verdict(it, null).wireName() }?.let { channel to it } }
             .toMap()
-    return runBlocking {
-        val status = withTimeoutOrNull(STATUS_TIMEOUT_MS) { repository.status.first() }
-        AiListDto(
-            channelCount = status?.channelCount,
-            updatedAt = status?.updatedAtMs ?: 0,
-            allowed = repository.allowedChannels.first().map { AiAllowedDto(channelIdToUrl(it.id), it.name) },
-            verdicts = verdicts,
-        )
-    }
+    val status = withTimeoutOrNull(STATUS_TIMEOUT_MS) { repository.status.first() }
+    return AiListDto(
+        channelCount = status?.channelCount,
+        updatedAt = status?.updatedAtMs ?: 0,
+        allowed = repository.allowedChannels.first().map { AiAllowedDto(channelIdToUrl(it.id), it.name) },
+        verdicts = verdicts,
+    )
 }

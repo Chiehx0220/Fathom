@@ -9,7 +9,7 @@ import io.github.aedev.flow.localserver.channelIdToUrl
 import io.github.aedev.flow.localserver.channelUrlToId
 import io.github.aedev.flow.localserver.localServerEntryPoint
 import io.github.aedev.flow.localserver.media.LocalServerMedia
-import io.github.aedev.flow.localserver.phone.HistoryDbHelper
+import io.github.aedev.flow.localserver.phone.PhoneData
 import io.github.aedev.flow.localserver.phone.thumbnailUrl
 import io.github.aedev.flow.localserver.phone.uploaderAvatarUrl
 import io.github.aedev.flow.localserver.videoIdToUrl
@@ -18,17 +18,6 @@ import io.github.aedev.flow.player.stream.model.StreamType
 import io.github.aedev.flow.data.model.Video as FlowVideo
 
 // Native `YouTubeRepository`/`FlowNeuroEngine` access; [InfoItem] / [FlowVideo] conversion.
-
-internal fun HistoryDbHelper.youTubeRepository(): YouTubeRepository = localServerEntryPoint(appContext).youTubeRepository()
-
-@Volatile
-private var flowNeuroInitialized = false
-
-internal suspend fun HistoryDbHelper.ensureFlowNeuroInitialized() {
-    if (flowNeuroInitialized) return
-    FlowNeuroEngine.initialize(appContext)
-    flowNeuroInitialized = true
-}
 
 /** Listing candidates (StreamInfoItem): no tags or description. */
 fun StreamInfoItem.toFlowVideo(): FlowVideo {

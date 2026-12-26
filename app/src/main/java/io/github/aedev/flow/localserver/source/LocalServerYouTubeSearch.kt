@@ -9,8 +9,8 @@ import io.github.aedev.flow.data.paging.SearchResultItem
 import io.github.aedev.flow.data.paging.toResultItems
 import io.github.aedev.flow.data.paging.withoutHidden
 import io.github.aedev.flow.innertube.YouTube
-import io.github.aedev.flow.localserver.blockingOrElse
 import io.github.aedev.flow.localserver.channelIdToUrl
+import io.github.aedev.flow.localserver.loggedOrElse
 import io.github.aedev.flow.localserver.phone.currentFeedExclusions
 import io.github.aedev.flow.localserver.phone.thumbnailUrl
 import io.github.aedev.flow.localserver.playlistIdToUrl
@@ -26,13 +26,13 @@ internal object LocalServerYouTubeSearch {
     fun owns(page: Page?): Boolean = page?.url?.startsWith(MORE) == true
 
     /** Single page; null: extractor fallback (foreign page, failure, empty first). */
-    fun search(
+    suspend fun search(
         query: String,
         nextPage: Page?,
     ): ListPage? {
         if (nextPage != null && !owns(nextPage)) return null
         // Continuation failure: end; first-page failure: extractor.
-        return blockingOrElse("InnerTube search", { if (owns(nextPage)) ListPage(emptyList(), null) else null }) {
+        return loggedOrElse("InnerTube search", { if (owns(nextPage)) ListPage(emptyList(), null) else null }) {
             val page = YouTube.videoSearch(query, null, nextPage?.url?.removePrefix(MORE)).getOrThrow()
             val exclusions = currentFeedExclusions()
             val items =

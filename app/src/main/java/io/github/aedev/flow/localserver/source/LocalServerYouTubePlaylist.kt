@@ -6,8 +6,8 @@ import io.github.aedev.flow.content.Page
 import io.github.aedev.flow.content.ServiceIds
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.localserver.api.token
-import io.github.aedev.flow.localserver.blockingOrElse
 import io.github.aedev.flow.localserver.localServerEntryPoint
+import io.github.aedev.flow.localserver.loggedOrElse
 import io.github.aedev.flow.localserver.playlistUrlToId
 
 /** App playlist repository; continuation `yt:l:<token>` (id in [Page.id]); first-page failure: throw, continuation failure: end. */
@@ -15,7 +15,7 @@ internal object LocalServerYouTubePlaylist {
     private const val MORE = "yt:l:"
     private const val UNKNOWN_COUNT = -1L
 
-    fun page(
+    suspend fun page(
         context: Context,
         playlistUrl: String,
         nextPage: Page?,
@@ -25,7 +25,7 @@ internal object LocalServerYouTubePlaylist {
                 ?: playlistUrlToId(playlistUrl)
                 ?: throw IllegalArgumentException("Not a YouTube playlist: $playlistUrl")
         val repository = localServerEntryPoint(context).youTubePlaylistRepository()
-        return blockingOrElse(
+        return loggedOrElse(
             "InnerTube playlist",
             { e -> if (nextPage != null) PlaylistPage(PlaylistHeader("", playlistUrl, "", UNKNOWN_COUNT), emptyList(), null) else throw e },
         ) {

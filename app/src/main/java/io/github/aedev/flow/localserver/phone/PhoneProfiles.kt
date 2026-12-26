@@ -21,7 +21,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -45,24 +44,28 @@ internal class ProfilesDto(
 // Main: player thread.
 private val switchScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-internal fun RequestContext.handleApiProfiles(params: Query): ProfilesDto {
-    val context = dbHelper.appContext
+internal suspend fun RequestContext.handleApiProfiles(params: Query): ProfilesDto {
+    val context = phone.appContext
     val entry = localServerEntryPoint(context)
     val repository = entry.profileRepository()
     val refused = params["switch"]?.takeIf { it.isNotEmpty() }?.let { startSwitch(context, entry, it) }
-    val profiles = runBlocking { repository.state.first() }.profiles.map { it.toDto(context) }
-    val showInTopBar = runBlocking { entry.playerPreferences().showProfileInTopBar.first() }
+    val profiles =
+        repository.state
+            .first()
+            .profiles
+            .map { it.toDto(context) }
+    val showInTopBar = entry.playerPreferences().showProfileInTopBar.first()
     return ProfilesDto(repository.running().id, profiles, ProfileSwitchGate.isSwitching, refused, showInTopBar)
 }
 
 /** Switch start; refusal name on rejection. */
-private fun startSwitch(
+private suspend fun startSwitch(
     context: Context,
     entry: LocalServerEntryPoint,
     target: String,
 ): String? {
     if (ProfileSwitchGate.isSwitching) return null
-    runBlocking { entry.profileSwitchSteps().refusal(target) }?.let { return it.name.lowercase() }
+    entry.profileSwitchSteps().refusal(target)?.let { return it.name.lowercase() }
     ServerService.keepAcrossRestart(context)
     switchScope.launch {
         flushWatchSessions()

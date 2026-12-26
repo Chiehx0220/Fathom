@@ -12,7 +12,6 @@ import io.github.aedev.flow.localserver.channelUrlToId
 import io.github.aedev.flow.localserver.http.BadRequestException
 import io.github.aedev.flow.localserver.http.Query
 import io.github.aedev.flow.localserver.http.RequestContext
-import io.github.aedev.flow.localserver.localServerEntryPoint
 import io.github.aedev.flow.localserver.media.LocalServerMedia
 import io.github.aedev.flow.localserver.serverScope
 import io.github.aedev.flow.localserver.videoIdToUrl
@@ -22,7 +21,6 @@ import io.github.aedev.flow.ui.screens.notes.NotesSort
 import io.github.aedev.flow.ui.screens.notes.visibleNotes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 
 // Notes bridge: repository, filter, sort setting, timestamps, backfill.
@@ -81,22 +79,20 @@ private fun Note.toDto(): NoteDto {
     )
 }
 
-internal fun RequestContext.handleApiNotes(params: Query): NotesDto {
-    val graph = localServerEntryPoint(dbHelper.appContext)
+internal suspend fun RequestContext.handleApiNotes(params: Query): NotesDto {
+    val graph = phone.graph
     val preferences = graph.playerPreferences()
-    return runBlocking {
-        params["sort"]?.let { preferences.setNotesSort(NotesSort.fromName(it).name) }
-        val sort = NotesSort.fromName(preferences.notesSort.first())
-        val filter = NotesFilter.entries.firstOrNull { it.name.equals(params["filter"], ignoreCase = true) } ?: NotesFilter.All
-        val all = graph.notesRepository().observeAll().first()
-        val backfill = dbHelper.noteBackfill
-        serverScope.launch { runCatching { backfill.fill(all) } }
-        NotesDto(sort.name, all.visibleNotes(params["query"].orEmpty(), filter, sort).map { it.toDto() })
-    }
+    params["sort"]?.let { preferences.setNotesSort(NotesSort.fromName(it).name) }
+    val sort = NotesSort.fromName(preferences.notesSort.first())
+    val filter = NotesFilter.entries.firstOrNull { it.name.equals(params["filter"], ignoreCase = true) } ?: NotesFilter.All
+    val all = graph.notesRepository().observeAll().first()
+    val backfill = phone.noteBackfill
+    serverScope.launch { runCatching { backfill.fill(all) } }
+    return NotesDto(sort.name, all.visibleNotes(params["query"].orEmpty(), filter, sort).map { it.toDto() })
 }
 
 /** `id`: video or channel address. `text` (POST): save, blank: delete. */
-internal fun RequestContext.handleApiNote(params: Query): NoteState {
+internal suspend fun RequestContext.handleApiNote(params: Query): NoteState {
     val kind =
         NoteKind.entries.firstOrNull { it.name.equals(params["kind"], ignoreCase = true) } ?: throw BadRequestException("Unknown kind")
     val address = params.required("id")
@@ -106,17 +102,15 @@ internal fun RequestContext.handleApiNote(params: Query): NoteState {
         } else {
             channelUrlToId(address) ?: address
         }
-    val graph = localServerEntryPoint(dbHelper.appContext)
+    val graph = phone.graph
     val preferences = graph.playerPreferences()
     val repository = graph.notesRepository()
-    return runBlocking {
-        params["text"]?.let { text ->
-            if (text.length > MAX_NOTE_CHARS) throw BadRequestException("Note too long")
-            repository.save(kind, targetId, text, params.noteSubject())
-        }
-        val switch = if (kind == NoteKind.Video) preferences.effectiveVideoNotesEnabled else preferences.effectiveChannelNotesEnabled
-        NoteState(switch.first(), repository.get(kind, targetId)?.toDto())
+    params["text"]?.let { text ->
+        if (text.length > MAX_NOTE_CHARS) throw BadRequestException("Note too long")
+        repository.save(kind, targetId, text, params.noteSubject())
     }
+    val switch = if (kind == NoteKind.Video) preferences.effectiveVideoNotesEnabled else preferences.effectiveChannelNotesEnabled
+    return NoteState(switch.first(), repository.get(kind, targetId)?.toDto())
 }
 
 private fun Query.noteSubject(): NoteSubject? {

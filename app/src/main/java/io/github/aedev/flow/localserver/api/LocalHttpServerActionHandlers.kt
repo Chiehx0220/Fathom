@@ -10,27 +10,7 @@ import io.github.aedev.flow.localserver.http.Query
 import io.github.aedev.flow.localserver.http.RequestContext
 import io.github.aedev.flow.localserver.media.LocalServerMedia
 import io.github.aedev.flow.localserver.phone.ClientVideoMeta
-import io.github.aedev.flow.localserver.phone.addSubscription
-import io.github.aedev.flow.localserver.phone.addWatchLater
-import io.github.aedev.flow.localserver.phone.blockChannel
-import io.github.aedev.flow.localserver.phone.bookmarkPlaylist
 import io.github.aedev.flow.localserver.phone.buildFlowVideoFromParams
-import io.github.aedev.flow.localserver.phone.clearHistory
-import io.github.aedev.flow.localserver.phone.deleteSearchQuery
-import io.github.aedev.flow.localserver.phone.dislikeVideo
-import io.github.aedev.flow.localserver.phone.likeVideo
-import io.github.aedev.flow.localserver.phone.markNotInterested
-import io.github.aedev.flow.localserver.phone.markUnwatched
-import io.github.aedev.flow.localserver.phone.markWatched
-import io.github.aedev.flow.localserver.phone.removeFromHistory
-import io.github.aedev.flow.localserver.phone.removeLikeState
-import io.github.aedev.flow.localserver.phone.removeSubscription
-import io.github.aedev.flow.localserver.phone.removeWatchLater
-import io.github.aedev.flow.localserver.phone.searchHistory
-import io.github.aedev.flow.localserver.phone.setNotifying
-import io.github.aedev.flow.localserver.phone.unblockChannel
-import io.github.aedev.flow.localserver.phone.unbookmarkPlaylist
-import io.github.aedev.flow.localserver.phone.updateWatchPosition
 import io.github.aedev.flow.localserver.phone.watchSessions
 import io.github.aedev.flow.localserver.serverLog
 import io.github.aedev.flow.utils.YouTubeLink
@@ -46,30 +26,30 @@ import java.util.UUID
 
 private fun unknownAction(): Nothing = throw BadRequestException("Unknown action")
 
-internal fun RequestContext.handleSubscribeAction(params: Query): Status {
+internal suspend fun RequestContext.handleSubscribeAction(params: Query): Status {
     val channelUrl = params.required("id")
     when (params["action"]) {
-        "subscribe" -> dbHelper.addSubscription(channelUrl, params["name"], params["avatar"])
-        "unsubscribe" -> dbHelper.removeSubscription(channelUrl)
-        "notify_on" -> dbHelper.setNotifying(channelUrl, true)
-        "notify_off" -> dbHelper.setNotifying(channelUrl, false)
+        "subscribe" -> phone.subscriptions.addSubscription(channelUrl, params["name"], params["avatar"])
+        "unsubscribe" -> phone.subscriptions.removeSubscription(channelUrl)
+        "notify_on" -> phone.subscriptions.setNotifying(channelUrl, true)
+        "notify_off" -> phone.subscriptions.setNotifying(channelUrl, false)
         else -> unknownAction()
     }
     return SUCCESS
 }
 
-internal fun RequestContext.handleBlockChannelAction(params: Query): Status {
+internal suspend fun RequestContext.handleBlockChannelAction(params: Query): Status {
     val channelUrl = params.required("id")
     when (params["action"]) {
-        "block" -> dbHelper.blockChannel(channelUrl, params["name"].orEmpty())
-        "unblock" -> dbHelper.unblockChannel(channelUrl)
+        "block" -> phone.feedback.blockChannel(channelUrl, params["name"].orEmpty())
+        "unblock" -> phone.feedback.unblockChannel(channelUrl)
         else -> unknownAction()
     }
     return SUCCESS
 }
 
 /** Video-menu feedback with client-supplied card metadata. */
-internal fun RequestContext.handleVideoFeedbackAction(params: Query): Status {
+internal suspend fun RequestContext.handleVideoFeedbackAction(params: Query): Status {
     val url = params.required("url")
     val videoId = LocalServerMedia.getVideoId(url)
     if (videoId.isEmpty()) throw BadRequestException("Not a video")
@@ -77,17 +57,17 @@ internal fun RequestContext.handleVideoFeedbackAction(params: Query): Status {
     val video = buildFlowVideoFromParams(videoId, meta, params.int("duration") ?: 0)
     when (params["action"]) {
         "not_interested" -> {
-            dbHelper.markNotInterested(video)
+            phone.feedback.markNotInterested(video)
         }
 
         "watched" -> {
             watchSessions.hold(videoId)
-            dbHelper.markWatched(video)
+            phone.feedback.markWatched(video)
         }
 
         "unwatched" -> {
             watchSessions.release(videoId)
-            dbHelper.markUnwatched(video)
+            phone.feedback.markUnwatched(video)
         }
 
         else -> {
@@ -97,35 +77,35 @@ internal fun RequestContext.handleVideoFeedbackAction(params: Query): Status {
     return SUCCESS
 }
 
-internal fun RequestContext.handlePlaylistBookmarkAction(params: Query): Status {
+internal suspend fun RequestContext.handlePlaylistBookmarkAction(params: Query): Status {
     val playlistUrl = params.required("id")
     when (params["action"]) {
-        "bookmark" -> dbHelper.bookmarkPlaylist(playlistUrl, params["name"], null)
-        "unbookmark" -> dbHelper.unbookmarkPlaylist(playlistUrl)
+        "bookmark" -> phone.library.bookmarkPlaylist(playlistUrl, params["name"], null)
+        "unbookmark" -> phone.library.unbookmarkPlaylist(playlistUrl)
         else -> unknownAction()
     }
     return SUCCESS
 }
 
-internal fun RequestContext.handleHistoryAction(params: Query): Status {
+internal suspend fun RequestContext.handleHistoryAction(params: Query): Status {
     when (params["action"]) {
-        "remove" -> dbHelper.removeFromHistory(params.required("url"))
-        "clear" -> dbHelper.clearHistory()
+        "remove" -> phone.history.removeFromHistory(params.required("url"))
+        "clear" -> phone.history.clearHistory()
         else -> unknownAction()
     }
     return SUCCESS
 }
 
-internal fun RequestContext.handleWatchLaterAction(params: Query): Status {
+internal suspend fun RequestContext.handleWatchLaterAction(params: Query): Status {
     val url = params.required("url")
     when (params["action"]) {
         "add" -> {
             val meta = ClientVideoMeta.of(params)
-            dbHelper.addWatchLater(url, meta, params.int("duration") ?: 0)
+            phone.library.addWatchLater(url, meta, params.int("duration") ?: 0)
         }
 
         "remove" -> {
-            dbHelper.removeWatchLater(url)
+            phone.library.removeWatchLater(url)
         }
 
         else -> {
@@ -135,13 +115,13 @@ internal fun RequestContext.handleWatchLaterAction(params: Query): Status {
     return SUCCESS
 }
 
-internal fun RequestContext.handleRateVideoAction(params: Query): Status {
+internal suspend fun RequestContext.handleRateVideoAction(params: Query): Status {
     val url = params.required("url")
     val meta = ClientVideoMeta.of(params)
     when (params["action"]) {
-        "like" -> dbHelper.likeVideo(url, meta, getServiceId(params), params.int("duration") ?: 0)
-        "dislike" -> dbHelper.dislikeVideo(url, meta, params.int("duration") ?: 0)
-        "remove" -> dbHelper.removeLikeState(url)
+        "like" -> phone.library.likeVideo(url, meta, getServiceId(params), params.int("duration") ?: 0)
+        "dislike" -> phone.library.dislikeVideo(url, meta, params.int("duration") ?: 0)
+        "remove" -> phone.library.removeLikeState(url)
         else -> unknownAction()
     }
     return SUCCESS
@@ -261,7 +241,7 @@ internal fun RequestContext.handleRemoteState(params: Query): Status {
 private const val HANDOFF_TITLE_MAX = 200
 
 /** `/handoff`: position save, [Handoff] emission; message: delivery outcome. */
-internal fun RequestContext.handleHandoff(params: Query): Status {
+internal suspend fun RequestContext.handleHandoff(params: Query): Status {
     val url = params["id"].orEmpty().trim()
     val link = parseYouTubeLink(url)
     val playable = link is YouTubeLink.Video || link is YouTubeLink.Short || BilibiliRef.isBilibiliUrl(url)
@@ -269,17 +249,17 @@ internal fun RequestContext.handleHandoff(params: Query): Status {
     val position = params.double("t")?.takeIf { it.isFinite() && it >= 0 }
     val duration = params.double("d")?.takeIf { it.isFinite() && it > 0 }
     val positionMs = position?.let { (it * 1000).toLong() }
-    if (positionMs != null && duration != null) dbHelper.updateWatchPosition(url, positionMs, (duration * 1000).toLong())
+    if (positionMs != null && duration != null) phone.history.updateWatchPosition(url, positionMs, (duration * 1000).toLong())
     val outcome = RemoteSession.handoffOutcome?.invoke() ?: "unreachable"
     RemoteSession.handOff(Handoff(url, params["title"].orEmpty().take(HANDOFF_TITLE_MAX), LocalServerMedia.getVideoId(url), positionMs))
     return Status("success", message = outcome)
 }
 
-internal fun RequestContext.handleSearchHistory(params: Query): JsonElement {
+internal suspend fun RequestContext.handleSearchHistory(params: Query): JsonElement {
     val deleteQuery = params["delete"]
     if (!deleteQuery.isNullOrEmpty()) {
-        dbHelper.deleteSearchQuery(deleteQuery)
+        phone.prefs.deleteSearchQuery(deleteQuery)
         return ApiJson.encodeToJsonElement(SUCCESS)
     }
-    return ApiJson.encodeToJsonElement(dbHelper.searchHistory())
+    return ApiJson.encodeToJsonElement(phone.prefs.searchHistory())
 }

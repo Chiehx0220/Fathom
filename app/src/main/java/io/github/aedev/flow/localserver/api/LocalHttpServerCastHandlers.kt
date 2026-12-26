@@ -21,12 +21,12 @@ internal fun castState(
 /** `scan=1`: idle discovery start; reported running before coroutine start. */
 internal fun RequestContext.handleCastDevices(params: Query): CastState {
     val scan = params.flag("scan")
-    if (scan && !DlnaCastManager.isDiscovering.value) DlnaCastManager.startDiscovery(dbHelper.appContext)
+    if (scan && !DlnaCastManager.isDiscovering.value) DlnaCastManager.startDiscovery(phone.appContext)
     val discovering = scan || DlnaCastManager.isDiscovering.value
     return castState(DlnaCastManager.devices.value, discovering, DlnaCastManager.currentDevice.value)
 }
 
-internal fun RequestContext.handleCastStart(params: Query): Status {
+internal suspend fun RequestContext.handleCastStart(params: Query): Status {
     val url = params["id"].orEmpty().trim()
     val device = DlnaCastManager.devices.value.firstOrNull { it.usn == params["usn"] }
     if (device == null || url.isEmpty()) fail(404, Status("no_device"))

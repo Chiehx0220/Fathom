@@ -36,7 +36,7 @@ private fun Reply.notFound() = send(404, "Page Not Found", "text/plain; charset=
 
 private fun RequestContext.assetBytes(asset: String): ByteArray? =
     try {
-        dbHelper.appContext.assets
+        phone.appContext.assets
             .open(asset)
             .use { it.readBytes() }
     } catch (e: FileNotFoundException) {

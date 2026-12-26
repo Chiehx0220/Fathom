@@ -6,9 +6,9 @@ import io.github.aedev.flow.content.Description
 import io.github.aedev.flow.content.Page
 import io.github.aedev.flow.data.model.Comment
 import io.github.aedev.flow.localserver.api.token
-import io.github.aedev.flow.localserver.blockingOrElse
 import io.github.aedev.flow.localserver.channelIdToUrl
 import io.github.aedev.flow.localserver.localServerEntryPoint
+import io.github.aedev.flow.localserver.loggedOrElse
 import io.github.aedev.flow.localserver.media.LocalServerMedia
 import io.github.aedev.flow.localserver.phone.uploaderAvatarUrl
 
@@ -21,7 +21,7 @@ internal object LocalServerYouTubeComments {
     fun owns(page: Page?): Boolean = page?.url?.startsWith("yt:") == true
 
     /** Single page; [CommentsResult.disabled] when off; continuation failure: end, first-page failure: throw. */
-    fun comments(
+    suspend fun comments(
         context: Context,
         videoUrl: String,
         nextPage: Page?,
@@ -29,7 +29,7 @@ internal object LocalServerYouTubeComments {
         val videoId = LocalServerMedia.getVideoId(videoUrl)
         val token = nextPage?.url.orEmpty()
         val repo = localServerEntryPoint(context).youTubeRepository()
-        return blockingOrElse(
+        return loggedOrElse(
             "InnerTube comments",
             { e -> if (nextPage != null) CommentsResult(emptyList(), null) else throw e },
         ) {

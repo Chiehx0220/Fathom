@@ -6,15 +6,12 @@ import io.github.aedev.flow.data.video.downloader.request.toDownloadRequest
 import io.github.aedev.flow.localserver.http.BadRequestException
 import io.github.aedev.flow.localserver.http.Query
 import io.github.aedev.flow.localserver.http.RequestContext
-import io.github.aedev.flow.localserver.localServerEntryPoint
 import io.github.aedev.flow.localserver.media.LocalServerMedia
-import io.github.aedev.flow.localserver.phone.HistoryDbHelper
-import io.github.aedev.flow.localserver.phone.playerPreferences
+import io.github.aedev.flow.localserver.phone.PhoneData
 import io.github.aedev.flow.localserver.phone.thumbnailUrl
 import io.github.aedev.flow.localserver.serverLog
 import io.github.aedev.flow.localserver.source.streamInfo
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import io.github.aedev.flow.data.model.Video as FlowVideo
 
 // Web download: DownloadController shared queue, worker re-extraction; live rooms excluded.
@@ -30,9 +27,9 @@ private fun DownloadItemStatus.webState(): String =
         DownloadItemStatus.CANCELLED -> "none"
     }
 
-private fun HistoryDbHelper.downloadStateFor(videoId: String): DownloadState {
-    val manager = localServerEntryPoint(appContext).videoDownloadManager()
-    val download = runBlocking { manager.getDownloadWithItems(videoId) } ?: return DownloadState("none", 0)
+private suspend fun PhoneData.downloadStateFor(videoId: String): DownloadState {
+    val manager = graph.videoDownloadManager()
+    val download = manager.getDownloadWithItems(videoId) ?: return DownloadState("none", 0)
     val state = download.overallStatus.webState()
     // Progress: live cache (VideoDownloadManager.latestProgress) while active, else persisted (Room lag).
     val live = if (state == "downloading" || state == "pending") manager.latestProgress(videoId) else null
@@ -59,15 +56,15 @@ private val DOWNLOAD_CODECS = setOf("vp9", "h264", "av1", "hevc", "vp8")
 private const val MAX_DOWNLOAD_HEIGHT = 4320
 
 // Enqueue at [choice] or default quality; null: success, else user-facing error.
-private fun RequestContext.startNativeDownload(
+private suspend fun RequestContext.startNativeDownload(
     serviceId: Int,
     mediaUrl: String,
     videoId: String,
     choice: DownloadChoice,
 ): String? {
     val info = source.streamInfo(serviceId, mediaUrl)
-    val prefs = localServerEntryPoint(dbHelper.appContext).playerPreferences()
-    val targetHeight = choice.height ?: runBlocking { prefs.defaultDownloadQuality.first() }.height
+    val prefs = phone.graph.playerPreferences()
+    val targetHeight = choice.height ?: prefs.defaultDownloadQuality.first().height
 
     val video =
         FlowVideo(
@@ -82,20 +79,18 @@ private fun RequestContext.startNativeDownload(
             description = info.description.content ?: "",
         )
 
-    runBlocking {
-        localServerEntryPoint(dbHelper.appContext)
-            .downloadController()
-            .enqueue(
-                video.toDownloadRequest(audioOnly = choice.audioOnly, targetHeight = targetHeight, videoCodec = choice.codec),
-                replaceExisting = true,
-            )
-    }
+    phone.graph
+        .downloadController()
+        .enqueue(
+            video.toDownloadRequest(audioOnly = choice.audioOnly, targetHeight = targetHeight, videoCodec = choice.codec),
+            replaceExisting = true,
+        )
     return null
 }
 
 // GET /api/v1/download?action=status|start|cancel|delete&id=<video url>&serviceId=<n>
 // Response: current {"state","progress"}.
-internal fun RequestContext.handleApiDownload(params: Query): DownloadState {
+internal suspend fun RequestContext.handleApiDownload(params: Query): DownloadState {
     val mediaUrl = params.required("id")
     val serviceId = getServiceId(params)
     val videoId = LocalServerMedia.getVideoId(mediaUrl).ifEmpty { throw BadRequestException("Could not determine video id") }
@@ -116,18 +111,18 @@ internal fun RequestContext.handleApiDownload(params: Query): DownloadState {
         }
 
         "cancel" -> {
-            localServerEntryPoint(dbHelper.appContext).downloadController().cancel(videoId)
+            phone.graph.downloadController().cancel(videoId)
             DownloadState("none", 0)
         }
 
         "delete" -> {
-            val manager = localServerEntryPoint(dbHelper.appContext).videoDownloadManager()
-            runBlocking { manager.deleteDownload(videoId) }
+            val manager = phone.graph.videoDownloadManager()
+            manager.deleteDownload(videoId)
             DownloadState("none", 0)
         }
 
         else -> {
-            dbHelper.downloadStateFor(videoId)
+            phone.downloadStateFor(videoId)
         }
     }
 }

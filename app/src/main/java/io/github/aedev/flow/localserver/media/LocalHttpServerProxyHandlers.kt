@@ -5,7 +5,6 @@ import io.github.aedev.flow.localserver.http.BadRequestException
 import io.github.aedev.flow.localserver.http.Query
 import io.github.aedev.flow.localserver.http.Reply
 import io.github.aedev.flow.localserver.http.RequestContext
-import io.github.aedev.flow.localserver.phone.videoQuality
 import io.github.aedev.flow.localserver.serverLog
 import io.github.aedev.flow.localserver.source.LocalServerSource
 import io.github.aedev.flow.localserver.source.LocalServerYouTubeStreams
@@ -20,7 +19,7 @@ private const val STREAM_URL_TTL_MS = 3_600_000L
 private const val COPY_BUFFER_BYTES = 65_536
 private const val ITAG_AAC_128 = 140
 
-internal fun RequestContext.handleStreamProxy(
+internal suspend fun RequestContext.handleStreamProxy(
     reply: Reply,
     params: Query,
     requestHeaders: Map<String, String>,
@@ -47,15 +46,15 @@ internal fun RequestContext.handleStreamProxy(
         }
 
     // Fresh extraction (bypasses manifest/watch cache).
-    fun resolve(useCache: Boolean): String? {
+    suspend fun resolve(useCache: Boolean): String? {
         if (useCache) LocalServerCaches.streamUrlCache.get(cacheKey)?.let { return it }
-        val lists = LocalServerSource.streams(dbHelper.appContext, serviceId, resolvedMediaUrl, fresh = true)
+        val lists = LocalServerSource.streams(phone.appContext, serviceId, resolvedMediaUrl, fresh = true)
         val url =
             (
                 if (repId != null) {
                     StreamCatalog.urlOf(lists, repId)
                 } else {
-                    pickStreamUrl(lists, itag, trackId, mediaType) { params["quality"] ?: dbHelper.videoQuality() }
+                    pickStreamUrl(lists, itag, trackId, mediaType) { params["quality"] ?: phone.prefs.videoQuality() }
                 }
             ) ?: return null
         LocalServerCaches.streamUrlCache.put(cacheKey, url, STREAM_URL_TTL_MS)

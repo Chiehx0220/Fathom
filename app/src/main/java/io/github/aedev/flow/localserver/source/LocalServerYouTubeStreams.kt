@@ -14,7 +14,6 @@ import io.github.aedev.flow.player.stream.InnerTubeVideoStreamExtractor
 import io.github.aedev.flow.player.stream.TizenStreamResolver
 import io.github.aedev.flow.player.stream.model.AudioStream
 import io.github.aedev.flow.player.stream.model.VideoStream
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -38,10 +37,10 @@ internal object LocalServerYouTubeStreams {
     private val extractionLock = Mutex()
 
     /** Cached InnerTube extraction; null if all clients fail. */
-    fun extractionFor(videoId: String): InnerTubeVideoStreamExtractor.VideoExtractionResult? {
+    suspend fun extractionFor(videoId: String): InnerTubeVideoStreamExtractor.VideoExtractionResult? {
         cached(videoId)?.let { return it.result }
         // Serialized: parallel calls drop WebView/parser replies.
-        return runBlocking { extractionLock.withLock { cached(videoId)?.result ?: extract(videoId) } }
+        return extractionLock.withLock { cached(videoId)?.result ?: extract(videoId) }
     }
 
     private fun cached(videoId: String): CachedExtraction? =
@@ -147,10 +146,8 @@ internal object LocalServerYouTubeStreams {
 
 /** InnerTube video-only and audio streams (muxed empty). */
 internal class YouTubeStreamLists(
-    private val videoId: String,
+    private val extraction: InnerTubeVideoStreamExtractor.VideoExtractionResult?,
 ) : StreamLists {
-    private val extraction by lazy { LocalServerYouTubeStreams.extractionFor(videoId) }
-
     override val length: Long
         get() =
             extraction

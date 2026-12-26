@@ -28,7 +28,7 @@ internal fun RequestContext.handleDownloadCover(
     reply: Reply,
     params: Query,
 ) {
-    val cover = savedCover(dbHelper.appContext.filesDir, params["f"])
+    val cover = savedCover(phone.appContext.filesDir, params["f"])
     if (cover == null) {
         reply.send(404, "No saved cover.", "text/plain; charset=UTF-8")
         return

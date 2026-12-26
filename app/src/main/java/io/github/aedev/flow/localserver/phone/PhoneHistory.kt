@@ -10,23 +10,25 @@ import io.github.aedev.flow.localserver.videoIdToUrl
 import io.github.aedev.flow.localserver.web.WebFormat
 import io.github.aedev.flow.player.PlaybackResumePolicy
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 
-internal fun HistoryDbHelper.viewHistory() = localServerEntryPoint(appContext).viewHistory()
-
-/** History upsert preserving position; `uploaderAvatar` dropped (no column). */
-fun HistoryDbHelper.saveToHistory(
-    title: String,
-    url: String,
-    uploader: String,
-    thumbnailUrl: String,
-    @Suppress("UNUSED_PARAMETER") serviceId: Int,
-    uploaderUrl: String?,
-    @Suppress("UNUSED_PARAMETER") uploaderAvatar: String?,
+/** View history and resume positions. */
+internal class PhoneHistory(
+    private val phone: PhoneData,
 ) {
-    val videoId = LocalServerMedia.getVideoId(url)
-    if (videoId.isEmpty()) return
-    runBlocking {
+    fun viewHistory() = phone.graph.viewHistory()
+
+    /** History upsert preserving position; `uploaderAvatar` dropped (no column). */
+    suspend fun saveToHistory(
+        title: String,
+        url: String,
+        uploader: String,
+        thumbnailUrl: String,
+        @Suppress("UNUSED_PARAMETER") serviceId: Int,
+        uploaderUrl: String?,
+        @Suppress("UNUSED_PARAMETER") uploaderAvatar: String?,
+    ) {
+        val videoId = LocalServerMedia.getVideoId(url)
+        if (videoId.isEmpty()) return
         viewHistory().touchHistoryEntry(
             videoId = videoId,
             title = title,
@@ -35,42 +37,40 @@ fun HistoryDbHelper.saveToHistory(
             channelId = channelUrlToId(uploaderUrl) ?: "",
         )
     }
-}
 
-/** Progress-only update (position, duration). */
-fun HistoryDbHelper.updateWatchPosition(
-    videoUrl: String,
-    positionMs: Long,
-    durationMs: Long,
-) {
-    val videoId = LocalServerMedia.getVideoId(videoUrl)
-    if (videoId.isEmpty()) return
-    runBlocking {
+    /** Progress-only update (position, duration). */
+    suspend fun updateWatchPosition(
+        videoUrl: String,
+        positionMs: Long,
+        durationMs: Long,
+    ) {
+        val videoId = LocalServerMedia.getVideoId(videoUrl)
+        if (videoId.isEmpty()) return
         // Paused history, Deep Flow: rows untouched (`ViewHistory` writers' rule).
-        if (!playerPreferences().isWatchHistorySavingBlocked()) viewHistory().updatePlaybackProgress(videoId, positionMs, durationMs)
+        if (!phone.playerPreferences().isWatchHistorySavingBlocked()) viewHistory().updatePlaybackProgress(videoId, positionMs, durationMs)
     }
-}
 
-/** Phone resume rule; 0: from start. */
-internal fun HistoryDbHelper.resumePosition(videoUrl: String): Long {
-    val videoId = LocalServerMedia.getVideoId(videoUrl)
-    if (videoId.isEmpty()) return 0L
-    val entry = runBlocking { viewHistory().getVideoHistory(videoId).first() } ?: return 0L
-    return PlaybackResumePolicy.resolveStartPosition(entry.position, entry.duration, resumeAllowed = true)
-}
+    /** Phone resume rule; 0: from start. */
+    suspend fun resumePosition(videoUrl: String): Long {
+        val videoId = LocalServerMedia.getVideoId(videoUrl)
+        if (videoId.isEmpty()) return 0L
+        val entry = viewHistory().getVideoHistory(videoId).first() ?: return 0L
+        return PlaybackResumePolicy.resolveStartPosition(entry.position, entry.duration, resumeAllowed = true)
+    }
 
-fun HistoryDbHelper.removeFromHistory(videoUrl: String) {
-    val videoId = LocalServerMedia.getVideoId(videoUrl)
-    if (videoId.isEmpty()) return
-    runBlocking { viewHistory().clearVideoHistory(videoId) }
-}
+    suspend fun removeFromHistory(videoUrl: String) {
+        val videoId = LocalServerMedia.getVideoId(videoUrl)
+        if (videoId.isEmpty()) return
+        viewHistory().clearVideoHistory(videoId)
+    }
 
-fun HistoryDbHelper.clearHistory() {
-    runBlocking { viewHistory().clearAllHistory() }
-}
+    suspend fun clearHistory() {
+        viewHistory().clearAllHistory()
+    }
 
-/** History rows: video fields, progress (0-100). */
-internal fun HistoryDbHelper.historyCards(): List<VideoCard> = runBlocking { viewHistory().getAllHistory().first().toVideoCards() }
+    /** History rows: video fields, progress (0-100). */
+    suspend fun historyCards(): List<VideoCard> = viewHistory().getAllHistory().first().toVideoCards()
+}
 
 internal fun List<VideoHistoryEntry>.toVideoCards(): List<VideoCard> {
     // Duplicate rows (bare and whole-link ids): latest wins.

@@ -50,8 +50,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
-import io.github.aedev.flow.localserver.phone.HistoryDbHelper
-import io.github.aedev.flow.localserver.phone.searchHistory
+import io.github.aedev.flow.localserver.phone.PhoneData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -72,7 +71,7 @@ internal fun SearchField(send: (String) -> Unit) {
     LaunchedEffect(focused) {
         if (focused) {
             history =
-                withContext(Dispatchers.IO) { HistoryDbHelper(context).searchHistory().take(HISTORY_LOOKBACK) }
+                withContext(Dispatchers.IO) { PhoneData(context).prefs.searchHistory().take(HISTORY_LOOKBACK) }
         }
     }
 

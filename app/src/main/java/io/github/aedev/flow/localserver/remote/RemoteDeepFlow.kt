@@ -25,7 +25,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.localserver.localServerEntryPoint
-import io.github.aedev.flow.localserver.phone.playerPreferences
 import io.github.aedev.flow.ui.components.shared.DeepFlowState
 import io.github.aedev.flow.ui.components.shared.deepFlowStatus
 import kotlinx.coroutines.flow.Flow

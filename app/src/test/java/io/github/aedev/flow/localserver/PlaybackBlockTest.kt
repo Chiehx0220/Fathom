@@ -33,25 +33,25 @@ private class WalledSource : ContentSource by NoNetwork {
     var retries = 0
     var resets = 0
 
-    override fun watchInfo(
+    override suspend fun watchInfo(
         serviceId: Int,
         mediaUrl: String,
     ): StreamInfo = error("YouTube video unavailable")
 
-    override fun playbackBlock(
+    override suspend fun playbackBlock(
         serviceId: Int,
         mediaUrl: String,
         failure: Throwable?,
     ) = BlockDto("network_wall", reset = true, retry = true, net = "wifi")
 
-    override fun forgetFailedPlayback(
+    override suspend fun forgetFailedPlayback(
         serviceId: Int,
         mediaUrl: String,
     ) {
         retries++
     }
 
-    override fun resetPlaybackSession() {
+    override suspend fun resetPlaybackSession() {
         resets++
     }
 }

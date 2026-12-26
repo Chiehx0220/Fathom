@@ -8,10 +8,7 @@ import dagger.hilt.android.testing.HiltTestApplication
 import io.github.aedev.flow.localserver.api.PlaybackDto
 import io.github.aedev.flow.localserver.api.SubtitleDto
 import io.github.aedev.flow.localserver.api.VideoDetail
-import io.github.aedev.flow.localserver.phone.HistoryDbHelper
-import io.github.aedev.flow.localserver.phone.applyWatchPreferences
-import io.github.aedev.flow.localserver.phone.markAutoSubtitle
-import io.github.aedev.flow.localserver.phone.playerPreferences
+import io.github.aedev.flow.localserver.phone.PhoneData
 import io.github.aedev.flow.localserver.phone.thumbnailUrl
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -33,11 +30,11 @@ class PlaybackPreferenceTest {
     fun `preferred caption language is flagged only while auto captions are on`() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val preferences = localServerEntryPoint(context).playerPreferences()
-        val db = HistoryDbHelper(context)
+        val db = PhoneData(context)
 
-        fun tracks() =
+        suspend fun tracks() =
             listOf(SubtitleDto("en", "English", false, "/en"), SubtitleDto("zh-TW", "中文", false, "/zh"))
-                .also(db::markAutoSubtitle)
+                .also { db.playback.markAutoSubtitle(it) }
                 .map { it.autoShow == true }
 
         runBlocking {
@@ -53,9 +50,9 @@ class PlaybackPreferenceTest {
     fun `detail carries the phone switches`() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val preferences = localServerEntryPoint(context).playerPreferences()
-        val db = HistoryDbHelper(context)
+        val db = PhoneData(context)
 
-        fun detail() = emptyDetail().also { db.applyWatchPreferences(it, category = null) }
+        suspend fun detail() = emptyDetail().also { db.playback.applyWatchPreferences(it, category = null) }
 
         runBlocking {
             preferences.setCommentsEnabled(false)

@@ -1,20 +1,19 @@
 package io.github.aedev.flow.localserver
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.runBlocking
 
 internal fun serverLog(message: String) {
     android.util.Log.d("LocalServer", message)
 }
 
-/** Blocking [block]; failure log "[what] failed" and [fallback]; cancellation propagates. */
-internal inline fun <T> blockingOrElse(
+/** Inline, suspending inside suspend callers; failure log "[what] failed" and [fallback]; cancellation propagates. */
+internal inline fun <T> loggedOrElse(
     what: String,
     fallback: (Exception) -> T,
-    crossinline block: suspend () -> T,
+    block: () -> T,
 ): T =
     try {
-        runBlocking { block() }
+        block()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

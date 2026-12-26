@@ -88,7 +88,7 @@ internal fun relayHls(
 }
 
 /** Room chat since last position; first poll: position only. */
-internal fun RequestContext.handleLiveChat(params: Query): LiveChat {
+internal suspend fun RequestContext.handleLiveChat(params: Query): LiveChat {
     val roomId = params.long("room") ?: throw BadRequestException("Missing 'room' parameter")
     val (seq, items) = source.liveChat(roomId, params.long("since"))
     return LiveChat(seq, items)

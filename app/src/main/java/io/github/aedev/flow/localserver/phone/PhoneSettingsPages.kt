@@ -3,10 +3,8 @@ package io.github.aedev.flow.localserver.phone
 import io.github.aedev.flow.data.local.SponsorBlockAction
 import io.github.aedev.flow.localserver.channelIdToUrl
 import io.github.aedev.flow.localserver.http.RequestContext
-import io.github.aedev.flow.localserver.localServerEntryPoint
 import io.github.aedev.flow.localserver.source.LocalServerBilibili
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 
 // ---- Blocked channels ----
@@ -23,10 +21,10 @@ internal class BlockedDto(
 )
 
 /** Blocked channels; `id`: channel URL. */
-internal fun RequestContext.handleApiBlocked(): BlockedDto {
-    val ids = dbHelper.blockedChannelIds()
-    val entry = localServerEntryPoint(dbHelper.appContext)
-    val names = runBlocking { entry.blockedChannelNames().known(ids) }
+internal suspend fun RequestContext.handleApiBlocked(): BlockedDto {
+    val ids = phone.subscriptions.blockedChannelIds()
+    val entry = phone.graph
+    val names = entry.blockedChannelNames().known(ids)
     return BlockedDto(
         ids
             .map { id -> BlockedChannelDto(blockedChannelUrl(id), names[id].orEmpty()) }
@@ -52,7 +50,7 @@ internal fun SponsorBlockAction.webAction(): String? =
 internal val WEB_CATEGORIES = listOf("sponsor", "intro", "outro", "selfpromo", "interaction", "music_offtopic")
 
 /** `/api/v1/sponsor` per-category action; `button` when off. */
-internal fun RequestContext.sponsorActions(): Map<String, SponsorBlockAction?> {
-    val preferences = dbHelper.playerPreferences()
-    return runBlocking { WEB_CATEGORIES.associateWith { phoneSponsorAction(preferences, it) } }
+internal suspend fun RequestContext.sponsorActions(): Map<String, SponsorBlockAction?> {
+    val preferences = phone.playerPreferences()
+    return WEB_CATEGORIES.associateWith { phoneSponsorAction(preferences, it) }
 }

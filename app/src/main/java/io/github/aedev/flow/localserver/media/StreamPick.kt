@@ -4,12 +4,12 @@ import io.github.aedev.flow.localserver.source.StreamLists
 import io.github.aedev.flow.player.stream.model.VideoStream
 
 /** Plain `/stream` URL from [lists]; null if none. */
-internal fun pickStreamUrl(
+internal suspend fun pickStreamUrl(
     lists: StreamLists,
     itag: Int,
     trackId: String?,
     mediaType: String?,
-    targetQuality: () -> String,
+    targetQuality: suspend () -> String,
 ): String? {
     if (itag == NO_ITAG && mediaType != null) return pickByMediaType(lists, mediaType)
     if (itag != NO_ITAG) pickByItag(lists, itag, trackId)?.let { return it }

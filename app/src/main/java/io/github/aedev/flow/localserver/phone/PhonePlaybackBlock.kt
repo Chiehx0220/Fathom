@@ -19,7 +19,6 @@ import io.github.aedev.flow.player.stream.ResetYouTubeSession
 import io.github.aedev.flow.player.stream.YouTubeRefusal
 import io.github.aedev.flow.utils.NetworkState
 import io.github.aedev.flow.utils.youtubeVideoIdFromUrl
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 
 private const val BLOCKED_STATUS = 503
@@ -80,7 +79,7 @@ internal fun bilibiliBlockOf(
 ): BlockDto? = if (failure is BilibiliBlockedException) BlockDto("network_wall", retry = true, net = net()) else null
 
 /** Platform refusal lookup; YouTube session reset (web client). */
-internal object LocalServerPlaybackBlock {
+internal object PhonePlaybackBlock {
     fun of(
         context: Context,
         serviceId: Int,
@@ -103,7 +102,7 @@ internal object LocalServerPlaybackBlock {
         youTubeIdOf(serviceId, mediaUrl)?.let(LocalServerYouTubeStreams::forgetFailure)
     }
 
-    fun resetSession() = runBlocking { LocalServerYouTubeStreams.restartWith { ResetYouTubeSession()() } }
+    suspend fun resetSession() = LocalServerYouTubeStreams.restartWith { ResetYouTubeSession()() }
 
     private fun networkLabel(context: Context): String =
         when {
@@ -122,7 +121,7 @@ internal object LocalServerPlaybackBlock {
 }
 
 /** [ContentSource.watchInfo] with recorded-refusal override (503). */
-internal fun ContentSource.watchInfoOrBlocked(
+internal suspend fun ContentSource.watchInfoOrBlocked(
     serviceId: Int,
     mediaUrl: String,
 ): StreamInfo {
@@ -133,7 +132,7 @@ internal fun ContentSource.watchInfoOrBlocked(
     return result.getOrThrow()
 }
 
-internal fun RequestContext.handleApiSessionReset(): Status {
+internal suspend fun RequestContext.handleApiSessionReset(): Status {
     source.resetPlaybackSession()
     return Status("ok")
 }

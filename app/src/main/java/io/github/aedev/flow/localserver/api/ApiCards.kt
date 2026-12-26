@@ -9,8 +9,6 @@ import io.github.aedev.flow.content.PlaylistInfoItem
 import io.github.aedev.flow.content.StreamInfoItem
 import io.github.aedev.flow.localserver.media.LocalServerMedia
 import io.github.aedev.flow.localserver.media.sameOriginImageUrl
-import io.github.aedev.flow.localserver.phone.isNotifying
-import io.github.aedev.flow.localserver.phone.isSubscribed
 import io.github.aedev.flow.localserver.phone.thumbnailUrl
 import io.github.aedev.flow.localserver.phone.toCard
 import io.github.aedev.flow.localserver.phone.uploaderAvatarUrl

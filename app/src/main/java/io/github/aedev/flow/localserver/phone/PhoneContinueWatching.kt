@@ -19,52 +19,55 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-private fun HistoryDbHelper.watchProgress(): Flow<List<WatchProgress>> =
-    localServerEntryPoint(appContext).watchProgressStore().videoProgress
+/** Continue-watching and watched ids. */
+internal class PhoneContinueWatching(
+    private val phone: PhoneData,
+) {
+    private fun watchProgress(): Flow<List<WatchProgress>> = phone.graph.watchProgressStore().videoProgress
 
-/** Watched ids: phone threshold, imported-rows setting. */
-internal suspend fun HistoryDbHelper.watchedIds(): Set<String> {
-    val preferences = localServerEntryPoint(appContext).playerPreferences()
-    val threshold = preferences.watchedThreshold.first()
-    val countImported = preferences.countImportedAsWatched.first()
-    return watchProgress()
-        .first()
-        .filter { threshold.isWatched(it.position, it.duration, countImported) }
-        .mapTo(HashSet()) { it.videoId }
-}
-
-/** Phone Home history filter. */
-internal fun HistoryDbHelper.homeHistory(): Flow<HomeHistoryFilterResult> {
-    val preferences = localServerEntryPoint(appContext).playerPreferences()
-    return combine(
-        watchProgress(),
-        preferences.hideWatchedVideosFromHome,
-        preferences.watchedThreshold.combine(preferences.countImportedAsWatched, ::Pair),
-        preferences.continueWatchingEnabled,
-        preferences.hideWatchedShorts,
-    ) { history, hideWatched, (threshold, countImported), enabled, hideWatchedShorts ->
-        filterHomeHistory(
-            history = history,
-            hideWatchedVideos = hideWatched,
-            watchedThreshold = threshold,
-            continueWatchingEnabled = enabled,
-            hideWatchedShorts = hideWatchedShorts,
-            countImported = countImported,
-        )
+    /** Watched ids: phone threshold, imported-rows setting. */
+    suspend fun watchedIds(): Set<String> {
+        val preferences = phone.graph.playerPreferences()
+        val threshold = preferences.watchedThreshold.first()
+        val countImported = preferences.countImportedAsWatched.first()
+        return watchProgress()
+            .first()
+            .filter { threshold.isWatched(it.position, it.duration, countImported) }
+            .mapTo(HashSet()) { it.videoId }
     }
+
+    /** Phone Home history filter. */
+    fun homeHistory(): Flow<HomeHistoryFilterResult> {
+        val preferences = phone.graph.playerPreferences()
+        return combine(
+            watchProgress(),
+            preferences.hideWatchedVideosFromHome,
+            preferences.watchedThreshold.combine(preferences.countImportedAsWatched, ::Pair),
+            preferences.continueWatchingEnabled,
+            preferences.hideWatchedShorts,
+        ) { history, hideWatched, (threshold, countImported), enabled, hideWatchedShorts ->
+            filterHomeHistory(
+                history = history,
+                hideWatchedVideos = hideWatched,
+                watchedThreshold = threshold,
+                continueWatchingEnabled = enabled,
+                hideWatchedShorts = hideWatchedShorts,
+                countImported = countImported,
+            )
+        }
+    }
+
+    /** Phone Home continue shelf. */
+    fun continueWatching(): Flow<List<VideoHistoryEntry>> =
+        homeHistory()
+            .map { it.continueWatchingIds }
+            .map { ids -> orderContinueWatching(ids, if (ids.isEmpty()) emptyList() else phone.history.viewHistory().getEntries(ids)) }
+
+    suspend fun continueCards(): List<VideoCard> = continueWatching().first().toVideoCards()
 }
-
-/** Phone Home continue shelf. */
-internal fun HistoryDbHelper.continueWatching(): Flow<List<VideoHistoryEntry>> =
-    homeHistory()
-        .map { it.continueWatchingIds }
-        .map { ids -> orderContinueWatching(ids, if (ids.isEmpty()) emptyList() else viewHistory().getEntries(ids)) }
-
-internal fun HistoryDbHelper.continueCards(): List<VideoCard> = runBlocking { continueWatching().first().toVideoCards() }
 
 private val VideoHistoryEntry.percent get() = progressPercentage.toInt().coerceIn(0, 100)
 

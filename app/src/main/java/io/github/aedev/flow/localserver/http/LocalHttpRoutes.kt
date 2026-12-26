@@ -79,7 +79,7 @@ import io.github.aedev.flow.localserver.web.handleVendorAsset
 import kotlinx.serialization.encodeToString
 
 /** Handler on [RequestContext] (headers: [RequestContext.headers]). */
-internal typealias Handler = RequestContext.(reply: Reply, params: Query) -> Unit
+internal typealias Handler = suspend RequestContext.(reply: Reply, params: Query) -> Unit
 
 /** Routes: `api` JSON, `page` raw reply; state-changing routes [Access.OWN_PAGE]. */
 internal val LOCAL_ROUTES: List<RouteSpec> =

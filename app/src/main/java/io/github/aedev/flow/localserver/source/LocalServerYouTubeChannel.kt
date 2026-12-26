@@ -7,7 +7,7 @@ import io.github.aedev.flow.innertube.pages.channel.ChannelTabContent
 import io.github.aedev.flow.innertube.pages.channel.ChannelTabKind
 import io.github.aedev.flow.innertube.pages.renderer.FeedItem
 import io.github.aedev.flow.innertube.pages.renderer.FeedItemOwner
-import io.github.aedev.flow.localserver.blockingOrElse
+import io.github.aedev.flow.localserver.loggedOrElse
 import io.github.aedev.flow.localserver.media.LocalServerMedia
 import io.github.aedev.flow.localserver.phone.currentFeedExclusions
 import io.github.aedev.flow.localserver.phone.withoutMembersOnly
@@ -24,7 +24,7 @@ internal object LocalServerYouTubeChannel {
     fun owns(page: Page?): Boolean = page?.url?.startsWith(MORE) == true
 
     /** Videos page; null: extractor fallback. */
-    fun videos(
+    suspend fun videos(
         channelUrl: String,
         tab: String,
         sort: String?,
@@ -33,7 +33,7 @@ internal object LocalServerYouTubeChannel {
         if (tab != "videos" || sort != null) return null
         if (nextPage != null && !owns(nextPage)) return null
         // Continuation failure: end; first-page failure: extractor.
-        return blockingOrElse(
+        return loggedOrElse(
             "InnerTube channel",
             { nextPage?.takeIf { owns(it) }?.let { ChannelPage(header(ownerOf(it), channelUrl), emptyList(), null) } },
         ) { loadNonEmpty(channelUrl, nextPage) }

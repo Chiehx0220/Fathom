@@ -18,19 +18,18 @@ import io.github.aedev.flow.player.stream.InnerTubeStreamBridge
 import io.github.aedev.flow.player.stream.StoryboardSpec
 import io.github.aedev.flow.player.stream.model.StreamType
 import io.github.aedev.flow.utils.youtubeVideoIdFromUrl
-import kotlinx.coroutines.runBlocking
 import java.time.Instant
 
 /** YouTube [StreamInfo]: repository details, PoToken-attested InnerTube streams/captions/storyboard; related by caller. */
 internal object LocalServerYouTubeInfo {
-    fun streamInfo(
+    suspend fun streamInfo(
         context: Context,
         mediaUrl: String,
     ): StreamInfo {
         val videoId = youtubeVideoIdFromUrl(mediaUrl) ?: LocalServerMedia.getVideoId(mediaUrl)
         require(videoId.isNotBlank()) { "Not a YouTube video: $mediaUrl" }
         val repo = localServerEntryPoint(context).youTubeRepository()
-        val video = runBlocking { repo.getVideo(videoId) }
+        val video = repo.getVideo(videoId)
         val extraction = LocalServerYouTubeStreams.extractionFor(videoId)
         val player = extraction?.playerResponse
         if (video == null && player == null) throw IllegalStateException("YouTube video $videoId unavailable")
@@ -60,11 +59,11 @@ internal object LocalServerYouTubeInfo {
             info.previewFrames = framesOf(it, info.duration)
         }
         // Description from watch response; empty on miss.
-        runCatching { runBlocking { repo.getVideoDescription(videoId) } }.getOrNull()?.description?.text?.takeIf { it.isNotBlank() }?.let {
+        runCatching { repo.getVideoDescription(videoId) }.getOrNull()?.description?.text?.takeIf { it.isNotBlank() }?.let {
             info.description = Description(it, Description.PLAIN_TEXT)
         }
         info.streamSegments =
-            runCatching { runBlocking { repo.videoChapters(videoId) } }
+            runCatching { repo.videoChapters(videoId) }
                 .getOrDefault(emptyList())
                 .map { chapter -> StreamSegment(chapter.title, chapter.startTimeSeconds).also { it.previewUrl = chapter.thumbnailUrl } }
         return info

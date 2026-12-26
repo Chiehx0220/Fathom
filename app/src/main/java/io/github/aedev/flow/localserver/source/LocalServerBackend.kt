@@ -6,32 +6,31 @@ import io.github.aedev.flow.content.StreamInfo
 import io.github.aedev.flow.data.model.isBilibiliServiceId
 import io.github.aedev.flow.localserver.api.Bullet
 import io.github.aedev.flow.localserver.media.LocalServerMedia
-import io.github.aedev.flow.localserver.phone.HistoryDbHelper
-import io.github.aedev.flow.localserver.phone.youTubeRelated
+import io.github.aedev.flow.localserver.phone.PhoneData
 import io.github.aedev.flow.utils.youtubeVideoIdFromUrl
 
 /** Per-service lists, comments, streams; selected by [LocalServerSource]. */
 internal interface LocalServerBackend {
     /** Watch-page related page; null: native list on [streamInfo], single page. */
-    fun related(
-        dbHelper: HistoryDbHelper,
+    suspend fun related(
+        phone: PhoneData,
         videoUrl: String,
         serviceId: Int,
         nextPage: Page?,
     ): ListPage? = null
 
-    fun home(
+    suspend fun home(
         context: Context,
         nextPage: Page?,
     ): ListPage
 
-    fun search(
+    suspend fun search(
         context: Context,
         query: String,
         nextPage: Page?,
     ): ListPage
 
-    fun channel(
+    suspend fun channel(
         context: Context,
         channelUrl: String,
         tab: String,
@@ -39,30 +38,30 @@ internal interface LocalServerBackend {
         nextPage: Page?,
     ): ChannelPage
 
-    fun playlist(
+    suspend fun playlist(
         context: Context,
         playlistUrl: String,
         nextPage: Page?,
     ): PlaylistPage
 
-    fun comments(
+    suspend fun comments(
         context: Context,
         videoUrl: String,
         nextPage: Page?,
     ): CommentsResult
 
-    fun danmaku(
+    suspend fun danmaku(
         context: Context,
         mediaUrl: String,
     ): List<Bullet> = emptyList()
 
-    fun streams(
+    suspend fun streams(
         context: Context,
         mediaUrl: String,
         fresh: Boolean,
     ): StreamLists
 
-    fun streamInfo(
+    suspend fun streamInfo(
         context: Context,
         mediaUrl: String,
     ): StreamInfo
@@ -72,18 +71,18 @@ internal fun backendFor(serviceId: Int): LocalServerBackend = if (serviceId.isBi
 
 /** Native Bilibili client. */
 private object BilibiliBackend : LocalServerBackend {
-    override fun home(
+    override suspend fun home(
         context: Context,
         nextPage: Page?,
     ) = LocalServerBilibili.home(context, nextPage)
 
-    override fun search(
+    override suspend fun search(
         context: Context,
         query: String,
         nextPage: Page?,
     ) = LocalServerBilibili.search(context, query, nextPage)
 
-    override fun channel(
+    override suspend fun channel(
         context: Context,
         channelUrl: String,
         tab: String,
@@ -91,30 +90,30 @@ private object BilibiliBackend : LocalServerBackend {
         nextPage: Page?,
     ) = LocalServerBilibili.channel(context, channelUrl, tab, nextPage)
 
-    override fun playlist(
+    override suspend fun playlist(
         context: Context,
         playlistUrl: String,
         nextPage: Page?,
     ) = LocalServerBilibili.playlist(context, playlistUrl, nextPage)
 
-    override fun comments(
+    override suspend fun comments(
         context: Context,
         videoUrl: String,
         nextPage: Page?,
     ) = LocalServerBilibiliComments.comments(context, videoUrl, nextPage)
 
-    override fun danmaku(
+    override suspend fun danmaku(
         context: Context,
         mediaUrl: String,
     ) = LocalServerBilibiliComments.danmaku(context, mediaUrl)
 
-    override fun streams(
+    override suspend fun streams(
         context: Context,
         mediaUrl: String,
         fresh: Boolean,
     ): StreamLists = InfoStreams(LocalServerBilibiliStreams.streamInfo(context, mediaUrl))
 
-    override fun streamInfo(
+    override suspend fun streamInfo(
         context: Context,
         mediaUrl: String,
     ) = LocalServerBilibiliStreams.streamInfo(context, mediaUrl)
@@ -122,25 +121,25 @@ private object BilibiliBackend : LocalServerBackend {
 
 /** InnerTube YouTube; unsupported requests throw. */
 private object YouTubeBackend : LocalServerBackend {
-    override fun related(
-        dbHelper: HistoryDbHelper,
+    override suspend fun related(
+        phone: PhoneData,
         videoUrl: String,
         serviceId: Int,
         nextPage: Page?,
-    ) = dbHelper.youTubeRelated(videoUrl, serviceId, nextPage)
+    ) = phone.ranking.youTubeRelated(videoUrl, serviceId, nextPage)
 
-    override fun home(
+    override suspend fun home(
         context: Context,
         nextPage: Page?,
     ): ListPage = throw IllegalArgumentException("YouTube has no plain home feed here")
 
-    override fun search(
+    override suspend fun search(
         context: Context,
         query: String,
         nextPage: Page?,
     ): ListPage = LocalServerYouTubeSearch.search(query, nextPage) ?: ListPage(emptyList(), null)
 
-    override fun channel(
+    override suspend fun channel(
         context: Context,
         channelUrl: String,
         tab: String,
@@ -152,29 +151,29 @@ private object YouTubeBackend : LocalServerBackend {
             ?: throw IllegalStateException("YouTube channel $channelUrl unavailable")
     }
 
-    override fun playlist(
+    override suspend fun playlist(
         context: Context,
         playlistUrl: String,
         nextPage: Page?,
     ): PlaylistPage = LocalServerYouTubePlaylist.page(context, playlistUrl, nextPage)
 
-    override fun comments(
+    override suspend fun comments(
         context: Context,
         videoUrl: String,
         nextPage: Page?,
     ): CommentsResult = LocalServerYouTubeComments.comments(context, videoUrl, nextPage)
 
-    override fun streams(
+    override suspend fun streams(
         context: Context,
         mediaUrl: String,
         fresh: Boolean,
     ): StreamLists {
         val videoId = youtubeVideoIdFromUrl(mediaUrl) ?: LocalServerMedia.getVideoId(mediaUrl)
         if (fresh) LocalServerYouTubeStreams.invalidate(videoId)
-        return YouTubeStreamLists(videoId)
+        return YouTubeStreamLists(LocalServerYouTubeStreams.extractionFor(videoId))
     }
 
-    override fun streamInfo(
+    override suspend fun streamInfo(
         context: Context,
         mediaUrl: String,
     ): StreamInfo = LocalServerYouTubeInfo.streamInfo(context, mediaUrl)

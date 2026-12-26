@@ -12,18 +12,15 @@ import io.github.aedev.flow.localserver.http.BadRequestException
 import io.github.aedev.flow.localserver.http.Query
 import io.github.aedev.flow.localserver.http.RequestContext
 import io.github.aedev.flow.localserver.localServerEntryPoint
-import io.github.aedev.flow.localserver.source.ensureFlowNeuroInitialized
 import io.github.aedev.flow.localserver.source.streamInfo
 import io.github.aedev.flow.localserver.source.streams
 import io.github.aedev.flow.localserver.source.toFlowVideo
-import io.github.aedev.flow.localserver.source.youTubeRepository
 import io.github.aedev.flow.localserver.videoIdToUrl
 import io.github.aedev.flow.localserver.web.WebFormat
 import io.github.aedev.flow.ui.components.shorts.SHORTS_PLAYBACK_AUTO_INTERVAL
 import io.github.aedev.flow.ui.components.shorts.SHORTS_PLAYBACK_AUTO_NEXT
 import io.github.aedev.flow.ui.screens.shorts.ShortsViewModel
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -39,7 +36,7 @@ private const val PUBLISH_TIMEOUT_MS = 3_000L
 /** Timed-mode bounds (phone pager). */
 private val INTERVAL_SECONDS = 5..20
 
-private object LocalServerShorts {
+private object PhoneShorts {
     private val mutex = Mutex()
     private var app: Context? = null
     private val host =
@@ -113,7 +110,7 @@ private object LocalServerShorts {
     }
 }
 
-internal fun releaseLocalServerShorts() = LocalServerShorts.release()
+internal fun releaseLocalServerShorts() = PhoneShorts.release()
 
 @Serializable
 internal class ReelDto(
@@ -141,41 +138,39 @@ internal class ReelState(
     val subscribed: Boolean,
 )
 
-internal fun RequestContext.handleApiShorts(params: Query): ReelsDto {
-    val context = dbHelper.appContext
+internal suspend fun RequestContext.handleApiShorts(params: Query): ReelsDto {
+    val context = phone.appContext
     val preferences = localServerEntryPoint(context).playerPreferences()
-    return runBlocking {
-        if (!preferences.effectiveShortsNavigationEnabled.first()) return@runBlocking ReelsDto(false, false, 0, 1f, emptyList())
-        dbHelper.ensureFlowNeuroInitialized()
-        val mode = preferences.shortsPlaybackMode.first()
-        val interval =
-            if (mode == SHORTS_PLAYBACK_AUTO_INTERVAL) preferences.shortsAutoScrollSeconds.first().coerceIn(INTERVAL_SECONDS) else 0
-        val items = LocalServerShorts.queue(context, params.flag("more"), params.flag("refresh"))
-        ReelsDto(
-            enabled = true,
-            autoNext = mode == SHORTS_PLAYBACK_AUTO_NEXT || mode == SHORTS_PLAYBACK_AUTO_INTERVAL,
-            intervalSeconds = interval,
-            playbackSpeed = preferences.shortsPlaybackSpeed.first(),
-            items =
-                items.map {
-                    ReelDto(
-                        id = it.id,
-                        url = videoIdToUrl(it.id),
-                        thumbnailUrl = WebFormat.getThumbnailUrl(it.thumbnailUrl),
-                        title = it.title,
-                        channelName = it.channelName,
-                    )
-                },
-        )
-    }
+    if (!preferences.effectiveShortsNavigationEnabled.first()) return ReelsDto(false, false, 0, 1f, emptyList())
+    phone.ensureFlowNeuroInitialized()
+    val mode = preferences.shortsPlaybackMode.first()
+    val interval =
+        if (mode == SHORTS_PLAYBACK_AUTO_INTERVAL) preferences.shortsAutoScrollSeconds.first().coerceIn(INTERVAL_SECONDS) else 0
+    val items = PhoneShorts.queue(context, params.flag("more"), params.flag("refresh"))
+    return ReelsDto(
+        enabled = true,
+        autoNext = mode == SHORTS_PLAYBACK_AUTO_NEXT || mode == SHORTS_PLAYBACK_AUTO_INTERVAL,
+        intervalSeconds = interval,
+        playbackSpeed = preferences.shortsPlaybackSpeed.first(),
+        items =
+            items.map {
+                ReelDto(
+                    id = it.id,
+                    url = videoIdToUrl(it.id),
+                    thumbnailUrl = WebFormat.getThumbnailUrl(it.thumbnailUrl),
+                    title = it.title,
+                    channelName = it.channelName,
+                )
+            },
+    )
 }
 
 /** Playback plan; no history or click on open (phone parity). */
-internal fun RequestContext.handleApiShortsPlay(params: Query): VideoDetail {
+internal suspend fun RequestContext.handleApiShortsPlay(params: Query): VideoDetail {
     val id = params.required("id")
     val info = source.streamInfo(ServiceIds.YOUTUBE, videoIdToUrl(id))
     val detail = info.toDetail(ServiceIds.YOUTUBE, emptyList())
-    LocalServerShorts.played[id] =
+    PhoneShorts.played[id] =
         info.toFlowVideo().let {
             ShortVideo(
                 id = id,
@@ -187,80 +182,78 @@ internal fun RequestContext.handleApiShortsPlay(params: Query): VideoDetail {
                 durationMs = it.duration * 1000L,
             )
         }
-    LocalServerShorts.viewModel?.loadShortDetails(id)
+    PhoneShorts.viewModel?.loadShortDetails(id)
     return detail
 }
 
 /** Pager events → ViewModel methods. */
-internal fun RequestContext.handleApiShortsEvent(params: Query): ReelState {
+internal suspend fun RequestContext.handleApiShortsEvent(params: Query): ReelState {
     val id = params.required("id")
     val event = params.required("event")
-    val shorts = LocalServerShorts.viewModel ?: fail(409, ErrorBody(error = "Shorts not loaded"))
-    val reel = LocalServerShorts.reel(id) ?: fail(404, ErrorBody(error = "Unknown reel"))
+    val shorts = PhoneShorts.viewModel ?: fail(409, ErrorBody(error = "Shorts not loaded"))
+    val reel = PhoneShorts.reel(id) ?: fail(404, ErrorBody(error = "Unknown reel"))
     val position = params.long("position") ?: 0L
     val duration = params.long("duration") ?: 0L
-    val graph = localServerEntryPoint(dbHelper.appContext)
-    return runBlocking {
-        var saved = graph.playlistRepository().isInSavedShorts(id)
-        when (event) {
-            "shown" -> {
-                shorts.onReelShown(id)
-            }
-
-            "dwell" -> {
-                shorts.onReelDwelled(reel)
-            }
-
-            "progress" -> {
-                shorts.recordShortProgress(reel, position, duration)
-            }
-
-            "watched" -> {
-                shorts.recordShortWatched(reel, position, duration)
-            }
-
-            "abandoned" -> {
-                shorts.recordShortAbandoned(reel, position, duration)
-            }
-
-            "like" -> {
-                shorts.toggleLike(reel)
-            }
-
-            "save" -> {
-                shorts.toggleSaveShort(reel).also { saved = !saved }
-            }
-
-            "subscribe" -> {
-                shorts.toggleSubscription(reel.channelId, reel.channelName, reel.channelThumbnailUrl)
-            }
-
-            "not_interested" -> {
-                shorts.notInterested(reel)
-            }
-
-            "block" -> {
-                shorts.blockChannel(reel)
-            }
-
-            "undo" -> {
-                shorts.snackbarMessage.value
-                    ?.undo
-                    ?.invoke()
-            }
-
-            "state" -> {
-                Unit
-            }
-
-            else -> {
-                throw BadRequestException("Unknown event")
-            }
+    val graph = phone.graph
+    var saved = graph.playlistRepository().isInSavedShorts(id)
+    when (event) {
+        "shown" -> {
+            shorts.onReelShown(id)
         }
-        ReelState(
-            liked = graph.videoEngagement().likeState(id).first() == "LIKED",
-            saved = saved,
-            subscribed = reel.channelId.isNotBlank() && graph.subscriptionRepository().isSubscribed(reel.channelId).first(),
-        )
+
+        "dwell" -> {
+            shorts.onReelDwelled(reel)
+        }
+
+        "progress" -> {
+            shorts.recordShortProgress(reel, position, duration)
+        }
+
+        "watched" -> {
+            shorts.recordShortWatched(reel, position, duration)
+        }
+
+        "abandoned" -> {
+            shorts.recordShortAbandoned(reel, position, duration)
+        }
+
+        "like" -> {
+            shorts.toggleLike(reel)
+        }
+
+        "save" -> {
+            shorts.toggleSaveShort(reel).also { saved = !saved }
+        }
+
+        "subscribe" -> {
+            shorts.toggleSubscription(reel.channelId, reel.channelName, reel.channelThumbnailUrl)
+        }
+
+        "not_interested" -> {
+            shorts.notInterested(reel)
+        }
+
+        "block" -> {
+            shorts.blockChannel(reel)
+        }
+
+        "undo" -> {
+            shorts.snackbarMessage.value
+                ?.undo
+                ?.invoke()
+        }
+
+        "state" -> {
+            Unit
+        }
+
+        else -> {
+            throw BadRequestException("Unknown event")
+        }
     }
+    return ReelState(
+        liked = graph.videoEngagement().likeState(id).first() == "LIKED",
+        saved = saved,
+        subscribed = reel.channelId.isNotBlank() && graph.subscriptionRepository().isSubscribed(reel.channelId).first(),
+    )
 }

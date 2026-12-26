@@ -4,9 +4,7 @@ import androidx.test.core.app.ApplicationProvider
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
-import io.github.aedev.flow.localserver.phone.HistoryDbHelper
-import io.github.aedev.flow.localserver.phone.continueWatching
-import io.github.aedev.flow.localserver.phone.saveToHistory
+import io.github.aedev.flow.localserver.phone.PhoneData
 import io.github.aedev.flow.localserver.source.related
 import io.ktor.http.HttpMethod
 import org.json.JSONObject
@@ -106,7 +104,8 @@ class RouteBaselineTest {
             record("history-settings") {
                 get("/history_action?action=clear")
                 get("/api/v1/history")
-                HistoryDbHelper(ApplicationProvider.getApplicationContext())
+                PhoneData(ApplicationProvider.getApplicationContext())
+                    .history
                     .saveToHistory("Me at the zoo", VIDEO, "jawed", "http://t/z.jpg", 0, CHANNEL, null)
                 get("/api/v1/history")
                 get("/handoff?id=$VIDEO&t=12.5&d=100&title=Me+at+the+zoo")

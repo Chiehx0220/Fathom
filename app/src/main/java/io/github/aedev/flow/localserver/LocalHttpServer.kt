@@ -3,7 +3,7 @@ package io.github.aedev.flow.localserver
 import io.github.aedev.flow.localserver.control.RemoteSession
 import io.github.aedev.flow.localserver.control.RemoteSockets
 import io.github.aedev.flow.localserver.http.installLocalServer
-import io.github.aedev.flow.localserver.phone.HistoryDbHelper
+import io.github.aedev.flow.localserver.phone.PhoneData
 import io.github.aedev.flow.localserver.source.AppContentSource
 import io.github.aedev.flow.localserver.web.WebAssets
 import io.ktor.server.cio.CIO
@@ -29,7 +29,7 @@ class LocalHttpServer(
     private var engine: EmbeddedServer<*, *>? = null
     private val threadPool: ExecutorService = Executors.newCachedThreadPool()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val dbHelper: HistoryDbHelper = HistoryDbHelper(context)
+    private val phone: PhoneData = PhoneData(context)
     private val pairing = Pairing.of(context)
 
     @Throws(IOException::class)
@@ -37,7 +37,7 @@ class LocalHttpServer(
         val sockets = RemoteSockets(scope)
         val server =
             embeddedServer(CIO, host = "0.0.0.0", port = port) {
-                installLocalServer(dbHelper, threadPool, pairing, sockets, AppContentSource(dbHelper))
+                installLocalServer(phone, threadPool, pairing, sockets, AppContentSource(phone))
             }
         server.start(wait = false)
         engine = server

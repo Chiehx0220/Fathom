@@ -5,28 +5,27 @@ import io.github.aedev.flow.content.Page
 import io.github.aedev.flow.content.StreamInfo
 import io.github.aedev.flow.localserver.api.Bullet
 import io.github.aedev.flow.localserver.phone.BlockDto
-import io.github.aedev.flow.localserver.phone.HistoryDbHelper
-import io.github.aedev.flow.localserver.phone.LocalServerPlaybackBlock
+import io.github.aedev.flow.localserver.phone.PhoneData
+import io.github.aedev.flow.localserver.phone.PhonePlaybackBlock
 import io.github.aedev.flow.localserver.phone.SponsorBlockClient
-import io.github.aedev.flow.localserver.phone.fetchTrendingItems
 
 /** API route content source; [AppContentSource] in app, fakes in tests. */
 internal interface ContentSource {
-    fun home(
+    suspend fun home(
         serviceId: Int,
         nextPage: Page?,
     ): ListPage
 
     /** YouTube home: unpaginated. */
-    fun trending(serviceId: Int): List<InfoItem>
+    suspend fun trending(serviceId: Int): List<InfoItem>
 
-    fun search(
+    suspend fun search(
         serviceId: Int,
         query: String,
         nextPage: Page?,
     ): ListPage
 
-    fun channel(
+    suspend fun channel(
         serviceId: Int,
         channelUrl: String,
         tab: String,
@@ -34,82 +33,82 @@ internal interface ContentSource {
         nextPage: Page?,
     ): ChannelPage
 
-    fun playlist(
+    suspend fun playlist(
         serviceId: Int,
         playlistUrl: String,
         nextPage: Page?,
     ): PlaylistPage
 
-    fun comments(
+    suspend fun comments(
         serviceId: Int,
         videoUrl: String,
         nextPage: Page?,
     ): CommentsResult
 
-    fun streamInfo(
+    suspend fun streamInfo(
         serviceId: Int,
         mediaUrl: String,
     ): StreamInfo
 
     /** [streamInfo] + first related page. */
-    fun watchInfo(
+    suspend fun watchInfo(
         serviceId: Int,
         mediaUrl: String,
     ): StreamInfo
 
     /** Recorded refusal; null: playable or unexplained. */
-    fun playbackBlock(
+    suspend fun playbackBlock(
         serviceId: Int,
         mediaUrl: String,
         failure: Throwable?,
     ): BlockDto? = null
 
-    fun forgetFailedPlayback(
+    suspend fun forgetFailedPlayback(
         serviceId: Int,
         mediaUrl: String,
     ) = Unit
 
-    fun resetPlaybackSession() = Unit
+    suspend fun resetPlaybackSession() = Unit
 
-    fun related(
+    suspend fun related(
         serviceId: Int,
         videoUrl: String,
         nextPage: Page,
     ): ListPage
 
-    fun danmaku(
+    suspend fun danmaku(
         serviceId: Int,
         mediaUrl: String,
     ): List<Bullet>
 
     /** Room chat after [since] (null: position only): (position, lines). */
-    fun liveChat(
+    suspend fun liveChat(
         roomId: Long,
         since: Long?,
     ): Pair<Long, List<Bullet>>
 
-    fun sponsorSegments(videoId: String): List<SponsorBlockClient.Segment>
+    suspend fun sponsorSegments(videoId: String): List<SponsorBlockClient.Segment>
 }
 
 internal class AppContentSource(
-    private val dbHelper: HistoryDbHelper,
+    private val phone: PhoneData,
 ) : ContentSource {
-    private val context get() = dbHelper.appContext
+    private val context get() = phone.appContext
 
-    override fun home(
+    override suspend fun home(
         serviceId: Int,
         nextPage: Page?,
     ) = LocalServerSource.home(context, serviceId, nextPage)
 
-    override fun trending(serviceId: Int) = dbHelper.fetchTrendingItems(serviceId)
+    override suspend fun trending(serviceId: Int) = phone.trending.fetchTrendingItems(serviceId)
 
-    override fun search(
+    override suspend fun search(
         serviceId: Int,
         query: String,
         nextPage: Page?,
     ) = LocalServerSource.search(context, serviceId, query, nextPage)
 
-    override fun channel(
+    override suspend fun channel(
         serviceId: Int,
         channelUrl: String,
         tab: String,
@@ -117,56 +116,56 @@ internal class AppContentSource(
         nextPage: Page?,
     ) = LocalServerSource.channel(context, serviceId, channelUrl, tab, sort, nextPage)
 
-    override fun playlist(
+    override suspend fun playlist(
         serviceId: Int,
         playlistUrl: String,
         nextPage: Page?,
     ) = LocalServerSource.playlist(context, serviceId, playlistUrl, nextPage)
 
-    override fun comments(
+    override suspend fun comments(
         serviceId: Int,
         videoUrl: String,
         nextPage: Page?,
     ) = LocalServerSource.comments(context, serviceId, videoUrl, nextPage)
 
-    override fun streamInfo(
+    override suspend fun streamInfo(
         serviceId: Int,
         mediaUrl: String,
     ) = LocalServerSource.streamInfo(context, serviceId, mediaUrl)
 
-    override fun watchInfo(
+    override suspend fun watchInfo(
         serviceId: Int,
         mediaUrl: String,
-    ) = LocalServerSource.watchInfo(dbHelper, serviceId, mediaUrl)
+    ) = LocalServerSource.watchInfo(phone, serviceId, mediaUrl)
 
-    override fun playbackBlock(
+    override suspend fun playbackBlock(
         serviceId: Int,
         mediaUrl: String,
         failure: Throwable?,
-    ) = LocalServerPlaybackBlock.of(context, serviceId, mediaUrl, failure)
+    ) = PhonePlaybackBlock.of(context, serviceId, mediaUrl, failure)
 
-    override fun forgetFailedPlayback(
+    override suspend fun forgetFailedPlayback(
         serviceId: Int,
         mediaUrl: String,
-    ) = LocalServerPlaybackBlock.forgetFailure(serviceId, mediaUrl)
+    ) = PhonePlaybackBlock.forgetFailure(serviceId, mediaUrl)
 
-    override fun resetPlaybackSession() = LocalServerPlaybackBlock.resetSession()
+    override suspend fun resetPlaybackSession() = PhonePlaybackBlock.resetSession()
 
-    override fun related(
+    override suspend fun related(
         serviceId: Int,
         videoUrl: String,
         nextPage: Page,
-    ) = LocalServerSource.related(dbHelper, serviceId, videoUrl, nextPage)
+    ) = LocalServerSource.related(phone, serviceId, videoUrl, nextPage)
 
-    override fun danmaku(
+    override suspend fun danmaku(
         serviceId: Int,
         mediaUrl: String,
     ) = LocalServerSource.danmaku(context, serviceId, mediaUrl)
 
-    override fun liveChat(
+    override suspend fun liveChat(
         roomId: Long,
         since: Long?,
     ) = LocalServerBilibiliLive.chatSince(context, roomId, since)
 
-    override fun sponsorSegments(videoId: String) = SponsorBlockClient.fetchSegments(videoId)
+    override suspend fun sponsorSegments(videoId: String) = SponsorBlockClient.fetchSegments(videoId)
 }

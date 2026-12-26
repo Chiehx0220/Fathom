@@ -3,7 +3,6 @@ package io.github.aedev.flow.localserver.media
 import io.github.aedev.flow.localserver.http.Query
 import io.github.aedev.flow.localserver.http.Reply
 import io.github.aedev.flow.localserver.http.RequestContext
-import io.github.aedev.flow.localserver.phone.preferredAudioTrack
 import io.github.aedev.flow.localserver.source.LocalServerSource
 import io.github.aedev.flow.localserver.source.LocalServerYouTubeStreams
 import io.github.aedev.flow.localserver.source.streams
@@ -14,13 +13,13 @@ import java.net.URLEncoder
 
 private const val HLS_TYPE = "application/vnd.apple.mpegurl"
 
-internal fun RequestContext.handleHlsVod(
+internal suspend fun RequestContext.handleHlsVod(
     reply: Reply,
     params: Query,
 ) {
     val serviceId = getServiceId(params)
     val mediaUrl = params.required("id")
-    val extractor = LocalServerSource.streams(dbHelper.appContext, serviceId, mediaUrl, fresh = false)
+    val extractor = LocalServerSource.streams(phone.appContext, serviceId, mediaUrl, fresh = false)
     val repId = params["rep"]
 
     if (repId == null) {
@@ -30,7 +29,7 @@ internal fun RequestContext.handleHlsVod(
             relayHls(reply, live)
             return
         }
-        val track = params["audio_track"] ?: dbHelper.preferredAudioTrack(synchronized(extractor) { extractor.audioStreams })
+        val track = params["audio_track"] ?: phone.playback.preferredAudioTrack(synchronized(extractor) { extractor.audioStreams })
         val catalog = StreamCatalog.of(extractor, preferredTrack = track, highest = params["prefer"] == "hd")
         catalog.videos.forEach { warmRep(catalog, serviceId, mediaUrl, it.id) }
         catalog.audioTracks.forEach { t -> t.audios.forEach { warmRep(catalog, serviceId, mediaUrl, it.id) } }
@@ -100,7 +99,7 @@ private fun fetchIndex(
 private const val INDEX_RETRIES = 3
 private const val INDEX_RETRY_DELAY_MS = 1200L
 
-private fun warmRep(
+private suspend fun warmRep(
     catalog: StreamCatalog,
     serviceId: Int,
     mediaUrl: String,

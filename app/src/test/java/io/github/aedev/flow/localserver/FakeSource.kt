@@ -20,20 +20,20 @@ import io.github.aedev.flow.localserver.source.watchInfo
 internal object NoNetwork : ContentSource {
     private fun refuse(): Nothing = error("network source used")
 
-    override fun home(
+    override suspend fun home(
         serviceId: Int,
         nextPage: Page?,
     ) = refuse()
 
-    override fun trending(serviceId: Int) = refuse()
+    override suspend fun trending(serviceId: Int) = refuse()
 
-    override fun search(
+    override suspend fun search(
         serviceId: Int,
         query: String,
         nextPage: Page?,
     ) = refuse()
 
-    override fun channel(
+    override suspend fun channel(
         serviceId: Int,
         channelUrl: String,
         tab: String,
@@ -41,45 +41,45 @@ internal object NoNetwork : ContentSource {
         nextPage: Page?,
     ) = refuse()
 
-    override fun playlist(
+    override suspend fun playlist(
         serviceId: Int,
         playlistUrl: String,
         nextPage: Page?,
     ) = refuse()
 
-    override fun comments(
+    override suspend fun comments(
         serviceId: Int,
         videoUrl: String,
         nextPage: Page?,
     ) = refuse()
 
-    override fun streamInfo(
+    override suspend fun streamInfo(
         serviceId: Int,
         mediaUrl: String,
     ) = refuse()
 
-    override fun watchInfo(
+    override suspend fun watchInfo(
         serviceId: Int,
         mediaUrl: String,
     ) = refuse()
 
-    override fun related(
+    override suspend fun related(
         serviceId: Int,
         videoUrl: String,
         nextPage: Page,
     ) = refuse()
 
-    override fun danmaku(
+    override suspend fun danmaku(
         serviceId: Int,
         mediaUrl: String,
     ) = refuse()
 
-    override fun liveChat(
+    override suspend fun liveChat(
         roomId: Long,
         since: Long?,
     ) = refuse()
 
-    override fun sponsorSegments(videoId: String) = refuse()
+    override suspend fun sponsorSegments(videoId: String) = refuse()
 }
 
 /** Fixed results; [calls] shows what the routes asked for. */
@@ -90,7 +90,7 @@ internal class FakeSource : ContentSource {
 
     private fun items(): List<InfoItem> = listOf(stream("aaaaaaaaaaa"), channel(), playlist())
 
-    override fun home(
+    override suspend fun home(
         serviceId: Int,
         nextPage: Page?,
     ): ListPage {
@@ -98,12 +98,12 @@ internal class FakeSource : ContentSource {
         return ListPage(items(), more.takeIf { nextPage == null })
     }
 
-    override fun trending(serviceId: Int): List<InfoItem> {
+    override suspend fun trending(serviceId: Int): List<InfoItem> {
         calls += "trending service=$serviceId"
         return listOf(stream("ttttttttttt"), stream("uuuuuuuuuuu", duration = 60))
     }
 
-    override fun search(
+    override suspend fun search(
         serviceId: Int,
         query: String,
         nextPage: Page?,
@@ -112,7 +112,7 @@ internal class FakeSource : ContentSource {
         return if (nextPage == null) ListPage(items(), more) else ListPage(listOf(stream("ddddddddddd")), null)
     }
 
-    override fun channel(
+    override suspend fun channel(
         serviceId: Int,
         channelUrl: String,
         tab: String,
@@ -124,7 +124,7 @@ internal class FakeSource : ContentSource {
         return ChannelPage(header, listOf(stream("ccccccccccc")), more.takeIf { nextPage == null })
     }
 
-    override fun playlist(
+    override suspend fun playlist(
         serviceId: Int,
         playlistUrl: String,
         nextPage: Page?,
@@ -140,7 +140,7 @@ internal class FakeSource : ContentSource {
         )
     }
 
-    override fun comments(
+    override suspend fun comments(
         serviceId: Int,
         videoUrl: String,
         nextPage: Page?,
@@ -150,7 +150,7 @@ internal class FakeSource : ContentSource {
         return CommentsResult(listOf(comment("c1", false), comment("c2", true)), more.takeIf { nextPage == null })
     }
 
-    override fun streamInfo(
+    override suspend fun streamInfo(
         serviceId: Int,
         mediaUrl: String,
     ): StreamInfo {
@@ -158,7 +158,7 @@ internal class FakeSource : ContentSource {
         return zooInfo()
     }
 
-    override fun watchInfo(
+    override suspend fun watchInfo(
         serviceId: Int,
         mediaUrl: String,
     ): StreamInfo {
@@ -166,7 +166,7 @@ internal class FakeSource : ContentSource {
         return zooInfo().apply { relatedNextPage = Page("related-2") }
     }
 
-    override fun related(
+    override suspend fun related(
         serviceId: Int,
         videoUrl: String,
         nextPage: Page,
@@ -175,7 +175,7 @@ internal class FakeSource : ContentSource {
         return ListPage(zooInfo().relatedItems, null)
     }
 
-    override fun danmaku(
+    override suspend fun danmaku(
         serviceId: Int,
         mediaUrl: String,
     ): List<Bullet> {
@@ -189,7 +189,7 @@ internal class FakeSource : ContentSource {
         }
     }
 
-    override fun liveChat(
+    override suspend fun liveChat(
         roomId: Long,
         since: Long?,
     ): Pair<Long, List<Bullet>> {
@@ -197,7 +197,7 @@ internal class FakeSource : ContentSource {
         return 4L to listOf(Bullet("hello room", "#FFFFFF", "scroll"))
     }
 
-    override fun sponsorSegments(videoId: String): List<SponsorBlockClient.Segment> {
+    override suspend fun sponsorSegments(videoId: String): List<SponsorBlockClient.Segment> {
         calls += "sponsor video=$videoId"
         return listOf(
             SponsorBlockClient.Segment(0, 4_199, "intro"),
