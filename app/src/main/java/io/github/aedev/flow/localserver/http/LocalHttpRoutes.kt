@@ -37,7 +37,6 @@ import io.github.aedev.flow.localserver.api.handlePlaylistAction
 import io.github.aedev.flow.localserver.api.handlePlaylistBookmarkAction
 import io.github.aedev.flow.localserver.api.handleRateVideoAction
 import io.github.aedev.flow.localserver.api.handleReleaseLock
-import io.github.aedev.flow.localserver.api.handleRemoteState
 import io.github.aedev.flow.localserver.api.handleSearchHistory
 import io.github.aedev.flow.localserver.api.handleSendLink
 import io.github.aedev.flow.localserver.api.handleSubscribeAction
@@ -104,7 +103,6 @@ internal val LOCAL_ROUTES: List<RouteSpec> =
         api("/handoff", Access.OWN_PAGE) { handleHandoff(it) }
         api("/send-link", Access.OWN_PAGE) { handleSendLink(it, remoteAddress) }
         api("/play", Access.OWN_PAGE) { handleSendLink(it, remoteAddress) }
-        api("/remote-state", Access.OWN_PAGE) { handleRemoteState(it) }
         api("/release-lock", Access.OWN_PAGE) { handleReleaseLock(it) }
         api("/history_action", Access.OWN_PAGE) { handleHistoryAction(it) }
         api("/search-history", Access.OWN_PAGE) { handleSearchHistory(it) }

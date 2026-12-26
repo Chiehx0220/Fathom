@@ -8,7 +8,6 @@ import io.github.aedev.flow.data.local.IsolatedHomeFeed
 import io.github.aedev.flow.data.local.homeContentSourceFilter
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.localserver.LocalServerEntryPoint
-import io.github.aedev.flow.localserver.http.RecsEvents
 import io.github.aedev.flow.localserver.localServerEntryPoint
 import io.github.aedev.flow.localserver.source.toStreamInfoItem
 import io.github.aedev.flow.ui.screens.home.HomeFeedCache
@@ -235,7 +234,7 @@ private class LocalServerHome(
                 mutex.withLock {
                     firstSettled = true
                     offerActive(home)
-                    if (book.snapshot != null) RecsEvents.publish()
+                    if (book.snapshot != null) PushEvents.recs()
                 }
             }
     }
@@ -268,7 +267,7 @@ private class LocalServerHome(
                 false
             }
         if (kept) {
-            RecsEvents.publish()
+            PushEvents.recs()
             return
         }
         mutex.withLock {

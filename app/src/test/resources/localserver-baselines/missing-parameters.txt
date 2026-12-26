@@ -271,12 +271,6 @@ GET /release-lock
   "status": "error"
 }
 
-GET /remote-state
-=> 200 application/json
-{
-  "status": "error"
-}
-
 GET /search-history
 => 200 application/json
 []

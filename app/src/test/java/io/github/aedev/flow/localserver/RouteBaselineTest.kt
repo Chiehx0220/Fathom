@@ -148,10 +148,6 @@ class RouteBaselineTest {
                 val lock = JSONObject(get("/send-link?id=__connect_only__&title=Baseline")).getString("release_code")
                 mask(lock, "<lock>")
                 get("/send-link?id=__connect_only__")
-                get("/remote-state?release_code=none&watching=1")
-                get(
-                    "/remote-state?release_code=$lock&watching=1&title=Baseline&t=3.5&d=19&paused=0&vol=0.5&svcs=0:YouTube,5:Bilibili&svc=0",
-                )
                 get("/release-lock?release_code=$lock")
                 val next = JSONObject(get("/send-link?id=__connect_only__")).getString("release_code")
                 mask(next, "<lock>")
@@ -200,7 +196,6 @@ class RouteBaselineTest {
                 "/playlist_action",
                 "/rate_video",
                 "/release-lock",
-                "/remote-state",
                 "/search-history",
                 "/send-link",
                 "/stream",

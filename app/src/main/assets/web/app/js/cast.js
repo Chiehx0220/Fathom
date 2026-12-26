@@ -22,20 +22,6 @@ const start = async (info, device) => {
     } catch (e) { toast(t('cast_failed')); }
 };
 
-const toPhone = async (info) => {
-    menu.close();
-    const wasPlaying = !player.snapshot().paused;
-    if (wasPlaying) player.toggle();
-    const now = player.snapshot();
-    let outcome;
-    try { outcome = await api.handoff(info.url, now.t, now.d, info.title); } catch (e) { toast(t('action_failed')); }
-    if (outcome === 'opened') toast(t('handoff_sent'));
-    else {
-        if (wasPlaying) player.toggle();
-        if (outcome) toast(t(outcome === 'notified' ? 'handoff_notified' : 'handoff_unreachable'));
-    }
-};
-
 export const cast = {
     // info: video (url, title).
     open(info) {
@@ -48,7 +34,7 @@ export const cast = {
             const rows = state.devices.map((d) => row('cast', d.name, 'cast-' + d.usn, () => start(info, d), state.casting === d.usn));
             if (!rows.length) rows.push(h('div', { class: 'menu-title' }, t(state.discovering ? 'cast_searching' : 'cast_none')));
             if (state.casting) rows.push(row('close', t('cast_stop'), 'cast-stop', () => { menu.close(); api.castStop().catch(() => {}); }));
-            if (!onPhone()) rows.push(row('play_circle', t('continue_on_phone'), 'cast-phone', () => toPhone(info)));
+            if (!onPhone()) rows.push(row('play_circle', t('continue_on_phone'), 'cast-phone', () => { menu.close(); player.handToPhone(info); }));
             // Initial focus: current device row, else first.
             const kept = focus.el && body.contains(focus.el) ? focus.el.dataset.key : '';
             body.replaceChildren(...rows);

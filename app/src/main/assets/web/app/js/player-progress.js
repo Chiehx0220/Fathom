@@ -1,4 +1,4 @@
-// Progress reporting, resume position.
+// Progress reporting.
 import { api } from './api.js';
 import { P } from './player-state.js';
 let lastReported = -1;
@@ -11,7 +11,7 @@ const send = (event, notify) => {
     const live = P.isLive();
     if (!P.current || (!live && (!p.duration || !isFinite(p.duration)))) return false;
     lastReported = Math.round(p.currentTime);
-    api.progress(P.current.url, P.current.service, lastReported, live ? 0 : Math.round(p.duration), { notify, event });
+    api.progress(P.current.url, P.current.service, lastReported, live ? 0 : Math.round(p.duration), { notify, event, view: P.current.view });
     return true;
 };
 const moved = () => Math.round(P.media().currentTime) !== lastReported;
@@ -38,37 +38,6 @@ const finish = (event = 'end') => {
 };
 addEventListener('pagehide', () => finish('left'));
 
-const sameVideo = (a, b) => a === b || (new URL(a, location.href).searchParams.get('v') || a) === (new URL(b, location.href).searchParams.get('v') || b);
-
-// play_video_at start (overrides history).
-const startFromPhone = (owner, media, info) => {
-    const at = P.startAt;
-    P.startAt = null;
-    if (!at || !sameVideo(at.url, info.url)) return false;
-    const seek = () => { if (P.live(owner)) media.currentTime = at.sec; };
-    if (media.readyState >= 1) seek(); else media.addEventListener('loadedmetadata', seek, { once: true });
-    return true;
-};
-
-// History resume; no pre-playback report (0% overwrite).
-const resume = (owner, media, info) => {
-    if (info.isLive || info.playback.liveRoom) return;
-    if (startFromPhone(owner, media, info)) return;
-    api.resume(info.url).then(({ positionMs }) => {
-        if (!positionMs) return;
-        // Non-zero timeline start: relative 'unplayed'.
-        const seek = (fresh) => {
-            if (!P.live(owner) || !isFinite(media.duration)) return;
-            const start = media.buffered.length ? media.buffered.start(0) : 0;
-            if (!fresh && media.currentTime - start > 5) return;
-            media.currentTime = positionMs / 1000;
-        };
-        if (media.readyState >= 1) seek(false);
-        else media.addEventListener('loadedmetadata', () => seek(true), { once: true });
-    }).catch(() => {});
-};
-
-export const part = { report, start, finish, resume };
+export const part = { report, start, finish };
 P.progress = part;
 P.on('release', () => { finish(); lastReported = -1; viewing = false; });
-P.on('player', (owner, media) => resume(owner, media, owner.info));

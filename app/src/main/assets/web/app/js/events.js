@@ -37,6 +37,8 @@ const connect = () => {
 export const events = {
     connect,
     connected: () => up,
+    // Dropped while disconnected.
+    send: (frame) => { if (up && socket) socket.send(frame); },
     // Returns unsubscribe.
     on(topic, fn) {
         if (!listeners.has(topic)) listeners.set(topic, new Set());

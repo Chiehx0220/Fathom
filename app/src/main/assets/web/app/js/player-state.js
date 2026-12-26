@@ -24,12 +24,13 @@ const hooks = { release: [], video: [], player: [] };
  * @property {typeof import('./player-pip.js').part} pip
  * @property {typeof import('./player-prefs.js').part} prefs
  * @property {typeof import('./player-progress.js').part} progress
+ * @property {typeof import('./player-relay.js').part} relay
  * @property {typeof import('./player-segments.js').part} segments
  * @property {typeof import('./player-stream.js').part} stream
  * @property {typeof import('./player-upnext.js').part} upNext
  */
 /** @typedef {{ host: any, skin: any, media: any, chapterUrl?: string }} PlayerTree */
-/** @typedef {{ service: number, url: string, info: Json, chapters: any[], segments: any[], chapterTrack: boolean, audioOnly: boolean }} PlayerSession */
+/** @typedef {{ service: number, url: string, info: Json, chapters: any[], segments: any[], chapterTrack: boolean, audioOnly: boolean, view: string, since: number }} PlayerSession */
 
 const parts = /** @type {PlayerParts} */ ({});
 
@@ -41,9 +42,6 @@ export const P = {
     // Owner is the current session.
     live: (/** @type {any} */ owner) => P.current === owner,
 
-    // Remote start time (s) awaiting the next view; null once taken.
-    /** @type {any} */
-    startAt: null,
     // Watch-page like/dislike handle { toggle, state } while mounted.
     /** @type {any} */
     rating: null,

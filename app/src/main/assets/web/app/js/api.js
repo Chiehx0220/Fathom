@@ -89,8 +89,8 @@ export const api = /** @type {Api} */ ({
     // count: unread only; listing marks read; clear.
     notifications: (options) => (options?.clear ? write : getJson)('/api/v1/notifications', options),
     history: () => getJson('/api/v1/history'),
-    // Phone resume rule: { positionMs }.
-    resume: (id) => getJson('/api/v1/resume', { id }),
+    // Relay pickup: { positionMs, elsewhere, at }; `view`: player session, `since`: its last `at`, `take`: it starts playing.
+    resume: (id, view, since, take) => getJson('/api/v1/resume', { id, view, since: since || undefined, take: take ? 1 : undefined }),
     // Phone Home shelf.
     continueWatching: () => getJson('/api/v1/continue'),
     library: (service) => getJson('/api/v1/library', { serviceId: service }),
@@ -133,10 +133,10 @@ export const api = /** @type {Api} */ ({
     download: (action, service, id, choice = {}) => (action === 'status' ? getJson : write)('/api/v1/download', { action, serviceId: service, id, ...choice }),
 
     // notify: settled playback (pause, close, switch) refreshes history; timer reports silent.
-    /** @param {any} id @param {any} service @param {any} position @param {any} duration @param {{ notify?: boolean, event?: string }} [flags] */
+    /** @param {any} id @param {any} service @param {any} position @param {any} duration @param {ProgressFlags} [flags] */
     progress: (id, service, position, duration, flags = {}) => {
-        const { notify = false, event } = flags;
-        const query = new URLSearchParams({ id, serviceId: service, positionSeconds: position, durationSeconds: duration, ...(event && { event }) });
+        const { notify = false, event, view } = flags;
+        const query = new URLSearchParams({ id, serviceId: service, positionSeconds: position, durationSeconds: duration, ...(event && { event }), ...(view && { view }) });
         return fetch('/api/v1/watch_progress?' + query, { keepalive: true })
             .then(() => { if (notify) dispatchEvent(new Event('fathom:history')); })
             .catch(() => {});
@@ -164,13 +164,12 @@ export const api = /** @type {Api} */ ({
     aiList: ({ channels, allow, name, disallow } = {}) => (allow || disallow ? write : getJson)('/api/v1/ailist', { channels: channels?.join(','), allow, name, disallow }),
     // Phone remote; status in body (`status`, `message`, `release_code`).
     sendLink: (query) => raw('/send-link', query),
-    remoteState: (query) => raw('/remote-state', query),
     releaseLock: (code) => raw('/release-lock', { release_code: code }),
     // Server-built feed addresses (watch detail); `since`: live chat sequence.
     danmaku: (url) => request(url).then(readJson),
     liveChat: (url, since) => request(since === null ? url : `${url}&since=${since}`).then(readJson),
     // Resolves to `opened`, `notified` or `unreachable`.
-    handoff: async (url, t, d, title) => (await act('/handoff', { id: url, t, d, title })).message,
+    handoff: async (url, t, d, title, view) => (await act('/handoff', { id: url, t, d, title, ...(view && { view }) })).message,
     castDevices: (scan) => getJson('/api/v1/cast/devices', scan ? { scan: 1 } : {}),
     castStart: (usn, url, t, title) => act('/api/v1/cast/start', { usn, id: url, t, title, serviceId: serviceOfUrl(url) }),
     castStop: () => act('/api/v1/cast/stop', {}),

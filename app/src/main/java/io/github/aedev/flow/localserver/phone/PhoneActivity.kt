@@ -20,6 +20,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 // Web activity → engine and recap ledger, native rules.
 
 internal val watchSessions = WatchSessions(serverScope, SystemClock::elapsedRealtime)
+internal val watchRelay = WatchRelay()
 
 private const val FLUSH_TIMEOUT_MS = 3_000L
 

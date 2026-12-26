@@ -31,14 +31,12 @@ test('remote and feed requests keep empty values and the server-built address', 
   const { app, urls } = api();
   await app.api.sendLink({ id: '__connect_only__', release_code: '', takeover: 1 });
   await app.api.releaseLock('a b');
-  await app.api.remoteState(new URLSearchParams({ release_code: 'k', title: 'a b', paused: 0 }));
   await app.api.danmaku('/danmaku?serviceId=5&id=x');
   await app.api.liveChat('/live_chat?id=r', null);
   await app.api.liveChat('/live_chat?id=r', 7);
   assert.deepStrictEqual(urls, [
     '/send-link?id=__connect_only__&release_code=&takeover=1',
     '/release-lock?release_code=a+b',
-    '/remote-state?release_code=k&title=a+b&paused=0',
     '/danmaku?serviceId=5&id=x',
     '/live_chat?id=r',
     '/live_chat?id=r&since=7',
@@ -49,7 +47,7 @@ test('a remote answer is read as it is, a failing one throws', async () => {
   const busy = api(() => ({ ok: true, status: 200, body: { status: 'busy' } }));
   assert.strictEqual((await busy.app.api.sendLink({})).status, 'busy');
   const down = api(() => ({ ok: false, status: 502, body: {} }));
-  await assert.rejects(down.app.api.remoteState({}), /HTTP 502/);
+  await assert.rejects(down.app.api.sendLink({}), /HTTP 502/);
 });
 
 test('a failing response throws the server message, else the status', async () => {

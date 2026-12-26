@@ -49,7 +49,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **106** (878 changed lines). New files: **386**.
+- Modified upstream files: **106** (878 changed lines). New files: **387**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
@@ -129,7 +129,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Local server (fork-only feature)
 
-- Modified upstream files: **0** (0 changed lines). New files: **190**.
+- Modified upstream files: **0** (0 changed lines). New files: **198**.
 
 ## Build
 

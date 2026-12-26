@@ -9,6 +9,8 @@ import { menu } from './menu.js';
 import { link } from './ui.js';
 import { services, store, onPhone, remote } from './store.js';
 import { $, h, icon, enc, serviceOfUrl, toast, t, local, session } from './util.js';
+import { pageState } from './player-relay.js';
+import { events } from './events.js';
 const KEY = 'server_play_release_code';
 // Explicit disconnect; suppresses auto-pair until a manual connect.
 const OPT_OUT = 'fathom_remote_opt_out';
@@ -104,15 +106,7 @@ const handle = (cmd) => {
         const rest = cmd.slice('play_video_at:'.length);
         const split = rest.indexOf(':');
         const url = rest.slice(split + 1);
-        const at = { url, sec: parseFloat(rest.slice(0, split)) || 0 };
-        if (player.current?.url === url) {
-            player.seekTo(at.sec);
-            if (player.snapshot().paused) player.toggle();
-        } else {
-            P.startAt = at;
-            setTimeout(() => { if (P.startAt === at) P.startAt = null; }, 15000);
-            location.hash = link.watch({ url, serviceId: serviceOfUrl(url) });
-        }
+        if (!player.takeSent(url, parseFloat(rest.slice(0, split)) || 0)) location.hash = link.watch({ url, serviceId: serviceOfUrl(url) });
     } else if (cmd.startsWith('play_video:')) {
         const url = cmd.slice('play_video:'.length);
         location.hash = link.watch({ url, serviceId: serviceOfUrl(url) });
@@ -177,9 +171,9 @@ const handle = (cmd) => {
 
 // Phone reporting
 
-const report = () => {
+const remoteFields = () => {
     const lock = code();
-    if (!lock) return;
+    if (!lock) return {};
     const snap = player.snapshot();
     const watching = route.name === 'watch' && snap.open;
     // Mini-player video controllable.
@@ -205,11 +199,12 @@ const report = () => {
             q.set('qchosen', snap.qchosen);
         }
     }
-    api.remoteState(q).then((body) => {
-        // Phone-side release: end; re-pair on wake.
-        if (body.status === 'error') remote.end();
-    }).catch(() => {});
+    return Object.fromEntries(q);
 };
+pageState.extras = remoteFields;
+const report = () => { if (code()) pageState.send(); };
+// Phone-side release: end; re-pair on wake. No payload: reconnect.
+events.on('released', (released) => { if (released) remote.end(); });
 
 // Report cadence: 1 s playing, 5 s idle, 8 s hidden (< PAGE_ALIVE_MS).
 const reportDelay = () => {

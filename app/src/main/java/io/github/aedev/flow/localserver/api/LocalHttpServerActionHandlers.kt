@@ -11,6 +11,7 @@ import io.github.aedev.flow.localserver.http.RequestContext
 import io.github.aedev.flow.localserver.media.LocalServerMedia
 import io.github.aedev.flow.localserver.phone.ClientVideoMeta
 import io.github.aedev.flow.localserver.phone.buildFlowVideoFromParams
+import io.github.aedev.flow.localserver.phone.watchRelay
 import io.github.aedev.flow.localserver.phone.watchSessions
 import io.github.aedev.flow.localserver.serverLog
 import io.github.aedev.flow.utils.YouTubeLink
@@ -22,7 +23,7 @@ import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
 import java.util.UUID
 
-// Toggle actions (subscribe, block, bookmark, history, watch later, rate, feedback), remote control (send-link, release-lock, remote-state).
+// Toggle actions (subscribe, block, bookmark, history, watch later, rate, feedback), remote control (send-link, release-lock, page state).
 
 private fun unknownAction(): Nothing = throw BadRequestException("Unknown action")
 
@@ -198,12 +199,10 @@ private fun parseChapterTitles(raw: String?): List<String> {
     }
 }
 
-// ~1/s playback report: phone remote progress and mode.
-internal fun RequestContext.handleRemoteState(params: Query): Status {
+/** A paired page's report (phone remote progress and mode); false: pairing gone. */
+internal fun applyRemoteState(params: Query): Boolean {
     val code = RemoteSession.getActiveLockCode()
-    if (code == null || code != params["release_code"]) {
-        return Status("error")
-    }
+    if (code == null || code != params["release_code"]) return false
     RemoteSession.markSeen()
     val watching = params.flag("watching")
     val previous = RemoteSession.remoteState.value
@@ -235,7 +234,7 @@ internal fun RequestContext.handleRemoteState(params: Query): Status {
             rating = RemoteSession.choiceHold.rating(params["like"], previous.rating),
         ),
     )
-    return SUCCESS
+    return true
 }
 
 private const val HANDOFF_TITLE_MAX = 200
@@ -249,7 +248,9 @@ internal suspend fun RequestContext.handleHandoff(params: Query): Status {
     val position = params.double("t")?.takeIf { it.isFinite() && it >= 0 }
     val duration = params.double("d")?.takeIf { it.isFinite() && it > 0 }
     val positionMs = position?.let { (it * 1000).toLong() }
-    if (positionMs != null && duration != null) phone.history.updateWatchPosition(url, positionMs, (duration * 1000).toLong())
+    if (positionMs != null && duration != null) {
+        watchRelay.push(phone.history, params["view"].orEmpty(), url, positionMs, (duration * 1000).toLong())
+    }
     val outcome = RemoteSession.handoffOutcome?.invoke() ?: "unreachable"
     RemoteSession.handOff(Handoff(url, params["title"].orEmpty().take(HANDOFF_TITLE_MAX), LocalServerMedia.getVideoId(url), positionMs))
     return Status("success", message = outcome)

@@ -353,4 +353,8 @@ internal class LiveChat(
 @Serializable
 internal class ResumeDto(
     val positionMs: Long,
+    /** Moved by the phone or another view since this view last looked. */
+    val elsewhere: Boolean,
+    /** Echo as `since`; tracked views only. */
+    val at: Long?,
 )

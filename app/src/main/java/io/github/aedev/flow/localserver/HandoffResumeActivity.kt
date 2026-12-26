@@ -4,8 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import io.github.aedev.flow.MainActivity
-import io.github.aedev.flow.player.EnhancedPlayerManager
-import io.github.aedev.flow.player.GlobalPlayerState
+import io.github.aedev.flow.localserver.phone.phoneSide
 
 /** Notification trampoline: play loaded video, open app. */
 class HandoffResumeActivity : Activity() {
@@ -13,9 +12,7 @@ class HandoffResumeActivity : Activity() {
         super.onCreate(savedInstanceState)
         val link = intent.data
         if (link != null) {
-            if (GlobalPlayerState.currentVideo.value?.id == intent.getStringExtra(EXTRA_VIDEO_ID)) {
-                EnhancedPlayerManager.getInstance().play()
-            }
+            phoneSide.resume(intent.getStringExtra(EXTRA_VIDEO_ID).orEmpty())
             startActivity(
                 Intent(Intent.ACTION_VIEW, link)
                     .setClass(this, MainActivity::class.java)

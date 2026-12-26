@@ -86,6 +86,7 @@ GET /api/v1/watch_progress?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&positi
 GET /api/v1/resume?id=https://www.youtube.com/watch?v=jNQXAC9IVRw
 => 200 application/json
 {
+  "elsewhere": false,
   "positionMs": 9000
 }
 

@@ -13,8 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import io.github.aedev.flow.MainActivity
 import io.github.aedev.flow.R
 import io.github.aedev.flow.localserver.HandoffResumeActivity
-import io.github.aedev.flow.player.EnhancedPlayerManager
-import io.github.aedev.flow.player.GlobalPlayerState
+import io.github.aedev.flow.localserver.phone.phoneSide
 
 /** [Handoff] delivery: foreground open, else tap-to-play notification. */
 internal class HandoffDelivery(
@@ -26,7 +25,7 @@ internal class HandoffDelivery(
                 .setClass(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val visible = isAppVisible()
-        seekLoadedVideo(handoff, play = visible)
+        phoneSide.receive(handoff.videoId, handoff.positionMs, play = visible)
         if (visible) {
             context.startActivity(open)
         } else {
@@ -37,19 +36,6 @@ internal class HandoffDelivery(
                     .putExtra(HandoffResumeActivity.EXTRA_VIDEO_ID, handoff.videoId)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
-        }
-    }
-
-    // Loaded video: no history reseed by player route.
-    private fun seekLoadedVideo(
-        handoff: Handoff,
-        play: Boolean,
-    ) {
-        val positionMs = handoff.positionMs ?: return
-        if (GlobalPlayerState.currentVideo.value?.id != handoff.videoId) return
-        EnhancedPlayerManager.getInstance().apply {
-            seekTo(positionMs)
-            if (play) play()
         }
     }
 

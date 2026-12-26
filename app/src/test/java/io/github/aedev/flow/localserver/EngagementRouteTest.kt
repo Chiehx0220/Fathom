@@ -76,6 +76,29 @@ class EngagementRouteTest {
     }
 
     @Test
+    fun `an idle view restating its position keeps newer progress from elsewhere`() {
+        serverScenario {
+            val history = graph.viewHistory()
+            history.touchHistoryEntry(videoId = "jNQXAC9IVRw", title = "Zoo", duration = 19_000)
+            val progress = "/api/v1/watch_progress?id=$VIDEO&durationSeconds=19&view=tab&positionSeconds="
+
+            suspend fun stored() = history.getVideoHistory("jNQXAC9IVRw").first()?.position
+            client.get("${progress}0&event=start")
+            client.get("${progress}5")
+            assertThat(stored()).isEqualTo(5_000)
+            // Phone plays on.
+            history.updatePlaybackProgress("jNQXAC9IVRw", 12_000, 19_000)
+            client.get("${progress}5&event=left")
+            assertThat(stored()).isEqualTo(12_000)
+            client.get("/api/v1/watch_progress?id=$VIDEO&durationSeconds=19&view=unseen&positionSeconds=3&event=end")
+            assertThat(stored()).isEqualTo(12_000)
+            // Real movement in the same view wins again.
+            client.get("${progress}7")
+            assertThat(stored()).isEqualTo(7_000)
+        }
+    }
+
+    @Test
     fun `deep flow and paused history are honoured`() {
         serverScenario {
             client.get("/api/v1/video?id=$VIDEO&serviceId=0")

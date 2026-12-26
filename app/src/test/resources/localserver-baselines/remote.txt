@@ -19,18 +19,6 @@ GET /send-link?id=__connect_only__
   "status": "busy"
 }
 
-GET /remote-state?release_code=none&watching=1
-=> 200 application/json
-{
-  "status": "error"
-}
-
-GET /remote-state?release_code=<lock>&watching=1&title=Baseline&t=3.5&d=19&paused=0&vol=0.5&svcs=0:YouTube,5:Bilibili&svc=0
-=> 200 application/json
-{
-  "status": "success"
-}
-
 GET /release-lock?release_code=<lock>
 => 200 application/json
 {

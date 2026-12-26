@@ -11,12 +11,14 @@ import io.github.aedev.flow.localserver.phone.HomePhase
 import io.github.aedev.flow.localserver.phone.PhoneChoice
 import io.github.aedev.flow.localserver.phone.PhoneHome
 import io.github.aedev.flow.localserver.phone.PhoneToggle
+import io.github.aedev.flow.localserver.phone.phoneSide
 import io.github.aedev.flow.localserver.phone.sponsorActions
 import io.github.aedev.flow.localserver.phone.subscriptionFeed
 import io.github.aedev.flow.localserver.phone.toCard
 import io.github.aedev.flow.localserver.phone.trackWatch
 import io.github.aedev.flow.localserver.phone.uploaderAvatarUrl
 import io.github.aedev.flow.localserver.phone.watchInfoOrBlocked
+import io.github.aedev.flow.localserver.phone.watchRelay
 import io.github.aedev.flow.localserver.phone.watchSessions
 import io.github.aedev.flow.localserver.phone.webAction
 import io.github.aedev.flow.localserver.serverLog
@@ -143,16 +145,25 @@ internal suspend fun RequestContext.handleApiWatchProgress(params: Query): Statu
     val durationSeconds = params.int("durationSeconds") ?: 0
     val videoId = LocalServerMedia.getVideoId(videoUrl)
     val event = params["event"]
+    // `left`: page teardown.
+    val closing = event == "end" || event == "left"
     // "start": playback begins, session only.
     // No duration: live, recap only.
-    if (event != "start" && durationSeconds > 0 && !watchSessions.isHeld(videoId)) {
-        phone.history.updateWatchPosition(videoUrl, positionSeconds * 1000L, durationSeconds * 1000L)
-    }
+    val save = event != "start" && durationSeconds > 0 && !watchSessions.isHeld(videoId)
+    val news =
+        watchRelay.report(
+            phone.history,
+            params["view"].orEmpty(),
+            videoUrl,
+            positionSeconds * 1000L,
+            durationSeconds * 1000L,
+            closing,
+            save,
+        )
     // No serviceId: history only.
     params.int("serviceId")?.let { serviceId ->
-        trackWatch(serviceId, videoUrl, positionSeconds * 1000L, durationSeconds * 1000L)
-        // `left`: page teardown.
-        if (event == "end" || event == "left") watchSessions.end(videoId, interrupted = event == "left")
+        if (news) trackWatch(serviceId, videoUrl, positionSeconds * 1000L, durationSeconds * 1000L)
+        if (closing) watchSessions.end(videoId, interrupted = event == "left")
     }
 
     return Status("ok")
@@ -172,7 +183,14 @@ internal suspend fun RequestContext.handleApiImpressions(params: Query): Status 
 
 private const val MAX_IMPRESSION_IDS = 60
 
-internal suspend fun RequestContext.handleApiResume(params: Query) = ResumeDto(phone.history.resumePosition(params.required("id")))
+/** `view`, `since`: relay participant; `take`: it starts playing, the phone yields. */
+internal suspend fun RequestContext.handleApiResume(params: Query): ResumeDto {
+    val url = params.required("id")
+    val view = params["view"].orEmpty()
+    phoneSide.answerPage(url, take = params.flag("take"))
+    val pickup = watchRelay.pickUp(phone.history, view, url, params["since"]?.toLongOrNull())
+    return ResumeDto(pickup.positionMs, pickup.elsewhere, pickup.atMs.takeIf { view.isNotEmpty() })
+}
 
 internal suspend fun RequestContext.handleApiHistory() = Listing(phone.history.historyCards())
 

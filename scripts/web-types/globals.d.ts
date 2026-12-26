@@ -6,7 +6,7 @@ type Unsubscribe = () => void;
 interface Video { url: string; title?: string; channelName?: string; thumbnailUrl?: string; channelId?: string; duration?: number; serviceId?: number; [key: string]: any }
 interface ChannelRef { id: string; name?: string; thumbnailUrl?: string }
 interface PlaylistRef { id: string; name?: string }
-interface ProgressFlags { notify?: boolean; event?: string }
+interface ProgressFlags { notify?: boolean; event?: string; view?: string }
 
 interface Api {
   under(signal: AbortSignal): Api;
@@ -20,7 +20,7 @@ interface Api {
   groups(): Promise<Json>;
   notifications(options?: Query): Promise<Json>;
   history(): Promise<Json>;
-  resume(id: string): Promise<Json>;
+  resume(id: string, view?: string, since?: number, take?: boolean): Promise<Json>;
   continueWatching(): Promise<Json>;
   library(service: number): Promise<Json>;
   downloads(): Promise<Json>;
@@ -65,11 +65,10 @@ interface Api {
   dislikes(options?: { id?: string; enabled?: boolean }): Promise<Json>;
   aiList(options?: { channels?: string[]; block?: string; warn?: string; allow?: string; name?: string; disallow?: string }): Promise<Json>;
   sendLink(query: Query | URLSearchParams): Promise<Json>;
-  remoteState(query: Query | URLSearchParams): Promise<Json>;
   releaseLock(code: string): Promise<Json>;
   danmaku(url: string): Promise<Json>;
   liveChat(url: string, since: number | null): Promise<Json>;
-  handoff(url: string, t: number, d: number, title: string): Promise<string | undefined>;
+  handoff(url: string, t: number, d: number, title: string, view?: string): Promise<string | undefined>;
   castDevices(scan?: boolean): Promise<Json>;
   castStart(usn: string, url: string, t: number, title: string): Promise<void>;
   castStop(): Promise<void>;

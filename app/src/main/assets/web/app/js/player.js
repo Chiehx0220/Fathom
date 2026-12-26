@@ -4,6 +4,7 @@ import { P } from './player-state.js';
 // Parts attach to P on evaluation; imported here so they precede this module.
 import './player-prefs.js';
 import './player-progress.js';
+import './player-relay.js';
 import './player-segments.js';
 import './player-stream.js';
 import './player-menu.js';
@@ -54,7 +55,7 @@ export const player = {
         release();
         if (P.requested?.url !== info.url) P.requested = { service, url: info.url, poster: cardThumb(info.thumbnailUrl) };
         P.build.paintStage();
-        const owner = { service, url: info.url, info, chapters: info.chapters || [], segments: [], chapterTrack: false, audioOnly: false };
+        const owner = { service, url: info.url, info, chapters: info.chapters || [], segments: [], chapterTrack: false, audioOnly: false, view: Math.random().toString(36).slice(2), since: 0 };
         P.current = owner;
         // null if superseded
         const start = async (way) => {
@@ -104,6 +105,10 @@ export const player = {
         $('#audio-art-title').textContent = owner.audioOnly ? owner.info.title : '';
         return owner.audioOnly;
     },
+
+    // Relay between phone and page.
+    takeSent: P.relay.take,
+    handToPhone: P.relay.give,
 
     setDanmaku: P.danmaku.set,
     toggleDanmaku: P.danmaku.toggle,

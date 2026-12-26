@@ -29,6 +29,7 @@ import './inbox.js';
 import './player-state.js';
 import './player-prefs.js';
 import './player-progress.js';
+import './player-relay.js';
 import './player-segments.js';
 import './player-stream.js';
 import './player-menu.js';

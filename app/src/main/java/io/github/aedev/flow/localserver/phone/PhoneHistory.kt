@@ -8,14 +8,20 @@ import io.github.aedev.flow.localserver.localServerEntryPoint
 import io.github.aedev.flow.localserver.media.LocalServerMedia
 import io.github.aedev.flow.localserver.videoIdToUrl
 import io.github.aedev.flow.localserver.web.WebFormat
-import io.github.aedev.flow.player.PlaybackResumePolicy
 import kotlinx.coroutines.flow.first
 
 /** View history and resume positions. */
 internal class PhoneHistory(
     private val phone: PhoneData,
-) {
+) : WatchPositions {
     fun viewHistory() = phone.graph.viewHistory()
+
+    override suspend fun saved(videoUrl: String): Saved? {
+        val videoId = LocalServerMedia.getVideoId(videoUrl)
+        if (videoId.isEmpty()) return null
+        val entry = viewHistory().getVideoHistory(videoId).first() ?: return null
+        return Saved(entry.position, entry.duration, entry.timestamp)
+    }
 
     /** History upsert preserving position; `uploaderAvatar` dropped (no column). */
     suspend fun saveToHistory(
@@ -39,7 +45,7 @@ internal class PhoneHistory(
     }
 
     /** Progress-only update (position, duration). */
-    suspend fun updateWatchPosition(
+    override suspend fun updateWatchPosition(
         videoUrl: String,
         positionMs: Long,
         durationMs: Long,
@@ -48,14 +54,6 @@ internal class PhoneHistory(
         if (videoId.isEmpty()) return
         // Paused history, Deep Flow: rows untouched (`ViewHistory` writers' rule).
         if (!phone.playerPreferences().isWatchHistorySavingBlocked()) viewHistory().updatePlaybackProgress(videoId, positionMs, durationMs)
-    }
-
-    /** Phone resume rule; 0: from start. */
-    suspend fun resumePosition(videoUrl: String): Long {
-        val videoId = LocalServerMedia.getVideoId(videoUrl)
-        if (videoId.isEmpty()) return 0L
-        val entry = viewHistory().getVideoHistory(videoId).first() ?: return 0L
-        return PlaybackResumePolicy.resolveStartPosition(entry.position, entry.duration, resumeAllowed = true)
     }
 
     suspend fun removeFromHistory(videoUrl: String) {

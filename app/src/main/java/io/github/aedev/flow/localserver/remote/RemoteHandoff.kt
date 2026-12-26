@@ -1,9 +1,7 @@
 package io.github.aedev.flow.localserver.remote
 
 import io.github.aedev.flow.localserver.control.RemoteSession
-import io.github.aedev.flow.localserver.videoIdToUrl
-import io.github.aedev.flow.player.EnhancedPlayerManager
-import io.github.aedev.flow.player.GlobalPlayerState
+import io.github.aedev.flow.localserver.phone.phoneSide
 import java.util.Locale
 
 private const val PLAY_VIDEO_AT = "play_video_at:"
@@ -16,9 +14,7 @@ internal fun playVideoAtCommand(
 
 /** Handoff to page at current position; phone pause. */
 internal fun sendPhoneVideoToPage(): Boolean {
-    val video = GlobalPlayerState.currentVideo.value ?: return false
-    val player = EnhancedPlayerManager.getInstance()
-    RemoteSession.sendOrHold(playVideoAtCommand(videoIdToUrl(video.id, video.serviceId), player.getCurrentPosition()))
-    player.pause()
+    val (url, positionMs) = phoneSide.giveAway() ?: return false
+    RemoteSession.sendOrHold(playVideoAtCommand(url, positionMs))
     return true
 }

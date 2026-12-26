@@ -222,6 +222,8 @@
   "handoff_sent": "已傳送到手機",
   "handoff_notified": "已發出通知，請在手機上點通知繼續",
   "handoff_unreachable": "請在手機上開啟 Fathom 繼續",
+  "relay_caught_up": "已從其他裝置的進度接續",
+  "relay_phone_took": "已改在手機上播放",
   "cast": "投放",
   "cast_to": "投放至",
   "cast_searching": "正在搜尋裝置…",

@@ -224,6 +224,8 @@
   "handoff_sent": "Sent to your phone",
   "handoff_notified": "Notification sent. Tap it on your phone to continue",
   "handoff_unreachable": "Open Fathom on your phone to continue",
+  "relay_caught_up": "Caught up with your progress from elsewhere",
+  "relay_phone_took": "Now playing on your phone",
   "cast": "Cast",
   "cast_to": "Cast to",
   "cast_searching": "Searching for devices…",

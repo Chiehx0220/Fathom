@@ -2,19 +2,27 @@ package io.github.aedev.flow.localserver.http
 
 import android.content.Context
 import io.github.aedev.flow.data.local.likedVideosDataStore
+import io.github.aedev.flow.localserver.api.PageSession
 import io.github.aedev.flow.localserver.control.REMOTE_PATH
 import io.github.aedev.flow.localserver.localServerEntryPoint
 import io.github.aedev.flow.localserver.phone.PhoneData
+import io.github.aedev.flow.localserver.phone.PushEvents
+import io.github.aedev.flow.localserver.phone.TOPIC_HISTORY
+import io.github.aedev.flow.localserver.phone.TOPIC_INBOX
+import io.github.aedev.flow.localserver.phone.TOPIC_LIKES
+import io.github.aedev.flow.localserver.phone.TOPIC_PROFILES
+import io.github.aedev.flow.localserver.phone.TOPIC_SETTINGS
+import io.github.aedev.flow.localserver.phone.TOPIC_SUBSCRIPTIONS
+import io.github.aedev.flow.localserver.phone.TOPIC_WATCH_LATER
 import io.github.aedev.flow.localserver.phone.continueFrames
 import io.github.aedev.flow.localserver.phone.settingsChangeFlows
 import io.ktor.websocket.DefaultWebSocketSession
 import io.ktor.websocket.Frame
+import io.ktor.websocket.readText
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -27,24 +35,6 @@ internal const val EVENTS_PATH = "/events"
 
 /** WebSocket paths; same-origin only. */
 internal val SOCKET_PATHS = setOf(REMOTE_PATH, EVENTS_PATH)
-
-/** Frame: topic[ JSON payload]. */
-internal const val TOPIC_SETTINGS = "settings"
-internal const val TOPIC_SUBSCRIPTIONS = "subscriptions"
-internal const val TOPIC_LIKES = "likes"
-internal const val TOPIC_WATCH_LATER = "later"
-internal const val TOPIC_INBOX = "inbox"
-internal const val TOPIC_PROFILES = "profiles"
-internal const val TOPIC_HISTORY = "history"
-
-/** Continue shelf membership or order. */
-internal const val TOPIC_CONTINUE = "continue"
-
-/** A newer recommendation feed is held, or the first one arrived. */
-internal const val TOPIC_RECS = "recs"
-
-/** Single card percent; payload `{url, progress}`. */
-internal const val TOPIC_PROGRESS = "progress"
 
 /** [TOPIC_HISTORY] window: newest ids. */
 private const val HISTORY_WINDOW = 20
@@ -88,29 +78,22 @@ internal fun appChangeTopics(phone: PhoneData): Flow<String> {
                     },
             ),
         )
-    return merge(topics, continueFrames(phone.watching.continueWatching(), SETTLE_MS), RecsEvents.frames)
+    return merge(topics, continueFrames(phone.watching.continueWatching(), SETTLE_MS), PushEvents.frames)
 }
 
-/** Topic stream for connection lifetime. */
+/** Topic stream out, page state in, for the connection lifetime. */
 internal suspend fun serveEvents(
     session: DefaultWebSocketSession,
     topics: Flow<String>,
+    page: PageSession = PageSession(),
 ) = coroutineScope {
     val sender = launch { topics.collect { session.outgoing.send(Frame.Text(it)) } }
     try {
-        session.incoming.consumeEach { }
+        session.incoming.consumeEach { frame ->
+            if (frame is Frame.Text) page.receive(frame.readText())?.let { session.outgoing.send(Frame.Text(it)) }
+        }
     } finally {
         sender.cancel()
-    }
-}
-
-/** Recommendation feed events from the home hosts. */
-internal object RecsEvents {
-    private val shared = MutableSharedFlow<String>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-
-    val frames: Flow<String> = shared
-
-    fun publish() {
-        shared.tryEmit(TOPIC_RECS)
+        page.close()
     }
 }

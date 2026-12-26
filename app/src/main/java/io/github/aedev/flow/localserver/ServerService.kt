@@ -19,6 +19,8 @@ import io.github.aedev.flow.localserver.http.FIRST_PORT
 import io.github.aedev.flow.localserver.http.PORT_SPAN
 import io.github.aedev.flow.localserver.http.lanAddress
 import io.github.aedev.flow.localserver.http.startOnFreePort
+import io.github.aedev.flow.localserver.phone.PhoneData
+import io.github.aedev.flow.localserver.phone.phoneSide
 import io.github.aedev.flow.localserver.phone.releaseHeadlessViewModels
 import io.github.aedev.flow.localserver.phone.watchSessions
 import io.github.aedev.flow.localserver.remote.SETTINGS_ROUTE
@@ -39,6 +41,7 @@ class ServerService : Service() {
     private var server: LocalHttpServer? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var handoffJob: Job? = null
+    private var relayJob: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
 
@@ -95,6 +98,7 @@ class ServerService : Service() {
             val delivery = HandoffDelivery(this)
             RemoteSession.handoffOutcome = delivery::outcome
             handoffJob = serviceScope.launch { RemoteSession.handoffs.collect { runCatching { delivery.deliver(it) } } }
+            relayJob = serviceScope.launch(Dispatchers.Main) { phoneSide.follow(PhoneData(applicationContext).history) }
 
             try {
                 val pm = getSystemService(POWER_SERVICE) as PowerManager?
@@ -120,6 +124,8 @@ class ServerService : Service() {
         RemoteSession.handoffOutcome = null
         handoffJob?.cancel()
         handoffJob = null
+        relayJob?.cancel()
+        relayJob = null
         wakeLock?.let { if (it.isHeld) runCatching { it.release() } }
         wifiLock?.let { if (it.isHeld) runCatching { it.release() } }
         server?.stopServer()
