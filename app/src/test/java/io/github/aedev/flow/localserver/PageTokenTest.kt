@@ -2,6 +2,8 @@ package io.github.aedev.flow.localserver
 
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.content.Page
+import io.github.aedev.flow.localserver.api.PageToken
+import io.github.aedev.flow.localserver.api.token
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.io.ObjectOutputStream

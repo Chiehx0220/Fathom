@@ -5,6 +5,14 @@ import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import io.github.aedev.flow.localserver.api.PlaybackDto
+import io.github.aedev.flow.localserver.api.SubtitleDto
+import io.github.aedev.flow.localserver.api.VideoDetail
+import io.github.aedev.flow.localserver.phone.HistoryDbHelper
+import io.github.aedev.flow.localserver.phone.applyWatchPreferences
+import io.github.aedev.flow.localserver.phone.markAutoSubtitle
+import io.github.aedev.flow.localserver.phone.playerPreferences
+import io.github.aedev.flow.localserver.phone.thumbnailUrl
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test

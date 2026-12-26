@@ -38,13 +38,13 @@ An upstream change to the symbol leaves this code compiling and silently differe
 |---|---|---|
 | app/src/main/assets/web/app/js/shorts-controls.js | `SHORTS_FAST_FORWARD_SPEED` | hold speed |
 | app/src/main/assets/web/app/js/shorts-signals.js | `ShortsReelEffects, ShortsPagerEffects` | shown, progress, watched, dwell, abandon, timed advance |
-| localserver/PhoneRules.kt | `SubscriptionsScreen` | merged videos/Shorts list, live-first. |
-| localserver/PhoneRules.kt | `SubscriptionFeedRepository` | groups-disabled switch. |
-| localserver/PhoneRules.kt | `VideoCardState` | DeArrow thumbnail mode, random-frame fallback. |
-| localserver/PhoneRules.kt | `SponsorBlockHandler` | start-off, segments display-only. |
-| localserver/PhoneRules.kt | `PlaybackPreparer` | speed-decision inputs. |
-| localserver/PhoneRules.kt | `LibraryViewModel` | Library sort order. |
-| localserver/WatchSessions.kt | `WatchSessionTracker` | interruption criteria. |
+| localserver/phone/PhoneRules.kt | `SubscriptionsScreen` | merged videos/Shorts list, live-first. |
+| localserver/phone/PhoneRules.kt | `SubscriptionFeedRepository` | groups-disabled switch. |
+| localserver/phone/PhoneRules.kt | `VideoCardState` | DeArrow thumbnail mode, random-frame fallback. |
+| localserver/phone/PhoneRules.kt | `SponsorBlockHandler` | start-off, segments display-only. |
+| localserver/phone/PhoneRules.kt | `PlaybackPreparer` | speed-decision inputs. |
+| localserver/phone/PhoneRules.kt | `LibraryViewModel` | Library sort order. |
+| localserver/phone/WatchSessions.kt | `WatchSessionTracker` | interruption criteria. |
 | ui/screens/settings/about/FathomNoticesDialog.kt | `NoticesDialog` | upstream notices, then the Fathom notices (web page font, icons, player). |
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)

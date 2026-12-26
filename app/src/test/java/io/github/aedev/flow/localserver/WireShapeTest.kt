@@ -1,6 +1,13 @@
 package io.github.aedev.flow.localserver
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.localserver.api.ApiJson
+import io.github.aedev.flow.localserver.api.Bullet
+import io.github.aedev.flow.localserver.api.ButtonState
+import io.github.aedev.flow.localserver.api.LiveChat
+import io.github.aedev.flow.localserver.api.SUCCESS
+import io.github.aedev.flow.localserver.api.Status
+import io.github.aedev.flow.localserver.api.orJsonNull
 import org.junit.Test
 
 class WireShapeTest {

@@ -7,6 +7,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import io.github.aedev.flow.data.local.AppDatabase
 import io.github.aedev.flow.data.local.entity.PlaylistEntity
+import io.github.aedev.flow.localserver.phone.thumbnailUrl
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.runBlocking

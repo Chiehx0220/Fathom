@@ -1,6 +1,6 @@
 package io.github.aedev.flow.localserver.remote
 
-import io.github.aedev.flow.localserver.RemoteSession
+import io.github.aedev.flow.localserver.control.RemoteSession
 import io.github.aedev.flow.localserver.videoIdToUrl
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.GlobalPlayerState

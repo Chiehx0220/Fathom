@@ -1,6 +1,8 @@
 package io.github.aedev.flow.localserver
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.localserver.web.vendorAssetPath
+import io.github.aedev.flow.localserver.web.vendorContentType
 import org.junit.Test
 
 class VendorAssetTest {

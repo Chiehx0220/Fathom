@@ -41,7 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
-import io.github.aedev.flow.localserver.RemoteState
+import io.github.aedev.flow.localserver.control.RemoteState
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 

@@ -1,5 +1,7 @@
 package io.github.aedev.flow.localserver
 
+import io.github.aedev.flow.localserver.http.canBind
+import io.github.aedev.flow.localserver.http.startOnFreePort
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

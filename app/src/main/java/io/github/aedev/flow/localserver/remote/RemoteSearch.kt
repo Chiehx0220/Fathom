@@ -50,8 +50,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
-import io.github.aedev.flow.localserver.HistoryDbHelper
-import io.github.aedev.flow.localserver.searchHistory
+import io.github.aedev.flow.localserver.phone.HistoryDbHelper
+import io.github.aedev.flow.localserver.phone.searchHistory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

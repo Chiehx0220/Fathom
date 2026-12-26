@@ -1,5 +1,7 @@
 package io.github.aedev.flow.localserver
 
+import io.github.aedev.flow.localserver.control.ResumeStore
+import io.github.aedev.flow.localserver.control.ServerResume
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

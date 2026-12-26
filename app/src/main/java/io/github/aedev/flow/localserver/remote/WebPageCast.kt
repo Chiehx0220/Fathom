@@ -13,8 +13,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
-import io.github.aedev.flow.localserver.RemoteSession
 import io.github.aedev.flow.localserver.ServerService
+import io.github.aedev.flow.localserver.control.RemoteSession
 import io.github.aedev.flow.player.dlna.DlnaDevice
 import io.github.aedev.flow.ui.components.shared.DlnaDevicePickerDialog
 

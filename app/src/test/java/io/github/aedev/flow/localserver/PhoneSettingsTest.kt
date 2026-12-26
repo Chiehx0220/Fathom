@@ -1,6 +1,9 @@
 package io.github.aedev.flow.localserver
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.localserver.phone.PhoneChoice
+import io.github.aedev.flow.localserver.phone.PhoneToggle
+import io.github.aedev.flow.localserver.phone.WEB_CATEGORIES
 import org.junit.Test
 
 class PhoneSettingsTest {

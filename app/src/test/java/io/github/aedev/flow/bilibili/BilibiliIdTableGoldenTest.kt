@@ -1,8 +1,8 @@
 package io.github.aedev.flow.bilibili
 
 import io.github.aedev.flow.bilibili.fake.verifyGolden
-import io.github.aedev.flow.localserver.LocalServerBilibili
 import io.github.aedev.flow.localserver.channelUrlToId
+import io.github.aedev.flow.localserver.source.LocalServerBilibili
 import io.github.aedev.flow.localserver.videoIdToUrl
 import org.junit.Test
 

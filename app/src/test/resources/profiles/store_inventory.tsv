@@ -88,7 +88,7 @@ files_dir	lyrics/	main:data/lyrics/LyricsCacheManager.kt	DEVICE	-	Lyrics are con
 files_dir	offline_subtitles/	main:data/video/OfflineSubtitleStore.kt	DEVICE	-	Subtitles of downloads.
 files_dir	downloads/	main:data/video/VideoDownloadManager.kt	DEVICE	-	Internal downloads, and the staging fallback when external storage is missing.
 files_dir	download_covers/	main:data/video/storage/DownloadCovers.kt	DEVICE	-	Covers of downloads.
-files_dir	download_covers/	main:localserver/LocalServerCovers.kt	DEVICE	-	Serves the covers of downloads to the web page.
+files_dir	download_covers/	main:localserver/media/LocalServerCovers.kt	DEVICE	-	Serves the covers of downloads to the web page.
 files_dir	fonts/	main:data/local/CustomFontStore.kt	DEVICE	-	Imported font files; which one is used lives in app_font.
 files_dir	filesDir	main:data/backup/FlowBackupAgent.kt	DEVICE	-	Root for the restore cleanup; profile folders join it in Phase 1.
 files_dir	local_embedded_tags.json	main:data/localmedia/LocalEmbeddedTags.kt	DEVICE	-	Tags read from local files.
@@ -168,7 +168,7 @@ cache_dir	held_link/	main:data/profile/SwitchIntentQueue.kt	CACHE	-	A playlist f
 files_dir	profile_avatars/	main:data/profile/ProfileAvatarPhotos.kt	DEVICE	-	Avatar photos of every profile, named by profile id, beside the registry that lists them; backed up with it and deleted with the profile.
 cache_dir	master_live_slice.zip	main:data/profile/ProfileSlices.kt	CACHE	-	The running profile exported while a master backup is put together; deleted once the backup is written.
 prefs_datastore	remote_hints	main:localserver/remote/RemoteHints.kt	DEVICE	-	One-time web remote hint card.
-shared_prefs	fathom_pairing	main:localserver/PairingStorage.kt	DEVICE	-	Web remote pairing codes belong to the phone.
-shared_prefs	fathom_server_resume	main:localserver/ServerResume.kt	DEVICE	-	Two-minute mark that revives the web server after a profile-switch restart.
+shared_prefs	fathom_pairing	main:localserver/http/PairingStorage.kt	DEVICE	-	Web remote pairing codes belong to the phone.
+shared_prefs	fathom_server_resume	main:localserver/control/ServerResume.kt	DEVICE	-	Two-minute mark that revives the web server after a profile-switch restart.
 cache_dir	launcher_icon_mask	main:platform/LauncherIconArt.kt	CACHE	-	The launcher icon mask rendered from the system shape; redrawn when missing.
 profile_file	playlist-covers	main:data/local/PlaylistCoverStore.kt	PROFILE	library	Images picked as playlist covers, one folder per playlist, beside the profile's database; deleted with the playlist or the profile, left out of JSON backups.

@@ -85,10 +85,10 @@ test('loading more recommendations is never remembered', async () => {
   assert.deepStrictEqual(urls, ['/api/v1/recommendations?serviceId=0&more=1', '/api/v1/recommendations?serviceId=0&more=1']);
 });
 
-test('actions carry back=ajax and fail on a bad status', async () => {
+test('actions send empty values and fail on a bad status', async () => {
   const ok = api();
   await ok.app.api.subscribe({ id: 'UC1', name: 'N', thumbnailUrl: 'u' }, true);
-  assert.strictEqual(ok.urls[0], '/subscribe?action=subscribe&id=UC1&name=N&avatar=u&back=ajax');
+  assert.strictEqual(ok.urls[0], '/subscribe?action=subscribe&id=UC1&name=N&avatar=u');
   const bad = api(() => ({ ok: false, status: 403, body: {} }));
   await assert.rejects(bad.app.api.block('https://x', true), /HTTP 403/);
 });
@@ -99,7 +99,7 @@ test('video actions send the fields the server saves', async () => {
   const query = new URLSearchParams(urls[0].split('?')[1]);
   assert.strictEqual(urls[0].split('?')[0], '/watch_later_action');
   assert.deepStrictEqual(Object.fromEntries(query), {
-    action: 'add', url: 'U', title: 'T', uploader: 'C', thumbnail: 'th', uploaderUrl: 'ch', duration: '19', type: 'video', serviceId: '5', back: 'ajax',
+    action: 'add', url: 'U', title: 'T', uploader: 'C', thumbnail: 'th', uploaderUrl: 'ch', duration: '19', type: 'video', serviceId: '5',
   });
 });
 

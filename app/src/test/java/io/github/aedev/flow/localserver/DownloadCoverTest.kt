@@ -4,6 +4,10 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.video.storage.DownloadCovers
+import io.github.aedev.flow.localserver.http.OWN_PAGE_PATHS
+import io.github.aedev.flow.localserver.media.COVER_DIRECTORY
+import io.github.aedev.flow.localserver.media.coverRoute
+import io.github.aedev.flow.localserver.media.savedCover
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner

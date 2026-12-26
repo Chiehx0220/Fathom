@@ -50,13 +50,8 @@ const remembered = (key, ttlMs, load) => {
 const videoQuery = (v) => ({
     url: v.url, title: v.title, uploader: v.channelName || '', thumbnail: v.thumbnailUrl || '', uploaderUrl: v.channelId || '', duration: v.duration || 0,
 });
-// Redirect/page responses: status only.
-const act = async (path, params) => {
-    const query = queryOf(params);
-    query.set('back', 'ajax');
-    const res = await request(`${path}?${query}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-};
+// Toggle action; empty values sent (unlike `write`).
+const act = (path, params) => raw(path, queryOf(params));
 
 // Reads bound to a screen signal (cancelled on leave); memoized reads uncancelled.
 const under = (signal) => /** @type {Api} */ (/** @type {unknown} */ (Object.fromEntries(Object.entries(api).filter(([, fn]) => typeof fn === 'function').map(([name, fn]) => [name, (...args) => {
@@ -175,11 +170,7 @@ export const api = /** @type {Api} */ ({
     danmaku: (url) => request(url).then(readJson),
     liveChat: (url, since) => request(since === null ? url : `${url}&since=${since}`).then(readJson),
     // Resolves to `opened`, `notified` or `unreachable`.
-    handoff: async (url, t, d, title) => {
-        const res = await request(`/handoff?${queryOf({ id: url, t, d, title })}&back=ajax`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return (await res.json().catch(() => ({}))).message;
-    },
+    handoff: async (url, t, d, title) => (await act('/handoff', { id: url, t, d, title })).message,
     castDevices: (scan) => getJson('/api/v1/cast/devices', scan ? { scan: 1 } : {}),
     castStart: (usn, url, t, title) => act('/api/v1/cast/start', { usn, id: url, t, title, serviceId: serviceOfUrl(url) }),
     castStop: () => act('/api/v1/cast/stop', {}),

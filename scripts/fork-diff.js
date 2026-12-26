@@ -1,69 +1,121 @@
-const {execSync}=require("child_process");const fs=require("fs");
-const path=require("path");
-// Budget of upstream code edited by this fork (merge-conflict surface); numbers may only go down.
-// `--check` fails on growth; `--update-budget` locks a lower number.
-const UPSTREAM="refs/remotes/upstream/main";
-const BUDGET_FILE=path.join(__dirname,"fork-diff-budget.json");
-const SCOPE=["app/src/main","build.gradle.kts","app/build.gradle.kts","gradle"];
-function measure(){
- const git=c=>execSync(c,{encoding:"utf8",maxBuffer:1<<28,stdio:["ignore","pipe","ignore"]});
- // Measured from the last upstream commit this branch contains: upstream moving ahead does not count as our change.
- const base=git(`git merge-base HEAD ${UPSTREAM}`).trim();
- const upstream=new Set(git(`git ls-tree -r --name-only ${base}`).split("\n"));
- const files=new Set();let lines=0,hunks=0,file=null;
- for(const l of git(`git diff ${base} -U0 --no-renames -- ${SCOPE.join(" ")}`).split("\n")){
-  if(l.startsWith("diff --git"))file=l.split(" b/")[1];
-  else if(!upstream.has(file))continue;
-  else if(l.startsWith("@@")){hunks++;files.add(file);}
-  else if((l[0]==="+"||l[0]==="-")&&!l.startsWith("+++")&&!l.startsWith("---"))lines++;
- }
- return {files:files.size,lines,hunks};
+#!/usr/bin/env node
+// Fork surface against the last upstream commit contained in this branch.
+//
+//   node scripts/fork-diff.js                  print FORK-DIFF.md
+//   node scripts/fork-diff.js --write          write it
+//   node scripts/fork-diff.js --check-doc      fail when the file is out of date
+//   node scripts/fork-diff.js --check          fail when upstream edits exceed the budget
+//   node scripts/fork-diff.js --update-budget  record the current numbers (only ever downwards)
+
+const { execSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const DOC = path.join(ROOT, 'FORK-DIFF.md');
+const BUDGET_FILE = path.join(__dirname, 'fork-diff-budget.json');
+const UPSTREAM = 'refs/remotes/upstream/main';
+// Merge-conflict surface measured by the budget.
+const BUDGET_SCOPE = 'app/src/main build.gradle.kts app/build.gradle.kts gradle';
+const DOC_SCOPE = 'app/src/main app/src/test build.gradle.kts gradle app/build.gradle.kts';
+const PACKAGE = 'app/src/main/java/io/github/aedev/flow/';
+
+const git = (command) => execSync(`git ${command}`, { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
+const lines = (text) => text.split('\n').filter(Boolean);
+// Merge base: upstream moving ahead is not a change of ours.
+const BASE = git(`merge-base HEAD ${UPSTREAM}`).trim();
+
+// ---- Budget ----
+
+function measure() {
+  const upstream = new Set(lines(git(`ls-tree -r --name-only ${BASE}`)));
+  const files = new Set();
+  let changed = 0;
+  let hunks = 0;
+  let file = null;
+  for (const line of git(`diff ${BASE} -U0 --no-renames -- ${BUDGET_SCOPE}`).split('\n')) {
+    if (line.startsWith('diff --git')) file = line.split(' b/')[1];
+    else if (!upstream.has(file)) continue;
+    else if (line.startsWith('@@')) {
+      hunks++;
+      files.add(file);
+    } else if (/^[+-]/.test(line) && !/^(\+\+\+|---)/.test(line)) changed++;
+  }
+  return { files: files.size, lines: changed, hunks };
 }
-if(process.argv.includes("--check")||process.argv.includes("--update-budget")){
- const now=measure();
- const budget=fs.existsSync(BUDGET_FILE)?JSON.parse(fs.readFileSync(BUDGET_FILE,"utf8")):null;
- if(process.argv.includes("--update-budget")||!budget){
-  fs.writeFileSync(BUDGET_FILE,JSON.stringify(now,null,2)+"\n");
-  console.log(`Budget written: ${now.files} upstream files, ${now.hunks} hunks, ${now.lines} lines.`);
- }else{
-  const over=Object.keys(now).filter(k=>now[k]>budget[k]);
-  const under=Object.keys(now).filter(k=>now[k]<budget[k]);
-  for(const k of Object.keys(now))console.log(`${k.padEnd(6)} ${String(now[k]).padStart(5)} / budget ${budget[k]}`);
-  if(over.length){console.error(`Over budget: ${over.join(", ")}. Move the new code into a new file and leave only a call in the upstream file.`);process.exit(1);}
-  if(under.length)console.log("Under budget: run `node scripts/fork-diff.js --update-budget` to lock it in.");
- }
- process.exit(0);
+
+function budget(update) {
+  const now = measure();
+  const limit = fs.existsSync(BUDGET_FILE) ? JSON.parse(fs.readFileSync(BUDGET_FILE, 'utf8')) : null;
+  if (update || !limit) {
+    fs.writeFileSync(BUDGET_FILE, `${JSON.stringify(now, null, 2)}\n`);
+    console.log(`Budget written: ${now.files} upstream files, ${now.hunks} hunks, ${now.lines} lines.`);
+    return 0;
+  }
+  const keys = Object.keys(now);
+  for (const key of keys) console.log(`${key.padEnd(6)} ${String(now[key]).padStart(5)} / budget ${limit[key]}`);
+  const over = keys.filter((key) => now[key] > limit[key]);
+  if (over.length) {
+    console.error(`Over budget: ${over.join(', ')}. Move the new code into a new file and leave only a call in the upstream file.`);
+    return 1;
+  }
+  if (keys.some((key) => now[key] < limit[key])) console.log('Under budget: run `node scripts/fork-diff.js --update-budget` to lock it in.');
+  return 0;
 }
-const sh=c=>execSync(c,{encoding:"utf8",maxBuffer:1<<26,stdio:["ignore","pipe","ignore"]});
-// Same base as the budget: the document does not change when upstream moves ahead without a merge.
-const BASE=sh(`git merge-base HEAD ${UPSTREAM}`).trim();
-// From HEAD, not the working tree: an untracked new file is invisible to `git diff`; CI sees only what is committed.
-const num=sh(`git diff ${BASE} HEAD --numstat --no-renames -- app/src/main app/src/test build.gradle.kts gradle app/build.gradle.kts`).trim().split("\n").filter(Boolean).map(l=>{const [a,d,p]=l.split("\t");return {a:+a||0,d:+d||0,p}});
-const isNew=p=>{try{sh(`git cat-file -e ${BASE}:${p}`);return false}catch(e){return true}};
-const rows=num.map(r=>({...r,isNew:isNew(r.p)}));
-// Fork code that copies upstream behavior by hand: compile cannot flag drift. Tag: `@mirrors <upstream symbol>: note`.
-const mirrors=[];
-try{
- for(const l of sh(`git grep -n -I -e @mirrors HEAD -- app/src/main`).split("\n").filter(Boolean)){
-  const m=/^HEAD:([^:]+):(\d+):(.*)$/.exec(l);
-  const t=m&&/@mirrors\s+([^:]+):\s*(.*?)\s*(\*\/)?\s*$/.exec(m[3]);
-  if(!t||!isNew(m[1]))continue;
-  mirrors.push({p:m[1].replace("app/src/main/java/io/github/aedev/flow/",""),line:+m[2],symbol:t[1].trim(),note:t[2].trim()});
- }
-}catch(e){}
-mirrors.sort((a,b)=>a.p===b.p?a.line-b.line:a.p<b.p?-1:1);
-const area=p=>{
- if(/\/bilibili\//.test(p)||/Bilibili/.test(p)) return "Bilibili (native client, mappers, player/paging glue)";
- if(/io\/github\/aedev\/flow\/localserver\//.test(p)) return "Local server (fork-only feature)";
- if(/data\/recommendation\//.test(p)) return "FlowNeuro (Chinese text handling)";
- if(/^app\/src\/test\//.test(p)) return "Tests";
- if(/\.(xml)$/.test(p)) return "Resources / strings";
- if(/build\.gradle|libs\.versions|settings\.gradle/.test(p)) return "Build";
- return "Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)";
+
+// ---- Document ----
+
+const HOOKS = 'Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)';
+// Section order; first matching pattern wins, else hooks.
+const AREAS = [
+  [HOOKS, null],
+  ['FlowNeuro (Chinese text handling)', /data\/recommendation\//],
+  ['Bilibili (native client, mappers, player/paging glue)', /\/bilibili\/|Bilibili/],
+  ['Local server (fork-only feature)', /io\/github\/aedev\/flow\/localserver\//],
+  ['Build', /build\.gradle|libs\.versions|settings\.gradle/],
+  ['Resources / strings', /\.xml$/],
+  ['Tests', /^app\/src\/test\//],
+];
+// Matching priority differs from section order.
+const MATCH_ORDER = [2, 3, 1, 6, 5, 4].map((index) => AREAS[index]);
+const areaOf = (file) => (MATCH_ORDER.find(([, pattern]) => pattern.test(file)) || AREAS[0])[0];
+
+const existedUpstream = (file) => {
+  try {
+    git(`cat-file -e ${BASE}:${file}`);
+    return true;
+  } catch {
+    return false;
+  }
 };
-const groups={};
-for(const r of rows){const g=area(r.p);(groups[g]=groups[g]||[]).push(r);}
-let md=`# Where this fork differs from upstream
+
+// From HEAD, not the working tree: CI sees only what is committed.
+const changedFiles = () =>
+  lines(git(`diff ${BASE} HEAD --numstat --no-renames -- ${DOC_SCOPE}`).trim()).map((line) => {
+    const [added, removed, file] = line.split('\t');
+    return { added: Number(added) || 0, removed: Number(removed) || 0, file, isNew: !existedUpstream(file) };
+  });
+
+// Hand-written copies of upstream behavior, tagged `@mirrors <upstream symbol>: note`.
+function mirrorTags() {
+  let found = [];
+  try {
+    found = lines(git('grep -n -I -e @mirrors HEAD -- app/src/main'));
+  } catch {
+    return [];
+  }
+  return found
+    .flatMap((line) => {
+      const match = /^HEAD:([^:]+):(\d+):(.*)$/.exec(line);
+      const tag = match && /@mirrors\s+([^:]+):\s*(.*?)\s*(\*\/)?\s*$/.exec(match[3]);
+      // Upstream files carry no fork tags.
+      if (!tag || existedUpstream(match[1])) return [];
+      return [{ file: match[1].replace(PACKAGE, ''), line: Number(match[2]), symbol: tag[1].trim(), note: tag[2].trim() }];
+    })
+    .sort((a, b) => (a.file === b.file ? a.line - b.line : a.file < b.file ? -1 : 1));
+}
+
+const HEADER = `# Where this fork differs from upstream
 
 Generated from the diff to the last upstream commit this branch contains. Regenerate it after a merge with:
 
@@ -95,38 +147,60 @@ in it). **New files** never conflict; they are ours alone.
    run it with \`--reviewed\`.
 
 `;
-if(mirrors.length){
- md+=`## Hand-written copies of upstream behavior
+
+function mirrorSection(tags) {
+  if (!tags.length) return '';
+  const rows = tags.map((tag) => `| ${tag.file} | \`${tag.symbol}\` | ${tag.note.replace(/\|/g, '\\|')} |\n`);
+  return `## Hand-written copies of upstream behavior
 
 Fork code that reproduces an upstream flow instead of calling it, tagged \`@mirrors <upstream symbol>: note\` in the source.
 An upstream change to the symbol leaves this code compiling and silently different.
 
 | Fork code | Mirrors | Note |
 |---|---|---|
+${rows.join('')}
 `;
- for(const r of mirrors)md+=`| ${r.p} | \`${r.symbol}\` | ${r.note.replace(/\|/g,"\\|")} |\n`;
- md+="\n";
 }
-const order=["Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)","FlowNeuro (Chinese text handling)","Bilibili (native client, mappers, player/paging glue)","Local server (fork-only feature)","Build","Resources / strings","Tests"];
-for(const g of order){
- const rs=(groups[g]||[]);if(!rs.length)continue;
- const mod=rs.filter(r=>!r.isNew).sort((a,b)=>(b.a+b.d)-(a.a+a.d));
- const neu=rs.filter(r=>r.isNew);
- const sum=x=>x.reduce((s,r)=>s+r.a+r.d,0);
- md+=`## ${g}\n\n- Modified upstream files: **${mod.length}** (${sum(mod)} changed lines). New files: **${neu.length}**.\n\n`;
- if(mod.length){
-  md+="| Modified upstream file | + | - |\n|---|---:|---:|\n";
-  for(const r of mod.slice(0,g.startsWith("Hooks")?60:30)) md+=`| ${r.p.replace("app/src/main/java/io/github/aedev/flow/","").replace("app/src/main/java/","")} | ${r.a} | ${r.d} |\n`;
-  if(mod.length>(g.startsWith("Hooks")?60:30)) md+=`| ... ${mod.length-(g.startsWith("Hooks")?60:30)} more, each small | | |\n`;
-  md+="\n";
- }
+
+function areaSection(area, rows) {
+  if (!rows.length) return '';
+  const churn = (list) => list.reduce((sum, row) => sum + row.added + row.removed, 0);
+  const modified = rows.filter((row) => !row.isNew).sort((a, b) => b.added + b.removed - (a.added + a.removed));
+  const added = rows.filter((row) => row.isNew);
+  let text = `## ${area}\n\n- Modified upstream files: **${modified.length}** (${churn(modified)} changed lines). New files: **${added.length}**.\n\n`;
+  if (!modified.length) return text;
+  const shown = area === HOOKS ? 60 : 30;
+  text += '| Modified upstream file | + | - |\n|---|---:|---:|\n';
+  for (const row of modified.slice(0, shown)) {
+    text += `| ${row.file.replace(PACKAGE, '').replace('app/src/main/java/', '')} | ${row.added} | ${row.removed} |\n`;
+  }
+  if (modified.length > shown) text += `| ... ${modified.length - shown} more, each small | | |\n`;
+  return `${text}\n`;
 }
-const file=path.join(__dirname,"..","FORK-DIFF.md");
-if(process.argv.includes("--write")){
- fs.writeFileSync(file,md);console.log("FORK-DIFF.md written.");process.exit(0);
+
+function document() {
+  const rows = changedFiles();
+  const sections = AREAS.map(([area]) => areaSection(area, rows.filter((row) => areaOf(row.file) === area)));
+  return HEADER + mirrorSection(mirrorTags()) + sections.join('');
 }
-if(process.argv.includes("--check-doc")){
- if(fs.existsSync(file)&&fs.readFileSync(file,"utf8")===md){console.log("FORK-DIFF.md is up to date.");process.exit(0);}
- console.error("FORK-DIFF.md is out of date: run node scripts/fork-diff.js --write");process.exit(1);
+
+// ---- Command line ----
+
+function main(flag) {
+  if (flag === '--check' || flag === '--update-budget') return budget(flag === '--update-budget');
+  const text = document();
+  if (flag === '--write') {
+    fs.writeFileSync(DOC, text);
+    console.log('FORK-DIFF.md written.');
+  } else if (flag === '--check-doc') {
+    if (fs.existsSync(DOC) && fs.readFileSync(DOC, 'utf8') === text) console.log('FORK-DIFF.md is up to date.');
+    else {
+      console.error('FORK-DIFF.md is out of date: run node scripts/fork-diff.js --write');
+      return 1;
+    }
+  } else process.stdout.write(text);
+  return 0;
 }
-process.stdout.write(md);
+
+process.chdir(ROOT);
+process.exitCode = main(process.argv[2]);

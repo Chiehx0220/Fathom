@@ -1,8 +1,8 @@
 package io.github.aedev.flow.localserver.remote
 
-import io.github.aedev.flow.localserver.RemoteChoice
-import io.github.aedev.flow.localserver.RemoteRating
-import io.github.aedev.flow.localserver.RemoteSession
+import io.github.aedev.flow.localserver.control.RemoteChoice
+import io.github.aedev.flow.localserver.control.RemoteRating
+import io.github.aedev.flow.localserver.control.RemoteSession
 
 // Command wire format; receiver: remote.js handle().
 private const val QUALITY = "quality:"

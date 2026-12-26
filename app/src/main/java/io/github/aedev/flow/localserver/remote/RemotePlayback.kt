@@ -75,8 +75,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
-import io.github.aedev.flow.localserver.RemoteRating
-import io.github.aedev.flow.localserver.RemoteState
+import io.github.aedev.flow.localserver.control.RemoteRating
+import io.github.aedev.flow.localserver.control.RemoteState
 
 /** Playback mode: now playing, seek, transport, tools, back. */
 @Composable

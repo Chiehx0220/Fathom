@@ -3,6 +3,9 @@ package io.github.aedev.flow.localserver
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.FeedExclusions
+import io.github.aedev.flow.localserver.phone.blockedChannelIds
+import io.github.aedev.flow.localserver.phone.thumbnailUrl
+import io.github.aedev.flow.localserver.phone.withoutExcluded
 import org.junit.Test
 
 class LocalServerExclusionsTest {

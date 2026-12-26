@@ -5,6 +5,8 @@ import io.github.aedev.flow.bilibili.serviceIdOfVideo
 import io.github.aedev.flow.content.ServiceIds
 import io.github.aedev.flow.data.model.isBilibiliServiceId
 import io.github.aedev.flow.data.model.isYouTubeServiceId
+import io.github.aedev.flow.localserver.media.LocalServerMedia
+import io.github.aedev.flow.localserver.source.LocalServerBilibili
 
 // URL-keyed InfoItems and native bare ids (YouTube, Bilibili).
 

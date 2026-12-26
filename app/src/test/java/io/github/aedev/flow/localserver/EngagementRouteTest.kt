@@ -5,6 +5,12 @@ import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import io.github.aedev.flow.localserver.phone.flushWatchSessions
+import io.github.aedev.flow.localserver.phone.isSubscribed
+import io.github.aedev.flow.localserver.phone.playerPreferences
+import io.github.aedev.flow.localserver.phone.subscriptionRepository
+import io.github.aedev.flow.localserver.phone.viewHistory
+import io.github.aedev.flow.localserver.source.streamInfo
 import io.ktor.client.request.get
 import kotlinx.coroutines.flow.first
 import org.junit.Rule

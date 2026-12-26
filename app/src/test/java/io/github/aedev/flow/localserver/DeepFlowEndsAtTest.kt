@@ -2,6 +2,7 @@ package io.github.aedev.flow.localserver
 
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.local.DEEP_FLOW_NEVER_EXPIRES_HOURS
+import io.github.aedev.flow.localserver.phone.deepFlowEndsAt
 import org.junit.Test
 
 class DeepFlowEndsAtTest {

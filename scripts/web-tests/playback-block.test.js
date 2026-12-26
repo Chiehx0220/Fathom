@@ -13,7 +13,7 @@ const constants = (file, name) => read(file).match(new RegExp(`enum class ${name
 const kinds = () => new Set([
   ...constants('player/stream/PlayabilityVerdict.kt', 'PlaybackBlock'),
   ...constants('player/stream/PlayabilityVerdict.kt', 'RefusalKind'),
-  ...[...read('localserver/LocalServerPlaybackBlock.kt').matchAll(/BlockDto\("([a-z_]+)"/g)].map((m) => m[1]),
+  ...[...read('localserver/phone/LocalServerPlaybackBlock.kt').matchAll(/BlockDto\("([a-z_]+)"/g)].map((m) => m[1]),
 ]);
 
 test('every refusal kind has a title and a hint in each language', () => {

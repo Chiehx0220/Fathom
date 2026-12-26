@@ -1,0 +1,98 @@
+package io.github.aedev.flow.localserver.source
+
+import io.github.aedev.flow.content.InfoItem
+import io.github.aedev.flow.content.StreamInfo
+import io.github.aedev.flow.content.StreamInfoItem
+import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
+import io.github.aedev.flow.data.repository.YouTubeRepository
+import io.github.aedev.flow.localserver.channelIdToUrl
+import io.github.aedev.flow.localserver.channelUrlToId
+import io.github.aedev.flow.localserver.localServerEntryPoint
+import io.github.aedev.flow.localserver.media.LocalServerMedia
+import io.github.aedev.flow.localserver.phone.HistoryDbHelper
+import io.github.aedev.flow.localserver.phone.thumbnailUrl
+import io.github.aedev.flow.localserver.phone.uploaderAvatarUrl
+import io.github.aedev.flow.localserver.videoIdToUrl
+import io.github.aedev.flow.localserver.web.WebFormat
+import io.github.aedev.flow.player.stream.model.StreamType
+import io.github.aedev.flow.data.model.Video as FlowVideo
+
+// Native `YouTubeRepository`/`FlowNeuroEngine` access; [InfoItem] / [FlowVideo] conversion.
+
+internal fun HistoryDbHelper.youTubeRepository(): YouTubeRepository = localServerEntryPoint(appContext).youTubeRepository()
+
+@Volatile
+private var flowNeuroInitialized = false
+
+internal suspend fun HistoryDbHelper.ensureFlowNeuroInitialized() {
+    if (flowNeuroInitialized) return
+    FlowNeuroEngine.initialize(appContext)
+    flowNeuroInitialized = true
+}
+
+/** Listing candidates (StreamInfoItem): no tags or description. */
+fun StreamInfoItem.toFlowVideo(): FlowVideo {
+    val durationSeconds = this.duration.coerceAtLeast(0).toInt()
+    return FlowVideo(
+        id = LocalServerMedia.getVideoId(this.url),
+        title = this.name,
+        channelName = this.uploaderName ?: this.name,
+        channelId = channelUrlToId(this.uploaderUrl) ?: "",
+        thumbnailUrl = WebFormat.getThumbnailUrl(this.thumbnailUrl),
+        duration = durationSeconds,
+        viewCount = this.viewCount.coerceAtLeast(-1),
+        likeCount = 0,
+        uploadDate = this.textualUploadDate ?: "",
+        description = "",
+        channelThumbnailUrl = WebFormat.getThumbnailUrl(this.uploaderAvatarUrl),
+        tags = emptyList(),
+        isLive = this.streamType == StreamType.LIVE_STREAM,
+        isShort = this.isShortFormContent,
+    )
+}
+
+/** Watch-page detail (StreamInfo): description and tags. */
+fun StreamInfo.toFlowVideo(): FlowVideo {
+    val durationSeconds = this.duration.coerceAtLeast(0).toInt()
+    return FlowVideo(
+        id = LocalServerMedia.getVideoId(this.url),
+        title = this.name,
+        channelName = this.uploaderName,
+        channelId = channelUrlToId(this.uploaderUrl) ?: "",
+        thumbnailUrl = WebFormat.getThumbnailUrl(this.thumbnails),
+        duration = durationSeconds,
+        viewCount = this.viewCount.coerceAtLeast(-1),
+        likeCount = this.likeCount.coerceAtLeast(0),
+        uploadDate = this.textualUploadDate ?: "",
+        description = this.description.content ?: "",
+        channelThumbnailUrl = WebFormat.getThumbnailUrl(this.uploaderAvatars),
+        tags = this.tags,
+        isLive = this.streamType == StreamType.LIVE_STREAM,
+        isShort = this.isShortFormContent,
+    )
+}
+
+/** [FlowVideo] → [InfoItem]. */
+fun FlowVideo.toStreamInfoItem(serviceId: Int): StreamInfoItem {
+    val item =
+        StreamInfoItem(
+            serviceId,
+            videoIdToUrl(this.id, serviceId),
+            this.title,
+            if (isLive) StreamType.LIVE_STREAM else StreamType.VIDEO_STREAM,
+        )
+    item.uploaderName = this.channelName
+    item.uploaderUrl = if (this.channelId.isNotEmpty()) channelIdToUrl(this.channelId, serviceId) else ""
+    if (this.thumbnailUrl.isNotEmpty()) {
+        item.thumbnailUrl = this.thumbnailUrl
+    }
+    if (this.channelThumbnailUrl.isNotEmpty()) {
+        item.uploaderAvatarUrl = this.channelThumbnailUrl
+    }
+    item.duration = this.duration.toLong()
+    item.isShortFormContent = this.isShort
+    item.viewCount = this.viewCount
+    item.textualUploadDate = this.uploadDate
+    if (this.description.isNotEmpty()) item.shortDescription = this.description
+    return item
+}

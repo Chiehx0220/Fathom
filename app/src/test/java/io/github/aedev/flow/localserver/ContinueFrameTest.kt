@@ -2,6 +2,8 @@ package io.github.aedev.flow.localserver
 
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.local.VideoHistoryEntry
+import io.github.aedev.flow.localserver.phone.continueFrame
+import io.github.aedev.flow.localserver.phone.thumbnailUrl
 import org.junit.Test
 
 class ContinueFrameTest {

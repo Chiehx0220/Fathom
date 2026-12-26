@@ -2,6 +2,11 @@ package io.github.aedev.flow.localserver
 
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.contentfilter.aislist.AiVerdict
+import io.github.aedev.flow.localserver.api.ApiJson
+import io.github.aedev.flow.localserver.phone.AiAllowedDto
+import io.github.aedev.flow.localserver.phone.AiListDto
+import io.github.aedev.flow.localserver.phone.DislikesDto
+import io.github.aedev.flow.localserver.phone.wireName
 import org.junit.Test
 
 class ExternalServicesWireTest {

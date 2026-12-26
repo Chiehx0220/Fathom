@@ -4,6 +4,10 @@ import androidx.test.core.app.ApplicationProvider
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import io.github.aedev.flow.localserver.phone.HistoryDbHelper
+import io.github.aedev.flow.localserver.phone.continueWatching
+import io.github.aedev.flow.localserver.phone.saveToHistory
+import io.github.aedev.flow.localserver.source.related
 import io.ktor.http.HttpMethod
 import org.json.JSONObject
 import org.junit.Rule

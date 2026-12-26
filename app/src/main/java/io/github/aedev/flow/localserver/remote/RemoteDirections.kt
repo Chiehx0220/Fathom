@@ -32,7 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
-import io.github.aedev.flow.localserver.RemoteState
+import io.github.aedev.flow.localserver.control.RemoteState
+import io.github.aedev.flow.localserver.phone.subscriptions
 
 /** Directions page: search, library, wheel, shortcuts. */
 @Composable

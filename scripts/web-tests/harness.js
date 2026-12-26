@@ -7,7 +7,7 @@ const esbuild = require('esbuild');
 
 const ROOT = path.join(__dirname, '..', '..');
 const APP = path.join(ROOT, 'app/src/main/assets/web/app');
-const ROUTES = path.join(ROOT, 'app/src/main/java/io/github/aedev/flow/localserver/LocalHttpRoutes.kt');
+const ROUTES = path.join(ROOT, 'app/src/main/java/io/github/aedev/flow/localserver/http/LocalHttpRoutes.kt');
 const JS = path.join(APP, 'js');
 
 // Modules on disk; entry `main.js`, load order by import.

@@ -1,8 +1,8 @@
 package io.github.aedev.flow.localserver.remote
 
 import android.content.Context
-import io.github.aedev.flow.localserver.RemoteSession
 import io.github.aedev.flow.localserver.ServerService
+import io.github.aedev.flow.localserver.control.RemoteSession
 import io.github.aedev.flow.localserver.videoIdToUrl
 import io.github.aedev.flow.utils.YouTubeLink
 import io.github.aedev.flow.utils.parseYouTubeLink

@@ -1,6 +1,9 @@
 package io.github.aedev.flow.localserver
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.localserver.api.ApiJson
+import io.github.aedev.flow.localserver.api.CastState
+import io.github.aedev.flow.localserver.api.castState
 import io.github.aedev.flow.player.dlna.DlnaDevice
 import org.junit.Test
 

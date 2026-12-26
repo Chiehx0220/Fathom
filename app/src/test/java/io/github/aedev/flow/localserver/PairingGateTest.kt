@@ -1,6 +1,10 @@
 package io.github.aedev.flow.localserver
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.localserver.http.Gate
+import io.github.aedev.flow.localserver.http.ICON_PATH
+import io.github.aedev.flow.localserver.http.PAIR_PATH
+import io.github.aedev.flow.localserver.http.gateFor
 import org.junit.Test
 
 class PairingGateTest {

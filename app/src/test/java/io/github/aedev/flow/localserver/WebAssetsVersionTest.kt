@@ -1,5 +1,6 @@
 package io.github.aedev.flow.localserver
 
+import io.github.aedev.flow.localserver.web.WebAssets
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

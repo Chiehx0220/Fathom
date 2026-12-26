@@ -27,7 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.github.aedev.flow.localserver.RemoteState
+import io.github.aedev.flow.localserver.control.RemoteState
 
 /** Session controls: source menu (2+ sources), Deep Flow; outside page transition. */
 @Composable

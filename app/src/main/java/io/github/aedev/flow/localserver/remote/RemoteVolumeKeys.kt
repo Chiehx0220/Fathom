@@ -31,7 +31,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
-import io.github.aedev.flow.localserver.RemoteState
+import io.github.aedev.flow.localserver.control.RemoteState
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 

@@ -48,9 +48,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
 import io.github.aedev.flow.R
-import io.github.aedev.flow.localserver.RemoteLock
-import io.github.aedev.flow.localserver.RemoteSession
-import io.github.aedev.flow.localserver.RemoteState
+import io.github.aedev.flow.localserver.control.RemoteLock
+import io.github.aedev.flow.localserver.control.RemoteSession
+import io.github.aedev.flow.localserver.control.RemoteState
 
 private enum class RemoteMode(
     val label: Int,

@@ -12,6 +12,12 @@ import io.github.aedev.flow.content.PlaylistInfoItem
 import io.github.aedev.flow.content.StreamInfo
 import io.github.aedev.flow.content.StreamInfoItem
 import io.github.aedev.flow.di.bilibiliApiProvider
+import io.github.aedev.flow.localserver.api.token
+import io.github.aedev.flow.localserver.phone.thumbnailUrl
+import io.github.aedev.flow.localserver.phone.uploaderAvatarUrl
+import io.github.aedev.flow.localserver.source.backendFor
+import io.github.aedev.flow.localserver.source.related
+import io.github.aedev.flow.localserver.source.streamInfo
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
