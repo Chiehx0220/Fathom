@@ -90,8 +90,9 @@ in it). **New files** never conflict; they are ours alone.
 5. \`node scripts/fork-diff.js --check\` compares the size of that surface with \`scripts/fork-diff-budget.json\`
    and fails when it grew; \`--update-budget\` lowers the budget after a cleanup. \`--check-doc\` fails when this
    file is out of date.
-6. After a merge, compare each row of "Hand-written copies of upstream behavior" below with its upstream
-   symbol: compilation does not catch drift there.
+6. Compilation does not catch drift in "Hand-written copies of upstream behavior" below.
+   \`node scripts/check-mirrors.js\` fails when a mirrored upstream file changed; compare the copy, then
+   run it with \`--reviewed\`.
 
 `;
 if(mirrors.length){

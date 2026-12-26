@@ -62,6 +62,19 @@ class WatchSessionsTest {
         }
 
     @Test
+    fun `a skip cut short by the page going away teaches nothing, a chosen one does`() =
+        runTest {
+            val sessions = sessions()
+            play(sessions, reports = 3)
+            sessions.end("v", interrupted = true)
+            runCurrent()
+            play(sessions, reports = 3)
+            sessions.end("v")
+            runCurrent()
+            assertThat(results.map { it.teach }).containsExactly(false, true).inOrder()
+        }
+
+    @Test
     fun `marked watched while playing is not graded`() =
         runTest {
             val sessions = sessions()

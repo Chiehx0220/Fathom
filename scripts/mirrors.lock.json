@@ -1,0 +1,68 @@
+{
+  "LibraryViewModel": {
+    "app/src/main/java/io/github/aedev/flow/ui/screens/library/LibraryViewModel.kt": {
+      "code": "61886024bc2c9246",
+      "blob": "fbea1d22b58f696b61d0454b90112ed4ede3045e"
+    }
+  },
+  "NoticesDialog": {
+    "app/src/main/java/io/github/aedev/flow/ui/screens/settings/about/NoticesDialog.kt": {
+      "code": "757d61e5ccf708e0",
+      "blob": "1865597b46482dbfeeb64698a19b4c480cd2cbea"
+    }
+  },
+  "PlaybackPreparer": {
+    "app/src/main/java/io/github/aedev/flow/ui/screens/player/PlaybackPreparer.kt": {
+      "code": "1072d1ac67fe250f",
+      "blob": "2afa67b6850b4538077a57d9328687f517dcc25c"
+    }
+  },
+  "SHORTS_FAST_FORWARD_SPEED": {
+    "app/src/main/java/io/github/aedev/flow/ui/components/shorts/ShortsReelPage.kt": {
+      "code": "84577b68f4e09e54",
+      "blob": "df48da22a6189afff0a92b733ac80aa35ebab735"
+    }
+  },
+  "ShortsPagerEffects": {
+    "app/src/main/java/io/github/aedev/flow/ui/screens/shorts/ShortsPagerEffects.kt": {
+      "code": "a3e8edb957da4c84",
+      "blob": "38142c26331f18dd59b683c225c29b9a0d591355"
+    }
+  },
+  "ShortsReelEffects": {
+    "app/src/main/java/io/github/aedev/flow/ui/components/shorts/ShortsReelEffects.kt": {
+      "code": "15372d9f94ece043",
+      "blob": "0c62b1d7091255a4057d12c8315a848313cf65b8"
+    }
+  },
+  "SponsorBlockHandler": {
+    "app/src/main/java/io/github/aedev/flow/player/sponsorblock/SponsorBlockHandler.kt": {
+      "code": "bfd121cedd74e041",
+      "blob": "b876f346e3b98dde501561739ceb2a64dc9cf04b"
+    }
+  },
+  "SubscriptionFeedRepository": {
+    "app/src/main/java/io/github/aedev/flow/data/subscriptions/SubscriptionFeedRepository.kt": {
+      "code": "cde0cd5cc8656c03",
+      "blob": "9f7e0dbe98d24a6fd6732b717a9cdf2db0859d39"
+    }
+  },
+  "SubscriptionsScreen": {
+    "app/src/main/java/io/github/aedev/flow/ui/screens/subscriptions/SubscriptionsScreen.kt": {
+      "code": "8f20e0e5d68789a0",
+      "blob": "17bf715530abfb0abc1ddb258f84e0f30175c45d"
+    }
+  },
+  "VideoCardState": {
+    "app/src/main/java/io/github/aedev/flow/ui/components/shared/card/VideoCardState.kt": {
+      "code": "d1c0c14f89eb1c98",
+      "blob": "b0c357314805821eca1fe7fe6d9855abb606f9a6"
+    }
+  },
+  "WatchSessionTracker": {
+    "app/src/main/java/io/github/aedev/flow/ui/screens/player/WatchSessionTracker.kt": {
+      "code": "06523eee3d702759",
+      "blob": "ed1a03293f4a3acdd7c45d5801d17ccf6ece025e"
+    }
+  }
+}

@@ -62,6 +62,7 @@ GET /api/v1/video?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&serviceId=0
         "height": 360
       }
     ],
+    "startSpeed": 1,
     "streamUrl": "\/stream?serviceId=0&id=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DjNQXAC9IVRw"
   },
   "relatedNextPage": "eyJ1cmwiOiJyZWxhdGVkLTIifQ",

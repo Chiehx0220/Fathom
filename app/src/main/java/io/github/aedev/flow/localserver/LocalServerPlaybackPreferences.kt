@@ -19,13 +19,17 @@ internal fun HistoryDbHelper.preferredAudioTrack(streams: List<AudioStream>): St
         ?.audioTrackId
 }
 
-/** Comments and related switches, auto captions. */
-internal fun HistoryDbHelper.applyWatchPreferences(detail: VideoDetail) {
+/** Comment/related switches, auto captions, start speed. */
+internal fun HistoryDbHelper.applyWatchPreferences(
+    detail: VideoDetail,
+    category: String?,
+) {
     markAutoSubtitle(detail.subtitles)
     val preferences = localServerEntryPoint(appContext).playerPreferences()
     runBlocking {
         detail.hideComments = true.takeUnless { preferences.commentsEnabled.first() }
         detail.hideRelated = true.takeUnless { preferences.showRelatedVideos.first() }
+        detail.playback.startSpeed = phoneStartSpeed(preferences, channelUrlToId(detail.channelId), category)
     }
 }
 

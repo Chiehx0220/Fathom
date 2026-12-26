@@ -64,7 +64,7 @@ private suspend fun HistoryDbHelper.visibleUploads(
             exclusions = currentFeedExclusions(),
         )
     val sections = subscriptionFeedSections(videos, filters, System.currentTimeMillis())
-    return (sections.recentVideos + sections.shorts).sortedByDescending { it.timestamp }
+    return inPhoneFeedOrder(sections.recentVideos + sections.shorts, System.currentTimeMillis())
 }
 
 /** All-chip scope; null: every channel. */
@@ -74,11 +74,7 @@ private suspend fun HistoryDbHelper.allScope(
 ): Set<String>? =
     allChipScope(
         subscribedIds = subscribed,
-        groups =
-            localServerEntryPoint(appContext)
-                .subscriptionGroupDao()
-                .getAllGroupsOnce()
-                .map { it.toUiModel() },
+        groups = phoneChannelGroups(preferences, localServerEntryPoint(appContext).subscriptionGroupDao()).map { it.toUiModel() },
         hiddenGroups = preferences.subscriptionHiddenGroups.first(),
         groupsOutOfAll = preferences.subscriptionGroupsOutOfAll.first(),
     )

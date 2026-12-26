@@ -10,7 +10,7 @@ import io.github.aedev.flow.data.model.Video as FlowVideo
 /** User video playlists (Watch Later, saved and music excluded). */
 fun HistoryDbHelper.userPlaylists(): List<PlaylistInfo> =
     runBlocking {
-        playlistRepository().getUserCreatedVideoPlaylistsFlow().first()
+        inPhoneListOrder(playerPreferences(), playlistRepository().getUserCreatedVideoPlaylistsFlow().first())
     }
 
 fun HistoryDbHelper.userPlaylist(playlistId: String): PlaylistInfo? = userPlaylists().firstOrNull { it.id == playlistId }

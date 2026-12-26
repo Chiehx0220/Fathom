@@ -82,9 +82,7 @@ internal class GroupsDto(
 internal fun RequestContext.handleApiGroups(): GroupsDto {
     val groups =
         runBlocking {
-            localServerEntryPoint(dbHelper.appContext)
-                .subscriptionGroupDao()
-                .getAllGroupsOnce()
+            phoneChannelGroups(dbHelper.playerPreferences(), localServerEntryPoint(dbHelper.appContext).subscriptionGroupDao())
         }
     val urlById = dbHelper.subscriptions().associateBy({ channelUrlToId(it.url) }, { it.url })
     return GroupsDto(

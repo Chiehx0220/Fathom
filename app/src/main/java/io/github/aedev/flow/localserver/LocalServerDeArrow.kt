@@ -1,6 +1,7 @@
 package io.github.aedev.flow.localserver
 
 import io.github.aedev.flow.data.repository.DeArrowBrandingPolicy
+import io.github.aedev.flow.ui.components.shared.card.DeArrowThumbnailMode
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
@@ -45,7 +46,7 @@ internal fun RequestContext.handleApiDeArrow(params: Query): DeArrowDto {
     val wanted = parseDeArrowVideos(params["ids"])
     if (wanted.isEmpty()) return DeArrowDto(enabled = true, items = emptyMap())
     val repository = localServerEntryPoint(dbHelper.appContext).deArrow()
-    val randomFrame = runBlocking { dbHelper.playerPreferences().deArrowRandomFrame.first() }
+    val (mode, randomFrame) = runBlocking { phoneDeArrow(dbHelper.playerPreferences()) }
     val items =
         runBlocking {
             supervisorScope {
@@ -57,8 +58,12 @@ internal fun RequestContext.handleApiDeArrow(params: Query): DeArrowDto {
                                 DeArrowBrandingPolicy.resolve(content, id, duration, randomFrame, isLiveOrUpcoming = false)
                                     ?: return@async null
                             val thumbnail =
-                                result.thumbnailUrl?.let(::sameOriginImageUrl)
-                                    ?: "https://i.ytimg.com/vi/$id/hq2.jpg".takeIf { result.youTubeFrames }
+                                if (mode == DeArrowThumbnailMode.UploaderOnly) {
+                                    null
+                                } else {
+                                    result.thumbnailUrl?.let(::sameOriginImageUrl)
+                                        ?: "https://i.ytimg.com/vi/$id/hq2.jpg".takeIf { result.youTubeFrames }
+                                }
                             id to DeArrowItemDto(result.title, thumbnail)
                         }
                     }.awaitAll()

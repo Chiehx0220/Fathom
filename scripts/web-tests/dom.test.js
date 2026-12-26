@@ -542,3 +542,36 @@ test('progress reports tick only while playing and the timer ends itself once pa
   P.progress.start();
   assert.strictEqual(timers.length, 2);
 });
+
+test('a new video starts at the speed the phone asks for, and keeps a change when rebuilt', async () => {
+  const page = await open({ routes: home });
+  const { P } = page.app;
+  page.window.localStorage.setItem('fathom-player', JSON.stringify({ rate: 1.75 }));
+  const restore = (url, startSpeed) => {
+    const media = { playbackRate: 1, volume: 1, muted: false };
+    P.prefs.restore(media, { url, playback: { startSpeed } });
+    return media;
+  };
+  assert.strictEqual(restore('a', 1.25).playbackRate, 1.25);
+  const second = restore('b', undefined);
+  assert.strictEqual(second.playbackRate, 1.75, 'no phone rule: the browser rate');
+  second.playbackRate = 2;
+  P.prefs.save(second);
+  assert.strictEqual(restore('b', 1).playbackRate, 2);
+  assert.strictEqual(restore('c', 1).playbackRate, 1);
+});
+
+test('leaving the page ends the view as interrupted, closing the video does not', async () => {
+  const page = await open({ routes: home });
+  const { P, api } = page.app;
+  const events = [];
+  api.progress = (url, service, position, duration, options) => events.push(options.event);
+  P.tree = { media: { paused: false, ended: false, currentTime: 90, duration: 600 }, skin: { hasAttribute: () => false } };
+  P.current = { url: 'https://www.youtube.com/watch?v=x', service: 0 };
+  page.window.setInterval = () => 1;
+  P.progress.start();
+  page.window.dispatchEvent(new page.window.Event('pagehide'));
+  P.progress.start();
+  P.progress.finish();
+  assert.deepStrictEqual(events, ['start', 'left', 'start', 'end']);
+});

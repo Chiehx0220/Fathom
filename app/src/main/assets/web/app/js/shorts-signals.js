@@ -1,6 +1,6 @@
 // Shorts: per-reel reporting, phone pager rules.
 // @mirrors ShortsReelEffects, ShortsPagerEffects: shown, progress, watched, dwell, abandon, timed advance
-// Drift guard: ShortsMirrorTest.
+// Drift guard: scripts/check-mirrors.js.
 // Timings (ms).
 import { api } from './api.js';
 const SHOWN_AFTER = 1000;

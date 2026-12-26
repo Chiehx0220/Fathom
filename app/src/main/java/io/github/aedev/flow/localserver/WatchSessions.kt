@@ -1,6 +1,7 @@
 package io.github.aedev.flow.localserver
 
 import io.github.aedev.flow.data.recommendation.InteractionType
+import io.github.aedev.flow.ui.screens.player.engineSignalFor
 import io.github.aedev.flow.ui.screens.player.watchSignalFor
 import io.github.aedev.flow.ui.screens.player.watchedStep
 import kotlinx.coroutines.CoroutineScope
@@ -71,7 +72,7 @@ internal class WatchSessions(
         session.timer =
             scope.launch {
                 delay(idleMs)
-                end(videoId)
+                end(videoId, interrupted = true)
             }
     }
 
@@ -94,19 +95,28 @@ internal class WatchSessions(
         counted = null
     }
 
+    /**
+     * [interrupted]: page/server teardown; skip signal suppressed.
+     *
+     * @mirrors WatchSessionTracker: interruption criteria.
+     */
     @Synchronized
-    fun end(videoId: String): Job? {
+    fun end(
+        videoId: String,
+        interrupted: Boolean = false,
+    ): Job? {
         val session = open.remove(videoId) ?: return null
         val signal = watchSignalFor(session.maxPositionMs, session.durationMs)
+        val lesson = engineSignalFor(signal, interrupted)
         val result =
             WatchResult(
                 maxPositionMs = session.maxPositionMs,
                 durationMs = session.durationMs,
                 watchedMs = session.watchedMs,
-                teach = signal != null && taught != videoId,
+                teach = lesson != null && taught != videoId,
                 alreadyCounted = counted == videoId,
             )
-        if (signal != null) taught = videoId
+        if (lesson != null) taught = videoId
         val countsAsView =
             if (session.durationMs > 0) signal?.type == InteractionType.WATCHED else session.watchedMs >= LIVE_VIEW_MS
         if (countsAsView) counted = videoId
@@ -116,5 +126,5 @@ internal class WatchSessions(
     }
 
     @Synchronized
-    fun endAll(): List<Job> = open.keys.toList().mapNotNull(::end)
+    fun endAll(): List<Job> = open.keys.toList().mapNotNull { end(it, interrupted = true) }
 }

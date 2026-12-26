@@ -50,8 +50,5 @@ internal val WEB_CATEGORIES = listOf("sponsor", "intro", "outro", "selfpromo", "
 /** `/api/v1/sponsor` per-category action; `button` when off. */
 internal fun RequestContext.sponsorActions(): Map<String, SponsorBlockAction?> {
     val preferences = dbHelper.playerPreferences()
-    val enabled = runBlocking { preferences.sponsorBlockEnabled.first() }
-    return WEB_CATEGORIES.associateWith { category ->
-        if (enabled) runBlocking { preferences.sbActionForCategory(category).first() } else SponsorBlockAction.SKIP_BUTTON
-    }
+    return runBlocking { WEB_CATEGORIES.associateWith { phoneSponsorAction(preferences, it) } }
 }

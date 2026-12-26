@@ -3,7 +3,7 @@ import { button } from './ui.js';
 import { loader } from './loader.js';
 import { local, t, h, icon, duration } from './util.js';
 const MUTE_KEY = 'ft.shortsMuted';
-// @mirrors SHORTS_FAST_FORWARD_SPEED
+// @mirrors SHORTS_FAST_FORWARD_SPEED: hold speed
 const BOOST_RATE = 2;
 
 // media(): element on screen or null; onSeek(): viewer seek.

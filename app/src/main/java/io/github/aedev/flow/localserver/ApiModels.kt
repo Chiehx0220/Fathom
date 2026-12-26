@@ -216,7 +216,10 @@ internal class PlaybackDto(
     val playlistUrl: String,
     val streamUrl: String,
     val formats: List<FormatDto>,
-)
+) {
+    /** Phone start speed; omitted: browser rate. */
+    var startSpeed: Float? = null
+}
 
 @Serializable
 internal class SubtitleDto(

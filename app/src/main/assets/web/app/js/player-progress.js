@@ -31,12 +31,12 @@ const start = () => {
     if (!viewing) viewing = send('start', false);
     if (!timer) timer = setInterval(tick, 15000);
 };
-// Close, switch, ended, page left.
-const finish = () => {
+// Close, switch, ended: `end`; page teardown: `left`.
+const finish = (event = 'end') => {
     if (!viewing && (!moved() || (lastReported < 0 && !P.media().currentTime))) return;
-    if (send('end', true)) viewing = false;
+    if (send(event, true)) viewing = false;
 };
-addEventListener('pagehide', finish);
+addEventListener('pagehide', () => finish('left'));
 
 const sameVideo = (a, b) => a === b || (new URL(a, location.href).searchParams.get('v') || a) === (new URL(b, location.href).searchParams.get('v') || b);
 

@@ -91,7 +91,11 @@ internal fun RequestContext.handleApiVideo(params: Query): VideoDetail {
     dbHelper.saveToHistory(info.name, info.url, info.uploaderName, thumbUrl, serviceId, info.uploaderUrl, uploaderAvatarUrl)
     // FlowNeuro click, best-effort.
     dbHelper.reportFlowNeuroInteraction(info, InteractionType.CLICK)
-    return info.toDetail(serviceId, dbHelper.suggestionVisible(info.relatedItems)).also(dbHelper::applyWatchPreferences)
+    return info
+        .toDetail(
+            serviceId,
+            dbHelper.suggestionVisible(info.relatedItems),
+        ).also { dbHelper.applyWatchPreferences(it, info.category) }
 }
 
 internal fun RequestContext.handleApiRelated(params: Query): RelatedDto {
@@ -128,7 +132,8 @@ internal fun RequestContext.handleApiWatchProgress(params: Query): Status {
     // No serviceId: history only.
     params.int("serviceId")?.let { serviceId ->
         trackWatch(serviceId, videoUrl, positionSeconds * 1000L, durationSeconds * 1000L)
-        if (event == "end") watchSessions.end(videoId)
+        // `left`: page teardown.
+        if (event == "end" || event == "left") watchSessions.end(videoId, interrupted = event == "left")
     }
 
     return Status("ok")

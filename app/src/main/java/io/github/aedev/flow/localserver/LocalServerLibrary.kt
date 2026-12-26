@@ -34,7 +34,7 @@ fun HistoryDbHelper.unbookmarkPlaylist(playlistUrl: String) {
 /** Bookmarks as [InfoItem]s; no uploader column. */
 fun HistoryDbHelper.bookmarkedPlaylists(): List<InfoItem> =
     runBlocking {
-        playlistRepository().getSavedVideoPlaylistsFlow().first().map { info ->
+        inPhoneListOrder(playerPreferences(), playlistRepository().getSavedVideoPlaylistsFlow().first()).map { info ->
             val item = PlaylistInfoItem(0, playlistIdToUrl(info.id), info.name)
             if (info.thumbnailUrl.isNotEmpty()) {
                 item.thumbnailUrl = info.thumbnailUrl

@@ -57,7 +57,8 @@ const publishMediaSession = (info) => {
 // 16:9 frame within bleed tolerance: no letterbox.
 const fillsCard = (media) => media.readyState >= 2 && Math.abs((media.videoWidth / media.videoHeight) * (9 / 16) - 1) < 0.004;
 
-const bindMedia = (media, url) => {
+const bindMedia = (media, info) => {
+    const { url } = info;
     let restored = false;
     // First frame or failure: thumbnail dissolve.
     const settle = () => {
@@ -69,12 +70,12 @@ const bindMedia = (media, url) => {
     const paintBackdrop = () => P.stage().classList.toggle('fills', fillsCard(media));
     ['loadeddata', 'resize', 'emptied'].forEach((type) => media.addEventListener(type, paintBackdrop));
     media.addEventListener('loadedmetadata', () => { P.segments.addTrack(); P.segments.placeMarks(); });
-    media.addEventListener('loadedmetadata', () => { P.prefs.restore(media); restored = true; }, { once: true });
+    media.addEventListener('loadedmetadata', () => { P.prefs.restore(media, info); restored = true; }, { once: true });
     media.addEventListener('durationchange', P.segments.addTrack);
     media.addEventListener('timeupdate', P.segments.watch);
     media.addEventListener('playing', P.progress.start);
     media.addEventListener('pause', P.progress.report);
-    media.addEventListener('ended', P.progress.finish);
+    media.addEventListener('ended', () => P.progress.finish());
     media.addEventListener('ended', P.upNext.schedule);
     // Replay: card obsolete.
     media.addEventListener('play', P.upNext.cancel);
@@ -157,7 +158,7 @@ const build = async (info, way, owner) => {
         }
     }
     P.menu.watch();
-    bindMedia(media, info.url);
+    bindMedia(media, info);
     return P.tree;
 };
 

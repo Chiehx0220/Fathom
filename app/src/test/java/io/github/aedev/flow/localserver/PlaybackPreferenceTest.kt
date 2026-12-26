@@ -47,7 +47,7 @@ class PlaybackPreferenceTest {
         val preferences = localServerEntryPoint(context).playerPreferences()
         val db = HistoryDbHelper(context)
 
-        fun detail() = emptyDetail().also(db::applyWatchPreferences)
+        fun detail() = emptyDetail().also { db.applyWatchPreferences(it, category = null) }
 
         runBlocking {
             preferences.setCommentsEnabled(false)
