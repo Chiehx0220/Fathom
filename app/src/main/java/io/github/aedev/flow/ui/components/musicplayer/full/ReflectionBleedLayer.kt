@@ -104,6 +104,7 @@ private suspend fun buildBleed(
         ImageRequest
             .Builder(context)
             .data(url)
+            .withoutStillBars(url)
             .allowHardware(false)
             .size(work)
             .build()

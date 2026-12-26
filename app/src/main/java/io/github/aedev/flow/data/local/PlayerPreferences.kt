@@ -17,6 +17,7 @@ import io.github.aedev.flow.data.music.artwork.RankedArtworkSource
 import io.github.aedev.flow.data.music.artwork.resolveArtworkLoopQuality
 import io.github.aedev.flow.data.music.artwork.resolveMusicVideoArtworkLength
 import io.github.aedev.flow.data.music.artwork.resolveMusicVideoArtworkQuality
+import io.github.aedev.flow.data.playlist.PlaylistCardColour
 import io.github.aedev.flow.data.playlist.PlaylistListOrder
 import io.github.aedev.flow.data.profile.StoreScope
 import io.github.aedev.flow.data.translation.TranslationServerType
@@ -59,6 +60,12 @@ internal fun resolveMigratedHideWatchedPreference(
     splitValue: Boolean?,
     legacyValue: Boolean?,
 ): Boolean = splitValue ?: legacyValue ?: false
+
+/** Music playlists keep their own list or grid choice; until it is made they follow the one both kinds shared. */
+internal fun resolveMusicPlaylistsCompactLayout(
+    musicValue: Boolean?,
+    sharedValue: Boolean?,
+): Boolean = musicValue ?: sharedValue ?: false
 
 internal val Context.playerPreferencesDataStore: DataStore<Preferences> by safePreferencesDataStore(
     name = "player_preferences",
@@ -206,6 +213,8 @@ class PlayerPreferences(
         val PLAYLIST_LIST_ORDER = stringPreferencesKey("playlist_list_order")
         val PLAYLISTS_COMPACT_LAYOUT = booleanPreferencesKey("playlists_compact_layout")
         val PLAYLISTS_COMPACT_CARDS = booleanPreferencesKey("playlists_compact_cards")
+        val PLAYLISTS_COMPACT_LAYOUT_MUSIC = booleanPreferencesKey("playlists_compact_layout_music")
+        val PLAYLISTS_CARD_COLOUR = stringPreferencesKey("playlists_card_colour")
         val PLAYLISTS_SHOW_MUSIC = booleanPreferencesKey("playlists_show_music")
         val HOME_SHORTS_SHELF_ENABLED = booleanPreferencesKey("home_shorts_shelf_enabled")
         val HOME_SUBSCRIPTIONS_ENABLED = booleanPreferencesKey("home_subscriptions_enabled")
@@ -256,6 +265,8 @@ class PlayerPreferences(
         val IMMERSIVE_FULL_ARTWORK = booleanPreferencesKey("immersive_full_artwork")
         val IMMERSIVE_BEHIND_ART = stringPreferencesKey("immersive_behind_art")
         val IMMERSIVE_MOVING_REFLECTION = booleanPreferencesKey("immersive_moving_reflection")
+        val IMMERSIVE_LOOK = stringPreferencesKey("immersive_look")
+        val IMMERSIVE_SHADE = booleanPreferencesKey("immersive_shade")
         val MUSIC_PLAYER_LYRIC_LINE = booleanPreferencesKey("music_player_lyric_line")
         val MUSIC_PLAYER_HIDE_TITLE = booleanPreferencesKey("music_player_hide_title")
         val MUSIC_PLAYER_ACCENT_TITLE = booleanPreferencesKey("music_player_accent_title")
@@ -1737,6 +1748,22 @@ class PlayerPreferences(
         }
     }
 
+    /** The list or grid choice for music playlists (#2769); [playlistsCompactLayout] stays the video one. */
+    val musicPlaylistsCompactLayout: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences ->
+                resolveMusicPlaylistsCompactLayout(
+                    musicValue = preferences[Keys.PLAYLISTS_COMPACT_LAYOUT_MUSIC],
+                    sharedValue = preferences[Keys.PLAYLISTS_COMPACT_LAYOUT],
+                )
+            }.distinctUntilChanged()
+
+    suspend fun setMusicPlaylistsCompactLayout(compact: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.PLAYLISTS_COMPACT_LAYOUT_MUSIC] = compact
+        }
+    }
+
     /** Compact playlists drawn as cards with a Play button instead of plain rows. */
     val playlistsCompactCards: Flow<Boolean> =
         context.playerPreferencesDataStore.data
@@ -1746,6 +1773,18 @@ class PlayerPreferences(
     suspend fun setPlaylistsCompactCards(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.PLAYLISTS_COMPACT_CARDS] = enabled
+        }
+    }
+
+    /** Where the playlist cards take their colour from (#2769). */
+    val playlistCardColour: Flow<PlaylistCardColour> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> PlaylistCardColour.fromStored(preferences[Keys.PLAYLISTS_CARD_COLOUR]) }
+            .distinctUntilChanged()
+
+    suspend fun setPlaylistCardColour(colour: PlaylistCardColour) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.PLAYLISTS_CARD_COLOUR] = colour.name
         }
     }
 
@@ -6068,23 +6107,37 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { it[Keys.MUSIC_LYRICS_COLOUR] = colour.name }
     }
 
-    /** How Immersive Artwork draws a still cover: filling the top of the screen, or whole. */
+    /** How Immersive Artwork draws the art: covering the screen, fading out, centred, whole, or over its own reflection. */
     val immersiveArtworkLook: Flow<ImmersiveArtworkLook> =
-        context.playerPreferencesDataStore.data.map { ImmersiveArtworkLook.fromStored(it[Keys.IMMERSIVE_ARTWORK_LOOK]) }
+        context.playerPreferencesDataStore.data
+            .map {
+                ImmersiveLookSettings.look(
+                    stored = it[Keys.IMMERSIVE_LOOK],
+                    legacyLook = it[Keys.IMMERSIVE_ARTWORK_LOOK],
+                    legacyFull = it[Keys.IMMERSIVE_FULL_ARTWORK] ?: false,
+                )
+            }.distinctUntilChanged()
 
     suspend fun setImmersiveArtworkLook(look: ImmersiveArtworkLook) {
-        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_ARTWORK_LOOK] = look.name }
+        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_LOOK] = look.name }
     }
 
-    /** Whether Immersive Artwork drops its blurred copy, shade and fade, so the artwork shows in full behind the controls. */
-    val immersiveFullArtwork: Flow<Boolean> =
-        context.playerPreferencesDataStore.data.map { it[Keys.IMMERSIVE_FULL_ARTWORK] ?: false }
+    /** Whether Immersive Artwork darkens the art behind the controls, in every look but Fill. */
+    val immersiveShade: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map {
+                ImmersiveLookSettings.shade(
+                    stored = it[Keys.IMMERSIVE_SHADE],
+                    legacyLook = it[Keys.IMMERSIVE_ARTWORK_LOOK],
+                    legacyFull = it[Keys.IMMERSIVE_FULL_ARTWORK] ?: false,
+                )
+            }.distinctUntilChanged()
 
-    suspend fun setImmersiveFullArtwork(enabled: Boolean) {
-        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_FULL_ARTWORK] = enabled }
+    suspend fun setImmersiveShade(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_SHADE] = enabled }
     }
 
-    /** What Immersive Artwork shows around and below the art: its blurred copy, the cover's colours, or plain ground. */
+    /** What Immersive Artwork shows around and below the art: its blurred copy, the cover's colours, plain ground, Liquid or Blur + gradient. */
     val immersiveBehindArt: Flow<ImmersiveBehindArt> =
         context.playerPreferencesDataStore.data.map { ImmersiveBehindArt.fromStored(it[Keys.IMMERSIVE_BEHIND_ART]) }
 
@@ -7060,6 +7113,8 @@ enum class ImmersiveBehindArt {
     BLUR,
     COVER_COLOURS,
     PLAIN,
+    LIQUID,
+    BLUR_GRADIENT,
     ;
 
     companion object {
@@ -7067,10 +7122,13 @@ enum class ImmersiveBehindArt {
     }
 }
 
+/** How Immersive Artwork draws the art. Stored by name; [FADE] and [AMBIENT] came last, so older versions read them as Fill. */
 enum class ImmersiveArtworkLook {
     FILL,
     WHOLE_COVER,
     REFLECTION,
+    FADE,
+    AMBIENT,
     ;
 
     companion object {

@@ -80,6 +80,10 @@ private const val NEXT_COVER_WAIT_MS = 500
 /** How long after a clip starts its frame is measured for bars. */
 private const val BAR_SAMPLE_DELAY_MS = 250L
 
+/** How often, and how many times, a clip that opens on black is looked at again for its bars. */
+private const val BAR_RETRY_MS = 500L
+private const val BAR_SAMPLE_TRIES = 12
+
 /** How long a held frame outlives the move it was taken for: past the end of the cover's slide. */
 private const val MOVE_HOLD_MS = 1_500L
 
@@ -87,8 +91,8 @@ private const val MOVE_HOLD_MS = 1_500L
 private const val HELD_FRAME_MAX_PX = 720f
 
 /**
- * Where the loop shows at its own shape over the [still]: whole, keeping to the top or the [atStart] edge, or
- * under [fill] at full width, growing towards the whole screen for [fillScreen].
+ * Where the loop shows at its own shape over the [still]: whole, keeping to the top or the [atStart] edge, under
+ * [fill] at full width, covering the whole screen for [fillScreen], or centred and faded for [ambient].
  */
 @Immutable
 internal class WholeLoop(
@@ -97,6 +101,7 @@ internal class WholeLoop(
     val still: StillUnderLoop,
     val fill: Boolean = false,
     val fillScreen: Boolean = false,
+    val ambient: Boolean = false,
 )
 
 /** Set by the art layer that shows the loop whole; elsewhere the loop fills its box. Read where the loop is placed, so it follows a move. */
@@ -281,11 +286,21 @@ internal fun PlayerAnimatedArtwork(
                     }
                 }
 
-                // Each clip's first frame, once, a moment after it starts so its own picture is on the surface.
+                // Each clip once, a moment after it starts so its own picture is on the surface. Many music videos
+                // open on black, which can't show the bars, so it tries again until the picture comes in.
                 private fun measureBars() {
                     if (video.musicVideo == null || !hasFrame) return
                     val clip = player.currentMediaItemIndex
-                    letterbox.view?.postDelayed({ letterbox.sample(clip) }, BAR_SAMPLE_DELAY_MS)
+                    val attempt =
+                        object : Runnable {
+                            var tries = 0
+
+                            override fun run() {
+                                if (player.currentMediaItemIndex != clip || letterbox.sample(clip)) return
+                                if (++tries < BAR_SAMPLE_TRIES) letterbox.view?.postDelayed(this, BAR_RETRY_MS)
+                            }
+                        }
+                    letterbox.view?.postDelayed(attempt, BAR_SAMPLE_DELAY_MS)
                 }
 
                 override fun onPlayerError(error: PlaybackException) = reportFailure(error.errorCode)
@@ -352,16 +367,16 @@ internal fun PlayerAnimatedArtwork(
         }
         val loopRect =
             whole?.let {
-                if (it.fill) {
-                    ImmersiveArtGeometry.fillLoopRect(widthPx, heightPx, shownAspect, it.fillScreen, it.atStart)
-                } else {
-                    ImmersiveArtGeometry.wholeLoopRect(widthPx, heightPx, shownAspect, it.atStart)
+                when {
+                    it.ambient -> ImmersiveArtGeometry.ambientRect(widthPx, heightPx, shownAspect)
+                    it.fill -> ImmersiveArtGeometry.fillLoopRect(widthPx, heightPx, shownAspect, it.fillScreen, it.atStart)
+                    else -> ImmersiveArtGeometry.wholeLoopRect(widthPx, heightPx, shownAspect, it.atStart)
                 }
             }
         val loopBox =
             when {
                 whole == null || loopRect == null -> Modifier.fillMaxSize()
-                whole.fillScreen && loopRect.bottom < heightPx -> Modifier.placedIn(loopRect, whole).fullArtworkBottomFade()
+                whole.ambient -> Modifier.placedIn(loopRect, whole).ambientFade()
                 else -> Modifier.placedIn(loopRect, whole)
             }
         if (hold != null) HeldFrame(hold, loopBox.graphicsLayer { this.alpha = alpha })
