@@ -34,8 +34,7 @@ comments
     "likeCount": 7,
     "publishedTime": "1 day ago",
     "replyCount": 2,
-    "text": "text c1",
-    "textType": "text"
+    "text": "text c1"
   },
   {
     "author": "Commenter",
@@ -47,7 +46,6 @@ comments
     "likeCount": 7,
     "publishedTime": "1 day ago",
     "replyCount": 2,
-    "text": "text c2",
-    "textType": "html"
+    "text": "text c2"
   }
 ]

@@ -80,7 +80,6 @@ class PlaybackPreferenceTest {
             likeCount = 0,
             uploadDate = "",
             description = "",
-            descriptionType = "text",
             isLive = false,
             isShort = false,
             relatedVideos = emptyList(),

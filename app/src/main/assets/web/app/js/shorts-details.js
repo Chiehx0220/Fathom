@@ -106,7 +106,7 @@ export const shortsDetails = ({ reel, onComments, onDrop }) => {
             if (info.likeCount > 0) like.caption.textContent = count(info.likeCount);
             about.replaceChildren(
                 h('div', { class: 'reel-about-meta' }, [views(info.viewCount), date(info.uploadDate)].filter(Boolean).join('  ')),
-                description(info.description, info.descriptionType));
+                description(info.description));
         },
     };
 };

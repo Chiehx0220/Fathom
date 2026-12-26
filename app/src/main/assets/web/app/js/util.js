@@ -246,17 +246,37 @@ export const shareLink = async (title, url) => {
     toast(await copyText(url) ? t('link_copied') : url);
 };
 
-// Description/comment text by ApiRenderer type (YouTube HTML, Bilibili plain); links in new tab.
-export const description = (text, type) => {
-    const box = h('div');
-    if (type === 'html' && text) {
-        box.innerHTML = text;
-        $('a', box).forEach((a) => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
-    } else {
-        box.textContent = text || t('no_description');
+// Plain-text http(s) URL, ASCII only (CJK boundary).
+const URL_RE = /https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+/g;
+const TRAIL = /[.,;:!?'"]$/;
+// Text/URL tokenizer; trailing punctuation, unbalanced closers excluded.
+export const linkify = (text) => {
+    const parts = [];
+    let at = 0;
+    for (const match of text.matchAll(URL_RE)) {
+        let url = match[0];
+        for (let prev = ''; prev !== url;) {
+            prev = url;
+            if (TRAIL.test(url)) url = url.slice(0, -1);
+            for (const [open, close] of ['()', '[]']) {
+                if (url.endsWith(close) && url.split(close).length > url.split(open).length) url = url.slice(0, -1);
+            }
+        }
+        if (url === 'http://' || url === 'https://') continue;
+        if (match.index > at) parts.push({ text: text.slice(at, match.index) });
+        parts.push({ url });
+        at = match.index + url.length;
     }
-    return box;
+    if (at < text.length) parts.push({ text: text.slice(at) });
+    return parts;
 };
+
+// Linkified text nodes, new-tab anchors; no markup parsing.
+export const description = (text) => h('div', {}, text
+    ? linkify(text).map((part) => part.url
+        ? h('a', { href: part.url, target: '_blank', rel: 'noopener noreferrer' }, part.url)
+        : part.text)
+    : t('no_description'));
 
 // Avatar: picture over coloured initial (missing picture still looks intentional).
 export const avatar = (name, src, extra = '') => {

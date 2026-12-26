@@ -34,6 +34,7 @@ body[data-route="shorts"] #screen { min-height: 0; padding-bottom: 0; }
 .btn.reel-subscribe:not(.primary) { background: rgb(255 255 255 / 0.2); color: #fff; }
 .reel-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; flex: none; overflow: hidden; border: 0; background: none; color: #fff; padding: 0; text-align: start; font-size: 14px; line-height: 1.45; }
 .reel-title[aria-expanded="true"] { -webkit-line-clamp: unset; }
+.reel-about a { color: var(--acc); text-decoration: underline; }
 .reel-about { overflow-y: auto; overscroll-behavior: contain; font-size: 13px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 .reel-about a { color: #fff; text-decoration: underline; }
 .reel-about-meta { margin-bottom: 6px; opacity: 0.75; white-space: normal; }

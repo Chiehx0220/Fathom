@@ -23,7 +23,6 @@ GET /api/v1/video?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&serviceId=0
     }
   ],
   "description": "<b>Hi<\/b> at 0:05",
-  "descriptionType": "html",
   "duration": 19,
   "hasPreview": false,
   "id": "jNQXAC9IVRw",
@@ -158,8 +157,7 @@ GET /api/v1/comments?id=https://www.youtube.com/watch?v=jNQXAC9IVRw
       "likeCount": 7,
       "publishedTime": "1 day ago",
       "replyCount": 2,
-      "text": "text c1",
-      "textType": "text"
+      "text": "text c1"
     },
     {
       "author": "Commenter",
@@ -171,8 +169,7 @@ GET /api/v1/comments?id=https://www.youtube.com/watch?v=jNQXAC9IVRw
       "likeCount": 7,
       "publishedTime": "1 day ago",
       "replyCount": 2,
-      "text": "text c2",
-      "textType": "html"
+      "text": "text c2"
     }
   ],
   "commentsDisabled": false,
@@ -193,8 +190,7 @@ GET /api/v1/comments?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&nextPage=eyJ
       "likeCount": 7,
       "publishedTime": "1 day ago",
       "replyCount": 2,
-      "text": "text c1",
-      "textType": "text"
+      "text": "text c1"
     },
     {
       "author": "Commenter",
@@ -206,8 +202,7 @@ GET /api/v1/comments?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&nextPage=eyJ
       "likeCount": 7,
       "publishedTime": "1 day ago",
       "replyCount": 2,
-      "text": "text c2",
-      "textType": "html"
+      "text": "text c2"
     }
   ],
   "commentsDisabled": false

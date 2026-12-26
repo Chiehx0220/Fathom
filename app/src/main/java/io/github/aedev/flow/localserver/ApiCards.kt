@@ -3,7 +3,6 @@ package io.github.aedev.flow.localserver
 import io.github.aedev.flow.bilibili.BilibiliDanmakuPosition
 import io.github.aedev.flow.content.ChannelInfoItem
 import io.github.aedev.flow.content.CommentsInfoItem
-import io.github.aedev.flow.content.Description
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.Page
 import io.github.aedev.flow.content.PlaylistInfoItem
@@ -120,7 +119,6 @@ internal fun CommentsInfoItem.toDto() =
         author = uploaderName ?: "",
         authorThumbnail = realAvatar(WebFormat.hasThumbnail(uploaderAvatarUrl)) { WebFormat.getThumbnailUrl(uploaderAvatarUrl) },
         text = commentText.content,
-        textType = if (commentText.type == Description.HTML) "html" else "text",
         likeCount = likeCount.coerceAtLeast(0),
         publishedTime = textualUploadDate ?: "",
         isPinned = isPinned,

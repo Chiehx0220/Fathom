@@ -482,3 +482,14 @@ test('memoized and write requests carry no screen signal', async () => {
   assert.ok(page.requests.length > 0);
   assert.ok(page.requests.every((r) => !r.signal), 'home loads share memoized reads');
 });
+
+test('a description shows markup as text and turns addresses into links that open in a new tab', async () => {
+  const page = await open({ routes: home });
+  const box = page.app.description('<img src=x onerror=alert(1)> see https://example.com/a. <script>x</script>');
+  assert.strictEqual(box.querySelector('img, script'), null);
+  const [link] = box.querySelectorAll('a');
+  assert.strictEqual(link.getAttribute('href'), 'https://example.com/a');
+  assert.strictEqual(link.target, '_blank');
+  assert.strictEqual(link.rel, 'noopener noreferrer');
+  assert.ok(box.textContent.startsWith('<img src=x onerror=alert(1)> see https://example.com/a.'));
+});

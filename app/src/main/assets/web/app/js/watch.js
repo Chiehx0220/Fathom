@@ -33,7 +33,7 @@ const comment = (c, service, url) => {
         avatar(c.author, c.authorThumbnail),
         h('div', { class: 'comment-body' },
             h('div', { class: 'comment-head' }, h('b', {}, c.author), h('span', {}, c.publishedTime), c.isPinned ? icon('push_pin') : null),
-            h('div', { class: 'comment-text' }, description(c.text, c.textType)),
+            h('div', { class: 'comment-text' }, description(c.text)),
             h('div', { class: 'comment-foot' },
                 c.likeCount > 0 ? h('span', {}, icon('thumb_up'), ' ' + count(c.likeCount)) : null,
                 c.replyCount > 0 && c.continuationToken ? h('span', {}, icon('expand_more'), ' ' + tn('count_replies', c.replyCount)) : null)));
@@ -286,12 +286,12 @@ const render = async (root, params, scope) => {
     player.dock('full');
 
     // Folded description: block toggle, overflow hint.
-    const aboutText = h('div', { class: 'about-text' }, description(info.description, info.descriptionType));
+    const aboutText = h('div', { class: 'about-text' }, description(info.description));
     const aboutHint = h('div', { class: 'about-hint', hidden: true }, icon('expand_more'), h('span', {}, t('show_more')));
     const about = h('div', { class: 'about', tabindex: '-1', data: { f: '', key: 'about' } },
         h('b', {}, [views(info.viewCount), date(info.uploadDate)].filter(Boolean).join(' · ') || t('about')), aboutText, aboutHint);
-    about.addEventListener('click', () => {
-        if (aboutHint.hidden && !about.classList.contains('open')) return;
+    about.addEventListener('click', (event) => {
+        if (/** @type {Element} */ (event.target).closest('a') || (aboutHint.hidden && !about.classList.contains('open'))) return;
         const open = about.classList.toggle('open');
         aboutHint.querySelector('span:not(.i)').textContent = t(open ? 'show_less' : 'show_more');
     });

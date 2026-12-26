@@ -167,8 +167,9 @@ body:has(.stage.mini:not([hidden])) .watch [data-f] { scroll-margin-bottom: calc
 }
 .about { max-width: 980px; outline: none; margin: 18px var(--pad-x) 0; padding: 18px 22px; border-radius: 20px; background: var(--s1); color: var(--mute); white-space: pre-wrap; overflow-wrap: anywhere; }
 .about b { display: block; margin-bottom: 8px; color: var(--fg); font-weight: 500; }
-.about-text { line-height: 1.5; max-height: 6em; overflow: hidden; }
+.about-text { line-height: 1.5; max-height: 6em; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
 .about.open .about-text { max-height: none; }
+.about-text a, .comment-text a { color: var(--acc); text-decoration: underline; }
 .about.foldable { cursor: pointer; }
 .about.foldable:hover { background: var(--s2); }
 body[data-input="keys"] .about.sel { background: var(--s2); box-shadow: 0 0 0 3px var(--acc2); }

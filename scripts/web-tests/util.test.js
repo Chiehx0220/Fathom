@@ -94,3 +94,25 @@ test('a card picture asks YouTube for hqdefault instead of hq720 and leaves othe
   }
   assert.strictEqual(app.cardThumb(undefined), '');
 });
+
+test('linkify splits plain text into text and address parts', () => {
+  const linkify = (text) => JSON.parse(JSON.stringify(ft().linkify(text)));
+  assert.deepStrictEqual(linkify('see https://example.com/a?b=1 now'), [{ text: 'see ' }, { url: 'https://example.com/a?b=1' }, { text: ' now' }]);
+  assert.deepStrictEqual(linkify('no links here'), [{ text: 'no links here' }]);
+  assert.deepStrictEqual(linkify(''), []);
+});
+
+test('linkify keeps sentence punctuation and unbalanced closers out of the address', () => {
+  const linkify = (text) => JSON.parse(JSON.stringify(ft().linkify(text)));
+  const urls = (text) => linkify(text).filter((part) => part.url).map((part) => part.url);
+  assert.deepStrictEqual(urls('Go to https://a.example/x.'), ['https://a.example/x']);
+  assert.deepStrictEqual(urls('(https://a.example/x)'), ['https://a.example/x']);
+  assert.deepStrictEqual(urls('https://en.wikipedia.org/wiki/Foo_(bar)'), ['https://en.wikipedia.org/wiki/Foo_(bar)']);
+  assert.deepStrictEqual(urls('https://a.example/x?q=1, https://b.example/'), ['https://a.example/x?q=1', 'https://b.example/']);
+  assert.deepStrictEqual(urls('影片連結https://a.example/x，謝謝'), ['https://a.example/x']);
+});
+
+test('linkify ignores other schemes and bare schemes', () => {
+  const linkify = (text) => JSON.parse(JSON.stringify(ft().linkify(text)));
+  assert.deepStrictEqual(linkify('javascript:alert(1) ftp://x.example https://'), [{ text: 'javascript:alert(1) ftp://x.example https://' }]);
+});

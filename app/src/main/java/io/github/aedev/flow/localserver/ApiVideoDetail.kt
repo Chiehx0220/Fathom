@@ -1,6 +1,5 @@
 package io.github.aedev.flow.localserver
 
-import io.github.aedev.flow.content.Description
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.StreamInfo
 import io.github.aedev.flow.content.StreamInfoItem
@@ -36,7 +35,6 @@ internal fun StreamInfo.toDetail(
         likeCount = likeCount.coerceAtLeast(0),
         uploadDate = textualUploadDate ?: "",
         description = description.content ?: "",
-        descriptionType = if (description.type == Description.HTML) "html" else "text",
         isLive = streamType == StreamType.LIVE_STREAM,
         isShort = isShortFormContent,
         relatedVideos = related.toRelatedCards(),

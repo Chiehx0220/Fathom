@@ -5,7 +5,7 @@ const { open, closeAll } = require('./dom-harness');
 afterEach(closeAll);
 
 const reel = (n) => ({ id: `r${n}`, url: `https://www.youtube.com/shorts/r${n}`, thumbnailUrl: '', title: `Reel ${n}`, channelName: 'Channel' });
-const detail = { title: 'Reel', channelName: 'Channel', channelId: 'UC1', channelThumbnailUrl: '', likeCount: 0, viewCount: 0, uploadDate: '', description: '', descriptionType: 'text', playback: {}, url: 'u' };
+const detail = { title: 'Reel', channelName: 'Channel', channelId: 'UC1', channelThumbnailUrl: '', likeCount: 0, viewCount: 0, uploadDate: '', description: '', playback: {}, url: 'u' };
 
 // Shorts page on a scripted player: sent events, media of the current reel.
 const reels = async ({ intervalSeconds = 0, autoNext = false, play = async () => {} } = {}) => {
