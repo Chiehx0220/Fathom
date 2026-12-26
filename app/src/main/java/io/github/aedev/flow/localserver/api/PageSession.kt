@@ -10,16 +10,13 @@ import kotlinx.serialization.json.jsonObject
 
 private const val STATE_FRAME = "state "
 
-/**
- * One connection's reports, `state {view,url,paused,t,d,…}` (seconds): the relay stage always, the
- * phone's remote screen when paired (`release_code`).
- */
+/** Per-connection `state {view,url,paused,t,d,…}` (seconds): relay stage; paired: remote screen (`release_code`). */
 internal class PageSession(
     private val stage: PageStage = pageStage,
 ) {
     private val views = HashSet<String>()
 
-    /** Returns the frame to answer with, if any. */
+    /** Reply frame, if any. */
     fun receive(text: String): String? {
         val state = parse(text) ?: return null
         val view = state["view"]?.takeIf { it.isNotEmpty() }

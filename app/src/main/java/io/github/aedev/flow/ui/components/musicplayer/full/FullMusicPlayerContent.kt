@@ -134,7 +134,7 @@ internal fun FullMusicPlayerContent(
         onDispose { onLyricsShownChange(false) }
     }
 
-    FullPlayerSheets(sheets, uiState.currentTrack, isPlayerSheetExpanded)
+    FullPlayerSheets(sheets, uiState.currentTrack, isPlayerSheetExpanded, artworkViewModel)
 
     NowPlayingEffects(track, isPlayerSheetExpanded, viewModel)
 
@@ -217,7 +217,7 @@ internal fun FullMusicPlayerContent(
                 // Whole cover plays the square loop, which lands on the uncropped still.
                 tallSpace = immersiveBackground && !artworkAtStart && immersiveArt.look.fills(),
                 shown = artworkDragPreview == null && previewDirection == null,
-                moveSignal = cover.open,
+                moveSignal = cover.open.takeUnless { coverOverPlayerArt },
                 viewModel = artworkViewModel,
             )
 

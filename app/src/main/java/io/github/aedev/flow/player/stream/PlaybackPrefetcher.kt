@@ -31,7 +31,6 @@ object PlaybackPrefetcher {
      *
      * Local media plays from a `content://` URI and never touches extraction, so those ids are
      * ignored rather than sent through a client ladder that would certainly fail.
-     *
      * Non-YouTube ids are skipped: [InnerTubeVideoStreamExtractor] is YouTube-only (client-ladder timeout).
      */
     fun prefetch(videoId: String) {

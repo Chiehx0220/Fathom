@@ -9,17 +9,17 @@ import kotlin.math.abs
 /** Closer than this: same place. */
 private const val SAME_PLACE_MS = 5_000L
 
-/** A page that dropped off the network never answers. */
+/** Yield wait cap: page gone offline. */
 private const val YIELD_TIMEOUT_MS = 2_000L
 
 internal val phoneSide = PhoneRelaySide(watchRelay, pageStage)
 
-/** The phone as a relay participant: all of its turns. */
+/** Phone as relay participant; all player turns. */
 internal class PhoneRelaySide(
     private val relay: WatchRelay,
     private val pages: PageStage,
 ) {
-    /** Handoff sent here: the loaded video jumps (a new one opens through the player route). */
+    /** Incoming handoff: loaded video jumps; other videos: player route. */
     fun receive(
         videoId: String,
         positionMs: Long?,
@@ -35,7 +35,7 @@ internal class PhoneRelaySide(
         if (PhoneDeck.loaded(videoId)) PhoneDeck.play()
     }
 
-    /** Sent to a page: url and position, player paused; null when nothing is loaded. */
+    /** Send to page: url, position, player paused; null: nothing loaded. */
     fun giveAway(): Pair<String, Long>? {
         val url = PhoneDeck.url() ?: return null
         val positionMs = PhoneDeck.positionMs()
@@ -43,29 +43,26 @@ internal class PhoneRelaySide(
         return url to positionMs
     }
 
-    /**
-     * A page asks where [url] stands (main thread inside): a playing phone holds the baton with its
-     * live position; [take]: the page starts playing and the phone yields.
-     */
+    /** Page pickup: playing phone's live position takes the baton; [take]: phone yields. */
     suspend fun answerPage(
         url: String,
         take: Boolean,
     ) {
         if (!PhoneDeck.isPlaying(LocalServerMedia.getVideoId(url))) return
         withContext(Dispatchers.Main) {
-            // Pause first: the position read stays final.
+            // Pause before read: final position.
             if (take) PhoneDeck.pause()
             hand(url)
         }
     }
 
     /**
-     * Follows the phone's player, main thread: on play pages yield and it catches up; on pause it
-     * hands over its position (also with history saving off).
+     * Player follower, main thread. Play: pages yield, phone catches up.
+     * Pause: position handed over (history saving off too).
      */
     suspend fun follow(history: WatchPositions) {
         var current: String? = null
-        // Pickup time per video at which the phone last stopped.
+        // Per-video pickup time at last stop.
         val left = HashMap<String, Long>()
         // Loaded before the server started.
         PhoneDeck.url()?.let { left[it] = relay.pickUp(history, PHONE_VIEW, it, null).atMs }
@@ -78,7 +75,7 @@ internal class PhoneRelaySide(
             }
             current = url
             if (url != null) {
-                // Never stopped here: compare with the baton before the yield.
+                // First play here: baton time before the yield.
                 val since = left[url] ?: relay.pickUp(history, PHONE_VIEW, url, null).atMs
                 PushEvents.taken(url)
                 pages.awaitYield(url, YIELD_TIMEOUT_MS)

@@ -74,7 +74,7 @@ GET /api/v1/library
       "isLocal": false,
       "name": "Baseline mix",
       "serviceId": 0,
-      "thumbnailUrl": "",
+      "thumbnailUrl": "https:\/\/i.ytimg.example\/ppppppppppp.jpg",
       "videoCount": 0
     }
   ],

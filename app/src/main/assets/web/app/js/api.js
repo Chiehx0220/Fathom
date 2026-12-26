@@ -89,7 +89,7 @@ export const api = /** @type {Api} */ ({
     // count: unread only; listing marks read; clear.
     notifications: (options) => (options?.clear ? write : getJson)('/api/v1/notifications', options),
     history: () => getJson('/api/v1/history'),
-    // Relay pickup: { positionMs, elsewhere, at }; `view`: player session, `since`: its last `at`, `take`: it starts playing.
+    // Relay pickup `{positionMs, elsewhere, at}`; `view`: session, `since`: last `at`, `take`: starting.
     resume: (id, view, since, take) => getJson('/api/v1/resume', { id, view, since: since || undefined, take: take ? 1 : undefined }),
     // Phone Home shelf.
     continueWatching: () => getJson('/api/v1/continue'),
@@ -180,5 +180,5 @@ export const api = /** @type {Api} */ ({
     playlistCreate: (name, video) => playlistAction({ action: 'create', name, ...(video ? videoQuery(video) : {}) }),
     playlistRename: (playlist, name) => playlistAction({ action: 'rename', playlist, name }),
     playlistDelete: (playlist) => playlistAction({ action: 'delete', playlist }),
-    bookmarkPlaylist: (playlist, on) => act('/bookmark_playlist', { action: on ? 'bookmark' : 'unbookmark', id: playlist.id, name: playlist.name || '' }),
+    bookmarkPlaylist: (playlist, on) => act('/bookmark_playlist', { action: on ? 'bookmark' : 'unbookmark', id: playlist.id, name: playlist.name || '', serviceId: playlist.service }),
 });

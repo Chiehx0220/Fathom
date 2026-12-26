@@ -7,10 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-/**
- * The phone's player as a relay participant; sole localserver access to it. State reads are
- * thread-safe; player calls belong to the main thread.
- */
+/** Phone player adapter, sole localserver access. Reads: thread-safe; calls: main thread. */
 internal object PhoneDeck {
     private val player get() = EnhancedPlayerManager.getInstance()
     private val video get() = GlobalPlayerState.currentVideo.value

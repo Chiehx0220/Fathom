@@ -1234,6 +1234,20 @@
     <string name="icon_name_expressive_cookie">Night Cookie</string>
     <string name="icon_name_expressive_oval">Oval</string>
     <string name="icon_name_expressive_pill">Pill</string>
+    <string name="icon_name_clapper">Clapper</string>
+    <string name="icon_name_clapper_dark">Clapper Dark</string>
+    <string name="icon_name_neon">Neon</string>
+    <string name="icon_name_aurora">Aurora</string>
+    <string name="icon_name_mallow">Mallow</string>
+    <string name="icon_name_wafer">Wafer</string>
+    <string name="icon_name_baklava">Baklava</string>
+    <string name="icon_name_gummy">Gummy</string>
+    <string name="icon_name_donut">Donut</string>
+    <string name="icon_name_cane">Candy Cane</string>
+    <string name="icon_name_telly">Telly</string>
+    <string name="icon_name_mixtape">Mixtape</string>
+    <string name="icon_name_bauhaus">Bauhaus</string>
+    <string name="icon_name_tide">Tide</string>
     <!-- Player Appearance -->
     <string name="player_appearance_title">Player Appearance</string>
     <string name="player_appearance_header">Customize Player Controls</string>
@@ -2879,6 +2893,16 @@
     <string name="player_appearance_animated_artwork_wifi_title">Animated artwork on Wi-Fi only</string>
     <string name="player_appearance_animated_artwork_wifi_subtitle">Keep artwork still on mobile data</string>
     <string name="animated_artwork_wifi_only_toast">Animated artwork plays on Wi-Fi only</string>
+    <string name="animated_artwork_automatic">Automatic</string>
+    <string name="animated_artwork_automatic_desc">Your order from Settings</string>
+    <string name="animated_artwork_still">Still cover</string>
+    <string name="animated_artwork_still_desc">No animation for this song</string>
+    <string name="animated_artwork_nothing_found">Nothing found for this song</string>
+    <string name="animated_artwork_search">Search for another</string>
+    <string name="animated_artwork_search_empty">Nothing found. Try other words.</string>
+    <string name="animated_artwork_search_failed">Some sources didn\'t answer. Try again.</string>
+    <string name="animated_artwork_search_no_loop">No animated artwork here</string>
+    <string name="animated_artwork_search_check_failed">Couldn\'t check this one. Try again.</string>
     <string name="player_appearance_animated_artwork_sources_title">Animated artwork sources</string>
     <string name="player_appearance_animated_artwork_sources_subtitle">Tried in this order until one has a loop</string>
     <string name="player_appearance_animated_artwork_sources_none">None</string>
@@ -4053,6 +4077,11 @@
         <item quantity="one">Added %1$d song to “%2$s”</item>
         <item quantity="other">Added %1$d songs to “%2$s”</item>
     </plurals>
+    <plurals name="merge_playlist_videos_success">
+        <item quantity="one">Added %1$d video to “%2$s”</item>
+        <item quantity="other">Added %1$d videos to “%2$s”</item>
+    </plurals>
+    <string name="merge_playlist_nothing_new">Everything here is already in “%1$s”</string>
     <string name="merge_playlist_no_playlists">No playlists yet. Create one first!</string>
     <!-- Profile Export/Import Toasts -->
     <string name="profile_export_success">Profile exported successfully</string>
@@ -4799,6 +4828,8 @@
     <string name="error_playback_retry_hint">Try again later or check your network connection.</string>
     <string name="error_video_decoder_failed">The video decoder stopped working</string>
     <string name="error_video_decoder_failed_hint">Tap Retry to load the video again.</string>
+    <string name="error_servers_unreachable">Couldn\'t reach YouTube\'s video servers</string>
+    <string name="error_servers_unreachable_hint">Your connection works, but these servers didn\'t answer. Tap Retry or switch networks.</string>
     <string name="download_waiting_for_wifi">Waiting for WiFi</string>
     <string name="download_waiting_network">Waiting for network</string>
     <string name="notification_download_waiting_network">Waiting for network. It resumes on its own.</string>
@@ -4922,7 +4953,7 @@
     <string name="settings_backup_summary">Export, import and automatic backups</string>
     <string name="settings_history_summary">Search history and suggestions</string>
     <string name="settings_downloads_summary">Download locations, defaults and media cache</string>
-    <string name="settings_network_summary">Proxy for remote traffic</string>
+    <string name="settings_network_summary">Stream client and proxy</string>
     <string name="settings_wellbeing_summary">Watch time and break reminders</string>
     <string name="settings_about_summary">Version, licence and links</string>
     <string name="settings_theme_summary">Palette and light or dark style</string>
@@ -5749,6 +5780,20 @@
     <string name="playlists_sort_oldest">Oldest</string>
     <string name="playlists_sort_name">Name</string>
     <string name="playlists_sort_custom">Custom order</string>
+    <string name="playlists_merge">Merge playlists</string>
+    <string name="playlists_merge_confirm">Merge</string>
+    <string name="playlists_merge_order">Duplicates are skipped. Order: %1$s</string>
+    <string name="playlists_merge_delete_originals">Delete originals</string>
+    <string name="playlists_merge_source_failed">Couldn\'t load “%1$s”, so nothing was merged</string>
+    <string name="playlists_merge_empty">These playlists are empty</string>
+    <plurals name="playlists_merged_originals_deleted">
+        <item quantity="one">Added %1$d song to “%2$s” and deleted the originals</item>
+        <item quantity="other">Added %1$d songs to “%2$s” and deleted the originals</item>
+    </plurals>
+    <plurals name="playlists_merged_videos_originals_deleted">
+        <item quantity="one">Added %1$d video to “%2$s” and deleted the originals</item>
+        <item quantity="other">Added %1$d videos to “%2$s” and deleted the originals</item>
+    </plurals>
     <string name="playlists_reorder">Reorder playlists</string>
     <string name="playlists_show_list">Show as list</string>
     <string name="playlists_show_grid">Show as grid</string>

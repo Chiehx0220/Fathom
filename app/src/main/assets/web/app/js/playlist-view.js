@@ -63,7 +63,7 @@ register('playlist', {
                     meta = body.playlist;
                     const bookmark = button(t(meta.isBookmarked ? 'bookmarked' : 'bookmark'), 'star', () => {
                         const on = !meta.isBookmarked;
-                        api.bookmarkPlaylist({ id, name: meta.name }, on).then(() => {
+                        api.bookmarkPlaylist({ id, name: meta.name, service }, on).then(() => {
                             meta.isBookmarked = on;
                             toast(t(on ? 'playlist_bookmarked' : 'bookmark_removed'));
                             bookmark.classList.toggle('on', on);

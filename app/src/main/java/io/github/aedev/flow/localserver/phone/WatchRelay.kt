@@ -4,7 +4,7 @@ import io.github.aedev.flow.localserver.media.LocalServerMedia
 import io.github.aedev.flow.player.PlaybackResumePolicy
 import kotlinx.coroutines.flow.first
 
-/** Relay participant id of the phone's player; pages use their own view ids. */
+/** Phone player's participant id; pages: view ids. */
 internal const val PHONE_VIEW = "phone"
 
 private const val HISTORY_VIEW = "history"
@@ -28,7 +28,7 @@ internal interface WatchPositions {
     )
 }
 
-/** Where a participant picks up; [elsewhere]: another one moved past [atMs] the asker knew. */
+/** Pickup position; [elsewhere]: moved by another participant since [atMs]. */
 internal data class Pickup(
     val positionMs: Long,
     val elsewhere: Boolean,
@@ -36,8 +36,8 @@ internal data class Pickup(
 )
 
 /**
- * Playback baton per video, held by whoever moved last: the phone's player and every page view are
- * participants under one rule. History persists it and covers what moved while unobserved.
+ * Per-video playback baton, last mover holds; phone player and page views alike.
+ * History: persistence, unobserved moves.
  */
 internal class WatchRelay(
     private val now: () -> Long = System::currentTimeMillis,
@@ -55,15 +55,15 @@ internal class WatchRelay(
 
     private val batons = Lru<Mark>()
 
-    // Last position per participant and video; outlives watch sessions: idle tabs report hours later.
+    // Last position per participant and video; outlives watch sessions (idle tabs).
     private val reported = Lru<Long>()
 
-    // Videos whose history row has been seen: its removal voids the baton.
+    // History rows seen; removal voids the baton.
     private val persisted = Lru<Boolean>()
 
     private var last = 0L
 
-    /** A participant giving up playback: its final position takes the baton. */
+    /** Playback given up: final position takes the baton. */
     @Synchronized
     fun hand(
         view: String,
@@ -73,8 +73,8 @@ internal class WatchRelay(
     ) = take(LocalServerMedia.getVideoId(videoUrl), view, positionMs, durationMs)
 
     /**
-     * Single gate, true when news: a participant restating its position, or an unknown one closing,
-     * is not (it would overwrite newer progress). [keep]: the news takes the baton.
+     * Single gate; true: news. Restated position, unknown view closing: ignored (stale overwrite).
+     * [keep]: news takes the baton.
      */
     @Synchronized
     fun move(
@@ -107,7 +107,7 @@ internal class WatchRelay(
         return news
     }
 
-    /** Position pushed on purpose (handoff to the phone). */
+    /** Deliberate push (handoff to phone). */
     suspend fun push(
         history: WatchPositions,
         view: String,
@@ -119,7 +119,7 @@ internal class WatchRelay(
         history.updateWatchPosition(videoUrl, positionMs, durationMs)
     }
 
-    /** [sinceMs]: [Pickup.atMs] the asker last got; null: first look. */
+    /** [sinceMs]: asker's last [Pickup.atMs]; null: first look. */
     suspend fun pickUp(
         history: WatchPositions,
         view: String,
@@ -149,7 +149,7 @@ internal class WatchRelay(
         }
     }
 
-    // Strictly increasing: order survives one clock tick.
+    // Strictly increasing: same-tick ordering.
     private fun take(
         videoId: String,
         by: String,

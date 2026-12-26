@@ -15,8 +15,8 @@ internal class PageStage(
     private val playing = MutableStateFlow(emptyMap<String, String>())
 
     /**
-     * Stopping hands over the final position before the page leaves, so a waiting [awaitYield] sees
-     * it. History is written by the page's progress report.
+     * Stop: final position handed before leaving the stage (ordering for [awaitYield]).
+     * History: page's progress report.
      */
     fun update(
         view: String,
@@ -33,7 +33,7 @@ internal class PageStage(
     /** Pages gone with their connection. */
     fun leave(views: Set<String>) = playing.update { it - views }
 
-    /** Suspends until no page plays [videoUrl], at most [timeoutMs]; immediate when none does. */
+    /** Wait until no page plays [videoUrl], [timeoutMs] cap. */
     suspend fun awaitYield(
         videoUrl: String,
         timeoutMs: Long,

@@ -6075,4 +6075,50 @@
     <string name="settings_playlist_card_colour_soft">Suave</string>
     <string name="settings_playlist_card_colour_theme">Tema</string>
     <string name="lyrics_animation_apple_music">Apple Music</string>
+    <plurals name="playlists_merged_videos_originals_deleted">
+        <item quantity="one">%1$d vídeo adicionado a \"%2$s\" e deletado o original</item>
+        <item quantity="many">%1$d vídeos adicionados a \"%2$s\" e deletado os originais</item>
+        <item quantity="other">%1$d vídeos adicionados a \"%2$s\" e deletado os originais</item>
+    </plurals>
+    <plurals name="playlists_merged_originals_deleted">
+        <item quantity="one">%1$d música adicionada a \"%2$s\" e deletada a original</item>
+        <item quantity="many">%1$d músicas adicionadas a \"%2$s\" e deletadas as originais</item>
+        <item quantity="other">%1$d músicas adicionadas a \"%2$s\" e deletadas as originais</item>
+    </plurals>
+    <string name="playlists_merge_empty">Essas playlists estão vazias</string>
+    <string name="playlists_merge_source_failed">Não foi possível carregar “%1$s”, então nada foi mesclado</string>
+    <string name="playlists_merge_delete_originals">Deletar originais</string>
+    <string name="playlists_merge_order">Duplicatas são ignoradas. Ordem: %1$s</string>
+    <string name="playlists_merge_confirm">Mesclar</string>
+    <string name="playlists_merge">Mesclar playlists</string>
+    <string name="error_servers_unreachable_hint">Sua conexão funciona, mas estes servidores não responderam. Tente novamente ou troque de rede.</string>
+    <string name="error_servers_unreachable">Não foi possível alcançar os servidores de vídeo do YouTube</string>
+    <string name="merge_playlist_nothing_new">Tudo aqui já está em “%1$s”</string>
+    <plurals name="merge_playlist_videos_success">
+        <item quantity="one">%1$d vídeo adicionado a “%2$s”</item>
+        <item quantity="many">%1$d vídeos adicionados a “%2$s”</item>
+        <item quantity="other">%1$d vídeos adicionados a “%2$s”</item>
+    </plurals>
+    <string name="player_settings_overlay_fullscreen_actions">Barra de ações em tela cheia</string>
+    <string name="player_settings_sheet_speed_keywords">velocidade, rápido, devagar, animação, deslizar, colapso, expandir, mini player, minibar</string>
+    <string name="lyrics_provider_limusic_desc">Sincronia de palavras - letras da comunidade por vídeo</string>
+    <string name="lyrics_provider_limusic">Limusic</string>
+    <string name="player_settings_seek_bar_drag_from_playhead_detail">Um toque segura a barra. Arraste para avançar ou retroceder proporcionalmente</string>
+    <string name="settings_thumbnail_size_keywords">miniatura, tamanho, pequena, bem pequena, compacta, shorts, lista, linhas</string>
+    <string name="player_settings_controls_show_delay_dialog_body">Esperar permite que um toque duplo avance ou retroceda sem mostrar os controles na tela</string>
+    <plurals name="video_notification_seek_back">
+        <item quantity="one">Voltou %d segundo</item>
+        <item quantity="many">Voltou %d segundos</item>
+        <item quantity="other">Voltou %d segundos</item>
+    </plurals>
+    <plurals name="video_notification_seek_forward">
+        <item quantity="one">Avançou %d segundo</item>
+        <item quantity="many">Avançou %d segundos</item>
+        <item quantity="other">Avançou %d segundos</item>
+    </plurals>
+    <string name="settings_nav_bouncy_pill_title">Destaque saltitante</string>
+    <string name="settings_nav_bouncy_pill_summary">O destaque salta enquanto se move entre abas</string>
+    <string name="settings_seek_crossfade_title">Transição ao avançar</string>
+    <string name="settings_seek_crossfade_summary">Mescla com o novo local da música quando você avança ou retrocede</string>
+    <string name="settings_seek_crossfade_duration_title">Tamanho da transição ao avançar ou retroceder</string>
 </resources>

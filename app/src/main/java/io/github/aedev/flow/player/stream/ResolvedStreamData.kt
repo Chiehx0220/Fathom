@@ -10,7 +10,6 @@ import io.github.aedev.flow.player.stream.model.VideoStream
 /**
  * Everything resolving one video's streams produced: enough to start playback, build a preloaded
  * media source, or fill in the player state, without going back to the network.
- *
  * [extraction]: set for direct playback only (queue/autoplay advance); gapless preload skips live and SABR.
  */
 internal data class ResolvedStreamData(

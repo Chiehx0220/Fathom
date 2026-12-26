@@ -53,7 +53,7 @@ class RouteBaselineTest {
 
     @Test
     fun library() =
-        serverScenario {
+        serverScenario(FakeSource()) {
             record("library") {
                 get("/history_action?action=clear")
                 get("/subscribe?action=subscribe&id=$CHANNEL&name=jawed&avatar=http%3A%2F%2Ft%2Fa.jpg")

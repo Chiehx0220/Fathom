@@ -1,6 +1,7 @@
 package io.github.aedev.flow.localserver.api
 
 import io.github.aedev.flow.bilibili.BilibiliRef
+import io.github.aedev.flow.content.StreamInfoItem
 import io.github.aedev.flow.localserver.control.Handoff
 import io.github.aedev.flow.localserver.control.RemoteSession
 import io.github.aedev.flow.localserver.control.RemoteState
@@ -14,6 +15,7 @@ import io.github.aedev.flow.localserver.phone.buildFlowVideoFromParams
 import io.github.aedev.flow.localserver.phone.watchRelay
 import io.github.aedev.flow.localserver.phone.watchSessions
 import io.github.aedev.flow.localserver.serverLog
+import io.github.aedev.flow.localserver.source.toFlowVideo
 import io.github.aedev.flow.utils.YouTubeLink
 import io.github.aedev.flow.utils.parseYouTubeLink
 import kotlinx.serialization.json.Json
@@ -22,8 +24,12 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
 import java.util.UUID
+import kotlin.coroutines.cancellation.CancellationException
+import io.github.aedev.flow.data.model.Video as FlowVideo
 
-// Toggle actions (subscribe, block, bookmark, history, watch later, rate, feedback), remote control (send-link, release-lock, page state).
+private const val PLAYLIST_MAX_PAGES = 60
+
+// Toggle actions; remote control (send-link, release-lock, page state).
 
 private fun unknownAction(): Nothing = throw BadRequestException("Unknown action")
 
@@ -81,11 +87,38 @@ internal suspend fun RequestContext.handleVideoFeedbackAction(params: Query): St
 internal suspend fun RequestContext.handlePlaylistBookmarkAction(params: Query): Status {
     val playlistUrl = params.required("id")
     when (params["action"]) {
-        "bookmark" -> phone.library.bookmarkPlaylist(playlistUrl, params["name"], null)
+        "bookmark" -> phone.library.bookmarkPlaylist(playlistUrl, params["name"], wholePlaylist(getServiceId(params), playlistUrl))
         "unbookmark" -> phone.library.unbookmarkPlaylist(playlistUrl)
         else -> unknownAction()
     }
     return SUCCESS
+}
+
+/** Whole playlist (app saves videos too); later-page failure: partial kept. */
+private suspend fun RequestContext.wholePlaylist(
+    serviceId: Int,
+    playlistUrl: String,
+): List<FlowVideo> {
+    var page = source.playlist(serviceId, playlistUrl, null)
+    val items = page.items.toMutableList()
+    val seen = HashSet<String>()
+    var pages = 1
+    while (pages < PLAYLIST_MAX_PAGES) {
+        val next = page.next ?: break
+        if (!seen.add(next.url.orEmpty() + next.id.orEmpty())) break
+        page =
+            try {
+                source.playlist(serviceId, playlistUrl, next)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                serverLog("Playlist page failed: " + e.message)
+                break
+            }
+        items += page.items
+        pages++
+    }
+    return items.filterIsInstance<StreamInfoItem>().map { it.toFlowVideo() }
 }
 
 internal suspend fun RequestContext.handleHistoryAction(params: Query): Status {

@@ -1,6 +1,7 @@
 package io.github.aedev.flow.localserver.phone
 
 import android.net.Uri
+import android.os.Build
 import io.github.aedev.flow.bilibili.serviceIdOfVideo
 import io.github.aedev.flow.data.local.entity.DownloadFileType
 import io.github.aedev.flow.data.local.entity.DownloadItemEntity
@@ -36,15 +37,19 @@ internal class DownloadQuality(
 )
 
 /** Downloadable heights, tallest first, each with codec keys in preference order. */
-internal fun downloadQualities(streams: List<VideoStream>): List<DownloadQuality> {
+internal fun downloadQualities(
+    streams: List<VideoStream>,
+    sdk: Int = Build.VERSION.SDK_INT,
+): List<DownloadQuality> {
     val byHeight = streams.filter { it.height > 0 }.groupBy { it.height }
+    val priority = DownloadStreamPolicy.codecPriority(sdk)
     return byHeight.keys.sortedDescending().map { height ->
         val codecs =
             byHeight
                 .getValue(height)
                 .map { VideoCodecUtils.codecKeyFromMimeType("video/mp4; codecs=\"${it.codec.orEmpty()}\"") }
                 .distinct()
-                .sortedBy { DownloadStreamPolicy.DOWNLOAD_CODEC_PRIORITY[it] ?: Int.MAX_VALUE }
+                .sortedBy { priority[it] ?: Int.MAX_VALUE }
         DownloadQuality(height, codecs)
     }
 }

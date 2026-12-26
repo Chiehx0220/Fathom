@@ -54,7 +54,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | Modified upstream file | + | - |
 |---|---:|---:|
 | ui/screens/home/chips/HomeChipFeeds.kt | 32 | 34 |
-| data/video/downloader/resolve/DownloadStreamResolver.kt | 30 | 5 |
+| data/video/downloader/resolve/DownloadStreamResolver.kt | 32 | 5 |
 | data/backup/NewPipeSubscriptionCodec.kt | 21 | 5 |
 | utils/ShareVideo.kt | 14 | 10 |
 | data/repository/YouTubeRepository.kt | 16 | 7 |
@@ -112,7 +112,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | data/subscriptions/SubscriptionFeedRepository.kt | 3 | 2 |
 | player/datasource/YouTubeHttpDataSource.kt | 3 | 2 |
 | player/error/VideoErrorMapper.kt | 5 | 0 |
-| player/stream/ResolvedStreamData.kt | 5 | 0 |
+| ui/IncomingIntents.kt | 4 | 1 |
 | ... 46 more, each small | | |
 
 ## FlowNeuro (Chinese text handling)

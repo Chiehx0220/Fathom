@@ -30,10 +30,10 @@ internal class PhoneLibrary(
     suspend fun bookmarkPlaylist(
         playlistUrl: String,
         name: String?,
-        thumbnailUrl: String?,
+        videos: List<FlowVideo>,
     ) {
         val playlistId = playlistUrlToId(playlistUrl) ?: return
-        playlistRepository().saveExternalVideoPlaylist(playlistId, name ?: "", "", thumbnailUrl ?: "")
+        playlistRepository().saveExternalPlaylist(playlistId, name ?: "", "", "", isMusic = false, videos = videos)
     }
 
     suspend fun unbookmarkPlaylist(playlistUrl: String) {

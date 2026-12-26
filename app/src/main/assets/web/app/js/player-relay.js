@@ -1,4 +1,4 @@
-// Playback relay: where a view picks up (history, phone command, catch-up) and the hand to the phone.
+// Playback relay: view pickup (history, phone command, catch-up), hand to phone.
 import { api } from './api.js';
 import { events } from './events.js';
 import { P } from './player-state.js';
@@ -23,7 +23,7 @@ const takeSent = (owner, media, url) => {
     return true;
 };
 
-// The page's one report: what plays here, plus whatever `extras` adds (remote pairing).
+// Single page report: playback plus `extras` (remote pairing).
 export const pageState = {
     /** @type {() => Record<string, unknown>} */
     extras: () => ({}),
@@ -59,7 +59,7 @@ const open = (owner, media, info) => {
     }).catch(() => {});
 };
 
-// Open view starting (`take`: the phone yields) or refocused: follow whoever moved on.
+// View start (`take`: phone yields) or refocus: follow the latest mover.
 const catchUp = (take) => {
     const owner = P.current;
     if (!owner || P.isLive()) return;
@@ -73,8 +73,7 @@ const catchUp = (take) => {
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && P.media().paused) catchUp(false); });
 
-// The phone started this video: one side plays.
-// No payload: reconnected, presence anew.
+// Phone takeover: one side plays.
 events.on('taken', (taken) => {
     if (!taken && !P.media().paused) pageState.send();
     if (!taken || !P.current || P.media().paused || !sameVideo(P.current.url, taken.url)) return;
@@ -82,7 +81,7 @@ events.on('taken', (taken) => {
     toast(t('relay_phone_took'));
 });
 
-// Phone-sent video: seek here when already open (true), else held for its view.
+// Phone-sent video: open view seeks (true), else held.
 const take = (url, sec) => {
     if (P.current?.url === url) {
         P.controls.seekTo(sec);
@@ -93,7 +92,7 @@ const take = (url, sec) => {
     return false;
 };
 
-// Continue on phone: pause here, resume here unless the phone opened it.
+// Continue on phone: pause; resume unless opened there.
 const give = async (info) => {
     const wasPlaying = !P.media().paused;
     if (wasPlaying) P.controls.toggle();
