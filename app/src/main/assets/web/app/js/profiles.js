@@ -1,11 +1,11 @@
 // Profile menu; switch restarts app (cover until reconnect).
-import { renderTop } from './router.js';
+import { renderTop } from './topbar.js';
 import { api } from './api.js';
 import { events } from './events.js';
 import { offline } from './offline.js';
 import { menu } from './menu.js';
 import { focus } from './focus.js';
-import { t, toast, h } from './util.js';
+import { t, toast, h, sleep } from './util.js';
 import { loader } from './loader.js';
 const POLL_MS = 1000;
 const POLL_TIMEOUT_MS = 3000;
@@ -38,7 +38,6 @@ const avatar = (profile) => h('span', { class: 'pavatar', style: profile.color ?
 const current = () => list.find((profile) => profile.id === running) || list[0];
 
 const timeout = (promise) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), POLL_TIMEOUT_MS))]);
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // ---- Cover ----
 

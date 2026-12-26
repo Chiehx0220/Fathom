@@ -1,4 +1,4 @@
-// Focus engine: geometric key/remote selection; `data-f` stops, `[data-zone]` regions, `el.command(name)`.
+// Focus engine: geometric key/remote selection; `data-f` stops, `[data-zone]` regions, `el.keyCommand(name)`.
 import { menu } from './menu.js';
 import { onSelect, back } from './router.js';
 import { remote } from './store.js';
@@ -198,7 +198,7 @@ const DIRECTIONS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowR
 export const command = (name) => {
     input('keys');
     if (command.hook && command.hook(name)) return;
-    if (state.el?.command?.(name)) return;
+    if (state.el?.keyCommand?.(name)) return;
     if (name === 'ok') focus.activate();
     else if (name === 'menu') menu.forSelected();
     else if (name === 'back') back();

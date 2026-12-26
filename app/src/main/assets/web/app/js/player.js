@@ -73,9 +73,9 @@ export const player = {
         const p = await start(way);
         if (!p) return;
         if (way.local) {
-            const media = P.tree.media;
+            const media = p;
             media.addEventListener('error', async () => {
-                if (!P.live(owner) || P.tree.media !== media) return;
+                if (!P.live(owner) || P.media() !== media) return;
                 toast(t('download_not_playable'));
                 const replay = await start(await P.stream.plan(info, service, false));
                 if (replay) P.run('player', owner, replay);

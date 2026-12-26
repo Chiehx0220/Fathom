@@ -145,7 +145,7 @@ phone.onChange(() => upNext?.paint());
 P.on('release', cancel);
 P.on('video', syncSession);
 
-P.upNext = {
+export const part = {
     schedule,
     syncSession,
     cancel,
@@ -158,3 +158,4 @@ P.upNext = {
         return true;
     },
 };
+P.upNext = part;

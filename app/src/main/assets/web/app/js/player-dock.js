@@ -115,7 +115,7 @@ surface.addEventListener('pointerup', onPointerUp);
 surface.addEventListener('pointercancel', onPointerUp);
 surface.addEventListener('click', onClick);
 
-P.dock = {
+export const part = {
     expand,
     paintPlay,
     set(mode) {
@@ -149,3 +149,4 @@ P.dock = {
         P.dock.set('mini');
     },
 };
+P.dock = part;

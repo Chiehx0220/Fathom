@@ -2,6 +2,7 @@
 import { api } from './api.js';
 import { events } from './events.js';
 
+export const sleep = (/** @type {number} */ ms) => new Promise((done) => setTimeout(done, ms));
 export const $ = (selector, root = document) => root.querySelector(selector);
 export const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 

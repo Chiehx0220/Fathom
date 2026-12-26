@@ -100,13 +100,14 @@ const set = (on) => {
     return on;
 };
 
-P.danmaku = {
+export const part = {
     start,
     stop,
     set,
     toggle: () => !!danmaku && set(!danmaku.on),
     current: () => danmaku,
 };
+P.danmaku = part;
 
 P.on('release', stop);
 // Bilibili danmaku, live-room chat.

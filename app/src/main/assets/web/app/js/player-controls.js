@@ -2,7 +2,7 @@
 import { t } from './util.js';
 import { P } from './player-state.js';
 
-P.controls = {
+export const part = {
     toggle() {
         const p = P.media();
         if (!P.current) return;
@@ -66,3 +66,4 @@ P.controls = {
         };
     },
 };
+P.controls = part;

@@ -88,7 +88,7 @@ const index = () => {
     return found;
 };
 
-P.segments = {
+export const part = {
     addTrack,
     placeMarks,
     watch,
@@ -117,6 +117,7 @@ P.segments = {
         if (target) P.media().currentTime = target.s;
     },
 };
+P.segments = part;
 
 P.on('release', () => {
     skipTarget = null;

@@ -1,5 +1,5 @@
 // Skin settings-menu rows cloned from native.
-import { shortcuts as shortcutsPanel } from './watch.js';
+import { shortcuts as shortcutsPanel } from './watch-shortcuts.js';
 import { local, t, h, icon } from './util.js';
 import { P } from './player-state.js';
 const DANMAKU_ROW = 'danmaku-row';
@@ -73,7 +73,7 @@ const paint = () => {
     if (value?.textContent !== text) value.textContent = text;
 };
 
-P.menu = {
+export const part = {
     paint,
     // Lazy menu re-render: re-assert per mutation.
     watch() {
@@ -99,3 +99,4 @@ P.menu = {
         setTimeout(() => tip.remove(), 8000);
     },
 };
+P.menu = part;

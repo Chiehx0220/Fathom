@@ -2,7 +2,7 @@
 import { api } from './api.js';
 import { handOver, snapshot } from './handover.js';
 import { button, notice, art as artImage } from './ui.js';
-import { t, h, localCopy, $ } from './util.js';
+import { t, h, localCopy, $, sleep } from './util.js';
 // Minimum busy display.
 const MIN_BUSY_MS = 600;
 /** @type {Intl.DateTimeFormatOptions} */
@@ -12,7 +12,6 @@ let artSrc = '/lighthouse.svg';
 localCopy(artSrc).then((url) => { artSrc = url; }, () => {});
 const art = () => artImage(artSrc, 696, 588);
 
-const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 const status = () => {
     if (navigator.onLine === false) return t('offline_device');
     return t('offline_checked', { time: new Date().toLocaleTimeString(document.documentElement.lang, CLOCK) });
@@ -25,7 +24,7 @@ export const offline = (retry) => {
         if (busy) return;
         busy = true;
         tag.textContent = t('offline_checking');
-        const [up] = await Promise.all([api.reachable(), pause(MIN_BUSY_MS)]);
+        const [up] = await Promise.all([api.reachable(), sleep(MIN_BUSY_MS)]);
         busy = false;
         // Screen left mid-check.
         if (!tag.isConnected) return;

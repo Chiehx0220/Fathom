@@ -2,19 +2,17 @@
 import { api } from './api.js';
 import { player } from './player.js';
 import { screens } from './screens.js';
-import { profiles } from './profiles.js';
 import { motion } from './layout.js';
-import { deepFlow } from './deepflow.js';
-import { inbox } from './inbox.js';
 import { menu } from './menu.js';
 import { focus } from './focus.js';
 import { loading, failure } from './ui.js';
 import { away } from './offline.js';
 import { snapshot } from './handover.js';
-import { services, store } from './store.js';
-import { phone } from './phone.js';
-import { NAV_MS, TABS, tabs, light } from './tabbar.js';
-import { $, appName, brandMark, refreshBrandMark, t, toast, h, icon } from './util.js';
+import { store } from './store.js';
+import { NAV_MS, TABS } from './tabbar.js';
+import { $, t, toast } from './util.js';
+import { renderTop } from './topbar.js';
+import { takeThumb } from './card-source.js';
 // Per-key offset; manual restoration: browser's precedes `hashchange`.
 const scrolls = new Map();
 history.scrollRestoration = 'manual';
@@ -35,55 +33,6 @@ const parse = () => {
     const hash = location.hash.replace(/^#\/?/, '');
     const [name, query = ''] = hash.split('?');
     return { name: name || 'home', params: Object.fromEntries(new URLSearchParams(query)) };
-};
-
-// ---- Top bar ----
-
-const chooseService = (anchor) => {
-    menu.open(services.map((s) => ({
-        icon: s.id === store.service ? 'radio_button_checked' : 'radio_button_unchecked', label: s.name, run: () => setService(s.id),
-    })), { title: t('source'), anchor });
-};
-
-// Watch route: origin tab active.
-let origin = 'home';
-
-// Header mark follows the launcher icon.
-let markIcon = phone.get('appIcon');
-phone.onChange(() => {
-    const now = phone.get('appIcon');
-    if (markIcon !== undefined && now !== markIcon) refreshBrandMark();
-    markIcon = now;
-});
-
-// Easing token of the stylesheet.
-const ease = () => getComputedStyle(document.documentElement).getPropertyValue('--ease').trim() || 'ease';
-
-/** @type {Element | null} */
-let brand = null;
-/** @type {Element | null} */
-let tools = null;
-// Brand, tools rebuilt; tab strip persistent.
-export const renderTop = () => {
-    const shown = route.name === 'watch' ? origin : route.name;
-    const nextBrand = h('a', { class: 'brand', href: '#/home', 'aria-label': t('brand_home') }, brandMark(), h('span', {}, appName()));
-    const nextTools = h('div', { class: 'tools' },
-        h('button', { type: 'button', class: 'chip', data: { f: '', key: 'source' }, onclick: (e) => chooseService(e.currentTarget) },
-            h('span', {}, store.serviceName(store.service)), icon('expand_more')),
-        deepFlow.active ? h('a', { class: 'dfbadge', href: '#/settings', title: deepFlow.status(), 'aria-label': t('deep_flow_badge_label'), data: { f: '', key: 'deepflow' } },
-            deepFlow.icon(), h('span', {}, t('deep_flow_badge'))) : null,
-        inbox.button(shown === 'notifications'),
-        profiles.button(),
-        h('a', { class: 'rbtn' + (shown === 'search' ? ' on' : ''), href: '#/search', 'aria-label': t('search'), data: { f: '', key: 'search' } }, icon('search')));
-    if (brand && tools) {
-        brand.replaceWith(nextBrand);
-        tools.replaceWith(nextTools);
-    } else {
-        $('#top').replaceChildren(nextBrand, tabs, nextTools);
-    }
-    brand = nextBrand;
-    tools = nextTools;
-    light(shown);
 };
 
 // ---- Screen switching ----
@@ -199,7 +148,6 @@ const swap = () => {
     if (menu.isOpen()) menu.close();
     screenSelect = null;
     Object.assign(route, { name, params, key });
-    if (name !== 'watch') origin = name;
     document.body.dataset.route = name;
     if (player) player.dock(name === 'watch' ? 'full' : 'mini');
     renderTop();
@@ -216,30 +164,13 @@ const swap = () => {
     return build(root);
 };
 
+// Easing token of the stylesheet.
+const ease = () => getComputedStyle(document.documentElement).getPropertyValue('--ease').trim() || 'ease';
+
 // Slide direction: tab order, sub-pages after their tab, others last.
 const rank = (name) => {
     const i = TABS.findIndex((tab) => tab.match.includes(name));
     return i < 0 ? TABS.length : i + (TABS[i].name === name ? 0 : 0.5);
-};
-
-// Morph source: clicked thumbnail.
-/** @type {any} */
-let picked = null;
-// Clicked card's loaded image as stage placeholder.
-/** @type {{ url: string, src: string } | null} */
-let hint = null;
-addEventListener('click', (event) => {
-    const card = /** @type {any} */ (/** @type {Element} */ (event.target).closest?.('.card, .row-item'));
-    picked = card?.querySelector('.thumb') || null;
-    const img = picked?.querySelector('img');
-    hint = card?.item?.url && img ? { url: card.item.url, src: img.currentSrc || img.getAttribute('src') || '' } : null;
-}, true);
-
-// Stage placeholder: clicked card's image, else default YouTube thumbnail.
-export const posterFor = (/** @type {string} */ url) => {
-    if (hint?.url === url && hint.src) return hint.src;
-    const id = /youtube\.com|youtu\.be/.test(url) ? new URL(url, location.href).searchParams.get('v') : '';
-    return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : '';
 };
 
 // Tab step: clicked pill versus lit pill, slide direction.
@@ -265,8 +196,8 @@ const show = () => {
     const step = rank(name) - rank(route.name);
     document.documentElement.dataset.slide = step > 0 ? 'next' : step < 0 ? 'prev' : '';
     // Visible player: own morph instead.
-    const from = name === 'watch' && picked?.isConnected && $('.stage')?.hidden !== false ? picked : null;
-    picked = null;
+    const thumb = takeThumb();
+    const from = name === 'watch' && thumb?.isConnected && $('.stage')?.hidden !== false ? thumb : null;
     if (!from) {
         const result = swap();
         const dir = Math.sign(step);

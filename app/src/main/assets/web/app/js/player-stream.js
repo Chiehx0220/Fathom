@@ -55,7 +55,7 @@ const snapshot = () => {
     };
 };
 
-P.stream = {
+export const part = {
     HLS_SETTINGS,
     plan,
     snapshot,
@@ -66,5 +66,6 @@ P.stream = {
         try { store.selectVideoRendition(chosenQuality); } catch {}
     },
 };
+P.stream = part;
 
 P.on('release', () => { chosenQuality = 'auto'; });

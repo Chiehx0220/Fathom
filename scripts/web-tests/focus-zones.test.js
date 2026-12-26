@@ -63,9 +63,15 @@ test('a single column moves down through the same regions', async () => {
 test('a stop with its own keys takes them before movement', async () => {
   const { press, player, channel } = await screen();
   const seen = [];
-  player.command = (name) => { if (name !== 'ok') return false; seen.push(name); return true; };
+  player.keyCommand = (name) => { if (name !== 'ok') return false; seen.push(name); return true; };
   assert.strictEqual(press('ok'), player);
   assert.deepStrictEqual(seen, ['ok']);
+  assert.strictEqual(press('down'), channel);
+});
+
+test('a native string `command` property on a stop leaves movement working', async () => {
+  const { press, player, channel } = await screen();
+  player.command = '';
   assert.strictEqual(press('down'), channel);
 });
 

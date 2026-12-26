@@ -201,4 +201,5 @@ const media = async (way) => {
 
 P.on('video', ({ info }) => publishMediaSession(info));
 
-P.build = { build, teardown, publishMediaSession, media, paintStage };
+export const part = { build, teardown, publishMediaSession, media, paintStage };
+P.build = part;

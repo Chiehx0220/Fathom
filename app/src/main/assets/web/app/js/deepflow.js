@@ -1,5 +1,5 @@
 // Deep Flow view of the phone settings; phone owns state/timer.
-import { renderTop } from './router.js';
+import { renderTop } from './topbar.js';
 import { phone } from './phone.js';
 import { t, on } from './util.js';
 const SVG = 'http://www.w3.org/2000/svg';

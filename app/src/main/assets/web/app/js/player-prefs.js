@@ -9,7 +9,7 @@ const store = (changes) => local.set(KEY, JSON.stringify({ ...load(), ...changes
 // On-screen video rate, kept across player rebuilds.
 let current = { url: '', rate: 1 };
 
-P.prefs = {
+export const part = {
     save(media) {
         current.rate = media.playbackRate;
         store({ volume: media.volume, muted: media.muted, rate: media.playbackRate });
@@ -23,3 +23,4 @@ P.prefs = {
         current = { url: info.url, rate: media.playbackRate };
     },
 };
+P.prefs = part;

@@ -1,5 +1,5 @@
 // Shorts: comments panel (side; bottom sheet at phone width).
-import { comments as watchComments } from './watch.js';
+import { comments as watchComments } from './watch-comments.js';
 import { button } from './ui.js';
 import { t, h } from './util.js';
 

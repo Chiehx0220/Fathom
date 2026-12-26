@@ -13,7 +13,28 @@ let hudTimer = 0;
 /** @type {Record<string, Function[]>} */
 const hooks = { release: [], video: [], player: [] };
 
+/**
+ * Parts, assigned by their modules at load.
+ * @typedef {object} PlayerParts
+ * @property {typeof import('./player-build.js').part} build
+ * @property {typeof import('./player-controls.js').part} controls
+ * @property {typeof import('./player-danmaku.js').part} danmaku
+ * @property {typeof import('./player-dock.js').part} dock
+ * @property {typeof import('./player-menu.js').part} menu
+ * @property {typeof import('./player-pip.js').part} pip
+ * @property {typeof import('./player-prefs.js').part} prefs
+ * @property {typeof import('./player-progress.js').part} progress
+ * @property {typeof import('./player-segments.js').part} segments
+ * @property {typeof import('./player-stream.js').part} stream
+ * @property {typeof import('./player-upnext.js').part} upNext
+ */
+/** @typedef {{ host: any, skin: any, media: any, chapterUrl?: string }} PlayerTree */
+/** @typedef {{ service: number, url: string, info: Json, chapters: any[], segments: any[], chapterTrack: boolean, audioOnly: boolean }} PlayerSession */
+
+const parts = /** @type {PlayerParts} */ ({});
+
 export const P = {
+    ...parts,
     // Hook registration, in order.
     on: (/** @type {'release' | 'video' | 'player'} */ kind, /** @type {Function} */ fn) => { hooks[kind].push(fn); },
     run: (/** @type {'release' | 'video' | 'player'} */ kind, /** @type {any[]} */ ...args) => hooks[kind].forEach((fn) => fn(...args)),
@@ -26,11 +47,10 @@ export const P = {
     // Watch-page like/dislike handle { toggle, state } while mounted.
     /** @type {any} */
     rating: null,
-    // { host, skin, media, chapterUrl }; host.store: fullscreen, renditions, tracks
-    /** @type {any} */
+    // host.store: fullscreen, renditions, tracks
+    /** @type {PlayerTree | null} */
     tree: null,
-    // { service, url, info, chapters, segments, chapterTrack }
-    /** @type {any} */
+    /** @type {PlayerSession | null} */
     current: null,
     // Requested video: stage thumbnail until first frame.
     /** @type {any} */

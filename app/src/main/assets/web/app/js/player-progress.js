@@ -68,6 +68,7 @@ const resume = (owner, media, info) => {
     }).catch(() => {});
 };
 
-P.progress = { report, start, finish, resume };
+export const part = { report, start, finish, resume };
+P.progress = part;
 P.on('release', () => { finish(); lastReported = -1; viewing = false; });
 P.on('player', (owner, media) => resume(owner, media, owner.info));
