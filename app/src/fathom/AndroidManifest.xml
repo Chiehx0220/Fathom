@@ -8,7 +8,9 @@
 
     <application>
 
-        <activity android:name="io.github.aedev.flow.MainActivity">
+        <activity
+            android:name="io.github.aedev.flow.MainActivity"
+            android:exported="true">
             <!-- Bilibili videos and uploader pages, and b23.tv short links. No autoVerify: the domains are not ours. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

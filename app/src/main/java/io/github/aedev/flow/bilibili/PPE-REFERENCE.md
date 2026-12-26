@@ -4,6 +4,7 @@ This package ports the Bilibili service of PipePipeExtractor (PPE, GPL-3.0). Flo
 neither PPE nor NewPipeExtractor; the port is kept in step by hand. The copy it was
 ported from is Chiehx0220/PipePipeExtractor at commit `aef9726d5b1172213066f60bc338eb4278651d61`.
 Upstream (InfinityLoop1308/PipePipeExtractor) has been ported up to `60fbf00e` (2026-12-03, v5.6.2), live rooms included.
+Reviewed up to `3f0e7424` (2026-12-21, v5.7.1): nothing to port; its Bilibili changes are exception reclassification, a checked video response code (`-404`, region message) and the SponsorBlock removal.
 
 When Bilibili changes its risk control, diff the PPE files on the right against the files on the
 left, re-port only what changed, and update the commit above. PPE paths are under
@@ -28,6 +29,7 @@ left, re-port only what changed, and update the commit above. PPE paths are unde
 - Subtitles, login.
 - Comment sort order (PPE 9e1219c0).
 - A video's collection in its details (PPE c0096e91), and super chat author, avatar and pinned time (PPE 9fcdaa6a, c1b68a3b); no screen shows them.
+- Region message on the view response (PPE `BillibiliStreamExtractor.checkVideoResponse`): `videoInfo` reports it as not available; the playurl request already reports a region block.
 - PPE-only fixes with no counterpart here: `68a7a6bc` (shared audio array mutated on a repeat extraction).
 - Chapters (`BilibiliApi.chapters`) read the web player's own endpoint, and the popular list
   (`BilibiliApi.popular`) is Bilibili's public `web-interface/popular`; neither is in PPE.
