@@ -10,6 +10,7 @@ import './ailist.js';
 import './rating.js';
 import './ghost.js';
 import './ui.js';
+import './handover.js';
 import './offline.js';
 import './queue.js';
 import './phone.js';

@@ -9,6 +9,8 @@ import { inbox } from './inbox.js';
 import { menu } from './menu.js';
 import { focus } from './focus.js';
 import { loading, failure } from './ui.js';
+import { away } from './offline.js';
+import { snapshot } from './handover.js';
 import { services, store } from './store.js';
 import { phone } from './phone.js';
 import { NAV_MS, TABS, tabs, light } from './tabbar.js';
@@ -122,7 +124,8 @@ const dropKept = (key) => {
 const leaveCurrent = () => {
     const { screen, params, key, life, done } = current;
     const ttl = screen.keepFor ? screen.keepFor(params) : 0;
-    if (!fresh && done && ttl > 0) {
+    // Unreachable failure: not kept.
+    if (!fresh && done && ttl > 0 && !away.shown) {
         kept.set(key, { life, ttl, nodes: [...$('#screen').childNodes], at: Date.now() });
         pause(life);
         if (kept.size > KEPT_MAX) dropKept(kept.keys().next().value);
@@ -170,6 +173,11 @@ const sameScreen = (name) => name === route.name && name !== 'watch';
 // `calmReturn` screens: fresh data on return, no entrance replay.
 const visited = new Set();
 
+// Outgoing page of the running route change (early-failure hand-over).
+/** @type {(ReturnType<typeof snapshot> & { at: number }) | null} */
+let left = null;
+const outgoing = () => (left && performance.now() - left.at < NAV_MS ? left : snapshot($('#screen')));
+
 const swap = () => {
     const forced = fresh;
     const { name, params } = parse();
@@ -180,11 +188,13 @@ const swap = () => {
     $('#screen').dataset.dir = calm && tabStep ? (tabStep > 0 ? 'next' : 'prev') : '';
     tabStep = 0;
     const key = name + '?' + Object.keys(params).sort().map((k) => k + '=' + params[k]).join('&');
+    left = current && !away.shown ? { ...snapshot($('#screen')), at: performance.now() } : null;
     if (current) {
         focus.remember();
         scrolls.set(route.key, scrollY);
         leaveCurrent();
     }
+    away.clear();
     fresh = false;
     if (menu.isOpen()) menu.close();
     screenSelect = null;
@@ -322,5 +332,6 @@ export const back = () => {
 export const start = () => {
     if (!location.hash) history.replaceState(null, '', '#/home');
     addEventListener('hashchange', show);
+    away.bind({ retry: () => { forgetScreens(); reload(); }, focus: (button) => focus.select(button), outgoing });
     show();
 };

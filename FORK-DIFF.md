@@ -25,8 +25,9 @@ in it). **New files** never conflict; they are ours alone.
 5. `node scripts/fork-diff.js --check` compares the size of that surface with `scripts/fork-diff-budget.json`
    and fails when it grew; `--update-budget` lowers the budget after a cleanup. `--check-doc` fails when this
    file is out of date.
-6. After a merge, compare each row of "Hand-written copies of upstream behavior" below with its upstream
-   symbol: compilation does not catch drift there.
+6. Compilation does not catch drift in "Hand-written copies of upstream behavior" below.
+   `node scripts/check-mirrors.js` fails when a mirrored upstream file changed; compare the copy, then
+   run it with `--reviewed`.
 
 ## Hand-written copies of upstream behavior
 
@@ -35,12 +36,20 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 | Fork code | Mirrors | Note |
 |---|---|---|
+| app/src/main/assets/web/app/js/shorts-controls.js | `SHORTS_FAST_FORWARD_SPEED` | hold speed |
 | app/src/main/assets/web/app/js/shorts-signals.js | `ShortsReelEffects, ShortsPagerEffects` | shown, progress, watched, dwell, abandon, timed advance |
+| localserver/PhoneRules.kt | `SubscriptionsScreen` | merged videos/Shorts list, live-first. |
+| localserver/PhoneRules.kt | `SubscriptionFeedRepository` | groups-disabled switch. |
+| localserver/PhoneRules.kt | `VideoCardState` | DeArrow thumbnail mode, random-frame fallback. |
+| localserver/PhoneRules.kt | `SponsorBlockHandler` | start-off, segments display-only. |
+| localserver/PhoneRules.kt | `PlaybackPreparer` | speed-decision inputs. |
+| localserver/PhoneRules.kt | `LibraryViewModel` | Library sort order. |
+| localserver/WatchSessions.kt | `WatchSessionTracker` | interruption criteria. |
 | ui/screens/settings/about/FathomNoticesDialog.kt | `NoticesDialog` | upstream notices, then the Fathom notices (web page font, icons, player). |
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **106** (878 changed lines). New files: **379**.
+- Modified upstream files: **106** (878 changed lines). New files: **380**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
@@ -120,7 +129,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Local server (fork-only feature)
 
-- Modified upstream files: **0** (0 changed lines). New files: **188**.
+- Modified upstream files: **0** (0 changed lines). New files: **190**.
 
 ## Build
 

@@ -19,6 +19,10 @@ html[data-slide="prev"] { --dir: -1; }
 /* Tab step: sideways; else lift. */
 @keyframes page-in { from { opacity: 0; translate: calc(var(--dir, 0) * 72px) calc((1 - max(var(--dir, 0), -1 * var(--dir, 0))) * 16px); } }
 
+/* State-screen hand-over: outgoing copy (`handover.js`). */
+.handover { position: fixed; z-index: 1; pointer-events: none; }
+.handover * { animation: none !important; transition: none !important; }
+
 /* Entrance: fade only; screen slide is the sole route motion. */
 :is(.card, .row-item):not(.ghost) { animation: fade-in var(--t-mid) var(--ease) backwards; }
 

@@ -30,13 +30,9 @@ const suggestions = (history, onChange) => {
     }));
 };
 
-// Unreachable notice: screen not kept.
-let away = false;
-
 register('search', {
-    keepFor: () => (away ? 0 : KEEP_MS),
+    keepFor: () => KEEP_MS,
     async render(root, params, scope) {
-        away = false;
         const q = (params.q || '').trim();
         const service = store.service;
         const field = searchField(q);
@@ -47,8 +43,8 @@ register('search', {
                 history = await api.searchHistory();
             } catch (error) {
                 if (!scope.live()) return;
-                // Unreachable: field plus notice, no false empty history.
-                if (error.unreachable) { away = true; root.replaceChildren(field, failure(error, reload)); return; }
+                // No false empty history.
+                if (error.unreachable) { root.replaceChildren(field, failure(error, reload)); return; }
             }
             if (!scope.live()) return;
             root.replaceChildren(...[field, suggestions(history, () => {}), history.length ? null : empty('search', t('search_service', { name: store.serviceName(service) }), t('search_empty_hint'))].filter(Boolean));

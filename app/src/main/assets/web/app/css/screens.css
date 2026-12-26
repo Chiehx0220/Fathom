@@ -77,6 +77,7 @@ body[data-input="keys"] .suggest-item.sel { background: var(--s2); box-shadow: 0
 .newbar .btn { pointer-events: auto; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); }
 
 /* Illustrated state screen (refusal, offline): split; narrow: stacked. */
+#screen[hidden] { display: none; }
 .notice { display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 28px; max-width: 1020px; margin: 0 auto; padding: 7vh var(--pad-x) 0; }
 .notice-art { width: 100%; height: auto; }
 .notice-info { display: flex; flex-direction: column; align-items: flex-start; }

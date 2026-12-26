@@ -1,18 +1,16 @@
-// Unreachable phone: screen substitute, manual recheck.
+// Phone-unreachable state: `away` page-level singleton, `offline` view.
 import { api } from './api.js';
+import { handOver, snapshot } from './handover.js';
 import { button, notice, art as artImage } from './ui.js';
-import { t, h, localCopy } from './util.js';
+import { t, h, localCopy, $ } from './util.js';
 // Minimum busy display.
 const MIN_BUSY_MS = 600;
 /** @type {Intl.DateTimeFormatOptions} */
 const CLOCK = { hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit' };
-// Art local copy; deferred: ui.js import cycle.
-let lighthouse;
-const art = () => (lighthouse ??= artImage('/lighthouse.svg', 696, 588));
-queueMicrotask(() => {
-    const image = art();
-    localCopy(image.src).then((url) => { image.src = url; }, () => {});
-});
+// Blob-cached art; one element per view (DOM nodes are single-parent).
+let artSrc = '/lighthouse.svg';
+localCopy(artSrc).then((url) => { artSrc = url; }, () => {});
+const art = () => artImage(artSrc, 696, 588);
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 const status = () => {
@@ -40,4 +38,36 @@ export const offline = (retry) => {
         h('p', {}, t('offline_body')),
         h('ol', { class: 'notice-steps' }, steps.map((text) => h('li', {}, text))),
         h('div', { class: 'notice-acts' }, button(t('try_again'), 'refresh', check, 'primary', 'offline-retry'))));
+};
+
+// Page-level singleton; screens report only.
+/** @type {HTMLElement | null} */
+let shown = null;
+/** @type {{ retry: () => void, focus: (button: Element | null) => void, outgoing: () => ReturnType<typeof snapshot> }} */
+let wire;
+export const away = {
+    get shown() { return !!shown; },
+    // Router-injected redraw, focus, outgoing page (no import cycle).
+    bind(hooks) { wire = hooks; },
+    show() {
+        if (shown) return;
+        const before = wire.outgoing();
+        const page = h('div', { id: 'away' }, offline(() => {
+            const notice = snapshot(page);
+            away.clear();
+            wire.retry();
+            handOver(notice, $('#screen'));
+        }));
+        shown = page;
+        $('#screen').hidden = true;
+        $('#screen').after(page);
+        wire.focus(page.querySelector('[data-key="offline-retry"]'));
+        handOver(before, page);
+    },
+    clear() {
+        if (!shown) return;
+        shown.remove();
+        shown = null;
+        $('#screen').hidden = false;
+    },
 };

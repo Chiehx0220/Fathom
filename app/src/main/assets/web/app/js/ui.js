@@ -1,7 +1,7 @@
 // Screen builders: cards, rows, shelves, buttons; item on `el.item`.
 import { ghost, pending } from './ghost.js';
 import { aiList } from './ailist.js';
-import { offline } from './offline.js';
+import { away } from './offline.js';
 import { dearrow } from './dearrow.js';
 import { store } from './store.js';
 import { loader } from './loader.js';
@@ -209,8 +209,12 @@ export const empty = (art, title, text) => h('div', { class: 'empty' }, h('img',
 export const art = (src, width, height) => h('img', { class: 'notice-art', src, alt: '', width, height });
 export const notice = (art, info) => h('div', { class: 'notice' }, art, info);
 
+// In-slot load failure; unreachable: page-level state.
 export const failure = (error, retry) => {
-    if (error.unreachable) return offline(retry);
+    if (error.unreachable) {
+        away.show();
+        return document.createDocumentFragment();
+    }
     return h('div', { class: 'empty' }, icon('cloud_off'), h('h2', {}, t('load_failed_title')),
         h('p', {}, error.message || ''),
         retry ? button(t('try_again'), 'refresh', retry, 'primary') : null);
