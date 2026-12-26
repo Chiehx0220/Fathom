@@ -11,6 +11,7 @@
   <a href="https://github.com/Chiehx0220/Fathom/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="Assets/badges/pill/get-github-dark.svg"><img alt="Get it on GitHub" src="Assets/badges/pill/get-github-light.svg" height="60"></picture></a>
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.chiehx0220.fathom%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FChiehx0220%2FFathom%22%2C%22author%22%3A%22Chiehx0220%22%2C%22name%22%3A%22Fathom%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%7D%22%7D"><picture><source media="(prefers-color-scheme: dark)" srcset="Assets/badges/pill/get-obtainium-dark.svg"><img alt="Get it on Obtainium" src="Assets/badges/pill/get-obtainium-light.svg" height="60"></picture></a>
   <a href="https://github.com/Chiehx0220/Fathom/releases/tag/nightly"><picture><source media="(prefers-color-scheme: dark)" srcset="Assets/badges/pill/get-nightly-dark.svg"><img alt="Try the Nightly build" src="Assets/badges/pill/get-nightly-light.svg" height="60"></picture></a>
+  <a href="https://hosted.weblate.org/projects/fathom-android/"><picture><source media="(prefers-color-scheme: dark)" srcset="Assets/badges/pill/get-weblate-dark.svg"><img alt="Translate on Weblate" src="Assets/badges/pill/get-weblate-light.svg" height="60"></picture></a>
 </p>
 
 <p align="center">
@@ -140,7 +141,7 @@ All recommendations are produced by **FlowNeuro**, the on-device engine develope
 - Detects waning interest in a topic and introduces new material
 - Displays everything it has learned, which can be edited, exported or erased
 
-**Additions in Fathom:** Bilibili viewing contributes to the same profile as YouTube viewing, and a filter for Chinese filler words (such as 我们, 这个 and 大家) prevents them from appearing as topics. The engine itself is Flow's.
+**Additions in Fathom:** Bilibili viewing contributes to the same profile as YouTube viewing. The engine itself is Flow's.
 
 ## 🔁 Data migration
 
@@ -173,6 +174,14 @@ A nightly build is produced automatically whenever a change affecting the app re
   <a href="https://github.com/Chiehx0220/Fathom/releases/tag/nightly"><picture><source media="(prefers-color-scheme: dark)" srcset="Assets/badges/pill/get-nightly-dark.svg"><img alt="Try the Nightly build" src="Assets/badges/pill/get-nightly-light.svg" height="60"></picture></a>
 </p>
 
+## 🌍 Translations
+
+Strings written for Fathom, in the app and in the web page, are translated on Weblate. Strings inherited from Flow are translated in [Flow's Weblate project](https://hosted.weblate.org/engage/flow/).
+
+<p>
+  <a href="https://hosted.weblate.org/engage/fathom-android/"><picture><source media="(prefers-color-scheme: dark)" srcset="Assets/badges/pill/get-weblate-dark.svg"><img alt="Translate on Weblate" src="Assets/badges/pill/get-weblate-light.svg" height="60"></picture></a>
+</p>
+
 ## 🛠 Build
 
 ```bash
@@ -201,7 +210,7 @@ Paths are under `app/src/main/java/io/github/aedev/flow/`.
 
 New code is placed in new files, and upstream files receive only the calls into it. This keeps merges from upstream small, and a CI budget fails the build if the modified portion of upstream grows. [FORK-DIFF.md](FORK-DIFF.md) lists every upstream file touched (`node scripts/fork-diff.js`), and `bilibili/PPE-REFERENCE.md` records which PipePipeExtractor revision the client was ported from.
 
-All other features of Flow, including SponsorBlock, DeArrow, music, Shorts, downloads and themes, are retained. See [upstream](https://github.com/A-EDev/Flow#features).
+All other features of Flow, including SponsorBlock, DeArrow, music, Shorts, downloads and themes, are retained. See [upstream](https://github.com/Flow-Tube/Flow#features).
 
 </details>
 
@@ -211,11 +220,11 @@ Fathom has been developed with AI assistance from the outset: Claude Code (Anthr
 
 Direction and quality remain my responsibility. I define the goals and make the design decisions, I review each change, and I decide what is merged and released. No commit, push or release is made without my instruction.
 
-Quality is safeguarded as follows: unit tests run on every push, and CodeQL runs on changes to code or build configuration as well as weekly; replay baselines pin Bilibili and web server behavior across refactors; a CI budget limits how much of upstream Flow's code Fathom changes (see [FORK-DIFF.md](FORK-DIFF.md)); and every user-visible change is tested on a physical phone before release.
+Quality is safeguarded as follows: unit tests, web page tests (types, lint, DOM) and string checks run on every push, and `node scripts/check.js` runs the same checks locally; CodeQL runs on changes to code or build configuration as well as weekly; replay baselines pin Bilibili and web server behavior across refactors; a CI budget limits how much of upstream Flow's code Fathom changes (see [FORK-DIFF.md](FORK-DIFF.md)); a database schema test keeps Fathom's schema a superset of Flow's; a release guard inspects the shrunk APK; and every user-visible change is tested on a physical phone before release.
 
 ## 🙏 Credits
 
-[Flow](https://github.com/A-EDev/Flow) and FlowNeuro by A-EDev · [PipePipeExtractor](https://github.com/InfinityLoop1308/PipePipeExtractor) by InfinityLoop1308 (the Bilibili client is based on it) · [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) · [localtube](https://github.com/diekaiju/localtube) by diekaiju · [Video.js](https://videojs.org) and [hls.js](https://github.com/video-dev/hls.js)
+[Flow](https://github.com/Flow-Tube/Flow) and FlowNeuro by A-EDev · [PipePipeExtractor](https://github.com/InfinityLoop1308/PipePipeExtractor) by InfinityLoop1308 (the Bilibili client is based on it) · [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) · [localtube](https://github.com/diekaiju/localtube) by diekaiju · [Video.js](https://videojs.org) and [hls.js](https://github.com/video-dev/hls.js)
 
 ## 📄 License
 

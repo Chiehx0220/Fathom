@@ -11,6 +11,7 @@
   <a href="https://github.com/Chiehx0220/Fathom/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="Assets/badges/pill/get-github-dark.svg"><img alt="Get it on GitHub" src="Assets/badges/pill/get-github-light.svg" height="60"></picture></a>
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.chiehx0220.fathom%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FChiehx0220%2FFathom%22%2C%22author%22%3A%22Chiehx0220%22%2C%22name%22%3A%22Fathom%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%7D%22%7D"><picture><source media="(prefers-color-scheme: dark)" srcset="Assets/badges/pill/get-obtainium-dark.svg"><img alt="Get it on Obtainium" src="Assets/badges/pill/get-obtainium-light.svg" height="60"></picture></a>
   <a href="https://github.com/Chiehx0220/Fathom/releases/tag/nightly"><picture><source media="(prefers-color-scheme: dark)" srcset="Assets/badges/pill/get-nightly-dark.svg"><img alt="Try the Nightly build" src="Assets/badges/pill/get-nightly-light.svg" height="60"></picture></a>
+  <a href="https://hosted.weblate.org/projects/fathom-android/"><picture><source media="(prefers-color-scheme: dark)" srcset="Assets/badges/pill/get-weblate-dark.svg"><img alt="Translate on Weblate" src="Assets/badges/pill/get-weblate-light.svg" height="60"></picture></a>
 </p>
 
 <p align="center">
@@ -140,7 +141,7 @@
 - 發現你對某個主題看膩了，就改推其他內容
 - 它記了你哪些資料，你全都看得到，也能自行編輯、匯出或一鍵清除
 
-**Fathom 新增的部分：** 在 Bilibili 看的內容會和 YouTube 一起計入同一份個人檔案，另外加了一份中文常用詞過濾表（我們、這個、大家等），避免這些詞被當成主題。推薦引擎本身是 Flow 的。
+**Fathom 新增的部分：** 在 Bilibili 看的內容會和 YouTube 一起計入同一份個人檔案。推薦引擎本身是 Flow 的。
 
 ## 🔁 搬移你的資料
 
@@ -173,6 +174,14 @@ apksigner verify --print-certs fathom.apk
   <a href="https://github.com/Chiehx0220/Fathom/releases/tag/nightly"><picture><source media="(prefers-color-scheme: dark)" srcset="Assets/badges/pill/get-nightly-dark.svg"><img alt="Try the Nightly build" src="Assets/badges/pill/get-nightly-light.svg" height="60"></picture></a>
 </p>
 
+## 🌍 翻譯
+
+Fathom 自己的字串（App 與網頁介面）在 Weblate 上翻譯；Flow 原有的字串則在 [Flow 的 Weblate 專案](https://hosted.weblate.org/engage/flow/)翻譯。
+
+<p>
+  <a href="https://hosted.weblate.org/engage/fathom-android/"><picture><source media="(prefers-color-scheme: dark)" srcset="Assets/badges/pill/get-weblate-dark.svg"><img alt="Translate on Weblate" src="Assets/badges/pill/get-weblate-light.svg" height="60"></picture></a>
+</p>
+
 ## 🛠 建置
 
 ```bash
@@ -201,7 +210,7 @@ cd Fathom
 
 原則：新程式碼一律放在新檔案，上游檔案只加一行呼叫，同步上游時衝突就少很多；上游檔案的改動超出預算時，CI 會讓建置失敗。[FORK-DIFF.md](FORK-DIFF.md) 列出所有改動過的上游檔案（由 `node scripts/fork-diff.js` 產生）；`bilibili/PPE-REFERENCE.md` 記錄用戶端是從 PipePipeExtractor 的哪個版本移植而來。
 
-Flow 原有的功能（SponsorBlock、DeArrow、音樂、Shorts、下載、主題）全部保留，詳見[上游說明](https://github.com/A-EDev/Flow#features)。
+Flow 原有的功能（SponsorBlock、DeArrow、音樂、Shorts、下載、主題）全部保留，詳見[上游說明](https://github.com/Flow-Tube/Flow#features)。
 
 </details>
 
@@ -211,11 +220,11 @@ Flow 原有的功能（SponsorBlock、DeArrow、音樂、Shorts、下載、主�
 
 專案方向與品質由我負責：開發目標和設計決策由我決定，每項變更由我審查，合併與發布也由我決定。沒有我的指示，不會進行任何提交、推送或發布。
 
-品質把關方面：每次推送都會跑單元測試，CodeQL 檢查則在程式碼或建置設定變更時及每週執行；重構前後用重播基準測試確認 Bilibili 與網頁伺服器的行為不變；並用 CI 預算限制 Fathom 對上游 Flow 程式碼的改動幅度（詳見 [FORK-DIFF.md](FORK-DIFF.md)）；使用者看得到的變更，發布前都會在實體手機上測過。
+品質把關方面：每次推送都會跑單元測試、網頁測試（型別、lint、DOM）與字串檢查，也能用 `node scripts/check.js` 在本機跑同一組檢查；CodeQL 檢查則在程式碼或建置設定變更時及每週執行；重構前後用重播基準測試確認 Bilibili 與網頁伺服器的行為不變；用 CI 預算限制 Fathom 對上游 Flow 程式碼的改動幅度（詳見 [FORK-DIFF.md](FORK-DIFF.md)）；用資料庫結構測試確保 Fathom 的結構涵蓋上游的結構；發布前由守衛檢查縮減後的 APK；使用者看得到的變更，發布前都會在實體手機上測過。
 
 ## 🙏 致謝
 
-[Flow](https://github.com/A-EDev/Flow) 與 FlowNeuro，A-EDev · [PipePipeExtractor](https://github.com/InfinityLoop1308/PipePipeExtractor)，InfinityLoop1308（Bilibili 用戶端以它為基礎） · [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) · [localtube](https://github.com/diekaiju/localtube)，diekaiju · [Video.js](https://videojs.org) 與 [hls.js](https://github.com/video-dev/hls.js)
+[Flow](https://github.com/Flow-Tube/Flow) 與 FlowNeuro，A-EDev · [PipePipeExtractor](https://github.com/InfinityLoop1308/PipePipeExtractor)，InfinityLoop1308（Bilibili 用戶端以它為基礎） · [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) · [localtube](https://github.com/diekaiju/localtube)，diekaiju · [Video.js](https://videojs.org) 與 [hls.js](https://github.com/video-dev/hls.js)
 
 ## 📄 授權
 

@@ -5,7 +5,7 @@
 //   node scripts/make-badges.js --release v0.1.5 --downloads 1200   value override
 //
 // glyphs.json: Roboto Bold (Apache-2.0), Noto Sans TC Bold subset (OFL-1.1).
-// icons.json: Material Symbols Rounded (Apache-2.0), own crescent, Simple Icons GitHub/Obtainium (CC0); subsets.
+// icons.json: Material Symbols Rounded (Apache-2.0), own crescent, Simple Icons GitHub/Obtainium/Weblate (CC0); subsets.
 
 const fs = require('fs');
 const path = require('path');
@@ -134,6 +134,7 @@ const BADGES = [
   { kind: 'pill', file: 'get-github', spec: { small: 'Get it on', big: 'GitHub', icon: 'github' } },
   { kind: 'pill', file: 'get-obtainium', spec: { small: 'Get it on', big: 'Obtainium', icon: 'obtainium' } },
   { kind: 'pill', file: 'get-nightly', spec: { small: 'Try the', big: 'Nightly', icon: 'bedtime' } },
+  { kind: 'pill', file: 'get-weblate', spec: { small: 'Translate on', big: 'Weblate', icon: 'weblate' } },
   { kind: 'lang', file: 'english-current', spec: { label: 'English', current: true } },
   { kind: 'lang', file: 'english', spec: { label: 'English', current: false } },
   { kind: 'lang', file: 'chinese-current', spec: { label: '繁體中文', current: true } },
