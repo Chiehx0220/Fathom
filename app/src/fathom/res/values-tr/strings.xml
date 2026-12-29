@@ -14,7 +14,7 @@
     <string name="notification_channel_new_version_description">Fathom\'un yeni bir sürümü çıktığında bildirir</string>
     <string name="notif_type_updates_subtitle">Fathom\'un yeni sürümü geldiğinde bildirim al</string>
     <string name="notif_master_toggle_subtitle">Bildirim denetimleri ve uyarılar için Fathom\'un arka planda çalışmasına izin ver</string>
-    <string name="notif_background_restricted_subtitle">Android, Fathom kapalıyken denetimleri engeller. Arka plan etkinliğine izin vermek için dokun.</string>
+    <string name="notif_background_restricted_subtitle">Android, uygulama kapatıldığında Fathom\'un arka planda çalışmasını engeller. Arka plan etkinliğine izin verilebilen Android ayarlarını açmak için dokunun.</string>
     <string name="notif_check_interval_dialog_body">Fathom\'un, abone olduğun kanallardaki yeni videoları ne sıklıkla kontrol edeceğini seç.</string>
     <string name="settings_item_about_flow">Fathom Hakkında</string>
     <string name="settings_item_support_subtitle">Fathom\'un geliştirilmesine katkıda bulunun</string>

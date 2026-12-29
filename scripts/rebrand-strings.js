@@ -35,6 +35,8 @@ const EXTRA_KEYS = [
   'recap_insight_night_owl_body',
   'recap_insight_early_bird_body',
   'recap_insight_weekend_body',
+  'taste_all_interests_summary',
+  'taste_group_remove_body',
 ];
 
 // Intentional "Flow": engine, original author, original theme.

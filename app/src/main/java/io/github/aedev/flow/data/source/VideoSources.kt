@@ -8,6 +8,7 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.homeContentSourceFilter
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.isBilibiliServiceId
+import io.github.aedev.flow.data.repository.YouTubeRepository
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -50,7 +51,14 @@ class VideoSources(
 
     fun forVideo(video: Video): VideoSource? = forVideo(video.id, video.serviceId)
 
-    /** Non-YouTube related lane; null for YouTube ids. */
-    suspend fun relatedOrNull(videoId: String): List<Video>? =
-        if (serviceIdOfVideo(videoId).isBilibiliServiceId) forService(BILIBILI_SERVICE_ID)?.related(videoId).orEmpty() else null
+    /** Home related lane: own source for non-YouTube ids, else the feed candidates of [youtube]. */
+    suspend fun related(
+        videoId: String,
+        youtube: YouTubeRepository,
+    ): List<Video> =
+        if (serviceIdOfVideo(videoId).isBilibiliServiceId) {
+            forService(BILIBILI_SERVICE_ID)?.related(videoId).orEmpty()
+        } else {
+            youtube.getRelatedCandidates(videoId, forFeed = true)
+        }
 }

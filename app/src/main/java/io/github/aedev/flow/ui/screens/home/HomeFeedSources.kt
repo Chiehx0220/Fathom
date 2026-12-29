@@ -286,9 +286,7 @@ class HomeFeedSources
             relatedSemaphore.acquire()
             val request =
                 lateScope.async(currentCoroutineContext()[ContinuationInterceptor] ?: EmptyCoroutineContext) {
-                    withTimeoutOrNull(RELATED_LATE_LIMIT_MS) {
-                        sources.relatedOrNull(seedId) ?: repository.getRelatedCandidates(seedId, forFeed = true)
-                    }.orEmpty()
+                    withTimeoutOrNull(RELATED_LATE_LIMIT_MS) { sources.related(seedId, repository) }.orEmpty()
                 }
             var keptLate = false
             try {
