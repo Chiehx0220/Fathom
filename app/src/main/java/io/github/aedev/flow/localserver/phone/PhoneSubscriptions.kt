@@ -89,12 +89,8 @@ internal class PhoneSubscriptions(
     /** FlowNeuroEngine block list (excluded from ranking). */
     suspend fun isChannelBlocked(channelUrl: String?): Boolean {
         val channelId = channelUrlToId(channelUrl) ?: return false
-        phone.ensureFlowNeuroInitialized()
         return FlowNeuroEngine.getInstance(phone.appContext).getBlockedChannels().contains(channelId)
     }
 
-    suspend fun blockedChannelIds(): Set<String> {
-        phone.ensureFlowNeuroInitialized()
-        return FlowNeuroEngine.getInstance(phone.appContext).getBlockedChannels()
-    }
+    suspend fun blockedChannelIds(): Set<String> = FlowNeuroEngine.getInstance(phone.appContext).getBlockedChannels()
 }

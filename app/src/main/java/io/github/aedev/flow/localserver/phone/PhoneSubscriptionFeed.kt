@@ -46,7 +46,6 @@ private suspend fun PhoneData.visibleUploads(
     scope: Set<String>,
     allChip: Boolean,
 ): List<Video> {
-    ensureFlowNeuroInitialized()
     val preferences = graph.playerPreferences()
     val watched = graph.subscriptionWatchedVideos()
     val filters =

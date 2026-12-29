@@ -30,7 +30,6 @@ internal class PhoneFeedback(
             channelId.startsWith("UC") &&
                 attempt("Block") { feedback().blockChannel(buildFlowVideoFromParams("", ClientVideoMeta("", name, null, channelUrl))) }
         if (!native) {
-            phone.ensureFlowNeuroInitialized()
             FlowNeuroEngine.blockChannel(channelId)
         }
     }
@@ -38,7 +37,6 @@ internal class PhoneFeedback(
     suspend fun unblockChannel(channelUrl: String) {
         val channelId = channelUrlToId(channelUrl) ?: return
         if (!attempt("Unblock") { feedback().unblockChannel(channelId) }) {
-            phone.ensureFlowNeuroInitialized()
             FlowNeuroEngine.unblockChannel(channelId)
         }
     }

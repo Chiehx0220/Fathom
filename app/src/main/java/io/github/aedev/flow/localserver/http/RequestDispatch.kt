@@ -159,13 +159,17 @@ internal class RouteTable {
         specs += RouteSpec(path, json = false, access, handler)
     }
 
-    /** [handler] JSON result and failures. */
+    /** [handler] JSON result and failures. Closed to other sites unless [access] opens it. */
     inline fun <reified T> api(
         path: String,
-        access: Access = Access.ANY,
+        access: Access = Access.OWN_PAGE,
         crossinline handler: suspend RequestContext.(Query) -> T,
     ) {
-        specs += RouteSpec(path, json = true, access) { reply, params -> reply.sendJson(handler(params)) }
+        specs +=
+            RouteSpec(path, json = true, access) { reply, params ->
+                phone.ensureFlowNeuroInitialized()
+                reply.sendJson(handler(params))
+            }
     }
 }
 

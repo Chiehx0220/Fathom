@@ -143,7 +143,6 @@ internal suspend fun RequestContext.handleApiShorts(params: Query): ReelsDto {
     val context = phone.appContext
     val preferences = localServerEntryPoint(context).playerPreferences()
     if (!preferences.effectiveShortsNavigationEnabled.first()) return ReelsDto(false, false, 0, 1f, emptyList())
-    phone.ensureFlowNeuroInitialized()
     val mode = preferences.shortsPlaybackMode.first()
     val interval =
         if (mode == SHORTS_PLAYBACK_AUTO_INTERVAL) preferences.shortsAutoScrollSeconds.first().coerceIn(INTERVAL_SECONDS) else 0

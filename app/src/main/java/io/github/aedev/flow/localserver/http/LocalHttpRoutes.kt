@@ -80,7 +80,7 @@ import kotlinx.serialization.encodeToString
 /** Handler on [RequestContext] (headers: [RequestContext.headers]). */
 internal typealias Handler = suspend RequestContext.(reply: Reply, params: Query) -> Unit
 
-/** Routes: `api` JSON, `page` raw reply; state-changing routes [Access.OWN_PAGE]. */
+/** Routes: `api` JSON, own page only unless [Access.CROSS_ORIGIN] (media players); `page` raw reply, open unless [Access.OWN_PAGE]. */
 internal val LOCAL_ROUTES: List<RouteSpec> =
     with(RouteTable()) {
         page("/") { reply, _ -> handleAppShell(reply) }
@@ -100,62 +100,62 @@ internal val LOCAL_ROUTES: List<RouteSpec> =
 
         api("/danmaku", Access.CROSS_ORIGIN) { handleDanmaku(it) }
         api("/live_chat", Access.CROSS_ORIGIN) { handleLiveChat(it) }
-        api("/handoff", Access.OWN_PAGE) { handleHandoff(it) }
-        api("/send-link", Access.OWN_PAGE) { handleSendLink(it, remoteAddress) }
-        api("/play", Access.OWN_PAGE) { handleSendLink(it, remoteAddress) }
-        api("/release-lock", Access.OWN_PAGE) { handleReleaseLock(it) }
-        api("/history_action", Access.OWN_PAGE) { handleHistoryAction(it) }
-        api("/search-history", Access.OWN_PAGE) { handleSearchHistory(it) }
-        api("/subscribe", Access.OWN_PAGE) { handleSubscribeAction(it) }
-        api("/block_channel", Access.OWN_PAGE) { handleBlockChannelAction(it) }
-        api("/video_feedback", Access.OWN_PAGE) { handleVideoFeedbackAction(it) }
-        api("/bookmark_playlist", Access.OWN_PAGE) { handlePlaylistBookmarkAction(it) }
-        api("/watch_later_action", Access.OWN_PAGE) { handleWatchLaterAction(it) }
-        api("/playlist_action", Access.OWN_PAGE) { handlePlaylistAction(it) }
-        api("/rate_video", Access.OWN_PAGE) { handleRateVideoAction(it) }
+        api("/handoff") { handleHandoff(it) }
+        api("/send-link") { handleSendLink(it, remoteAddress) }
+        api("/play") { handleSendLink(it, remoteAddress) }
+        api("/release-lock") { handleReleaseLock(it) }
+        api("/history_action") { handleHistoryAction(it) }
+        api("/search-history") { handleSearchHistory(it) }
+        api("/subscribe") { handleSubscribeAction(it) }
+        api("/block_channel") { handleBlockChannelAction(it) }
+        api("/video_feedback") { handleVideoFeedbackAction(it) }
+        api("/bookmark_playlist") { handlePlaylistBookmarkAction(it) }
+        api("/watch_later_action") { handleWatchLaterAction(it) }
+        api("/playlist_action") { handlePlaylistAction(it) }
+        api("/rate_video") { handleRateVideoAction(it) }
 
         api("/api/v1/search") { handleApiSearch(it) }
         api("/api/v1/home") { handleApiHome(it) }
         api("/api/v1/channel") { handleApiChannel(it) }
         api("/api/v1/video") { handleApiVideo(it) }
-        api("/api/v1/session/reset", Access.OWN_PAGE) { handleApiSessionReset() }
+        api("/api/v1/session/reset") { handleApiSessionReset() }
         api("/api/v1/related") { handleApiRelated(it) }
         api("/api/v1/comments") { handleApiComments(it) }
-        api("/api/v1/watch_progress", Access.OWN_PAGE) { handleApiWatchProgress(it) }
-        api("/api/v1/download", Access.OWN_PAGE) { handleApiDownload(it) }
+        api("/api/v1/watch_progress") { handleApiWatchProgress(it) }
+        api("/api/v1/download") { handleApiDownload(it) }
         api("/api/v1/recommendations") { handleApiRecommendations(it) }
-        api("/api/v1/recommendations/apply", Access.OWN_PAGE) { handleApiRecommendationsApply(it) }
-        api("/api/v1/impressions", Access.OWN_PAGE) { handleApiImpressions(it) }
+        api("/api/v1/recommendations/apply") { handleApiRecommendationsApply(it) }
+        api("/api/v1/impressions") { handleApiImpressions(it) }
         api("/api/v1/cast/devices") { handleCastDevices(it) }
-        api("/api/v1/cast/start", Access.OWN_PAGE) { handleCastStart(it) }
-        api("/api/v1/cast/stop", Access.OWN_PAGE) { handleCastStop() }
+        api("/api/v1/cast/start") { handleCastStart(it) }
+        api("/api/v1/cast/stop") { handleCastStop() }
         api("/api/v1/history") { handleApiHistory() }
         api("/api/v1/resume") { handleApiResume(it) }
         api("/api/v1/continue") { handleApiContinue() }
         api("/api/v1/library") { handleApiLibrary() }
         api("/api/v1/downloads") { handleApiDownloads() }
         api("/api/v1/feed") { handleApiFeed(it) }
-        api("/api/v1/notifications", Access.OWN_PAGE) { handleApiNotifications(it) }
+        api("/api/v1/notifications") { handleApiNotifications(it) }
         api("/api/v1/groups") { handleApiGroups() }
         api("/api/v1/playlist") { handleApiPlaylist(it) }
         api("/api/v1/playlists") { handleApiPlaylists(it) }
         api("/api/v1/liked") { handleApiLiked() }
         api("/api/v1/mylist") { handleApiMyList(it) }
         api("/api/v1/state") { handleApiState(it) }
-        api("/api/v1/notes", Access.OWN_PAGE) { handleApiNotes(it) }
-        api("/api/v1/note", Access.OWN_PAGE) { handleApiNote(it) }
-        api("/api/v1/recap", Access.OWN_PAGE) { handleApiRecap(it) }
-        api("/api/v1/shorts", Access.OWN_PAGE) { handleApiShorts(it) }
+        api("/api/v1/notes") { handleApiNotes(it) }
+        api("/api/v1/note") { handleApiNote(it) }
+        api("/api/v1/recap") { handleApiRecap(it) }
+        api("/api/v1/shorts") { handleApiShorts(it) }
         api("/api/v1/shorts/play") { handleApiShortsPlay(it) }
-        api("/api/v1/shorts/event", Access.OWN_PAGE) { handleApiShortsEvent(it) }
+        api("/api/v1/shorts/event") { handleApiShortsEvent(it) }
         api("/api/v1/sponsor") { handleApiSponsor(it) }
-        api("/api/v1/sponsor/skipped", Access.OWN_PAGE) { handleApiSponsorSkipped(it) }
-        api("/api/v1/settings", Access.OWN_PAGE) { handleApiSettings(it) }
-        api("/api/v1/profiles", Access.OWN_PAGE) { handleApiProfiles(it) }
+        api("/api/v1/sponsor/skipped") { handleApiSponsorSkipped(it) }
+        api("/api/v1/settings") { handleApiSettings(it) }
+        api("/api/v1/profiles") { handleApiProfiles(it) }
         api("/api/v1/blocked") { handleApiBlocked() }
-        api("/api/v1/dearrow", Access.OWN_PAGE) { handleApiDeArrow(it) }
-        api("/api/v1/dislikes", Access.OWN_PAGE) { handleApiDislikes(it) }
-        api("/api/v1/ailist", Access.OWN_PAGE) { handleApiAiList(it) }
+        api("/api/v1/dearrow") { handleApiDeArrow(it) }
+        api("/api/v1/dislikes") { handleApiDislikes(it) }
+        api("/api/v1/ailist") { handleApiAiList(it) }
 
         page("/vendor/{file...}") { reply, _ -> handleVendorAsset(reply, requestPath) }
         page("/fonts/{file...}") { reply, _ -> handleAppFont(reply, requestPath) }

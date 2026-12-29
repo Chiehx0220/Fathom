@@ -3,6 +3,8 @@ package io.github.aedev.flow.localserver.phone
 import android.content.Context
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.localserver.localServerEntryPoint
+import io.github.aedev.flow.localserver.serverLog
+import kotlinx.coroutines.CancellationException
 
 @Volatile
 private var flowNeuroInitialized = false
@@ -36,9 +38,14 @@ internal class PhoneData(
 
     fun youTubeRepository() = graph.youTubeRepository()
 
+    /** API entry init; retried after failure. */
     suspend fun ensureFlowNeuroInitialized() {
         if (flowNeuroInitialized) return
-        FlowNeuroEngine.initialize(appContext)
-        flowNeuroInitialized = true
+        runCatching { FlowNeuroEngine.initialize(appContext) }
+            .onSuccess { flowNeuroInitialized = true }
+            .onFailure {
+                if (it is CancellationException) throw it
+                serverLog("FlowNeuro init failed: ${it.message}")
+            }
     }
 }

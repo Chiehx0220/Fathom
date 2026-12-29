@@ -325,7 +325,6 @@ internal class PhoneHomeBridge(
 ) {
     /** Host for [serviceId]: phone source when it covers the service, else isolated. */
     private suspend fun homeFor(serviceId: Int): LocalServerHome {
-        phone.ensureFlowNeuroInitialized()
         val onPhone =
             phone.graph
                 .playerPreferences()

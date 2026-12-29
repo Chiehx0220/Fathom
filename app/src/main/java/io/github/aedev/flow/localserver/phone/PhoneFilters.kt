@@ -9,15 +9,13 @@ import io.github.aedev.flow.localserver.localServerEntryPoint
 import io.github.aedev.flow.localserver.media.LocalServerMedia
 import io.github.aedev.flow.localserver.source.toFlowVideo
 
-// Per-surface list rules; playlist unfiltered; subscriptions: subscriptionFeed.
-
-/** Per-surface list rules. */
+/** Per-surface list rules; playlist unfiltered; subscriptions: subscriptionFeed. */
 internal class PhoneFilters(
     private val phone: PhoneData,
 ) {
     /** Shorts master switch, blocked channels, "Not interested". */
     suspend fun searchVisible(items: List<InfoItem>): List<InfoItem> {
-        val exclusions = feedExclusions()
+        val exclusions = currentFeedExclusions()
         val hideShorts = phone.settings.isOn(PhoneToggle.HIDE_SHORTS)
         return items.filterNot { (hideShorts && it.isShort) || it.isHiddenBy(exclusions) }
     }
@@ -40,12 +38,7 @@ internal class PhoneFilters(
         )
 
     /** Channel page: "Not interested" alone; blocked channel's own page kept. */
-    suspend fun channelVisible(items: List<InfoItem>): List<InfoItem> = items.without(feedExclusions().suppressedVideoIds)
-
-    private suspend fun feedExclusions(): FeedExclusions {
-        runCatching { phone.ensureFlowNeuroInitialized() }
-        return currentFeedExclusions()
-    }
+    suspend fun channelVisible(items: List<InfoItem>): List<InfoItem> = items.without(currentFeedExclusions().suppressedVideoIds)
 }
 
 private fun List<InfoItem>.without(videoIds: Set<String>): List<InfoItem> =

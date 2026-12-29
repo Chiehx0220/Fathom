@@ -1,6 +1,8 @@
 package io.github.aedev.flow.localserver
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.localserver.http.Access
+import io.github.aedev.flow.localserver.http.LOCAL_ROUTES
 import io.github.aedev.flow.localserver.http.isAllowedWebSocketOrigin
 import io.github.aedev.flow.localserver.http.isLocalHostHeader
 import io.github.aedev.flow.localserver.http.isSameOriginRequest
@@ -62,18 +64,17 @@ class RequestGuardTest {
     }
 
     @Test
-    fun `changing routes refuse a cross-site page, reading routes do not`() {
+    fun `every JSON route but the media ones refuses another site, however it was declared`() {
         val crossSite = headers("sec-fetch-site" to "cross-site")
+        val closed = LOCAL_ROUTES.filter { it.json && it.access != Access.CROSS_ORIGIN }
 
-        assertThat(refusalFor("GET", "/history_action", crossSite)).isNotNull()
-        assertThat(refusalFor("GET", "/subscribe", crossSite)).isNotNull()
-        assertThat(refusalFor("GET", "/api/v1/download", crossSite)).isNotNull()
-        listOf("profiles", "notifications", "settings").forEach {
-            assertThat(refusalFor("GET", "/api/v1/$it", crossSite)).isNotNull()
+        assertThat(closed.map { it.path }).containsAtLeast("/subscribe", "/api/v1/home", "/api/v1/search", "/api/v1/resume")
+        closed.forEach {
+            assertThat(refusalFor("GET", it.path, crossSite)).isNotNull()
+            assertThat(refusalFor("GET", it.path, headers("sec-fetch-site" to "same-origin"))).isNull()
+            assertThat(refusalFor("GET", it.path, headers())).isNull()
         }
-        assertThat(refusalFor("GET", "/api/v1/home", crossSite)).isNull()
         assertThat(refusalFor("GET", "/", crossSite)).isNull()
-        assertThat(refusalFor("GET", "/history_action", headers("sec-fetch-site" to "same-origin"))).isNull()
     }
 
     @Test
@@ -83,7 +84,7 @@ class RequestGuardTest {
         assertThat(refusalFor("GET", "/downloadfile", own)).isNull()
         assertThat(refusalFor("GET", "/downloadfile", headers())).isNull()
         assertThat(refusalFor("GET", "/downloadfile", other)).isNotNull()
-        assertThat(refusalFor("GET", "/api/v1/downloads", other)).isNull()
+        assertThat(refusalFor("GET", "/api/v1/downloads", other)).isNotNull()
     }
 
     @Test
