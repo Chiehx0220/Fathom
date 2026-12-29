@@ -30,7 +30,7 @@ const hooks = { release: [], video: [], player: [] };
  * @property {typeof import('./player-upnext.js').part} upNext
  */
 /** @typedef {{ host: any, skin: any, media: any, chapterUrl?: string }} PlayerTree */
-/** @typedef {{ service: number, url: string, info: Json, chapters: any[], segments: any[], chapterTrack: boolean, audioOnly: boolean, view: string, since: number }} PlayerSession */
+/** @typedef {{ service: number, url: string, info: Json, chapters: any[], segments: any[], chapterTrack: boolean, audioOnly: boolean, view: string, since: number, auto: boolean, startAt?: number }} PlayerSession */
 
 const parts = /** @type {PlayerParts} */ ({});
 

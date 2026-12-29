@@ -106,7 +106,8 @@ const handle = (cmd) => {
         const rest = cmd.slice('play_video_at:'.length);
         const split = rest.indexOf(':');
         const url = rest.slice(split + 1);
-        if (!player.takeSent(url, parseFloat(rest.slice(0, split)) || 0)) location.hash = link.watch({ url, serviceId: serviceOfUrl(url) });
+        // Empty seconds (live): NaN, no seek.
+        if (!player.takeSent(url, parseFloat(rest.slice(0, split)))) location.hash = link.watch({ url, serviceId: serviceOfUrl(url) });
     } else if (cmd.startsWith('play_video:')) {
         const url = cmd.slice('play_video:'.length);
         location.hash = link.watch({ url, serviceId: serviceOfUrl(url) });

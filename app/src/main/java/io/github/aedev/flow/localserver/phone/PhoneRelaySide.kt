@@ -25,8 +25,8 @@ internal class PhoneRelaySide(
         positionMs: Long?,
         play: Boolean,
     ) {
-        if (positionMs == null || !PhoneDeck.loaded(videoId)) return
-        PhoneDeck.seekTo(positionMs)
+        if (!PhoneDeck.loaded(videoId)) return
+        positionMs?.let(PhoneDeck::seekTo)
         if (play) PhoneDeck.play()
     }
 
@@ -35,8 +35,8 @@ internal class PhoneRelaySide(
         if (PhoneDeck.loaded(videoId)) PhoneDeck.play()
     }
 
-    /** Send to page: url, position, player paused; null: nothing loaded. */
-    fun giveAway(): Pair<String, Long>? {
+    /** Send to page: url, position (null: live), player paused; null: nothing loaded. */
+    fun giveAway(): Pair<String, Long?>? {
         val url = PhoneDeck.url() ?: return null
         val positionMs = PhoneDeck.positionMs()
         PhoneDeck.pause()
@@ -85,7 +85,8 @@ internal class PhoneRelaySide(
     }
 
     private fun hand(url: String) {
-        if (PhoneDeck.durationMs() > 0) relay.move(PHONE_VIEW, url, PhoneDeck.positionMs(), PhoneDeck.durationMs())
+        val positionMs = PhoneDeck.positionMs() ?: return
+        if (PhoneDeck.durationMs() > 0) relay.move(PHONE_VIEW, url, positionMs, PhoneDeck.durationMs())
     }
 
     private suspend fun catchUp(
@@ -93,8 +94,9 @@ internal class PhoneRelaySide(
         url: String,
         sinceMs: Long?,
     ) {
+        val here = PhoneDeck.positionMs() ?: return
         val pickup = relay.pickUp(history, PHONE_VIEW, url, sinceMs)
-        if (pickup.elsewhere && pickup.positionMs > 0 && abs(pickup.positionMs - PhoneDeck.positionMs()) > SAME_PLACE_MS) {
+        if (pickup.elsewhere && pickup.positionMs > 0 && abs(pickup.positionMs - here) > SAME_PLACE_MS) {
             PhoneDeck.seekTo(pickup.positionMs)
         }
     }

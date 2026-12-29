@@ -36,7 +36,7 @@ export const player = {
     request(service, url, poster) {
         if (P.current?.url === url || P.requested?.url === url) return;
         release();
-        P.requested = { service, url, poster };
+        P.requested = { service, url, poster, intent: P.relay.claim(url) };
         P.build.paintStage();
         P.upNext.syncSession();
     },
@@ -53,9 +53,10 @@ export const player = {
     async open(service, info) {
         if (P.current?.url === info.url) return;
         release();
+        const intent = P.requested?.intent;
         if (P.requested?.url !== info.url) P.requested = { service, url: info.url, poster: cardThumb(info.thumbnailUrl) };
         P.build.paintStage();
-        const owner = { service, url: info.url, info, chapters: info.chapters || [], segments: [], chapterTrack: false, audioOnly: false, view: Math.random().toString(36).slice(2), since: 0 };
+        const owner = { service, url: info.url, info, chapters: info.chapters || [], segments: [], chapterTrack: false, audioOnly: false, view: Math.random().toString(36).slice(2), since: 0, auto: !!intent?.auto, startAt: intent?.sec };
         P.current = owner;
         // null if superseded
         const start = async (way) => {

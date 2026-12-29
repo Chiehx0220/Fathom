@@ -11,7 +11,7 @@ const send = (event, notify) => {
     const live = P.isLive();
     if (!P.current || (!live && (!p.duration || !isFinite(p.duration)))) return false;
     lastReported = Math.round(p.currentTime);
-    api.progress(P.current.url, P.current.service, lastReported, live ? 0 : Math.round(p.duration), { notify, event, view: P.current.view });
+    api.progress(P.current.url, P.current.service, lastReported, live ? 0 : Math.round(p.duration), { notify, event, view: P.current.view, auto: P.current.auto });
     return true;
 };
 const moved = () => Math.round(P.media().currentTime) !== lastReported;

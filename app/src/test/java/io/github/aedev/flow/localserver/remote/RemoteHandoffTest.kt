@@ -14,4 +14,10 @@ class RemoteHandoffTest {
     fun `a negative position starts at the beginning`() {
         assertThat(playVideoAtCommand("https://www.youtube.com/watch?v=abc", -5L)).startsWith("play_video_at:0.0:")
     }
+
+    @Test
+    fun `a live stream is sent without a position`() {
+        assertThat(playVideoAtCommand("https://www.youtube.com/watch?v=abc", null))
+            .isEqualTo("play_video_at::https://www.youtube.com/watch?v=abc")
+    }
 }

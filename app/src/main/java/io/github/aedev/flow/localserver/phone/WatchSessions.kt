@@ -16,6 +16,7 @@ internal class WatchResult(
     val watchedMs: Long,
     val teach: Boolean,
     val alreadyCounted: Boolean,
+    val viewerChose: Boolean,
 )
 
 private typealias Grade = suspend (WatchResult) -> Unit
@@ -39,6 +40,8 @@ internal class WatchSessions(
         var durationMs: Long,
         var wallMs: Long,
         var grade: Grade,
+        val viewerChose: Boolean,
+        var marked: Boolean,
     ) {
         var maxPositionMs = positionMs
         var watchedMs = 0L
@@ -49,19 +52,20 @@ internal class WatchSessions(
     private var taught: String? = null
     private var counted: String? = null
 
-    // Marked watched mid-play: no progress write, no second signal.
+    // Marked watched mid-play: no progress write, no skip signal.
     private var held: String? = null
 
     @Synchronized
     fun report(
-        videoId: String,
-        positionMs: Long,
-        durationMs: Long,
+        report: WatchReport,
         grade: Grade,
     ) {
-        if (videoId == held) return
-        held = null
-        val session = open.getOrPut(videoId) { Session(positionMs, durationMs, now(), grade) }
+        val videoId = report.videoId
+        val positionMs = report.positionMs
+        val durationMs = report.durationMs
+        if (videoId != held) held = null
+        val session =
+            open.getOrPut(videoId) { Session(positionMs, durationMs, now(), grade, report.viewerChose, videoId == held) }
         session.watchedMs += watchedStep(now() - session.wallMs, positionMs - session.positionMs)
         session.wallMs = now()
         session.positionMs = positionMs
@@ -81,24 +85,21 @@ internal class WatchSessions(
 
     @Synchronized
     fun hold(videoId: String) {
-        open.remove(videoId)?.timer?.cancel()
         held = videoId
-        taught = videoId
-        counted = videoId
+        open[videoId]?.marked = true
     }
 
     @Synchronized
     fun release(videoId: String) {
         if (held != videoId) return
         held = null
-        taught = null
-        counted = null
+        open[videoId]?.marked = false
     }
 
     /**
      * [interrupted]: page/server teardown; skip signal suppressed.
      *
-     * @mirrors WatchSessionTracker: interruption criteria.
+     * @mirrors WatchSessionTracker: interruption, marked-watched, self-started criteria.
      */
     @Synchronized
     fun end(
@@ -107,7 +108,7 @@ internal class WatchSessions(
     ): Job? {
         val session = open.remove(videoId) ?: return null
         val signal = watchSignalFor(session.maxPositionMs, session.durationMs)
-        val lesson = engineSignalFor(signal, interrupted)
+        val lesson = engineSignalFor(signal, interrupted, session.marked)
         val result =
             WatchResult(
                 maxPositionMs = session.maxPositionMs,
@@ -115,6 +116,7 @@ internal class WatchSessions(
                 watchedMs = session.watchedMs,
                 teach = lesson != null && taught != videoId,
                 alreadyCounted = counted == videoId,
+                viewerChose = session.viewerChose,
             )
         if (lesson != null) taught = videoId
         val countsAsView =

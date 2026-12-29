@@ -1,6 +1,7 @@
 package io.github.aedev.flow.localserver
 
 import com.google.common.truth.Truth.assertThat
+import io.github.aedev.flow.localserver.phone.WatchReport
 import io.github.aedev.flow.localserver.phone.WatchResult
 import io.github.aedev.flow.localserver.phone.WatchSessions
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,7 +21,7 @@ class WatchSessionsTest {
 
     private fun TestScope.sessions() = WatchSessions(backgroundScope, { currentTime })
 
-    private fun WatchSessions.at(positionMs: Long) = report("v", positionMs, DURATION) { results += it }
+    private fun WatchSessions.at(positionMs: Long) = report(WatchReport("v", positionMs, DURATION)) { results += it }
 
     private fun TestScope.play(
         sessions: WatchSessions,
@@ -77,15 +78,25 @@ class WatchSessionsTest {
         }
 
     @Test
-    fun `marked watched while playing is not graded`() =
+    fun `an autoplayed view keeps that flag to its grading`() =
         runTest {
             val sessions = sessions()
-            play(sessions, reports = 10)
-            sessions.hold("v")
-            sessions.at(165_000)
-            sessions.endAll()
+            sessions.report(WatchReport("v", 0L, DURATION, viewerChose = false)) { results += it }
+            sessions.at(15_000)
+            sessions.end("v")
             runCurrent()
-            assertThat(results).isEmpty()
+            assertThat(results.single().viewerChose).isFalse()
+        }
+
+    @Test
+    fun `marked watched while playing still grades, without a skip`() =
+        runTest {
+            val sessions = sessions()
+            play(sessions, reports = 2)
+            sessions.hold("v")
+            sessions.end("v")
+            runCurrent()
+            assertThat(results.map { it.teach }).containsExactly(false)
             assertThat(sessions.isHeld("v")).isTrue()
         }
 
@@ -94,7 +105,7 @@ class WatchSessionsTest {
         runTest {
             val sessions = sessions()
 
-            fun live(positionMs: Long) = sessions.report("l", positionMs, 0L) { results += it }
+            fun live(positionMs: Long) = sessions.report(WatchReport("l", positionMs, 0L)) { results += it }
             live(0)
             repeat(5) {
                 advanceTimeBy(15_000)

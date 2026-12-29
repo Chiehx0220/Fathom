@@ -38,8 +38,10 @@ const cancel = () => {
     upNext = null;
 };
 
-const playNext = (next) => {
+// auto: started by the player, not the viewer.
+const playNext = (next, auto = false) => {
     cancel();
+    P.relay.expect(next.url, { auto });
     location.hash = link.watch(next);
 };
 
@@ -63,7 +65,7 @@ const tick = () => {
     const left = Math.max(0, upNext.endAt - performance.now());
     upNext.secs.textContent = String(Math.ceil(left / 1000));
     upNext.fill.style.width = `${100 * (1 - left / (delay() * 1000))}%`;
-    if (left <= 0) playNext(upNext.next);
+    if (left <= 0) playNext(upNext.next, true);
 };
 
 // Full duration from the start; autoplay off: idle.
@@ -72,7 +74,7 @@ const countdown = () => {
     upNext.fill.style.width = '0';
     upNext.secs.textContent = String(delay());
     if (!autoplay()) return;
-    if (!delay()) { playNext(upNext.next); return; }
+    if (!delay()) { playNext(upNext.next, true); return; }
     upNext.endAt = performance.now() + delay() * 1000;
     upNext.timer = setInterval(tick, 200);
 };

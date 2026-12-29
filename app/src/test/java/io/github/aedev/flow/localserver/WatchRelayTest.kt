@@ -4,8 +4,10 @@ import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.localserver.phone.PHONE_VIEW
 import io.github.aedev.flow.localserver.phone.PageStage
 import io.github.aedev.flow.localserver.phone.Saved
+import io.github.aedev.flow.localserver.phone.WatchEvent
 import io.github.aedev.flow.localserver.phone.WatchPositions
 import io.github.aedev.flow.localserver.phone.WatchRelay
+import io.github.aedev.flow.localserver.phone.WatchReport
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -50,7 +52,8 @@ class WatchRelayTest {
         closing: Boolean = false,
     ): Boolean {
         clock += 1_000
-        return relay.report(history, view, URL, positionMs, DURATION, closing, save = true)
+        val event = if (closing) WatchEvent.END else WatchEvent.PROGRESS
+        return relay.report(history, WatchReport(URL, positionMs, DURATION, view, event), save = true)
     }
 
     private suspend fun look(

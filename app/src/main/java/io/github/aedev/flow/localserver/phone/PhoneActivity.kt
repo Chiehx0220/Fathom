@@ -2,10 +2,10 @@ package io.github.aedev.flow.localserver.phone
 
 import android.os.SystemClock
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
+import io.github.aedev.flow.data.recommendation.InteractionType
 import io.github.aedev.flow.data.stats.ViewFormat
 import io.github.aedev.flow.localserver.http.RequestContext
 import io.github.aedev.flow.localserver.localServerEntryPoint
-import io.github.aedev.flow.localserver.media.LocalServerMedia
 import io.github.aedev.flow.localserver.serverLog
 import io.github.aedev.flow.localserver.serverScope
 import io.github.aedev.flow.localserver.source.ContentSource
@@ -29,18 +29,31 @@ internal suspend fun flushWatchSessions() {
     withTimeoutOrNull(FLUSH_TIMEOUT_MS) { watchSessions.endAll().joinAll() }
 }
 
-internal fun RequestContext.trackWatch(
-    serviceId: Int,
-    videoUrl: String,
-    positionMs: Long,
-    durationMs: Long,
-) {
+/**
+ * Single entry for page playback: history and relay baton, engine click, view grading.
+ *
+ * @mirrors PlaybackSessionApplier: click on viewer-chosen loads only.
+ */
+internal suspend fun RequestContext.reportWatch(report: WatchReport) {
     val db = phone
     val content = source
-    watchSessions.report(LocalServerMedia.getVideoId(videoUrl), positionMs, durationMs) { result ->
-        runCatching { db.activity.recordWatch(content, serviceId, videoUrl, result) }
-            .onFailure { serverLog("Watch record failed: ${it.message}") }
+    // Marked watched, or live (no duration): no progress write.
+    val save = report.event != WatchEvent.START && report.durationMs > 0 && !watchSessions.isHeld(report.videoId)
+    val news = watchRelay.report(db.history, report, save)
+    val serviceId = report.serviceId ?: return
+    if (report.event == WatchEvent.START && report.viewerChose) {
+        serverScope.launch {
+            runCatching { db.ranking.reportFlowNeuroInteraction(content.streamInfo(serviceId, report.videoUrl), InteractionType.CLICK) }
+                .onFailure { serverLog("Click record failed: ${it.message}") }
+        }
     }
+    if (news) {
+        watchSessions.report(report) { result ->
+            runCatching { db.activity.recordWatch(content, serviceId, report.videoUrl, result) }
+                .onFailure { serverLog("Watch record failed: ${it.message}") }
+        }
+    }
+    if (report.closing) watchSessions.end(report.videoId, interrupted = report.event == WatchEvent.LEFT)
 }
 
 /** Web activity recording. */
@@ -67,7 +80,7 @@ internal class PhoneActivity(
         serverLog("View graded: ${signal?.type} ${result.watchedMs / 1000}s watched, teach=${result.teach}")
         // Shorts: classifier rules, no watch signal.
         if (format == ViewFormat.LONG && signal != null && result.teach) {
-            phone.ranking.reportFlowNeuroInteraction(info, signal.type, signal.fractionWatched)
+            phone.ranking.reportFlowNeuroInteraction(info, signal.type, signal.fractionWatched, result.viewerChose)
         }
     }
 

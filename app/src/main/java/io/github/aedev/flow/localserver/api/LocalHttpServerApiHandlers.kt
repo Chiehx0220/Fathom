@@ -2,7 +2,6 @@ package io.github.aedev.flow.localserver.api
 
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.Page
-import io.github.aedev.flow.data.recommendation.InteractionType
 import io.github.aedev.flow.localserver.http.BadRequestException
 import io.github.aedev.flow.localserver.http.Query
 import io.github.aedev.flow.localserver.http.RequestContext
@@ -11,15 +10,16 @@ import io.github.aedev.flow.localserver.phone.HomePhase
 import io.github.aedev.flow.localserver.phone.PhoneChoice
 import io.github.aedev.flow.localserver.phone.PhoneHome
 import io.github.aedev.flow.localserver.phone.PhoneToggle
+import io.github.aedev.flow.localserver.phone.WatchEvent
+import io.github.aedev.flow.localserver.phone.WatchReport
 import io.github.aedev.flow.localserver.phone.phoneSide
+import io.github.aedev.flow.localserver.phone.reportWatch
 import io.github.aedev.flow.localserver.phone.sponsorActions
 import io.github.aedev.flow.localserver.phone.subscriptionFeed
 import io.github.aedev.flow.localserver.phone.toCard
-import io.github.aedev.flow.localserver.phone.trackWatch
 import io.github.aedev.flow.localserver.phone.uploaderAvatarUrl
 import io.github.aedev.flow.localserver.phone.watchInfoOrBlocked
 import io.github.aedev.flow.localserver.phone.watchRelay
-import io.github.aedev.flow.localserver.phone.watchSessions
 import io.github.aedev.flow.localserver.phone.webAction
 import io.github.aedev.flow.localserver.serverLog
 import io.github.aedev.flow.localserver.source.related
@@ -109,9 +109,7 @@ internal suspend fun RequestContext.handleApiVideo(params: Query): VideoDetail {
             ?.url
             .orEmpty()
     val uploaderAvatarUrl = info.uploaderAvatars.takeIf { it.isNotEmpty() }?.let { WebFormat.getThumbnailUrl(it) }
-    phone.history.saveToHistory(info.name, info.url, info.uploaderName, thumbUrl, serviceId, info.uploaderUrl, uploaderAvatarUrl)
-    // FlowNeuro click, best-effort.
-    phone.ranking.reportFlowNeuroInteraction(info, InteractionType.CLICK)
+    phone.history.saveToHistory(info.name, info.url, info.uploaderName, thumbUrl, info.uploaderUrl)
     return info
         .toDetail(
             serviceId,
@@ -142,29 +140,23 @@ internal suspend fun RequestContext.handleApiWatchProgress(params: Query): Statu
     val videoUrl = params.required("id")
     val positionSeconds =
         params.int("positionSeconds") ?: throw BadRequestException("Missing or invalid 'positionSeconds' parameter")
-    val durationSeconds = params.int("durationSeconds") ?: 0
-    val videoId = LocalServerMedia.getVideoId(videoUrl)
-    val event = params["event"]
-    // `left`: page teardown.
-    val closing = event == "end" || event == "left"
-    // "start": playback begins, session only.
-    // No duration: live, recap only.
-    val save = event != "start" && durationSeconds > 0 && !watchSessions.isHeld(videoId)
-    val news =
-        watchRelay.report(
-            phone.history,
-            params["view"].orEmpty(),
-            videoUrl,
-            positionSeconds * 1000L,
-            durationSeconds * 1000L,
-            closing,
-            save,
-        )
-    // No serviceId: history only.
-    params.int("serviceId")?.let { serviceId ->
-        if (news) trackWatch(serviceId, videoUrl, positionSeconds * 1000L, durationSeconds * 1000L)
-        if (closing) watchSessions.end(videoId, interrupted = event == "left")
-    }
+    reportWatch(
+        WatchReport(
+            videoUrl = videoUrl,
+            positionMs = positionSeconds * 1000L,
+            durationMs = (params.int("durationSeconds") ?: 0) * 1000L,
+            view = params["view"].orEmpty(),
+            event =
+                when (params["event"]) {
+                    "start" -> WatchEvent.START
+                    "end" -> WatchEvent.END
+                    "left" -> WatchEvent.LEFT
+                    else -> WatchEvent.PROGRESS
+                },
+            serviceId = params.int("serviceId"),
+            viewerChose = params.bool("auto") != true,
+        ),
+    )
 
     return Status("ok")
 }

@@ -63,16 +63,35 @@ class EngagementRouteTest {
         val source = FakeSource()
         serverScenario(source) {
             val progress = "/api/v1/watch_progress?id=$VIDEO&serviceId=0&durationSeconds=19&positionSeconds="
-            client.get("${progress}0&event=start")
+            // Autoplayed: no click lookup, only the grading one.
+            client.get("${progress}0&event=start&auto=true")
             client.get("${progress}5")
             client.get("${progress}10")
             assertThat(source.calls).isEmpty()
             client.get("${progress}15&event=end")
             flushWatchSessions()
-            repeat(100) { if (source.calls.isEmpty()) Thread.sleep(20) }
+            source.awaitCalls(1)
             assertThat(source.calls.single()).startsWith("streamInfo")
             assertThat(client.get("/api/v1/sponsor/skipped?category=sponsor&ms=4000").status.value).isEqualTo(200)
         }
+    }
+
+    @Test
+    fun `a click is recorded when a chosen video starts, not when its details are read`() {
+        val source = FakeSource()
+        serverScenario(source) {
+            val progress = "/api/v1/watch_progress?id=$VIDEO&serviceId=0&durationSeconds=19&positionSeconds=0&event=start"
+            client.get("$progress&view=auto&auto=true")
+            Thread.sleep(200)
+            assertThat(source.calls).isEmpty()
+            client.get("$progress&view=chosen")
+            source.awaitCalls(1)
+            assertThat(source.calls.single()).startsWith("streamInfo")
+        }
+    }
+
+    private fun FakeSource.awaitCalls(count: Int) {
+        repeat(100) { if (calls.size < count) Thread.sleep(20) }
     }
 
     @Test

@@ -24,7 +24,8 @@ internal object PhoneDeck {
             current?.takeIf { state.playWhenReady && !state.hasEnded }?.let { videoIdToUrl(it.id, it.serviceId) }
         }.distinctUntilChanged()
 
-    fun positionMs(): Long = player.getCurrentPosition()
+    /** Null: live, no position to share with pages. */
+    fun positionMs(): Long? = player.getCurrentPosition().takeUnless { video?.isLive == true || player.playerState.value.isLive }
 
     fun durationMs(): Long = player.getDuration()
 

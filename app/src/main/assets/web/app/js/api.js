@@ -135,8 +135,8 @@ export const api = /** @type {Api} */ ({
     // notify: settled playback (pause, close, switch) refreshes history; timer reports silent.
     /** @param {any} id @param {any} service @param {any} position @param {any} duration @param {ProgressFlags} [flags] */
     progress: (id, service, position, duration, flags = {}) => {
-        const { notify = false, event, view } = flags;
-        const query = new URLSearchParams({ id, serviceId: service, positionSeconds: position, durationSeconds: duration, ...(event && { event }), ...(view && { view }) });
+        const { notify = false, event, view, auto } = flags;
+        const query = new URLSearchParams({ id, serviceId: service, positionSeconds: position, durationSeconds: duration, ...(event && { event }), ...(view && { view }), ...(auto && { auto: 'true' }) });
         return fetch('/api/v1/watch_progress?' + query, { keepalive: true })
             .then(() => { if (notify) dispatchEvent(new Event('fathom:history')); })
             .catch(() => {});

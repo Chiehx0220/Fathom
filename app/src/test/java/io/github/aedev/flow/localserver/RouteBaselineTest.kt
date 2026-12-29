@@ -106,7 +106,7 @@ class RouteBaselineTest {
                 get("/api/v1/history")
                 PhoneData(ApplicationProvider.getApplicationContext())
                     .history
-                    .saveToHistory("Me at the zoo", VIDEO, "jawed", "http://t/z.jpg", 0, CHANNEL, null)
+                    .saveToHistory("Me at the zoo", VIDEO, "jawed", "http://t/z.jpg", CHANNEL)
                 get("/api/v1/history")
                 get("/handoff?id=$VIDEO&t=12.5&d=100&title=Me+at+the+zoo")
                 get("/handoff?id=https%3A%2F%2Fexample.com%2F")

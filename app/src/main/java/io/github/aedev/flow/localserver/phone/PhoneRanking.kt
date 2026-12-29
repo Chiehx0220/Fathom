@@ -27,10 +27,10 @@ internal class PhoneRanking(
         info: StreamInfo,
         type: InteractionType,
         percentWatched: Float = 0f,
+        viewerChose: Boolean = true,
     ) {
         try {
-            phone.ensureFlowNeuroInitialized()
-            FlowNeuroEngine.onVideoInteraction(info.toFlowVideo(), type, percentWatched)
+            FlowNeuroEngine.onVideoInteractionAsync(phone.appContext, info.toFlowVideo(), type, percentWatched, viewerChose)
         } catch (e: Exception) {
             serverLog("FlowNeuro interaction-signal error: " + e.message)
         }

@@ -27,6 +27,7 @@ import io.github.aedev.flow.localserver.remote.SETTINGS_ROUTE
 import io.github.aedev.flow.localserver.web.DynamicColorHelper
 import io.github.aedev.flow.localserver.web.WebTheme
 import io.github.aedev.flow.widget.core.action.WidgetDeepLink
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -97,7 +98,15 @@ class ServerService : Service() {
             mutableRunning.value = true
             val delivery = HandoffDelivery(this)
             RemoteSession.handoffOutcome = delivery::outcome
-            handoffJob = serviceScope.launch { RemoteSession.handoffs.collect { runCatching { delivery.deliver(it) } } }
+            handoffJob =
+                serviceScope.launch {
+                    RemoteSession.handoffs.collect { handoff ->
+                        runCatching { delivery.deliver(handoff) }.onFailure {
+                            if (it is CancellationException) throw it
+                            serverLog("Handoff delivery failed: ${it.message}")
+                        }
+                    }
+                }
             relayJob = serviceScope.launch(Dispatchers.Main) { phoneSide.follow(PhoneData(applicationContext).history) }
 
             try {

@@ -23,15 +23,13 @@ internal class PhoneHistory(
         return Saved(entry.position, entry.duration, entry.timestamp)
     }
 
-    /** History upsert preserving position; `uploaderAvatar` dropped (no column). */
+    /** History upsert preserving position. */
     suspend fun saveToHistory(
         title: String,
         url: String,
         uploader: String,
         thumbnailUrl: String,
-        @Suppress("UNUSED_PARAMETER") serviceId: Int,
         uploaderUrl: String?,
-        @Suppress("UNUSED_PARAMETER") uploaderAvatar: String?,
     ) {
         val videoId = LocalServerMedia.getVideoId(url)
         if (videoId.isEmpty()) return

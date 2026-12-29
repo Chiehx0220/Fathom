@@ -6,7 +6,7 @@ type Unsubscribe = () => void;
 interface Video { url: string; title?: string; channelName?: string; thumbnailUrl?: string; channelId?: string; duration?: number; serviceId?: number; [key: string]: any }
 interface ChannelRef { id: string; name?: string; thumbnailUrl?: string }
 interface PlaylistRef { id: string; name?: string; service?: number }
-interface ProgressFlags { notify?: boolean; event?: string; view?: string }
+interface ProgressFlags { notify?: boolean; event?: string; view?: string; auto?: boolean }
 
 interface Api {
   under(signal: AbortSignal): Api;

@@ -6,21 +6,28 @@ import { t, toast } from './util.js';
 
 // Closer than this: same place.
 const SAME_PLACE_S = 5;
-// Phone command wait for its view.
-const SENT_TTL_MS = 15_000;
-/** @type {{ url: string, sec: number, until: number } | null} */
-let sent = null;
+// Next-open intent (autoplay, position): claimed once by its request.
+/** @typedef {{ url: string, auto?: boolean, sec?: number }} OpenIntent */
+/** @type {OpenIntent | null} */
+let intent = null;
+/** @param {string} url @param {{ auto?: boolean, sec?: number }} how */
+const expect = (url, how) => { intent = { ...how, url }; };
+/** @param {string} url */
+const claim = (url) => {
+    const found = intent;
+    intent = null;
+    return found && sameVideo(found.url, url) ? found : null;
+};
 
 const sameVideo = (a, b) => a === b || (new URL(a, location.href).searchParams.get('v') || a) === (new URL(b, location.href).searchParams.get('v') || b);
 
-// play_video_at position of this video (overrides history).
-const takeSent = (owner, media, url) => {
-    const at = sent;
-    sent = null;
-    if (!at || Date.now() > at.until || !sameVideo(at.url, url)) return false;
-    const seek = () => { if (P.live(owner)) media.currentTime = at.sec; };
+// Live: yield only, no shared position.
+const isLive = (info) => !!(info.isLive || info.playback?.liveRoom);
+
+// Intent position (overrides history).
+const seekTo = (owner, media, sec) => {
+    const seek = () => { if (P.live(owner)) media.currentTime = sec; };
     if (media.readyState >= 1) seek(); else media.addEventListener('loadedmetadata', seek, { once: true });
-    return true;
 };
 
 // Single page report: playback plus `extras` (remote pairing).
@@ -31,7 +38,7 @@ export const pageState = {
     send(stopped) {
         const owner = P.current;
         const media = owner ? P.media() : null;
-        const own = owner && media ? { view: owner.view, url: owner.url, t: media.currentTime || 0, d: isFinite(media.duration) ? media.duration : 0 } : {};
+        const own = owner && media ? { view: owner.view, url: owner.url, t: media.currentTime || 0, d: !isLive(owner.info) && isFinite(media.duration) ? media.duration : 0 } : {};
         const state = { ...own, ...pageState.extras(), ...(media ? { paused: stopped || media.paused ? '1' : '0' } : {}) };
         if (Object.keys(state).length) events.send('state ' + JSON.stringify(state));
     },
@@ -42,8 +49,8 @@ P.on('release', () => pageState.send(true));
 const open = (owner, media, info) => {
     media.addEventListener('play', () => { pageState.send(); catchUp(true); });
     media.addEventListener('pause', () => { if (P.media() === media) pageState.send(); });
-    if (info.isLive || info.playback.liveRoom) return;
-    if (takeSent(owner, media, info.url)) return;
+    if (isLive(info)) return;
+    if (Number.isFinite(owner.startAt)) { seekTo(owner, media, owner.startAt); return; }
     api.resume(info.url, owner.view).then(({ positionMs, at }) => {
         owner.since = at || 0;
         if (!positionMs) return;
@@ -62,11 +69,11 @@ const open = (owner, media, info) => {
 // View start (`take`: phone yields) or refocus: follow the latest mover.
 const catchUp = (take) => {
     const owner = P.current;
-    if (!owner || P.isLive()) return;
+    if (!owner) return;
     api.resume(owner.url, owner.view, owner.since, take).then(({ positionMs, elsewhere, at }) => {
         owner.since = at || owner.since;
         const media = P.media();
-        if (!P.live(owner) || !elsewhere || !positionMs || Math.abs(media.currentTime - positionMs / 1000) < SAME_PLACE_S) return;
+        if (!P.live(owner) || isLive(owner.info) || !elsewhere || !positionMs || Math.abs(media.currentTime - positionMs / 1000) < SAME_PLACE_S) return;
         media.currentTime = positionMs / 1000;
         toast(t('relay_caught_up'));
     }).catch(() => {});
@@ -88,7 +95,7 @@ const take = (url, sec) => {
         if (P.media().paused) P.controls.toggle();
         return true;
     }
-    sent = { url, sec, until: Date.now() + SENT_TTL_MS };
+    expect(url, { sec });
     return false;
 };
 
@@ -98,12 +105,12 @@ const give = async (info) => {
     if (wasPlaying) P.controls.toggle();
     const now = P.controls.snapshot();
     let outcome;
-    try { outcome = await api.handoff(info.url, now.t, now.d, info.title, P.current?.view); } catch (e) { toast(t('action_failed')); }
+    try { outcome = await api.handoff(info.url, now.t, isLive(info) ? 0 : now.d, info.title, P.current?.view); } catch (e) { toast(t('action_failed')); }
     if (outcome === 'opened') { toast(t('handoff_sent')); return; }
     if (wasPlaying) P.controls.toggle();
     if (outcome) toast(t(outcome === 'notified' ? 'handoff_notified' : 'handoff_unreachable'));
 };
 
-export const part = { open, take, give };
+export const part = { open, take, give, expect, claim };
 P.relay = part;
 P.on('player', (owner, media) => open(owner, media, owner.info));

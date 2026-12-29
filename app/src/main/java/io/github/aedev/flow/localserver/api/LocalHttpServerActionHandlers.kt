@@ -280,7 +280,8 @@ internal suspend fun RequestContext.handleHandoff(params: Query): Status {
     if (!playable) throw BadRequestException("Unsupported link")
     val position = params.double("t")?.takeIf { it.isFinite() && it >= 0 }
     val duration = params.double("d")?.takeIf { it.isFinite() && it > 0 }
-    val positionMs = position?.let { (it * 1000).toLong() }
+    // No duration (live): no position either.
+    val positionMs = position?.takeIf { duration != null }?.let { (it * 1000).toLong() }
     if (positionMs != null && duration != null) {
         watchRelay.push(phone.history, params["view"].orEmpty(), url, positionMs, (duration * 1000).toLong())
     }

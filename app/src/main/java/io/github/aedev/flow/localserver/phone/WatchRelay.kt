@@ -95,17 +95,14 @@ internal class WatchRelay(
     /** [move], persisted when news. */
     suspend fun report(
         history: WatchPositions,
-        view: String,
-        videoUrl: String,
-        positionMs: Long,
-        durationMs: Long,
-        closing: Boolean,
+        report: WatchReport,
         save: Boolean,
-    ): Boolean {
-        val news = move(view, videoUrl, positionMs, durationMs, closing, keep = save)
-        if (news && save) history.updateWatchPosition(videoUrl, positionMs, durationMs)
-        return news
-    }
+    ): Boolean =
+        with(report) {
+            val news = move(view, videoUrl, positionMs, durationMs, closing, keep = save)
+            if (news && save) history.updateWatchPosition(videoUrl, positionMs, durationMs)
+            news
+        }
 
     /** Deliberate push (handoff to phone). */
     suspend fun push(

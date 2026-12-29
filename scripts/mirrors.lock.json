@@ -17,6 +17,12 @@
       "blob": "2afa67b6850b4538077a57d9328687f517dcc25c"
     }
   },
+  "PlaybackSessionApplier": {
+    "app/src/main/java/io/github/aedev/flow/ui/screens/player/PlaybackSessionApplier.kt": {
+      "code": "c67ad9f02d6b46a2",
+      "blob": "d5954a1eb7659414ff36ee55f4ec2abafab9d108"
+    }
+  },
   "SHORTS_FAST_FORWARD_SPEED": {
     "app/src/main/java/io/github/aedev/flow/ui/components/shorts/ShortsReelPage.kt": {
       "code": "84577b68f4e09e54",
@@ -25,14 +31,14 @@
   },
   "ShortsPagerEffects": {
     "app/src/main/java/io/github/aedev/flow/ui/screens/shorts/ShortsPagerEffects.kt": {
-      "code": "a3e8edb957da4c84",
-      "blob": "38142c26331f18dd59b683c225c29b9a0d591355"
+      "code": "e48628aaa450d128",
+      "blob": "4356fae7659692832483849c9177938349db5378"
     }
   },
   "ShortsReelEffects": {
     "app/src/main/java/io/github/aedev/flow/ui/components/shorts/ShortsReelEffects.kt": {
-      "code": "15372d9f94ece043",
-      "blob": "0c62b1d7091255a4057d12c8315a848313cf65b8"
+      "code": "ecb8241582398d36",
+      "blob": "a20baeb05fd91e9735e6d5502bafa79b107ccd5a"
     }
   },
   "SponsorBlockHandler": {
@@ -43,8 +49,8 @@
   },
   "SubscriptionFeedRepository": {
     "app/src/main/java/io/github/aedev/flow/data/subscriptions/SubscriptionFeedRepository.kt": {
-      "code": "cde0cd5cc8656c03",
-      "blob": "9f7e0dbe98d24a6fd6732b717a9cdf2db0859d39"
+      "code": "c4e579553567a73f",
+      "blob": "b408788253d97f674fe966ee5ebfbe3bed41112b"
     }
   },
   "SubscriptionsScreen": {
@@ -61,8 +67,8 @@
   },
   "WatchSessionTracker": {
     "app/src/main/java/io/github/aedev/flow/ui/screens/player/WatchSessionTracker.kt": {
-      "code": "06523eee3d702759",
-      "blob": "ed1a03293f4a3acdd7c45d5801d17ccf6ece025e"
+      "code": "9fb2a549b986ff6b",
+      "blob": "d033816dc77a7b75340cf0731273a248cc3367b0"
     }
   }
 }
