@@ -38,13 +38,14 @@ An upstream change to the symbol leaves this code compiling and silently differe
 |---|---|---|
 | app/src/main/assets/web/app/js/shorts-controls.js | `SHORTS_FAST_FORWARD_SPEED` | hold speed |
 | app/src/main/assets/web/app/js/shorts-signals.js | `ShortsReelEffects, ShortsPagerEffects` | shown, progress, watched, dwell, abandon, timed advance |
+| localserver/phone/PhoneActivity.kt | `PlaybackSessionApplier` | click on viewer-chosen loads only. |
 | localserver/phone/PhoneRules.kt | `SubscriptionsScreen` | merged videos/Shorts list, live-first. |
 | localserver/phone/PhoneRules.kt | `SubscriptionFeedRepository` | groups-disabled switch. |
 | localserver/phone/PhoneRules.kt | `VideoCardState` | DeArrow thumbnail mode, random-frame fallback. |
 | localserver/phone/PhoneRules.kt | `SponsorBlockHandler` | start-off, segments display-only. |
 | localserver/phone/PhoneRules.kt | `PlaybackPreparer` | speed-decision inputs. |
 | localserver/phone/PhoneRules.kt | `LibraryViewModel` | Library sort order. |
-| localserver/phone/WatchSessions.kt | `WatchSessionTracker` | interruption criteria. |
+| localserver/phone/WatchSessions.kt | `WatchSessionTracker` | interruption, marked-watched, self-started criteria. |
 | ui/screens/settings/about/FathomNoticesDialog.kt | `NoticesDialog` | upstream notices, then the Fathom notices (web page font, icons, player). |
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
@@ -129,7 +130,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Local server (fork-only feature)
 
-- Modified upstream files: **0** (0 changed lines). New files: **198**.
+- Modified upstream files: **0** (0 changed lines). New files: **200**.
 
 ## Build
 
@@ -146,7 +147,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Tests
 
-- Modified upstream files: **17** (130 changed lines). New files: **98**.
+- Modified upstream files: **16** (128 changed lines). New files: **98**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
@@ -164,7 +165,6 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | app/src/test/java/io/github/aedev/flow/data/backup/BackupRulesTest.kt | 3 | 0 |
 | app/src/test/java/io/github/aedev/flow/data/innertube/RssSubscriptionServiceTest.kt | 2 | 1 |
 | app/src/test/java/io/github/aedev/flow/player/stream/PlaybackLoadResolverTest.kt | 3 | 0 |
-| app/src/test/java/io/github/aedev/flow/ui/screens/home/HomeFeedSourcesSeedTest.kt | 1 | 1 |
 | app/src/test/java/io/github/aedev/flow/ui/screens/player/VideoPlayerViewModelHarness.kt | 2 | 0 |
 | app/src/test/java/io/github/aedev/flow/ui/screens/home/chips/HomeChipFeedsTest.kt | 1 | 0 |
 
