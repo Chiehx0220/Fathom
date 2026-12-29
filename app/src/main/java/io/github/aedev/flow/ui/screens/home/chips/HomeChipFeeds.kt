@@ -328,6 +328,12 @@ class HomeChipFeeds
                     .flatten()
             }
 
+        /** The watched videos a chip may open a related list from: not the ones whose list held nothing of any age lately. */
+        private suspend fun unspentSeeds(): List<GraphSeedInput> {
+            val spent = FlowNeuroEngine.seedsSpentAtAnyAge()
+            return feedSources.historySeedInputs().filterNot { it.id in spent }
+        }
+
         private fun GraphSeedInput.asVideo() =
             Video(
                 id = id,
@@ -346,7 +352,7 @@ class HomeChipFeeds
 
         private suspend fun interestVideos(interest: InterestChip): List<Video> {
             val clusters = interest.clusters.toHashSet()
-            val history = feedSources.historySeedInputs()
+            val history = unspentSeeds()
             val clusterOf = FlowNeuroEngine.clusterKeys(history.map { it.asVideo() })
             val seeds =
                 GraphSeedSelector
@@ -362,7 +368,7 @@ class HomeChipFeeds
         }
 
         private suspend fun newToYou(): List<Video> {
-            val strongSeeds = GraphSeedSelector.select(feedSources.historySeedInputs(), HomeChipParams.RELATED_SEEDS)
+            val strongSeeds = GraphSeedSelector.select(unspentSeeds(), HomeChipParams.RELATED_SEEDS)
             val pool = search(FlowNeuroEngine.explorationQueries(HomeChipParams.QUERIES_PER_INTEREST)) + related(strongSeeds)
             val brain = FlowNeuroEngine.getBrainSnapshot()
             val known =
@@ -410,8 +416,7 @@ class HomeChipFeeds
             val ordered =
                 watchAgain(history, rewatches, taste, disliked, now)
                     .asSequence()
-                    // History has no upload date; a zero time keeps the card from claiming "now".
-                    .map { it.toResumeVideo().copy(timestamp = 0L).withThumbnail() }
+                    .map { it.toResumeVideo().withThumbnail() }
                     .filter { source.allows(it) }
                     .filterNot(exclusions::hidesFromRecommendations)
                     .take(limit)

@@ -11,11 +11,13 @@ import io.github.aedev.flow.innertube.models.SongItem
 import io.github.aedev.flow.innertube.models.YTItem
 import io.github.aedev.flow.innertube.models.oddElements
 import io.github.aedev.flow.innertube.models.splitBySeparator
+import io.github.aedev.flow.innertube.pages.search.SearchCorrection
 import io.github.aedev.flow.innertube.utils.parseTime
 
 data class SearchResult(
     val items: List<YTItem>,
     val continuation: String? = null,
+    val correction: SearchCorrection? = null,
 )
 
 object SearchPage {
@@ -38,7 +40,7 @@ object SearchPage {
             }
 
             renderer.isUserChannel -> {
-                profile(renderer)
+                profile(renderer, secondaryLine)
             }
 
             renderer.isSong -> {
@@ -78,13 +80,7 @@ object SearchPage {
                         renderer.badges?.find {
                             it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
                         } != null,
-                    viewCountText =
-                        secondaryLine
-                            .flatten()
-                            .find {
-                                it.text.endsWith("views", ignoreCase = true) ||
-                                    it.text.endsWith("view", ignoreCase = true)
-                            }?.text,
+                    viewCountText = renderer.countText(),
                 )
             }
 
@@ -101,10 +97,9 @@ object SearchPage {
                             ?.text
                             ?: return null,
                     thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
-                    shuffleEndpoint =
-                        renderer.menuPlaylistEndpoint("MUSIC_SHUFFLE") ?: return null,
-                    radioEndpoint =
-                        renderer.menuPlaylistEndpoint("MIX") ?: return null,
+                    shuffleEndpoint = renderer.menuPlaylistEndpoint("MUSIC_SHUFFLE"),
+                    radioEndpoint = renderer.menuPlaylistEndpoint("MIX"),
+                    subscriberCountText = (listOf(emptyList<Run>()) + secondaryLine).countText(),
                 )
             }
 
@@ -121,6 +116,7 @@ object SearchPage {
                             ?.playlistId
                             ?: renderer.menuPlaylistEndpoint("MUSIC_SHUFFLE")?.playlistId
                             ?: return null,
+                    releaseType = secondaryLine.releaseType(),
                     title =
                         renderer.flexColumns
                             .firstOrNull()
@@ -253,13 +249,22 @@ object SearchPage {
     }
 
     /** A YouTube channel that is not an artist, which YouTube Music lists as a profile. */
-    private fun profile(renderer: MusicResponsiveListItemRenderer): ArtistItem? =
+    private fun profile(
+        renderer: MusicResponsiveListItemRenderer,
+        secondaryLine: List<List<Run>>,
+    ): ArtistItem? =
         ArtistItem(
             id = renderer.navigationEndpoint?.browseEndpoint?.browseId ?: return null,
             title = renderer.titleText() ?: return null,
             thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl(),
             shuffleEndpoint = null,
             radioEndpoint = null,
+            subscriberCountText =
+                secondaryLine
+                    .lastOrNull()
+                    ?.singleOrNull()
+                    ?.text
+                    ?.takeIf { it.startsWith("@") },
             isProfile = true,
         )
 }

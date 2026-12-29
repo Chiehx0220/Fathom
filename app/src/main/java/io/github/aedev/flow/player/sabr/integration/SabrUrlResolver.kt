@@ -37,6 +37,8 @@ data class SabrStreamInfo(
     val audioLoudnessGainDb: Float? = null,
     /** The video formats a session with no direct formats can switch between, for its quality menu. */
     val videoFormats: List<PlayerResponse.StreamingData.Format> = emptyList(),
+    /** The audio formats a session with no direct formats can switch between, for the audio quality. */
+    val audioFormats: List<PlayerResponse.StreamingData.Format> = emptyList(),
 )
 
 object SabrUrlResolver {
@@ -331,6 +333,46 @@ object SabrUrlResolver {
             audioLoudnessGainDb = audio.loudnessGainIn(playerResponse),
         )
     }
+
+    /**
+     * [fresh] with the audio [playing] had: the same language, copy and container. The player keeps
+     * reading the source it opened, so a reload must not hand it another format when the response
+     * still lists that one.
+     */
+    fun withAudioOf(
+        fresh: SabrStreamInfo,
+        playing: SabrStreamInfo,
+        playerResponse: PlayerResponse,
+    ): SabrStreamInfo {
+        val container = containerOf(playing.audioMimeType)
+        val sameTrack =
+            playerResponse.streamingData
+                ?.adaptiveFormats
+                .orEmpty()
+                .filter { it.isAudio && it.audioTrack?.id.orEmpty() == playing.audioTrackId && containerOf(it.mimeType) == container }
+        val audio =
+            sameTrack.firstOrNull { it.itag == playing.audioItag && it.xtags.orEmpty() == playing.audioXtags }
+                ?: sameTrack.selectAudioVariants(false).let { copies ->
+                    copies.firstOrNull { it.itag == playing.audioItag } ?: copies.maxByOrNull { it.bitrate }
+                }
+                ?: return fresh
+        return fresh.withAudio(audio, playerResponse)
+    }
+
+    private fun SabrStreamInfo.withAudio(
+        audio: PlayerResponse.StreamingData.Format,
+        playerResponse: PlayerResponse,
+    ): SabrStreamInfo =
+        copy(
+            audioItag = audio.itag,
+            audioLmt = audio.lastModified ?: 0L,
+            audioXtags = audio.xtags.orEmpty(),
+            audioMimeType = audio.mimeType,
+            audioTrackId = audio.audioTrack?.id.orEmpty(),
+            audioLoudnessGainDb = audio.loudnessGainIn(playerResponse),
+        )
+
+    private fun containerOf(mimeType: String): String = mimeType.substringBefore(';').trim().lowercase()
 
     /**
      * [info] with MP4 audio in place of WebM, for playback: with Opus the player's buffered position

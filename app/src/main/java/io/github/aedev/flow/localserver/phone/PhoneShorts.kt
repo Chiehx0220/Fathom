@@ -56,6 +56,7 @@ private object PhoneShorts {
                 playerPreferences = graph.playerPreferences(),
                 videoStats = graph.videoStats(),
                 feedback = graph.videoFeedback(),
+                reelLog = graph.shortsReelLog(),
             )
         }
 

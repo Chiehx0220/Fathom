@@ -36,6 +36,7 @@ import io.github.aedev.flow.data.shorts.ShortsFeedRepository
 import io.github.aedev.flow.data.shorts.ShortsMetadataRepository
 import io.github.aedev.flow.data.shorts.ShortsStreamResolver
 import io.github.aedev.flow.data.shorts.ShortsWatchHistory
+import io.github.aedev.flow.data.shorts.log.ShortsReelLog
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueHandoff
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueLoaderFactory
 import io.github.aedev.flow.data.stats.LinkedWatchTime
@@ -128,6 +129,8 @@ internal interface LocalServerEntryPoint {
     fun shortsMetadata(): ShortsMetadataRepository
 
     fun shortsWatchHistory(): ShortsWatchHistory
+
+    fun shortsReelLog(): ShortsReelLog
 
     fun shortsQueueFactory(): ShortsQueueLoaderFactory
 

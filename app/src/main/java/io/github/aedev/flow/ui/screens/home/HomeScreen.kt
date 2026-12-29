@@ -72,6 +72,7 @@ private const val MIN_HANDOFF_POSITION_MS = 1_000L
 @Composable
 fun HomeScreen(
     onVideoClick: (Video) -> Unit,
+    onContinueWatchingClick: (Video) -> Unit,
     onOpenPreview: (Video, positionMs: Long) -> Unit,
     onShortClick: (ShortsQueueSource) -> Unit,
     onSearchClick: () -> Unit,
@@ -231,6 +232,10 @@ fun HomeScreen(
                             isListView = homeViewMode == HomeViewMode.LIST,
                             homeFeedEnabled = homeFeedEnabled,
                             onVideoClick = openVideo,
+                            onContinueWatchingClick = { video ->
+                                viewModel.noteOpened(video.id)
+                                onContinueWatchingClick(video)
+                            },
                             onPlayMix = onPlayMix,
                             onShortClick = onShortClick,
                             onNavigateToHistory = onNavigateToHistory,
@@ -258,6 +263,7 @@ internal fun VideoHistoryEntry.toResumeVideo(): Video =
         duration = (duration / MILLIS_PER_SECOND).toInt(),
         viewCount = 0L,
         uploadDate = "",
+        timestamp = 0L,
     )
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -13,12 +13,14 @@ internal object PlayerAppearanceIndex {
         title: Int,
         summary: Int? = null,
         section: Int,
+        keywords: Int? = null,
         revealVia: String? = null,
         availability: SettingAvailability = SettingAvailability.Always,
     ) = SettingEntry(
         key = "player_appearance.$key",
         title = title,
         summary = summary,
+        keywords = keywords,
         section = section,
         revealVia = revealVia,
         destination = page,
@@ -154,6 +156,13 @@ internal object PlayerAppearanceIndex {
             "hide_music_artwork",
             R.string.player_appearance_hide_music_artwork_title,
             R.string.player_appearance_hide_music_artwork_subtitle,
+            R.string.settings_section_music_player,
+        )
+    val musicKeepScreenOn =
+        entry(
+            "music_keep_screen_on",
+            R.string.lyrics_keep_screen_on,
+            R.string.music_keep_screen_on_summary,
             R.string.settings_section_music_player,
         )
     val animatedArtwork =
@@ -328,12 +337,12 @@ internal object PlayerAppearanceIndex {
             R.string.player_adaptive_size_subtitle,
             R.string.settings_section_video_player,
         )
-    val fullscreenZoomToFill =
+    val fullscreenPictureSize =
         entry(
-            "fullscreen_zoom_to_fill",
-            R.string.player_fullscreen_zoom_to_fill_title,
-            R.string.player_fullscreen_zoom_to_fill_subtitle,
-            R.string.settings_section_video_player,
+            "fullscreen_picture_size",
+            R.string.player_fullscreen_picture_size_title,
+            section = R.string.settings_section_video_player,
+            keywords = R.string.player_fullscreen_zoom_to_fill_title,
         )
     val scrollAway =
         entry(
@@ -437,6 +446,13 @@ internal object PlayerAppearanceIndex {
             R.string.player_nav_btn_subtitle,
             R.string.settings_section_mini_player,
         )
+    val miniPlayerQueue =
+        entry(
+            "mini_player_queue",
+            R.string.mini_player_queue_title,
+            R.string.mini_player_queue_summary,
+            R.string.settings_section_mini_player,
+        )
 
     val miniBarSwipeLeft =
         entry(
@@ -502,6 +518,7 @@ internal object PlayerAppearanceIndex {
             musicVideoArtworkLength,
             animatedArtworkWifiOnly,
             animatedArtworkQuality,
+            musicKeepScreenOn,
             artworkControlColors,
             plainControlColors,
             musicButtonStyle,
@@ -521,7 +538,7 @@ internal object PlayerAppearanceIndex {
             queueSwipeLeft,
             queueSwipeRight,
             adaptiveSize,
-            fullscreenZoomToFill,
+            fullscreenPictureSize,
             scrollAway,
             ambientMode,
             ambientGlow,
@@ -538,6 +555,7 @@ internal object PlayerAppearanceIndex {
             miniPlayerSize,
             miniPlayerSkip,
             miniPlayerNextPrev,
+            miniPlayerQueue,
             miniBarSwipeLeft,
             miniBarSwipeRight,
             lyricsAnimation,

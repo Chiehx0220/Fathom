@@ -79,6 +79,7 @@ internal fun PlayerAppearanceScreen(
     val playerButtons by viewModel.playerButtons.collectAsStateWithLifecycle()
     val musicMini = rememberMusicMiniSettings(viewModel)
     val adaptiveSize by viewModel.adaptivePlayerSize.collectAsStateWithLifecycle()
+    val pictureSize by viewModel.fullscreenPictureSize.collectAsStateWithLifecycle()
     val scrollAway by viewModel.playerScrollAway.collectAsStateWithLifecycle()
     val ambientMode by viewModel.ambientMode.collectAsStateWithLifecycle()
     val ambientGlow by viewModel.ambientGlow.collectAsStateWithLifecycle()
@@ -163,6 +164,7 @@ internal fun PlayerAppearanceScreen(
     val backgroundLabel = stringResource(musicBackgroundLabel(musicBackground))
     val lookLabel = stringResource(immersiveLookLabel(immersiveLook))
     val behindArtLabel = stringResource(immersiveBehindArtLabel(behindArt))
+    val pictureSizeLabel = stringResource(pictureSizeLabel(pictureSize))
     val gestureLabel = stringResource(gestureOverlayLabel(gestureOverlay))
     val swipeLeftLabel = stringResource(miniBarSwipeLeft.labelRes)
     val swipeRightLabel = stringResource(miniBarSwipeRight.labelRes)
@@ -265,6 +267,7 @@ internal fun PlayerAppearanceScreen(
                 options = artworkOptions,
                 onOpenSources = { sheet = PreviewSheet.ARTWORK_SOURCES },
             )
+            switch(PlayerAppearanceIndex.musicKeepScreenOn, viewModel.musicKeepScreenOn, viewModel::setMusicKeepScreenOn)
             switch(PlayerAppearanceIndex.artworkControlColors, artworkControlColors, viewModel::setArtworkControlColors)
             if (!artworkControlColors) {
                 toggleGroup(
@@ -299,7 +302,7 @@ internal fun PlayerAppearanceScreen(
         )
         group(key = "player_appearance.video", header = R.string.settings_section_video_player) {
             switch(PlayerAppearanceIndex.adaptiveSize, adaptiveSize, viewModel::setAdaptivePlayerSize)
-            switch(PlayerAppearanceIndex.fullscreenZoomToFill, viewModel.fullscreenZoomToFill, viewModel::setFullscreenZoomToFill)
+            nav(PlayerAppearanceIndex.fullscreenPictureSize, value = pictureSizeLabel, onClick = { sheet = PreviewSheet.PICTURE_SIZE })
             switch(PlayerAppearanceIndex.scrollAway, scrollAway, viewModel::setPlayerScrollAway)
             switch(PlayerAppearanceIndex.ambientMode, ambientMode, viewModel::setAmbientMode)
             switch(PlayerAppearanceIndex.ambientGlow, ambientGlow, viewModel::setAmbientGlow)
@@ -346,6 +349,7 @@ internal fun PlayerAppearanceScreen(
             )
             switch(PlayerAppearanceIndex.miniPlayerSkip, miniPlayerSkip, viewModel::setMiniPlayerSkip)
             switch(PlayerAppearanceIndex.miniPlayerNextPrev, miniPlayerNextPrev, viewModel::setMiniPlayerNextPrev)
+            switch(PlayerAppearanceIndex.miniPlayerQueue, viewModel.miniPlayerQueue, viewModel::setMiniPlayerQueue)
             nav(
                 PlayerAppearanceIndex.miniBarSwipeLeft,
                 value = swipeLeftLabel,

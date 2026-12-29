@@ -35,12 +35,12 @@ internal object LocalServerYouTubeComments {
         ) {
             when {
                 token.startsWith(REPLIES) -> {
-                    repo.getVideoCommentReplies(videoId, token.removePrefix(REPLIES)).let { page ->
+                    repo.getVideoCommentReplies(videoId, token.removePrefix(REPLIES))?.let { page ->
                         CommentsResult(
                             page.comments.map { it.toCommentItem(videoUrl, hasReplies = false) },
                             page.continuation?.let { Page(REPLIES + it) },
                         )
-                    }
+                    } ?: CommentsResult(emptyList(), null)
                 }
 
                 token.startsWith(MORE) -> {

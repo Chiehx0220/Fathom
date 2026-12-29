@@ -625,9 +625,11 @@ class InnerTube {
         continuation: String? = null,
         setLogin: Boolean = false,
         formData: BrowseBody.FormData? = null,
+        fieldMask: String? = null,
     ) = withRetry {
         httpClient.post("browse") {
             ytClient(client, setLogin = setLogin || useLoginForBrowse)
+            fieldMask?.let { header("X-Goog-FieldMask", it) }
             setBody(
                 BrowseBody(
                     context =
@@ -884,6 +886,22 @@ class InnerTube {
                 GetQueueBody(
                     context = client.toContext(locale, visitorData, null),
                     videoIds = videoIds,
+                    playlistId = playlistId,
+                ),
+            )
+        }
+    }
+
+    suspend fun playlistSongList(
+        client: YouTubeClient,
+        playlistId: String,
+    ) = withRetry {
+        httpClient.post("get_playlist_filter_search_metadata") {
+            ytClient(client)
+            setBody(
+                GetQueueBody(
+                    context = client.toContext(locale, visitorData, null),
+                    videoIds = null,
                     playlistId = playlistId,
                 ),
             )

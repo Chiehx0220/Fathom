@@ -71,6 +71,7 @@ fun VideoPlayerHost(
     onNavigateToChannel: (String) -> Unit,
     onNavigateToShorts: (String) -> Unit,
     onNavigateToPlaylist: (String) -> Unit,
+    onOpenQueue: (() -> Unit)? = null,
 ) {
     if (video == null || !isVisible) return
 
@@ -354,7 +355,7 @@ fun VideoPlayerHost(
             progress = progressProvider,
             isFullscreen = fullscreenShown,
             thumbnailUrl =
-                if (prefs.ambientModeEnabled && screenState.fitChosen && !playerState.showsSpherical) {
+                if (prefs.ambientModeEnabled && screenState.isFullscreenFitted && !playerState.showsSpherical) {
                     video.thumbnailUrl.takeIf { it.isNotEmpty() }
                         ?: ThumbnailUrlResolver.buildHighQualityYoutubeThumbnail(video.id)
                 } else {
@@ -444,6 +445,7 @@ fun VideoPlayerHost(
                     miniPlayerShowSkipControls = miniPlayerShowSkipControls,
                     miniPlayerShowNextPrevControls = miniPlayerShowNextPrevControls,
                     onClose = onClose,
+                    onOpenQueue = onOpenQueue,
                 )
             },
         )

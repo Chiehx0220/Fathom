@@ -25,6 +25,7 @@ import io.github.aedev.flow.data.model.Comment
 import io.github.aedev.flow.data.model.LiveChatMessage
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.toVideo
+import io.github.aedev.flow.data.video.savableQueue
 import io.github.aedev.flow.innertube.models.response.VideoChapter
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.RepeatMode
@@ -37,6 +38,7 @@ import io.github.aedev.flow.ui.components.shared.FlowSheetHeader
 import io.github.aedev.flow.ui.components.shared.MediaDownloadPrompt
 import io.github.aedev.flow.ui.components.shared.MediaSheetSlot
 import io.github.aedev.flow.ui.components.shared.MediaSleepTimerSheet
+import io.github.aedev.flow.ui.components.shared.SaveVideosSheet
 import io.github.aedev.flow.ui.components.shared.commentTimestampToMs
 import io.github.aedev.flow.ui.components.shared.defaultSheetExpandedHeight
 import io.github.aedev.flow.ui.components.shared.oldestCommentsNote
@@ -107,6 +109,7 @@ internal fun PlayerQueueSheetHost(
     onDismiss: () -> Unit,
     collapsedHeight: Dp = 0.dp,
     onSheetProgressChange: (Float) -> Unit = {},
+    overPage: Boolean = false,
 ) {
     val manager = EnhancedPlayerManager.getInstance()
     val queueVideos by manager.queueVideos.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -114,6 +117,8 @@ internal fun PlayerQueueSheetHost(
     val playerState by manager.playerState.collectAsStateWithLifecycle()
     val quickActions = sharedQuickActionsViewModel()
     val removedFromQueue = stringResource(R.string.removed_from_queue)
+    val savable = remember(queueVideos) { savableQueue(queueVideos) }
+    var saving by remember { mutableStateOf<List<Video>?>(null) }
 
     FlowPlaylistQueueBottomSheet(
         queueVideos = queueVideos,
@@ -134,12 +139,22 @@ internal fun PlayerQueueSheetHost(
         },
         onMoveVideoAtIndex = manager::moveVideoAtIndex,
         onDismiss = onDismiss,
+        onSaveQueue = { saving = savable }.takeIf { savable.isNotEmpty() },
         expandedHeight = expandedHeight,
         collapsedHeight = collapsedHeight,
         enableVerticalDismiss = !asSidePanel,
+        overPage = overPage,
         onSheetProgressChange = onSheetProgressChange,
         modifier = if (asSidePanel) Modifier.fillMaxSize() else Modifier,
     )
+
+    saving?.let { videos ->
+        SaveVideosSheet(
+            videos = videos,
+            onDismiss = { saving = null },
+            suggestedName = playerState.queueTitle.orEmpty(),
+        )
+    }
 }
 
 @Composable

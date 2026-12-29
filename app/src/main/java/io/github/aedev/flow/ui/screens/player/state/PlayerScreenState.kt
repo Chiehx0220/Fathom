@@ -54,10 +54,6 @@ class PlayerScreenState(
     // Closed until tapped, because an open column is a running poll (#1042).
     var showLiveChatPanel by mutableStateOf(false)
 
-    // The tablet side pane's resting comments, once closed, stay closed for the next videos too:
-    // autoplay bringing them back was the same complaint (#2659). The Comments card still opens them.
-    var sidePaneCommentsClosed by mutableStateOf(false)
-
     var commentSortFilter: CommentSortFilter
         get() = commentsPlace.sort
         set(value) {
@@ -101,11 +97,11 @@ class PlayerScreenState(
     // a transcript in another language should not put that language on top of the video.
     var selectedTranscriptUrl by mutableStateOf<String?>(null)
 
-    /** The fullscreen button's pick for this fullscreen session; null follows the settings. */
+    /** The fullscreen button's pick for this fullscreen session; null follows the picture size setting. */
     var resizeModeOverride by mutableStateOf<Int?>(null)
 
-    /** False once the fullscreen button has picked Fill or Zoom. */
-    val fitChosen: Boolean get() = resizeModeOverride.let { it == null || it == PlayerResizeMode.FIT }
+    /** False while the fullscreen picture is stretched or cropped. */
+    val isFullscreenFitted: Boolean get() = !isFullscreen || resizeModeOnScreen == PlayerResizeMode.FIT
 
     /** The resize mode the stage last drew with, for the surfaces outside it that switch it. */
     var resizeModeOnScreen by mutableIntStateOf(PlayerResizeMode.FIT)

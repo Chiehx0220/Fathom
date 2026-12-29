@@ -29,6 +29,7 @@ import io.github.aedev.flow.data.repository.isYouTubeVideoId
 import io.github.aedev.flow.data.shorts.ShortsContentFilter
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueHandoff
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueSource
+import io.github.aedev.flow.data.video.RecentVideoQueues
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -85,6 +86,7 @@ class HistoryViewModel
         private val shortsContentFilter: ShortsContentFilter,
         private val shortsQueueHandoff: ShortsQueueHandoff,
         private val musicPlaylists: PlaylistRepository,
+        private val recentQueues: RecentVideoQueues,
         hiddenContent: HiddenContentStore,
         playerPreferences: PlayerPreferences,
         savedStateHandle: SavedStateHandle,
@@ -333,6 +335,7 @@ class HistoryViewModel
             viewModelScope.launch {
                 viewHistory.clearAllHistory()
                 musicPlaylists.clearHistory()
+                recentQueues.clear()
             }
         }
 

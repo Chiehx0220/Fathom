@@ -21,6 +21,8 @@ import io.github.aedev.flow.data.repository.SponsorBlockRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.transcript.TranscriptRepository
 import io.github.aedev.flow.data.video.AutoDownloadTrigger
+import io.github.aedev.flow.data.video.RecentVideoQueues
+import io.github.aedev.flow.data.video.SavedVideoQueue
 import io.github.aedev.flow.data.video.VideoDownloadManager
 import io.github.aedev.flow.data.video.VideoQueueStore
 import io.github.aedev.flow.di.IoDispatcher
@@ -28,6 +30,7 @@ import io.github.aedev.flow.di.NetworkIoDispatcher
 import io.github.aedev.flow.innertube.pages.VideoCommentSort
 import io.github.aedev.flow.innertube.pages.VideoDescriptionPage
 import io.github.aedev.flow.player.EnhancedPlayerManager
+import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.LifecyclePlaybackPreferences
 import io.github.aedev.flow.player.external.ExternalPlayerHandoff
 import io.github.aedev.flow.player.queue.QueuePageSource
@@ -72,6 +75,7 @@ class VideoPlayerViewModel
         private val playerPreferences: PlayerPreferences,
         private val videoDownloadManager: VideoDownloadManager,
         private val videoQueueStore: VideoQueueStore,
+        private val recentQueues: RecentVideoQueues,
         private val queueSources: PlaylistQueueSources,
         private val watchLaterCleanup: WatchLaterCleanup,
         private val offlineSubtitleStore: io.github.aedev.flow.data.video.OfflineSubtitleStore,
@@ -136,9 +140,7 @@ class VideoPlayerViewModel
                 autoDownload = autoDownload,
                 resumePlayback = ::playVideo,
                 savedQueue = videoQueueStore::load,
-                resumeQueue = { saved ->
-                    playPlaylist(saved.videos, saved.index, saved.title, more = saved.source?.let(queueSources::from))
-                },
+                resumeQueue = ::playSavedQueue,
             )
 
         private val comments = collaborators.comments
@@ -243,11 +245,34 @@ class VideoPlayerViewModel
             loads.start()
 
             // The first value is the empty queue of a fresh process; saving it would erase the one to restore.
-            combine(playerManager.queueVideos, playerManager.currentQueueIndexState, ::Pair)
-                .drop(1)
+            // Closing the player empties the queue too, so only a video playing on its own drops the saved one.
+            combine(
+                playerManager.queueVideos,
+                playerManager.currentQueueIndexState,
+                GlobalPlayerState.currentVideo.map { it != null }.distinctUntilChanged(),
+                ::Triple,
+            ).drop(1)
                 .debounce(QUEUE_SAVE_DEBOUNCE_MS)
+                .filter { (videos, _, isVideoOpen) -> videos.isNotEmpty() || isVideoOpen }
                 .onEach { (videos, index) ->
                     videoQueueStore.save(videos, index, playerManager.playerState.value.queueTitle, playerManager.queueSourceSpec)
+                }.launchIn(viewModelScope)
+
+            combine(
+                playerManager.queueVideos,
+                playerManager.currentQueueIndexState,
+                GlobalPlayerState.currentVideo.distinctUntilChanged { old, new -> old?.id == new?.id },
+                ::Triple,
+            ).debounce(QUEUE_SAVE_DEBOUNCE_MS)
+                .onEach { (videos, index, playing) ->
+                    playing ?: return@onEach
+                    recentQueues.onPlaying(
+                        playing,
+                        videos,
+                        index,
+                        playerManager.playerState.value.queueTitle,
+                        playerManager.queueSourceSpec,
+                    )
                 }.launchIn(viewModelScope)
 
             playerPreferences.liveChatEnabled.onEach(liveChat::setEnabled).launchIn(viewModelScope)
@@ -278,8 +303,10 @@ class VideoPlayerViewModel
 
             val hiddenRelated = HiddenPositions()
             FeedInvalidationBus.events
-                .onEach { event -> _uiState.update { it.applyFeedInvalidation(event, hiddenRelated) } }
-                .launchIn(viewModelScope)
+                .onEach { event ->
+                    _uiState.update { it.applyFeedInvalidation(event, hiddenRelated) }
+                    if (event is FeedInvalidationBus.Event.WatchedMark) onWatchedMark(event)
+                }.launchIn(viewModelScope)
 
             settings.collectAutoplayPreference()
             upcomingPremiere.collectReminderState()
@@ -308,6 +335,17 @@ class VideoPlayerViewModel
             userOpened: Boolean = true,
             startPositionMs: Long? = null,
         ) = requests.playVideo(video, userOpened, startPositionMs)
+
+        /** Opens [video] from History, inside the playlist it was last played from when there was one. */
+        fun playFromHistory(video: Video) {
+            viewModelScope.launch {
+                val queue = if (GlobalPlayerState.currentVideo.value?.id == video.id) null else recentQueues.find(video.id)
+                if (queue != null) playSavedQueue(queue) else playVideo(video)
+            }
+        }
+
+        private fun playSavedQueue(saved: SavedVideoQueue) =
+            playPlaylist(saved.videos, saved.index, saved.title, more = saved.source?.let(queueSources::from))
 
         fun playLocalVideo(
             video: Video,
@@ -380,7 +418,8 @@ class VideoPlayerViewModel
             channelId: String = "",
             isShort: Boolean = false,
         ) {
-            if (!positionBelongsTo(videoId, playerManager.playerState.value.currentVideoId)) return
+            val player = playerManager.playerState.value
+            if (!positionBelongsTo(videoId, player.currentVideoId, playerLoaded = player.isPrepared)) return
             watchSessions.savePlaybackPosition(
                 videoId = videoId,
                 positionMs = position,
@@ -411,7 +450,8 @@ class VideoPlayerViewModel
                 if (watched) watchSessions.holdWatched(video.id) else watchSessions.releaseWatched(video.id)
                 val undo =
                     try {
-                        if (watched) feedback.markWatched(video) else feedback.markUnwatched(video)
+                        // A Short played here is not graded by its session, so its mark still teaches.
+                        if (watched) feedback.markWatched(video, gradedAtEnd = !video.isShort) else feedback.markUnwatched(video)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -419,6 +459,15 @@ class VideoPlayerViewModel
                         null
                     }
                 onDone(undo)
+            }
+        }
+
+        /** A card can mark the video that plays here, in the mini player for one; its mark is held like the player's own. */
+        private fun onWatchedMark(mark: FeedInvalidationBus.Event.WatchedMark) {
+            if (!mark.marked) {
+                watchSessions.releaseWatched(mark.videoId)
+            } else if (GlobalPlayerState.currentVideo.value?.id == mark.videoId) {
+                watchSessions.holdWatched(mark.videoId)
             }
         }
 

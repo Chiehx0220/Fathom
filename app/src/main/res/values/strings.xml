@@ -253,7 +253,7 @@
     <string name="lyrics_timing_earlier">%1$s s earlier</string>
     <string name="lyrics_timing_later">%1$s s later</string>
     <string name="lyrics_keep_screen_on">Keep screen on</string>
-    <string name="lyrics_keep_screen_on_summary">While lyrics are showing and music plays</string>
+    <string name="music_keep_screen_on_summary">While the music player is open and a song plays</string>
     <string name="player_appearance_artwork_control_colors_title">Artwork colors on controls</string>
     <string name="player_appearance_artwork_control_colors_subtitle">Tint the buttons and seek bar from the cover</string>
     <string name="player_appearance_video_artwork_colors_title">Colors from the thumbnail</string>
@@ -501,6 +501,11 @@
     <string name="cd_track_artwork">Track artwork for %1$s</string>
     <!-- Save to Playlist Dialog -->
     <string name="save_to">Save to...</string>
+    <string name="save_queue">Save queue to a playlist</string>
+    <plurals name="save_videos_to_title">
+        <item quantity="one">Save %1$d video to...</item>
+        <item quantity="other">Save %1$d videos to...</item>
+    </plurals>
     <string name="watch_later">Watch later</string>
     <string name="watch_later_unsave">Unsave Watch Later</string>
     <string name="create_new_playlist">Create new playlist</string>
@@ -520,6 +525,9 @@
     <string name="quick_action_artists">Artists</string>
     <string name="quick_action_failed">That didn\'t work. Try again.</string>
     <string name="details_metadata">Details</string>
+    <string name="song_credits">Song credits</string>
+    <string name="song_credits_empty">No credits listed for this song</string>
+    <string name="song_credits_failed">Couldn\'t load the credits</string>
     <string name="mark_as_watched">Mark as watched</string>
     <string name="mark_as_watched_toast">Marked as watched</string>
     <string name="mark_as_unwatched">Mark as unwatched</string>
@@ -1370,9 +1378,16 @@
     <string name="skip_button_subtitle">Show rewind/forward 10s buttons on the mini player</string>
     <string name="player_nav_btn_title">Show Next/Prev Buttons</string>
     <string name="player_nav_btn_subtitle">Show next and previous video buttons on the mini player</string>
+    <string name="mini_player_queue_title">Show Queue Button</string>
+    <string name="mini_player_queue_summary">Open the queue from the mini player when videos are queued</string>
     <string name="player_appearance_fullscreen_header">Fullscreen</string>
     <string name="player_adaptive_size_title">Adaptive Player Size</string>
     <string name="player_adaptive_size_subtitle">Grow the player for taller videos. Off keeps it 16:9.</string>
+    <string name="player_fullscreen_picture_size_title">Fullscreen picture size</string>
+    <string name="player_picture_size_fit_detail">Shows the whole video</string>
+    <string name="player_picture_size_fill_detail">Stretches to the edges</string>
+    <string name="player_picture_size_last_used">Last used</string>
+    <string name="player_picture_size_last_used_detail">Keeps the size you chose last</string>
     <string name="player_fullscreen_zoom_to_fill_title">Zoom to fill in fullscreen</string>
     <string name="player_fullscreen_zoom_to_fill_subtitle">Crops the edges so there are no black bars</string>
     <string name="player_scroll_away_title">Scroll the player away</string>
@@ -2213,6 +2228,9 @@
     </plurals>
     <string name="desc_remove_topic">Remove %1$s</string>
     <string name="desc_unblock_topic">Unblock %1$s</string>
+    <string name="topic_blocked_pick_title">%1$s is blocked</string>
+    <string name="topic_blocked_pick_text">Videos about it stay hidden while it is blocked.</string>
+    <string name="topic_blocked_pick_confirm">Pick anyway</string>
     <plurals name="selected_count_template">
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
@@ -2878,7 +2896,12 @@
     <string name="settings_music_resume_summary">Start tracks over 10 minutes where you left off</string>
     <string name="home_new_videos">New videos</string>
     <string name="settings_resume_from_headphones_title">Resume from headphones</string>
-    <string name="settings_resume_from_headphones_summary">A Play button on headphones restarts your last songs</string>
+    <string name="settings_resume_from_headphones_summary">Play on headphones or the media card restarts your last songs</string>
+    <string name="settings_video_notification_buttons_title">Video notification buttons</string>
+    <string name="settings_music_notification_buttons_title">Music notification buttons</string>
+    <string name="settings_notification_buttons_dialog_body">Shown next to previous, play and next.</string>
+    <string name="settings_notification_buttons_pair">%1$s, %2$s</string>
+    <string name="settings_keywords_notification_buttons">notification, media card, close, repeat, shuffle, like</string>
     <string name="playback_background_restricted_title">Background activity is restricted</string>
     <string name="playback_background_restricted_subtitle">Your phone may stop Flow when you swipe it away. Tap to allow it.</string>
     <string name="settings_music_side_swipes_title">Speed and volume swipes</string>
@@ -3151,6 +3174,7 @@
     <string name="subtitle_profile">Profile</string>
     <string name="subtitle_album_template">Album • %1$s</string>
     <string name="subtitle_playlist_template">Playlist • %1$s</string>
+    <string name="plays_count_short_template">%1$s plays</string>
     <string name="plays_count_template">• %1$s plays</string>
     <string name="album_year_template">Album • %1$s • %2$s</string>
     <string name="search_source_template">Search: %1$s</string>
@@ -3213,6 +3237,7 @@
     <string name="add_video_to_queue">Add to queue</string>
     <string name="add_video_to_queue_desc">Add to end of video queue</string>
     <string name="added_to_queue_toast">Added to queue</string>
+    <string name="queue_view">View</string>
     <string name="play_next_toast">Will play next</string>
     <string name="no_active_queue_toast">No active video queue. Start playing a video first.</string>
     <!-- Player Dialogs -->
@@ -3993,6 +4018,10 @@
     <string name="profiles_manage">Manage profiles</string>
     <string name="profiles_switching_to">Switching to %1$s</string>
     <string name="master_backup_export_missing">Backup saved, without %1$s. Open each of them once, then back up again to include them.</string>
+    <string name="profiles_open_in_another">Open in another profile</string>
+    <string name="profiles_switch_and_play">Switch and play</string>
+    <string name="profiles_saved_for_later">Will be in Watch Later</string>
+    <string name="profiles_watch_later_in">Watch Later in %1$s</string>
     <string name="profiles_ask_whos_watching">Ask who\'s watching</string>
     <string name="profiles_ask_whos_watching_summary">With two or more profiles, choose one when the app opens</string>
     <string name="profiles_whos_watching">Who\'s watching?</string>
@@ -5178,6 +5207,9 @@
     <string name="settings_quality_mobile">On mobile data</string>
     <string name="settings_section_resolution">Resolution</string>
     <string name="settings_section_codec">Codec</string>
+    <string name="settings_section_audio">Audio</string>
+    <string name="settings_quality_video_audio">Video audio quality</string>
+    <string name="settings_quality_video_audio_body">Lower quality uses less data. Shorts, live streams and downloads are not affected.</string>
     <string name="settings_music_quality_auto_summary">High on Wi-Fi, medium on mobile data</string>
     <string name="settings_keywords_quality">resolution, 1080p, 4k, hd, data usage</string>
     <string name="settings_keywords_codec">h264, avc, vp9, av1, hardware decoding</string>
@@ -5326,12 +5358,17 @@
     <string name="settings_diagnostics_reset_summary">Try this if videos stop or won\'t play</string>
     <string name="settings_section_home_snapshots">Home snapshots</string>
     <string name="diagnostics_record_home_snapshots">Record Home snapshots</string>
-    <string name="settings_diagnostics_record_snapshots_summary">Keeps your last 3 Home loads on this device for a recommendation report</string>
+    <string name="settings_diagnostics_record_snapshots_summary">Keeps your last 3 Home loads and the Shorts you see on this device, with Shorts sources mixed evenly</string>
     <string name="diagnostics_export_home_snapshot">Export latest snapshot</string>
     <string name="settings_diagnostics_export_snapshot_summary">Contains titles from your watch history</string>
     <string name="diagnostics_title_phrases">Read watched titles</string>
-    <string name="settings_diagnostics_title_phrases_summary">Home searches by your watched titles and leaves out subjects you moved on from, for testing</string>
+    <string name="settings_diagnostics_title_phrases_summary">Home searches by your watched titles and leaves out subjects you moved on from</string>
     <string name="diagnostics_no_home_snapshot">Open Home with recording on first</string>
+    <string name="diagnostics_export_shorts_log">Export Shorts log</string>
+    <string name="settings_diagnostics_export_shorts_log_summary">Contains the Shorts you saw and how long you watched them</string>
+    <string name="diagnostics_no_shorts_log">Watch Shorts with recording on first</string>
+    <string name="diagnostics_shorts_log_exported">Shorts log exported</string>
+    <string name="diagnostics_shorts_log_export_failed">Couldn\'t export the Shorts log</string>
     <string name="diagnostics_snapshot_exported">Snapshot exported</string>
     <string name="diagnostics_snapshot_export_failed">Couldn\'t export the snapshot</string>
     <string name="settings_keywords_diagnostics">logs, crash, bug report, debug, support, logcat</string>
@@ -5441,7 +5478,36 @@
     <string name="taste_interests_header">Interests</string>
     <string name="taste_interests_footer">Boost a topic to see more of it, or block it to see none of it.</string>
     <string name="taste_interests_empty">Watch a few videos and your interests show up here</string>
+    <string name="taste_group_under_pick">%1$s: %2$s</string>
+    <plurals name="taste_branch_groups">
+        <item quantity="one">%d group</item>
+        <item quantity="other">%d groups</item>
+    </plurals>
+    <string name="taste_feed_header">Home feed</string>
+    <string name="taste_narrow_title">Stay close to my interests</string>
+    <string name="taste_narrow_summary">Fewer loosely related videos and fewer new finds</string>
+    <string name="taste_narrow_keywords">narrow, tighten, focus, strict, broad, loosely related, exploration, discovery</string>
+    <string name="taste_all_interests_title">All interests</string>
+    <string name="taste_all_interests_summary">Every group Flow learned, to open and clean up</string>
+    <string name="taste_all_interests_empty_title">No interests yet</string>
+    <string name="taste_all_interests_footer">Open a group to boost, remove or block what is in it.</string>
+    <plurals name="taste_group_topics">
+        <item quantity="one">%d topic</item>
+        <item quantity="other">%d topics</item>
+    </plurals>
+    <string name="taste_group_open">See all topics</string>
+    <string name="taste_group_topics_header">Topics</string>
+    <string name="taste_group_footer">Remove forgets a topic until you watch it again. Block hides videos about it.</string>
+    <string name="taste_topic_remove">Remove</string>
+    <string name="taste_group_remove">Remove this group</string>
+    <string name="taste_group_remove_title">Remove this group?</string>
+    <plurals name="taste_group_remove_body">
+        <item quantity="one">Flow forgets %d topic. Videos about it can still show, and watching one brings it back.</item>
+        <item quantity="other">Flow forgets %d topics. Videos about them can still show, and watching one brings them back.</item>
+    </plurals>
+    <string name="taste_interests_rebuilding">Reading your watch history to learn your interests again</string>
     <string name="taste_topic_boosted">Boosted</string>
+    <string name="taste_topic_blocked">Blocked</string>
     <string name="taste_picks_header">Your picks</string>
     <string name="taste_evidence_often">Watched often</string>
     <string name="taste_evidence_some">Watched a few times</string>

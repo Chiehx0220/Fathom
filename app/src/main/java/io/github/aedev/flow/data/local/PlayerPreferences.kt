@@ -220,6 +220,7 @@ class PlayerPreferences(
         val HOME_SUBSCRIPTIONS_ENABLED = booleanPreferencesKey("home_subscriptions_enabled")
         val HOME_SNAPSHOT_RECORDING = booleanPreferencesKey("home_snapshot_recording")
         val HOME_TITLE_PHRASES = booleanPreferencesKey("home_title_phrases")
+        val HOME_NARROW_TASTE = booleanPreferencesKey("home_narrow_taste")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val SUBSCRIPTION_COLLABORATIONS_ENABLED = booleanPreferencesKey("subscription_collaborations_enabled")
         val NOTES_SORT = stringPreferencesKey("notes_sort")
@@ -277,7 +278,7 @@ class PlayerPreferences(
         val LYRICS_SPONSORBLOCK_TIMING = booleanPreferencesKey("lyrics_sponsorblock_timing")
         val LYRICS_AUTO_ROMANIZE = booleanPreferencesKey("lyrics_auto_romanize")
         val LYRICS_ROMANIZATION_ONLY = booleanPreferencesKey("lyrics_romanization_only")
-        val LYRICS_KEEP_SCREEN_ON = booleanPreferencesKey("lyrics_keep_screen_on")
+        val MUSIC_KEEP_SCREEN_ON = booleanPreferencesKey("music_keep_screen_on")
         val LYRICS_BLUR_OTHER_LINES = booleanPreferencesKey("lyrics_blur_other_lines")
         val LYRICS_ANIMATION_STYLE = stringPreferencesKey("lyrics_animation_style")
         val LYRICS_GLOW = stringPreferencesKey("lyrics_glow")
@@ -371,6 +372,7 @@ class PlayerPreferences(
         val MINI_PLAYER_SCALE = floatPreferencesKey("mini_player_scale")
         val MINI_PLAYER_SHOW_SKIP_CONTROLS = booleanPreferencesKey("mini_player_show_skip_controls")
         val MINI_PLAYER_SHOW_NEXT_PREV_CONTROLS = booleanPreferencesKey("mini_player_show_next_prev_controls")
+        val MINI_PLAYER_QUEUE_BUTTON = booleanPreferencesKey("mini_player_queue_button")
         val MINI_PLAYER_CONTINUE_WATCHING_ENABLED = booleanPreferencesKey("mini_player_continue_watching_enabled")
         val CONTINUE_WATCHING_DISMISSED = stringPreferencesKey("continue_watching_dismissed")
         val MINIMIZE_TO_AUDIO_BAR = booleanPreferencesKey("minimize_to_audio_bar")
@@ -567,6 +569,7 @@ class PlayerPreferences(
         val STREAM_CLIENT = device(stringPreferencesKey("stream_client"))
         val FALLBACK_VIDEO_CODEC = device(stringPreferencesKey("fallback_video_codec"))
         val TILT_FULLSCREEN_ROTATION_LOCKED = device(booleanPreferencesKey("tilt_fullscreen_rotation_locked"))
+        val SIDE_PANE_COMMENTS = device(booleanPreferencesKey("side_pane_comments"))
         val SPHERICAL_MOTION_ENABLED = device(booleanPreferencesKey("spherical_motion_enabled"))
         val SPHERICAL_DRAG_SPEED = device(floatPreferencesKey("spherical_drag_speed"))
         val RESUME_FROM_HEADPHONES = device(booleanPreferencesKey("resume_from_headphones"))
@@ -625,6 +628,7 @@ class PlayerPreferences(
 
         // Audio track preference
         val MUSIC_AUDIO_QUALITY = device(stringPreferencesKey("music_audio_quality"))
+        val VIDEO_AUDIO_QUALITY = device(stringPreferencesKey("video_audio_quality"))
 
         // Shorts quality preferences
         val SHORTS_QUALITY_WIFI = device(stringPreferencesKey("shorts_quality_wifi"))
@@ -655,6 +659,8 @@ class PlayerPreferences(
         val NOTIF_DOWNLOADS_ENABLED = device(booleanPreferencesKey("notif_downloads_enabled"))
         val NOTIF_UPDATES_ENABLED = device(booleanPreferencesKey("notif_updates_enabled"))
         val NOTIF_SEEK_BUTTONS = device(booleanPreferencesKey("notif_seek_buttons"))
+        val NOTIF_VIDEO_BUTTONS = device(stringPreferencesKey("notif_video_buttons"))
+        val NOTIF_MUSIC_BUTTONS = device(stringPreferencesKey("notif_music_buttons"))
         val UPDATE_PAGE_ON_LAUNCH = device(booleanPreferencesKey("update_page_on_launch"))
 
         // Overlay Controls preferences
@@ -678,7 +684,11 @@ class PlayerPreferences(
         val FULLSCREEN_SEEKBAR_PADDING_MODE = device(stringPreferencesKey("fullscreen_seekbar_padding_mode"))
         val FULLSCREEN_SEEKBAR_CUSTOM_PADDING_DP = device(intPreferencesKey("fullscreen_seekbar_custom_padding_dp"))
         val FULLSCREEN_SIDE_PANEL_WIDTH = device(stringPreferencesKey("fullscreen_side_panel_width"))
+
+        // The switch before the picture size choice (#2990), read while no choice was made since.
         val FULLSCREEN_ZOOM_TO_FILL = device(booleanPreferencesKey("fullscreen_zoom_to_fill"))
+        val FULLSCREEN_PICTURE_SIZE = device(stringPreferencesKey("fullscreen_picture_size"))
+        val FULLSCREEN_LAST_PICTURE_SIZE = device(stringPreferencesKey("fullscreen_last_picture_size"))
         val PLAYER_SCROLL_AWAY_ENABLED = device(booleanPreferencesKey("player_scroll_away_enabled"))
         val FRAME_STEP_BUTTONS_ENABLED = device(booleanPreferencesKey("frame_step_buttons_enabled"))
 
@@ -777,6 +787,9 @@ class PlayerPreferences(
     companion object {
         /** Names of the keys that moved to the device store, for the one-time copy. */
         internal val DEVICE_KEY_NAMES: Set<String> get() = DeviceKeys.NAMES
+
+        /** On unless the viewer switched it off in Diagnostics. */
+        internal fun readsWatchedTitles(preferences: Preferences): Boolean = preferences[Keys.HOME_TITLE_PHRASES] ?: true
 
         internal fun watchActionDefaultsMigration() = WatchActionDefaultsMigration(Keys.ONBOARDING_DONE, Keys.WATCH_ACTION_ORDER)
     }
@@ -1873,11 +1886,25 @@ class PlayerPreferences(
      */
     val homeTitlePhrases: Flow<Boolean> =
         context.playerPreferencesDataStore.data
-            .map { preferences -> preferences[Keys.HOME_TITLE_PHRASES] ?: false }
+            .map(::readsWatchedTitles)
 
     suspend fun setHomeTitlePhrases(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.HOME_TITLE_PHRASES] = enabled
+        }
+    }
+
+    /**
+     * The viewer's choice to keep Home close to their interests: fewer videos from channels they do
+     * not know that only share a topic, and nothing searched for or placed to try something new.
+     */
+    val homeNarrowTaste: Flow<Boolean> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> preferences[Keys.HOME_NARROW_TASTE] ?: false }
+
+    suspend fun setHomeNarrowTaste(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.HOME_NARROW_TASTE] = enabled
         }
     }
 
@@ -2752,6 +2779,17 @@ class PlayerPreferences(
         }
     }
 
+    /** The sound of regular videos (#3020). Shorts, live streams and downloads keep their own. */
+    val videoAudioQuality: Flow<MusicAudioQuality> =
+        context.devicePreferencesDataStore.data
+            .map { preferences ->
+                preferences[DeviceKeys.VIDEO_AUDIO_QUALITY]?.let(MusicAudioQuality::fromString) ?: MusicAudioQuality.HIGH
+            }
+
+    suspend fun setVideoAudioQuality(quality: MusicAudioQuality) {
+        context.devicePreferencesDataStore.edit { it[DeviceKeys.VIDEO_AUDIO_QUALITY] = quality.label }
+    }
+
     // Background play
     val backgroundPlayEnabled: Flow<Boolean> =
         context.playerPreferencesDataStore.data
@@ -2810,6 +2848,17 @@ class PlayerPreferences(
     suspend fun setOpenVideosFullscreen(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.OPEN_VIDEOS_FULLSCREEN] = enabled
+        }
+    }
+
+    /** With related videos off, whether the wide player's side pane rests on the comments, as last left there. */
+    val sidePaneComments: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.SIDE_PANE_COMMENTS] ?: false }
+
+    suspend fun setSidePaneComments(shown: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.SIDE_PANE_COMMENTS] = shown
         }
     }
 
@@ -3284,6 +3333,38 @@ class PlayerPreferences(
         }
     }
 
+    val videoNotificationButtons: Flow<NotificationButtonPair> =
+        context.devicePreferencesDataStore.data
+            .map { preferences ->
+                NotificationButtonPair.parse(
+                    preferences[DeviceKeys.NOTIF_VIDEO_BUTTONS],
+                    allowed = NotificationButtonPair.forVideo,
+                    default = NotificationButtonPair.videoDefault(),
+                )
+            }
+
+    suspend fun setVideoNotificationButtons(buttons: NotificationButtonPair) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.NOTIF_VIDEO_BUTTONS] = buttons.name
+        }
+    }
+
+    val musicNotificationButtons: Flow<NotificationButtonPair> =
+        context.devicePreferencesDataStore.data
+            .map { preferences ->
+                NotificationButtonPair.parse(
+                    preferences[DeviceKeys.NOTIF_MUSIC_BUTTONS],
+                    allowed = NotificationButtonPair.entries,
+                    default = NotificationButtonPair.musicDefault(),
+                )
+            }
+
+    suspend fun setMusicNotificationButtons(buttons: NotificationButtonPair) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.NOTIF_MUSIC_BUTTONS] = buttons.name
+        }
+    }
+
     val notifRemindersEnabled: Flow<Boolean> =
         context.playerPreferencesDataStore.data
             .map { preferences -> preferences[Keys.NOTIF_REMINDERS_ENABLED] ?: true }
@@ -3533,14 +3614,38 @@ class PlayerPreferences(
         }
     }
 
-    val fullscreenZoomToFill: Flow<Boolean> =
+    val fullscreenPictureSize: Flow<FullscreenPictureSize> =
         context.devicePreferencesDataStore.data
-            .map { preferences -> preferences[DeviceKeys.FULLSCREEN_ZOOM_TO_FILL] ?: false }
-            .distinctUntilChanged()
+            .map { preferences ->
+                resolveFullscreenPictureSize(
+                    stored = preferences[DeviceKeys.FULLSCREEN_PICTURE_SIZE],
+                    zoomToFill = preferences[DeviceKeys.FULLSCREEN_ZOOM_TO_FILL] ?: false,
+                )
+            }.distinctUntilChanged()
 
-    suspend fun setFullscreenZoomToFill(enabled: Boolean) {
+    suspend fun setFullscreenPictureSize(size: FullscreenPictureSize) {
         context.devicePreferencesDataStore.edit { preferences ->
-            preferences[DeviceKeys.FULLSCREEN_ZOOM_TO_FILL] = enabled
+            preferences[DeviceKeys.FULLSCREEN_PICTURE_SIZE] = size.name
+        }
+    }
+
+    /** The size a fullscreen video starts with: the one picked in Settings, or with Last used the one picked last. */
+    val fullscreenStartSize: Flow<FullscreenPictureSize> =
+        context.devicePreferencesDataStore.data
+            .map { preferences ->
+                fullscreenStartSize(
+                    chosen =
+                        resolveFullscreenPictureSize(
+                            stored = preferences[DeviceKeys.FULLSCREEN_PICTURE_SIZE],
+                            zoomToFill = preferences[DeviceKeys.FULLSCREEN_ZOOM_TO_FILL] ?: false,
+                        ),
+                    lastUsed = preferences[DeviceKeys.FULLSCREEN_LAST_PICTURE_SIZE],
+                )
+            }.distinctUntilChanged()
+
+    suspend fun setFullscreenLastPictureSize(size: FullscreenPictureSize) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.FULLSCREEN_LAST_PICTURE_SIZE] = size.name
         }
     }
 
@@ -6245,11 +6350,12 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { it[Keys.LYRICS_ROMANIZATION_ONLY] = enabled }
     }
 
-    val lyricsKeepScreenOn: Flow<Boolean> =
-        context.playerPreferencesDataStore.data.map { it[Keys.LYRICS_KEEP_SCREEN_ON] ?: false }
+    /** Whether the open music player holds the screen on while a song plays. */
+    val musicKeepScreenOn: Flow<Boolean> =
+        context.playerPreferencesDataStore.data.map { it[Keys.MUSIC_KEEP_SCREEN_ON] ?: true }
 
-    suspend fun setLyricsKeepScreenOn(enabled: Boolean) {
-        context.playerPreferencesDataStore.edit { it[Keys.LYRICS_KEEP_SCREEN_ON] = enabled }
+    suspend fun setMusicKeepScreenOn(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { it[Keys.MUSIC_KEEP_SCREEN_ON] = enabled }
     }
 
     val lyricsBackground: Flow<LyricsBackgroundStyle> =
@@ -6393,6 +6499,14 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.MINI_PLAYER_SHOW_NEXT_PREV_CONTROLS] = show
         }
+    }
+
+    /** Whether the floating mini player shows a button for the video queue. */
+    val miniPlayerQueueButton: Flow<Boolean> =
+        context.playerPreferencesDataStore.data.map { it[Keys.MINI_PLAYER_QUEUE_BUTTON] ?: false }
+
+    suspend fun setMiniPlayerQueueButton(show: Boolean) {
+        context.playerPreferencesDataStore.edit { it[Keys.MINI_PLAYER_QUEUE_BUTTON] = show }
     }
 
     /** What swiping the music bar or the background video bar to the left does. */
@@ -7156,6 +7270,33 @@ enum class SpeedSwipeSide {
     LEFT,
     RIGHT,
 }
+
+/** The size a video starts with in fullscreen (#2990). */
+enum class FullscreenPictureSize {
+    FIT,
+    FILL,
+    ZOOM,
+    LAST_USED,
+}
+
+internal fun resolveFullscreenPictureSize(
+    stored: String?,
+    zoomToFill: Boolean,
+): FullscreenPictureSize =
+    FullscreenPictureSize.entries.firstOrNull { it.name == stored }
+        ?: if (zoomToFill) FullscreenPictureSize.ZOOM else FullscreenPictureSize.FIT
+
+/** [chosen] itself, or for Last used the size in [lastUsed]; Fit until one was picked. */
+internal fun fullscreenStartSize(
+    chosen: FullscreenPictureSize,
+    lastUsed: String?,
+): FullscreenPictureSize =
+    if (chosen == FullscreenPictureSize.LAST_USED) {
+        FullscreenPictureSize.entries.firstOrNull { it.name == lastUsed && it != FullscreenPictureSize.LAST_USED }
+            ?: FullscreenPictureSize.FIT
+    } else {
+        chosen
+    }
 
 /** What a two-finger pinch does to the video (#2859). */
 enum class PinchZoomMode {

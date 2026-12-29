@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.model.PlaylistDetails
 import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBar
@@ -45,6 +46,7 @@ import io.github.aedev.flow.ui.components.shared.FlowSortChip
 import io.github.aedev.flow.ui.components.shared.quickactions.sharedQuickActionsViewModel
 import io.github.aedev.flow.ui.components.shared.rememberFlowPaneState
 import io.github.aedev.flow.ui.components.shared.rememberShareLinksWithoutText
+import io.github.aedev.flow.ui.utils.reachUnderStatusBar
 import io.github.aedev.flow.utils.PLAYLIST_FILE_MIME_TYPE
 import io.github.aedev.flow.utils.filterBySearch
 import io.github.aedev.flow.utils.holdsPendingOrder
@@ -65,6 +67,7 @@ class MusicCollectionCallbacks(
     val onCollectionClick: (String) -> Unit,
     val onPlayNext: (List<MusicTrack>) -> Unit,
     val onAddToQueue: (List<MusicTrack>) -> Unit,
+    val onStartRadio: (first: MusicTrack, second: MusicTrack) -> Unit,
 )
 
 /** An album or playlist page: loading, the page itself, or an error with Retry and a way back. */
@@ -145,8 +148,10 @@ private fun CollectionContent(
     val panes = rememberFlowPaneState()
     val twoPane = panes.showsSidePane
 
+    val hasMore = details.continuation != null
+    val songs = rememberCollectionTracks(details.tracks, state.songList, isSearching, hasMore, viewModel::loadSongList)
     val sorted =
-        remember(details.tracks, sortOrder, state.addedAt) { details.tracks.sortedForCollection(sortOrder, state.addedAt).withStableKeys() }
+        remember(songs, sortOrder, state.addedAt) { songs.sortedForCollection(sortOrder, state.addedAt).withStableKeys() }
     var ordered by remember { mutableStateOf(sorted) }
     val canReorder = state.isOwn && sortOrder == MusicSortOrder.COLLECTION && !isSearching && selectedKeys == null
     val haptics = LocalHapticFeedback.current
@@ -195,9 +200,10 @@ private fun CollectionContent(
                     ordered.filter { it.first in keys }.map { it.second }
                 }.orEmpty()
         }
+    val radioPair = selectedTracks.takeIf { it.size == 2 && it.none { track -> LocalMediaIds.isLocal(track.videoId) } }
     val exitSelection = { selectedKeys = null }
 
-    LoadMoreNearEnd(listState, details.tracks.size, details.continuation != null && !state.isLoadingMore && !state.moreFailed) {
+    LoadMoreNearEnd(listState, details.tracks.size, hasMore && state.loadsPages(isSearching)) {
         viewModel.loadMore()
     }
     LaunchedEffect(searchQuery) { if (isSearching) listState.scrollToItem(0) }
@@ -266,6 +272,7 @@ private fun CollectionContent(
 
     MaterialTheme(colorScheme = rememberMusicCollectionColorScheme(headerState.artworkUrl)) {
         Scaffold(
+            modifier = Modifier.reachUnderStatusBar(),
             topBar = {
                 MusicCollectionTopBar(
                     state =
@@ -304,11 +311,12 @@ private fun CollectionContent(
                         footer =
                             CollectionFooter(
                                 songsSummary(tracks.size, details.durationText),
-                                state.isLoadingMore,
+                                state.isLoadingMore || (isSearching && state.songList == SongList.Loading),
                                 state.moreFailed,
                                 viewModel::loadMore,
                             ),
                         otherVersions = details.otherVersions.takeUnless { isSearching }.orEmpty(),
+                        playCounts = details.playCounts,
                         listState = listState,
                         reorderState = reorderState,
                         onTrackClick = { key ->
@@ -361,7 +369,10 @@ private fun CollectionContent(
                 )
                 FlowSelectionToolbar(
                     visible = selected != null && selected.isNotEmpty(),
-                    summary = pluralStringResource(R.plurals.selected_count_template, selected?.size ?: 0, selected?.size ?: 0),
+                    // Two songs add Start radio, and the top bar counts them already.
+                    summary =
+                        pluralStringResource(R.plurals.selected_count_template, selected?.size ?: 0, selected?.size ?: 0)
+                            .takeIf { radioPair == null },
                     actions =
                         selectionActions(
                             state = state,
@@ -370,6 +381,7 @@ private fun CollectionContent(
                             onAddTo = { sheet = CollectionSheet.AddTo(selectedTracks) },
                             onDownload = { viewModel.download(selectedTracks).also { exitSelection() } },
                             onRemove = { viewModel.removeTracks(selectedTracks.mapTo(HashSet()) { it.videoId }).also { exitSelection() } },
+                            onStartRadio = radioPair?.let { (a, b) -> { callbacks.onStartRadio(a, b).also { exitSelection() } } },
                         ),
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )

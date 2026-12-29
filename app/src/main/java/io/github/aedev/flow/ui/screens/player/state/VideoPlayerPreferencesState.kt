@@ -10,6 +10,7 @@ import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.DEFAULT_SPEED_SWIPE_STEP
 import io.github.aedev.flow.data.local.DEFAULT_SPHERICAL_DRAG_SPEED
 import io.github.aedev.flow.data.local.DoubleTapSeekZone
+import io.github.aedev.flow.data.local.FullscreenPictureSize
 import io.github.aedev.flow.data.local.FullscreenSidePanelWidth
 import io.github.aedev.flow.data.local.GestureOverlayStyle
 import io.github.aedev.flow.data.local.HomeFeedColumns
@@ -75,6 +76,7 @@ internal class VideoPlayerPreferencesState(
     val preferredSubtitleLanguage: String,
     val transcriptLanguage: String,
     val commentsPreviewEnabled: Boolean,
+    val sidePaneComments: Boolean,
     val showRelatedVideos: Boolean,
     val showRelatedCollections: Boolean,
     val relatedCardStyle: PlayerRelatedCardStyle,
@@ -82,7 +84,7 @@ internal class VideoPlayerPreferencesState(
     val deArrowEnabled: Boolean,
     val tiltFullscreenRotationLocked: Boolean,
     val fullscreenSidePanelWidth: FullscreenSidePanelWidth,
-    val fullscreenZoomToFill: Boolean,
+    val fullscreenStartSize: FullscreenPictureSize,
 )
 
 @Composable
@@ -135,6 +137,7 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
     val transcriptLanguage by playerPreferences.transcriptLanguage
         .collectAsState(initial = CaptionTrackResolver.NO_PREFERRED_LANGUAGE)
     val commentsPreviewEnabled by playerPreferences.commentsPreviewEnabled.collectAsState(initial = true)
+    val sidePaneComments by playerPreferences.sidePaneComments.collectAsState(initial = false)
     val showRelatedVideos by playerPreferences.showRelatedVideos.collectAsState(initial = true)
     val showRelatedCollections by playerPreferences.showRelatedCollections.collectAsState(initial = true)
     val relatedCardStyle by playerPreferences.playerRelatedCardStyle.collectAsState(initial = PlayerRelatedCardStyle.FULL_WIDTH)
@@ -143,7 +146,7 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
     val tiltFullscreenRotationLocked by playerPreferences.tiltFullscreenRotationLocked.collectAsState(initial = false)
     val fullscreenSidePanelWidth by playerPreferences.fullscreenSidePanelWidth
         .collectAsState(initial = FullscreenSidePanelWidth.DEFAULT)
-    val fullscreenZoomToFill by playerPreferences.fullscreenZoomToFill.collectAsState(initial = false)
+    val fullscreenStartSize by playerPreferences.fullscreenStartSize.collectAsState(initial = FullscreenPictureSize.FIT)
 
     return VideoPlayerPreferencesState(
         preferences = playerPreferences,
@@ -191,6 +194,7 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
         preferredSubtitleLanguage = preferredSubtitleLanguage,
         transcriptLanguage = transcriptLanguage,
         commentsPreviewEnabled = commentsPreviewEnabled,
+        sidePaneComments = sidePaneComments,
         showRelatedVideos = showRelatedVideos,
         showRelatedCollections = showRelatedCollections,
         relatedCardStyle = relatedCardStyle,
@@ -198,6 +202,6 @@ internal fun rememberVideoPlayerPreferences(context: Context): VideoPlayerPrefer
         deArrowEnabled = deArrowEnabled,
         tiltFullscreenRotationLocked = tiltFullscreenRotationLocked,
         fullscreenSidePanelWidth = fullscreenSidePanelWidth,
-        fullscreenZoomToFill = fullscreenZoomToFill,
+        fullscreenStartSize = fullscreenStartSize,
     )
 }
