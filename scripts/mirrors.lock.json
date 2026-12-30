@@ -70,5 +70,15 @@
       "code": "9fb2a549b986ff6b",
       "blob": "d033816dc77a7b75340cf0731273a248cc3367b0"
     }
+  },
+  "ownerTab": {
+    "app/src/main/java/io/github/aedev/flow/ui/FlowApp.kt": {
+      "code": "dd9bd183c9e8a2c9",
+      "blob": "5c6a7d0fd7de744ef6826a5cd048202fcfc70860"
+    },
+    "app/src/main/java/io/github/aedev/flow/ui/NavigationDestinations.kt": {
+      "code": "75ea4fc71845c4eb",
+      "blob": "29f7d64391c6f1463ab60acaf29771844b3b4997"
+    }
   }
 }

@@ -9,7 +9,7 @@ import { loading, failure } from './ui.js';
 import { away } from './offline.js';
 import { snapshot } from './handover.js';
 import { store } from './store.js';
-import { NAV_MS, TABS } from './tabbar.js';
+import { NAV_MS, TABS, ownerTab } from './tabbar.js';
 import { $, t, toast } from './util.js';
 import { renderTop } from './topbar.js';
 import { takeThumb } from './card-source.js';
@@ -27,7 +27,7 @@ let fresh = false;
 /** @type {((el: any) => void) | null} */
 let screenSelect = null;
 
-export const route = { name: '', params: {}, key: '' };
+export const route = { name: '', params: {}, key: '', tab: '' };
 
 const parse = () => {
     const hash = location.hash.replace(/^#\/?/, '');
@@ -147,7 +147,9 @@ const swap = () => {
     fresh = false;
     if (menu.isOpen()) menu.close();
     screenSelect = null;
-    Object.assign(route, { name, params, key });
+    const tab = ownerTab(name, route.tab);
+    history.replaceState({ ...history.state, tab }, '');
+    Object.assign(route, { name, params, key, tab });
     document.body.dataset.route = name;
     if (player) player.dock(name === 'watch' ? 'full' : 'mini');
     renderTop();
@@ -167,10 +169,10 @@ const swap = () => {
 // Easing token of the stylesheet.
 const ease = () => getComputedStyle(document.documentElement).getPropertyValue('--ease').trim() || 'ease';
 
-// Slide direction: tab order, sub-pages after their tab, others last.
-const rank = (name) => {
-    const i = TABS.findIndex((tab) => tab.match.includes(name));
-    return i < 0 ? TABS.length : i + (TABS[i].name === name ? 0 : 0.5);
+// Slide order: owner tab, listed sub-page, other page.
+const rank = (name, owner) => {
+    const depth = name === owner ? 0 : TABS.some((tab) => tab.match.includes(name)) ? 0.5 : 0.75;
+    return TABS.findIndex((tab) => tab.name === owner) + depth;
 };
 
 // Tab step: clicked pill versus lit pill, slide direction.
@@ -193,7 +195,7 @@ const show = () => {
     const still = !current || fresh || swiped || !document.startViewTransition || motion.still() || sameScreen(name);
     swiped = false;
     if (still) return swap();
-    const step = rank(name) - rank(route.name);
+    const step = rank(name, ownerTab(name, route.tab)) - rank(route.name, route.tab);
     document.documentElement.dataset.slide = step > 0 ? 'next' : step < 0 ? 'prev' : '';
     // Visible player: own morph instead.
     const thumb = takeThumb();

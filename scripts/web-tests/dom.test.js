@@ -575,3 +575,26 @@ test('leaving the page ends the view as interrupted, closing the video does not'
   P.progress.finish();
   assert.deepStrictEqual(events, ['start', 'left', 'start', 'end']);
 });
+
+test('a page over a tab keeps that tab lit, on the way back too', async () => {
+  const page = await open({ routes: home });
+  const { window } = page;
+  const lit = () => window.document.querySelector('.tabs a.on').getAttribute('href');
+  const go = async (hash) => { window.location.hash = hash; await page.settle(); };
+  await go('#/channel?id=a');
+  assert.strictEqual(lit(), '#/home');
+  await go('#/library');
+  await go('#/channel?id=a');
+  assert.strictEqual(lit(), '#/library');
+  window.history.go(-2);
+  await page.settle();
+  window.dispatchEvent(new window.Event('hashchange')); // jsdom traversal: popstate only
+  await page.settle();
+  assert.strictEqual(window.location.hash, '#/channel?id=a');
+  assert.strictEqual(lit(), '#/home');
+});
+
+test('a deep link lights the tab its page belongs to', async () => {
+  const page = await open({ hash: '#/history', routes: home });
+  assert.strictEqual(page.window.document.querySelector('.tabs a.on').getAttribute('href'), '#/library');
+});

@@ -51,9 +51,12 @@ const place = (still) => {
 // Font/breakpoint reflow: re-measure without transition.
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => place(true)).observe(tabs);
 
-// `shown`: route name.
-export const light = (/** @type {string} */ shown) => {
-    const next = TABS.findIndex((tab) => tab.match.includes(shown));
+// @mirrors ownerTab: root → itself; sub-page → owner (history state); deep link → `match`.
+export const ownerTab = (/** @type {string} */ name, /** @type {string=} */ over) => TABS.find((tab) => tab.name === name)?.name
+    || history.state?.tab || over || TABS.find((tab) => tab.match.includes(name))?.name || 'home';
+
+export const light = (/** @type {string} */ owner) => {
+    const next = TABS.findIndex((tab) => tab.name === owner);
     const first = !lit;
     lit = links[next] ?? null;
     links.forEach((link, i) => {

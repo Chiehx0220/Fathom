@@ -15,9 +15,6 @@ const chooseService = (anchor) => {
     })), { title: t('source'), anchor });
 };
 
-// Watch route: origin tab active.
-let origin = 'home';
-
 // Header mark follows the launcher icon.
 let markIcon = phone.get('appIcon');
 phone.onChange(() => {
@@ -32,17 +29,15 @@ let brand = null;
 let tools = null;
 // Brand, tools rebuilt; tab strip persistent.
 export const renderTop = () => {
-    if (route.name !== 'watch') origin = route.name;
-    const shown = route.name === 'watch' ? origin : route.name;
     const nextBrand = h('a', { class: 'brand', href: '#/home', 'aria-label': t('brand_home') }, brandMark(), h('span', {}, appName()));
     const nextTools = h('div', { class: 'tools' },
         h('button', { type: 'button', class: 'chip', data: { f: '', key: 'source' }, onclick: (e) => chooseService(e.currentTarget) },
             h('span', {}, store.serviceName(store.service)), icon('expand_more')),
         deepFlow.active ? h('a', { class: 'dfbadge', href: '#/settings', title: deepFlow.status(), 'aria-label': t('deep_flow_badge_label'), data: { f: '', key: 'deepflow' } },
             deepFlow.icon(), h('span', {}, t('deep_flow_badge'))) : null,
-        inbox.button(shown === 'notifications'),
+        inbox.button(route.name === 'notifications'),
         profiles.button(),
-        h('a', { class: 'rbtn' + (shown === 'search' ? ' on' : ''), href: '#/search', 'aria-label': t('search'), data: { f: '', key: 'search' } }, icon('search')));
+        h('a', { class: 'rbtn' + (route.name === 'search' ? ' on' : ''), href: '#/search', 'aria-label': t('search'), data: { f: '', key: 'search' } }, icon('search')));
     if (brand && tools) {
         brand.replaceWith(nextBrand);
         tools.replaceWith(nextTools);
@@ -51,5 +46,5 @@ export const renderTop = () => {
     }
     brand = nextBrand;
     tools = nextTools;
-    light(shown);
+    light(route.tab);
 };
