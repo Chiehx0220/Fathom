@@ -1,7 +1,6 @@
 package io.github.aedev.flow.ui.screens.music.collection
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,22 +30,23 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.ACCOUNT_LIBRARY_SONGS_ID
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.music.model.PlaylistDetails
-import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBar
 import io.github.aedev.flow.ui.components.music.common.rememberMusicCollectionColorScheme
 import io.github.aedev.flow.ui.components.music.sheet.LocalMusicMenus
 import io.github.aedev.flow.ui.components.music.sheet.musicCollectionShareUrl
 import io.github.aedev.flow.ui.components.music.sheet.toCollectionActionItem
-import io.github.aedev.flow.ui.components.shared.FlowErrorState
 import io.github.aedev.flow.ui.components.shared.FlowSelectionToolbar
 import io.github.aedev.flow.ui.components.shared.FlowSidePanes
 import io.github.aedev.flow.ui.components.shared.FlowSortChip
+import io.github.aedev.flow.ui.components.shared.LoadMoreNearEnd
 import io.github.aedev.flow.ui.components.shared.quickactions.sharedQuickActionsViewModel
 import io.github.aedev.flow.ui.components.shared.rememberFlowPaneState
 import io.github.aedev.flow.ui.components.shared.rememberShareLinksWithoutText
 import io.github.aedev.flow.ui.utils.reachUnderStatusBar
+import io.github.aedev.flow.ui.utils.rememberPickerLauncher
 import io.github.aedev.flow.utils.PLAYLIST_FILE_MIME_TYPE
 import io.github.aedev.flow.utils.filterBySearch
 import io.github.aedev.flow.utils.holdsPendingOrder
@@ -93,28 +93,8 @@ fun MusicCollectionScreen(
             CollectionContent(state, details, viewModel, callbacks)
         }
 
-        state.isLoading -> {
-            Scaffold(
-                topBar = { FlowTopBar(title = "", onBack = callbacks.onBackClick) },
-                contentWindowInsets = WindowInsets(0.dp),
-                containerColor = MaterialTheme.colorScheme.background,
-            ) { padding ->
-                MusicCollectionLoadingHero(viewModel.collectionId, Modifier.padding(padding))
-            }
-        }
-
         else -> {
-            Scaffold(
-                topBar = { FlowTopBar(title = "", onBack = callbacks.onBackClick) },
-                contentWindowInsets = WindowInsets(0.dp),
-                containerColor = MaterialTheme.colorScheme.background,
-            ) { padding ->
-                FlowErrorState(
-                    error = stringResource(R.string.error_failed_to_load_playlist),
-                    onRetry = viewModel::retry,
-                    modifier = Modifier.padding(padding),
-                )
-            }
+            MusicCollectionPlaceholder(state.isLoading, viewModel.collectionId, viewModel::retry, callbacks.onBackClick)
         }
     }
 }
@@ -136,7 +116,7 @@ private fun CollectionContent(
     val shareFailed = stringResource(R.string.playlist_share_failed)
     val shareLinkOnly by rememberShareLinksWithoutText()
     val exportLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(PLAYLIST_FILE_MIME_TYPE)) { target ->
+        rememberPickerLauncher(ActivityResultContracts.CreateDocument(PLAYLIST_FILE_MIME_TYPE)) { target ->
             target?.let(viewModel::exportTo)
         }
     val musicMenus = LocalMusicMenus.current
@@ -149,11 +129,13 @@ private fun CollectionContent(
     val twoPane = panes.showsSidePane
 
     val hasMore = details.continuation != null
-    val songs = rememberCollectionTracks(details.tracks, state.songList, isSearching, hasMore, viewModel::loadSongList)
+    val showId = viewModel.collectionId.takeIf { state.isPodcast }
+    val continueEpisodeId by viewModel.continueEpisodeId.collectAsStateWithLifecycle()
+    val songs = rememberCollectionTracks(details.tracks, state.songList, isSearching, hasMore, showId, viewModel::loadSongList)
     val sorted =
         remember(songs, sortOrder, state.addedAt) { songs.sortedForCollection(sortOrder, state.addedAt).withStableKeys() }
     var ordered by remember { mutableStateOf(sorted) }
-    val canReorder = state.isOwn && sortOrder == MusicSortOrder.COLLECTION && !isSearching && selectedKeys == null
+    val canReorder = state.canEdit && sortOrder == MusicSortOrder.COLLECTION && !isSearching && selectedKeys == null
     val haptics = LocalHapticFeedback.current
     var dragMoved by remember { mutableStateOf(false) }
     var pendingOrder by remember { mutableStateOf<List<String>?>(null) }
@@ -216,6 +198,7 @@ private fun CollectionContent(
             callbacks.onTrackClick(it, queue, details.title)
         }
     }
+    val continueIndex = remember(tracks, continueEpisodeId) { tracks.indexOfFirst { it.videoId == continueEpisodeId } }
     val headerState =
         rememberCollectionHeaderState(
             state,
@@ -223,10 +206,11 @@ private fun CollectionContent(
             downloadProgress,
             isDownloaded = downloadedCollection?.isComplete == true,
             artworkKey = viewModel.collectionId,
+            continues = continueIndex >= 0,
         )
     val headerActions =
         CollectionHeaderActions(
-            onPlay = { play(0, tracks) },
+            onPlay = { play(continueIndex.coerceAtLeast(0), tracks) },
             onShuffle = { play(0, tracks.shuffled()) },
             onSaveToggle = viewModel::toggleSaved,
             onDownload = { viewModel.download() },
@@ -307,7 +291,15 @@ private fun CollectionContent(
                 val list: @Composable (header: (@Composable () -> Unit)?) -> Unit = { header ->
                     MusicCollectionList(
                         tracks = shown,
-                        mode = CollectionListMode(state.kind, canReorder, selected, searchQuery.orEmpty(), positions),
+                        mode =
+                            CollectionListMode(
+                                state.kind,
+                                canReorder,
+                                selected,
+                                searchQuery.orEmpty(),
+                                positions,
+                                removesFromAccountLibrary = state.details?.id == ACCOUNT_LIBRARY_SONGS_ID,
+                            ),
                         footer =
                             CollectionFooter(
                                 songsSummary(tracks.size, details.durationText),
@@ -339,7 +331,7 @@ private fun CollectionContent(
                                 onRefresh = viewModel::refreshSuggestions,
                                 onPlay = { callbacks.onTrackClick(it, suggestionState.tracks, details.title) },
                                 onMenu = musicMenus::openSong,
-                                onAdd = if (state.isOwn) viewModel::addTrack else null,
+                                onAdd = if (state.canEdit) viewModel::addTrack else null,
                             ).takeIf { state.showsSuggestions && !isSearching && selected == null },
                         onReachedEnd = { if (state.showsSuggestions && !isSearching) viewModel.requestSuggestions() },
                     )

@@ -34,14 +34,16 @@ internal class MusicPlayStart(
                 }.toMap()
         }
 
-    /** Where [track] should start: its saved place when it is long and resuming is on, else 0. */
+    /** Where [track] should start: its saved place when it is an episode, or long with resuming on, else 0. */
     suspend fun resumePosition(track: MusicTrack): Long {
-        if (!playerPreferences.musicResumeLongTracks.first()) return 0L
+        val isEpisode = track.isPodcastEpisode || track.videoId in playerPreferences.musicPodcasts.first().episodes
+        if (!isEpisode && !playerPreferences.musicResumeLongTracks.first()) return 0L
         return withContext(PerformanceDispatcher.diskIO) {
             val durationMs = track.duration * 1000L
             MusicResumePolicy.startPosition(
                 savedPosition = viewHistory.getSavedPosition(track.videoId),
                 durationMs = durationMs.takeIf { it > 0L } ?: viewHistory.getSavedDuration(track.videoId),
+                isEpisode = isEpisode,
             )
         }
     }
@@ -59,7 +61,7 @@ internal class MusicPlayStart(
         recordStart(track)
     }
 
-    suspend fun recordStart(track: MusicTrack) =
+    suspend fun recordStart(track: MusicTrack) {
         viewHistory.touchMusicEntry(
             videoId = track.videoId,
             duration = track.duration.toLong() * 1000,
@@ -68,4 +70,5 @@ internal class MusicPlayStart(
             channelName = track.artist,
             channelId = track.channelId,
         )
+    }
 }

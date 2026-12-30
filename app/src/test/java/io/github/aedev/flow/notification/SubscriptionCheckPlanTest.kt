@@ -37,10 +37,16 @@ class SubscriptionCheckPlanTest {
         autoChannels: Set<String> = emptySet(),
         includeShorts: Boolean = false,
         notifyShorts: Boolean = true,
+        notifyScheduled: Boolean = true,
+        mutedShorts: Set<String> = emptySet(),
+        mutedLive: Set<String> = emptySet(),
     ) = SubscriptionCheckPlan(
         alertsWanted = alerts,
         announceReelsInFeed = true,
         notifyShorts = notifyShorts,
+        notifyScheduled = notifyScheduled,
+        mutedShorts = mutedShorts,
+        mutedLive = mutedLive,
         autoDownloadEnabled = auto,
         autoChannels = autoChannels,
         includeShorts = includeShorts,
@@ -117,5 +123,79 @@ class SubscriptionCheckPlanTest {
         assertThat(plan.channelsToPoll(subscriptions)).containsExactly(belled)
         assertThat(plan.alert(upload)).isTrue()
         assertThat(plan.download(upload)).isTrue()
+    }
+
+    @Test
+    fun `scheduled streams and premieres are announced by default`() {
+        val kinds = listOf(NewVideoKind.UpcomingStream, NewVideoKind.ScheduledStream(1L), NewVideoKind.Premiere(1L))
+        val video = entry("belled", belled = true).video
+
+        kinds.forEach { kind ->
+            assertThat(plan().announces(kind)).isTrue()
+            assertThat(plan().startAlert("belled", video.copy(kind = kind))).isNull()
+        }
+    }
+
+    @Test
+    fun `with scheduled alerts off a stream or premiere alerts at its start instead`() {
+        val plan = plan(notifyScheduled = false)
+        val video = entry("belled", belled = true).video
+
+        listOf(NewVideoKind.ScheduledStream(5L), NewVideoKind.Premiere(5L)).forEach { kind ->
+            assertThat(plan.announces(kind)).isFalse()
+            assertThat(plan.startAlert("belled", video.copy(kind = kind)))
+                .isEqualTo(
+                    UpcomingReminder(
+                        videoId = video.videoId,
+                        releaseTimeMs = 5L,
+                        title = video.videoTitle,
+                        channelName = video.channelName,
+                        bellChannelId = "belled",
+                        isStream = kind is NewVideoKind.ScheduledStream,
+                    ),
+                )
+        }
+    }
+
+    @Test
+    fun `with scheduled alerts off uploads and running streams still alert`() {
+        val plan = plan(notifyScheduled = false)
+
+        assertThat(plan.announces(NewVideoKind.Upload)).isTrue()
+        assertThat(plan.announces(NewVideoKind.Live)).isTrue()
+    }
+
+    @Test
+    fun `a stream with no start time has nothing to wait for`() {
+        val plan = plan(notifyScheduled = false)
+        val video = entry("belled", belled = true).video.copy(kind = NewVideoKind.UpcomingStream)
+
+        assertThat(plan.announces(video.kind)).isFalse()
+        assertThat(plan.startAlert("belled", video)).isNull()
+    }
+
+    @Test
+    fun `a channel can leave Shorts out of its bell`() {
+        val plan = plan(mutedShorts = setOf("belled"))
+
+        assertThat(plan.alert(entry("belled", belled = true, isShort = true))).isFalse()
+        assertThat(plan.alert(entry("belled", belled = true))).isTrue()
+        assertThat(plan.alert(entry("other", belled = true, isShort = true))).isTrue()
+    }
+
+    @Test
+    fun `a channel can leave streams out of its bell`() {
+        val plan = plan(mutedLive = setOf("belled"))
+
+        assertThat(plan.covers(entry("belled", belled = true), isStream = true)).isFalse()
+        assertThat(plan.covers(entry("belled", belled = true), isStream = false)).isTrue()
+        assertThat(plan.covers(entry("other", belled = true), isStream = true)).isTrue()
+    }
+
+    @Test
+    fun `leaving kinds out of the bell keeps automatic downloads`() {
+        val plan = plan(auto = true, autoChannels = setOf("belled"), includeShorts = true, mutedShorts = setOf("belled"))
+
+        assertThat(plan.download(entry("belled", belled = true, isShort = true))).isTrue()
     }
 }

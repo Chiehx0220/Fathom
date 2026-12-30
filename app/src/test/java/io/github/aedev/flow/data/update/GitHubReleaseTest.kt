@@ -39,6 +39,34 @@ class GitHubReleaseTest {
     }
 
     @Test
+    fun `an auth build is never picked for github`() {
+        val assets = listOf(asset("fathom-auth.apk"), asset("fathom-auth-arm64-v8a.apk"), asset("fathom.apk"))
+
+        assertThat(selectApk(assets, listOf("arm64-v8a"))?.name).isEqualTo("fathom.apk")
+        assertThat(selectApk(listOf(asset("fathom-auth.apk")), listOf("arm64-v8a"))).isNull()
+    }
+
+    @Test
+    fun `the auth build picks only auth apks`() {
+        val assets = splits + listOf(asset("fathom.apk"), asset("fathom-auth-armeabi-v7a.apk"), asset("fathom-auth-arm64-v8a.apk"))
+
+        assertThat(selectApk(assets, listOf("arm64-v8a"), "fathom-auth")?.name).isEqualTo("fathom-auth-arm64-v8a.apk")
+        assertThat(selectApk(assets, listOf("x86_64"), "fathom-auth")).isNull()
+        assertThat(selectApk(splits + asset("fathom.apk"), listOf("arm64-v8a"), "fathom-auth")).isNull()
+    }
+
+    @Test
+    fun `the auth nightly picks only the auth nightly apk`() {
+        val nightly =
+            GitHubRelease(tagName = "nightly", assets = listOf(asset("fathom-nightly-1430.apk"), asset("fathom-auth-nightly-1431.apk")))
+
+        assertThat(
+            nightly.toNightlyReleaseIfNewer(currentRun = 1428, apkPrefix = "fathom-auth")?.apk?.name,
+        ).isEqualTo("fathom-auth-nightly-1431.apk")
+        assertThat(nightly.toNightlyReleaseIfNewer(currentRun = 1428)?.apk?.name).isEqualTo("fathom-nightly-1430.apk")
+    }
+
+    @Test
     fun `versions compare numerically and ignore the prefix and suffix`() {
         assertThat(AppVersions.isNewer("v2.10.0", "2.9.9")).isTrue()
         assertThat(AppVersions.isNewer("v2.2.5", "2.2.5-debug")).isFalse()

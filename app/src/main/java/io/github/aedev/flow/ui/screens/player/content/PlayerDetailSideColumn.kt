@@ -126,6 +126,7 @@ internal fun PlayerDetailSideColumn(
                         onClose = closeLiveChat,
                         modifier = paneModifier,
                         isReplay = !uiState.isLive,
+                        videoId = video.id,
                     )
                 }
             }
@@ -252,6 +253,7 @@ internal fun PlayerDetailSideColumn(
                                         onClose = { screenState.showLiveChatPanel = false },
                                         modifier = paneModifier,
                                         isReplay = !uiState.isLive,
+                                        videoId = video.id,
                                     )
                                 }
                             }

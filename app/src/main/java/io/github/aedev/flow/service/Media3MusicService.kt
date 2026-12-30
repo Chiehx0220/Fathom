@@ -304,6 +304,9 @@ class Media3MusicService : MediaLibraryService() {
     lateinit var downloadUtil: DownloadUtil
 
     @Inject
+    lateinit var songCacheRefresh: io.github.aedev.flow.data.download.SongCacheRefresh
+
+    @Inject
     lateinit var lifecyclePlaybackPreferences: LifecyclePlaybackPreferences
 
     @Inject
@@ -323,6 +326,9 @@ class Media3MusicService : MediaLibraryService() {
 
     @Inject
     lateinit var scrobbler: io.github.aedev.flow.data.scrobble.Scrobbler
+
+    @Inject
+    lateinit var accountActions: java.util.Optional<io.github.aedev.flow.data.account.AccountActions>
 
     @Inject
     lateinit var similarRadioSongs: SimilarRadioSongs
@@ -444,6 +450,12 @@ class Media3MusicService : MediaLibraryService() {
         initializePlayer()
         initializeSession()
         observeEqualizer()
+        lifecycleScope.launch {
+            songCacheRefresh.run {
+                val next = player.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let(player::getMediaItemAt)
+                setOfNotNull(player.currentMediaItem?.mediaId, next?.mediaId)
+            }
+        }
         // The service, not a saved queue, owns repeat: it outlives the app's process and is saved
         // the moment it changes, so a restart or a new song keeps it.
         lifecycleScope.launch { player.repeatMode = prefs.musicRepeatMode.first() }
@@ -986,6 +998,12 @@ class Media3MusicService : MediaLibraryService() {
         learnAnnounced = true
         val durationMs = if (track.duration > 0) track.duration.toLong() * 1000 else learnDurationMs
         scrobbler.onNowPlaying(track, durationMs)
+        // Every listen passes here, however it started (a tap, the queue moving on, repeat, a notification skip).
+        if (!LocalMediaIds.isLocal(track.videoId)) {
+            accountActions.orElse(null)?.onSongStarted(track.videoId) {
+                player.currentPosition.takeIf { player.currentMediaItem?.mediaId?.let(videoSwitch::listenId) == track.videoId }
+            }
+        }
     }
 
     private fun closePlayingSegment() {
@@ -1157,7 +1175,16 @@ class Media3MusicService : MediaLibraryService() {
             return
         }
 
+        val accountStreamEnded = accountStreamEnded(error)
         performAggressiveCacheClear(mediaId)
+        if (accountStreamEnded) {
+            Log.w(TAG, "$mediaId: the account's stream ended, going on with another")
+            retryCountMap[mediaId] = currentRetry + 1
+            retryJobCancel()
+            player.seekTo(playerIndexOf(failed).takeIf { it != MusicQueuePlanner.INDEX_UNSET } ?: return, failed.resumePositionMs)
+            player.prepare()
+            return
+        }
 
         when {
             isAudioRendererError(error) -> {

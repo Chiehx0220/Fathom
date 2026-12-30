@@ -405,6 +405,7 @@ class SubscriptionFeedRepository
                         }
                     if (refreshes.isRunning) pendingLookups.remember(unstored)
                 }
+                inbox.dropMutedStreams(videos)
             }
         }
 

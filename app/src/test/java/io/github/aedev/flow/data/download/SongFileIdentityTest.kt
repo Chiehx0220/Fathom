@@ -48,6 +48,19 @@ class SongFileIdentityTest {
         assertThat(streamToContinue(opus.fileId(), aac, listOf(noUrl, aac))).isNull()
     }
 
+    @Test
+    fun `a song's details name the file it is playing, not the best one on offer now`() {
+        assertThat(songStream(aac.fileId(), opus, listOf(opus, aac))?.itag).isEqualTo(140)
+        assertThat(songStream(null, opus, listOf(opus, aac))?.itag).isEqualTo(251)
+    }
+
+    @Test
+    fun `a cached file that can't be asked about still has its itag`() {
+        assertThat(songStream(aac.fileId(), best = null, offered = emptyList())).isEqualTo(SongStream(itag = 140))
+        assertThat(songStream(aac.fileId(), opus, listOf(opus))).isEqualTo(SongStream(itag = 140))
+        assertThat(songStream(null, best = null, offered = emptyList())).isNull()
+    }
+
     private fun format(
         itag: Int,
         lastModified: Long,
@@ -74,4 +87,13 @@ class SongFileIdentityTest {
         signatureCipher = null,
         xtags = xtags,
     )
+
+    @Test
+    fun `only the paid formats are the account's files`() {
+        assertThat(isAccountFile("141.123.")).isTrue()
+        assertThat(isAccountFile("774.123.en")).isTrue()
+        assertThat(isAccountFile("140.141.")).isFalse()
+        assertThat(isAccountFile("251.774.")).isFalse()
+        assertThat(isAccountFile(null)).isFalse()
+    }
 }

@@ -10,6 +10,8 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import dagger.hilt.android.HiltAndroidApp
 import io.github.aedev.flow.applock.AppLock
+import io.github.aedev.flow.data.account.AccountAudio
+import io.github.aedev.flow.data.account.AccountSync
 import io.github.aedev.flow.data.contentfilter.MembersOnlyFilter
 import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -30,6 +32,7 @@ import io.github.aedev.flow.data.video.downloader.collection.PlaylistDownloadFol
 import io.github.aedev.flow.discord.DiscordPresenceRuntime
 import io.github.aedev.flow.innertube.ChannelBrowseCache
 import io.github.aedev.flow.innertube.InnerTubeBodyGate
+import io.github.aedev.flow.innertube.RequestSigner
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.network.AppProxyManager
 import io.github.aedev.flow.network.VpnStateMonitor
@@ -43,6 +46,7 @@ import io.github.aedev.flow.platform.memory.HeapSampler
 import io.github.aedev.flow.player.CloseApp
 import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.SleepTimerManager
+import io.github.aedev.flow.player.stream.AccountStreams
 import io.github.aedev.flow.player.stream.StreamClientChoice
 import io.github.aedev.flow.sync2.service.LinkedCatchUp
 import io.github.aedev.flow.sync2.service.LinkedForeground
@@ -76,6 +80,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import java.util.Locale
+import java.util.Optional
 import javax.inject.Inject
 
 @HiltAndroidApp
@@ -84,6 +89,15 @@ class FlowApplication :
     SingletonImageLoader.Factory {
     @Inject
     lateinit var imageLoader: ImageLoader
+
+    @Inject
+    lateinit var requestSigner: Optional<RequestSigner>
+
+    @Inject
+    lateinit var accountSync: Optional<AccountSync>
+
+    @Inject
+    lateinit var accountAudio: Optional<AccountAudio>
 
     @Inject
     lateinit var okHttpClient: OkHttpClient
@@ -180,6 +194,7 @@ class FlowApplication :
         dailyLimitGuard.install()
         appLock.install()
         playlistDownloadFollower.install()
+        accountSync.ifPresent(AccountSync::install)
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             // Left by the InnerTube HTTP cache of older builds; nothing writes to it any more.
             cacheDir.resolve("innertube_http_cache").deleteRecursively()
@@ -194,6 +209,8 @@ class FlowApplication :
         registerActivityLifecycleCallbacks(ActivityCreationBreadcrumbs())
         heapSampler.install()
         YouTube.limitResponsesInFlight(InnerTubeBodyGate.permitsFor(deviceTier.isSmallHeap))
+        YouTube.requestSigner = requestSigner.orElse(null)
+        AccountStreams.source = accountAudio.orElse(null)
         if (deviceTier.isSmallHeap) YouTube.limitChannelBrowseChars(ChannelBrowseCache.SMALL_HEAP_MAX_CHARS)
 
         try {

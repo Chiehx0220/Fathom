@@ -88,23 +88,30 @@ fun EnhancedMusicScreen(
         .collectAsStateWithLifecycle(initialValue = true)
     val ownPlaylists by libraryViewModel.playlists.collectAsStateWithLifecycle()
     val likedMusic by libraryViewModel.likedMusic.collectAsStateWithLifecycle()
+    val librarySongs by libraryViewModel.librarySongs.collectAsStateWithLifecycle()
     val musicSubscriptions by libraryViewModel.subscriptions.collectAsStateWithLifecycle()
     val hiddenShelves by libraryViewModel.hiddenShelves.collectAsStateWithLifecycle()
+    val podcasts by libraryViewModel.podcasts.collectAsStateWithLifecycle()
+    val continueEpisodes by libraryViewModel.continueEpisodes.collectAsStateWithLifecycle()
     val discovery by libraryViewModel.discovery.collectAsStateWithLifecycle()
     val library =
         remember(
             ownPlaylists,
             likedMusic,
+            librarySongs,
             musicSubscriptions,
             hiddenShelves,
             onPlaylistClick,
             onAllPlaylistsClick,
             onAllSubscriptionsClick,
             discovery,
+            podcasts,
+            continueEpisodes,
         ) {
             MusicHomeLibrary(
                 playlists = ownPlaylists,
                 likedMusic = likedMusic,
+                librarySongs = librarySongs,
                 subscriptions = musicSubscriptions,
                 hidden = hiddenShelves,
                 onPlaylistClick = onPlaylistClick,
@@ -112,6 +119,8 @@ fun EnhancedMusicScreen(
                 onAllSubscriptionsClick = onAllSubscriptionsClick,
                 discovery = discovery,
                 onDiscoveryShown = libraryViewModel::loadDiscovery,
+                podcasts = podcasts,
+                continueEpisodes = continueEpisodes,
             )
         }
     val musicListState = rememberLazyListState()
@@ -280,6 +289,7 @@ fun EnhancedMusicScreen(
                                 onLoadMore = { viewModel.loadMoreHomeContent() },
                                 onChipRetry = { viewModel.retryHomeChip() },
                                 onChipLoadMore = { viewModel.loadMoreHomeChip() },
+                                onShelfEnd = viewModel::growHomeShelf,
                             )
                         }
                     }

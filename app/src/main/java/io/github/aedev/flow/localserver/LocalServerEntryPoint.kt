@@ -5,6 +5,8 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import io.github.aedev.flow.data.account.AccountActions
+import io.github.aedev.flow.data.account.AccountFeeds
 import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
 import io.github.aedev.flow.data.engagement.VideoEngagementUseCase
 import io.github.aedev.flow.data.engagement.VideoFeedbackUseCase
@@ -14,6 +16,7 @@ import io.github.aedev.flow.data.local.NotificationRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.local.PrivacyGate
+import io.github.aedev.flow.data.local.SavedShorts
 import io.github.aedev.flow.data.local.SearchHistoryRepository
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.local.ViewHistory
@@ -55,6 +58,7 @@ import io.github.aedev.flow.ui.screens.home.HomeLaneYieldRecorder
 import io.github.aedev.flow.ui.screens.home.HomeSnapshotRecorder
 import io.github.aedev.flow.ui.screens.home.chips.HomeChipFeeds
 import io.github.aedev.flow.ui.screens.notes.NoteBackfill
+import java.util.Optional
 
 /** App singletons for the local server (non-Hilt caller): sole graph access. */
 @EntryPoint
@@ -159,6 +163,13 @@ internal interface LocalServerEntryPoint {
     fun playlistRepository(): PlaylistRepository
 
     fun searchHistoryRepository(): SearchHistoryRepository
+
+    fun savedShorts(): SavedShorts
+
+    /** Empty outside the sign-in flavor. */
+    fun accountFeeds(): Optional<AccountFeeds>
+
+    fun accountActions(): Optional<AccountActions>
 }
 
 internal fun localServerEntryPoint(context: Context): LocalServerEntryPoint =

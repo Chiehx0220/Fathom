@@ -139,6 +139,7 @@ private class LocalServerHome(
             playerPreferences = graph.playerPreferences(),
             shortsQueueHandoff = graph.shortsQueueHandoff(),
             feedSources = graph.homeFeedSources(),
+            accountFeeds = graph.accountFeeds(),
             homeSubscriptionUploads = graph.homeSubscriptionUploads(),
             persistentHomeFeedCache = graph.homeFeedCache(),
             viewHistory = graph.viewHistory(),

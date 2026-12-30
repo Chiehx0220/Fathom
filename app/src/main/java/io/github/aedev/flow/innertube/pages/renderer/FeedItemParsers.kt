@@ -6,6 +6,7 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.VideoCollaborator
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.pages.arrayOrNull
+import io.github.aedev.flow.innertube.pages.booleanOrNull
 import io.github.aedev.flow.innertube.pages.objectOrNull
 import io.github.aedev.flow.innertube.pages.parseYouTubeViewCount
 import io.github.aedev.flow.innertube.pages.reel.parseReelLockup
@@ -339,6 +340,7 @@ private fun JsonElement?.matchedSnippet(): Pair<String, List<IntRange>> {
 private fun JsonObject.toTrailerItem(owner: FeedItemOwner): FeedItem? {
     val videoId = this["videoId"].stringOrNull()?.takeIf(String::isNotBlank) ?: return null
     val title = this["title"].youtubeText()?.takeIf(String::isNotBlank) ?: return null
+    val uploadText = this["publishedTimeText"].youtubeText().orEmpty()
     return FeedItem.VideoItem(
         Video(
             id = videoId,
@@ -348,7 +350,8 @@ private fun JsonObject.toTrailerItem(owner: FeedItemOwner): FeedItem? {
             thumbnailUrl = ThumbnailUrlResolver.normalizeVideoThumbnail(videoId, null),
             duration = 0,
             viewCount = parseYouTubeViewCount(this["viewCountText"].youtubeText()),
-            uploadDate = this["publishedTimeText"].youtubeText().orEmpty(),
+            uploadDate = uploadText,
+            timestamp = RelativeUploadDateParser.parse(uploadText, YouTube.locale.hl) ?: 0L,
             channelThumbnailUrl = owner.avatarUrl,
             description = this["description"].youtubeText().orEmpty(),
         ),
@@ -371,6 +374,7 @@ private fun JsonObject.toShortItem(
             duration = 0,
             viewCount = item.viewCount,
             uploadDate = "",
+            timestamp = 0L,
             channelThumbnailUrl = owner.avatarUrl,
             isShort = true,
         ),

@@ -1,10 +1,12 @@
 package io.github.aedev.flow.innertube.pages
 
+import io.github.aedev.flow.innertube.models.ArtistItem
 import io.github.aedev.flow.innertube.models.MusicCarouselShelfRenderer
 import io.github.aedev.flow.innertube.models.PlaylistItem
 import io.github.aedev.flow.innertube.models.SongItem
 import io.github.aedev.flow.innertube.pages.InnerTubeJson.ARTIST
 import io.github.aedev.flow.innertube.pages.InnerTubeJson.ATV
+import io.github.aedev.flow.innertube.pages.InnerTubeJson.PLAYLIST
 import io.github.aedev.flow.innertube.pages.InnerTubeJson.PODCAST
 import io.github.aedev.flow.innertube.pages.InnerTubeJson.browseEndpoint
 import io.github.aedev.flow.innertube.pages.InnerTubeJson.carousel
@@ -61,6 +63,29 @@ class HomePageSectionTest {
     }
 
     @Test
+    fun `the account's own home keeps song rows and the playlists and artists that come without a shuffle`() {
+        val mixed =
+            shelf(
+                "Your mixes",
+                listOf(
+                    songRow("s1", "Beat It", ATV, listOf(michael)),
+                    twoRow("VLPLmix", PLAYLIST, "My Mix", listOf(run("Playlist"))),
+                    twoRow("UCmichael", ARTIST, "Michael Jackson", listOf(run("Artist"))),
+                ),
+            )
+
+        val items =
+            HomePage.Section
+                .fromMusicCarouselShelfRenderer(mixed, complete = true)
+                ?.items
+                .orEmpty()
+
+        assertEquals(listOf("s1", "PLmix", "UCmichael"), items.map { it.id })
+        assertTrue(items[2] is ArtistItem)
+        assertNull(HomePage.Section.fromMusicCarouselShelfRenderer(mixed))
+    }
+
+    @Test
     fun `the normal home leaves song rows out`() {
         assertNull(HomePage.Section.fromMusicCarouselShelfRenderer(quickPicks))
     }
@@ -82,6 +107,7 @@ class HomePageSectionTest {
         )
         assertEquals("MUSIC_VIDEO_TYPE_PODCAST_EPISODE", songs.first().musicVideoType)
         assertTrue(songs.all { it.isPodcastEpisode && it.isVideoTrack && !it.isVideoSong })
+        assertEquals(listOf("PLDaily Talk", "PLWeekly Talk"), songs.map { it.podcastId })
         assertEquals("https://t/e1", songs.first().thumbnail)
     }
 

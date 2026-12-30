@@ -27,4 +27,28 @@
     <string name="recognition_file_unreadable">This file has no audio Fathom can read.</string>
     <string name="update_failed_signature">This update is signed with a different key than your copy of Fathom, so Android cannot install it over it. Back up your data, uninstall this copy, then install the update from the release page.</string>
     <string name="update_failed_conflict">Android refused the update because it conflicts with your copy of Fathom, usually because they are signed with different keys.</string>
+    <string name="player_settings_overlay_save_frame_subtitle">Save the current picture to Pictures/Fathom with one tap</string>
+    <string name="home_account_feed_unavailable">Couldn\'t load that feed. Showing Fathom\'s instead.</string>
+    <string name="content_settings_source_flow">Fathom</string>
+    <string name="auth_keep_summary">Saves your YouTube playlists, Watch Later and saved Shorts in Fathom</string>
+    <string name="auth_keep_failed_body">Some YouTube playlists couldn\'t be saved in Fathom. They\'ll disappear from Fathom but stay on YouTube.</string>
+    <string name="auth_risk_body">YouTube may limit or suspend accounts used in apps it does not make. Fathom cannot undo that.</string>
+    <string name="auth_mirror_summary">What you like or follow in Fathom is liked or followed on YouTube too</string>
+    <string name="auth_history_summary">Videos, Shorts and songs you play in Fathom show up in your YouTube history</string>
+    <string name="auth_history_pause_body">YouTube stops saving what you watch, in Fathom and in its own apps. What is already saved stays.</string>
+    <string name="auth_history_clear_body">This deletes your whole YouTube history from every YouTube app and device, and resets your recommendations there. It can\'t be undone. Fathom\'s own history stays.</string>
+    <plurals name="auth_move_offer_title">
+        <item quantity="one">Move %1$d Fathom playlist to your account?</item>
+        <item quantity="other">Move %1$d Fathom playlists to your account?</item>
+    </plurals>
+    <string name="auth_move_offer_text">Music playlists go to YouTube Music and video playlists to YouTube, so the official apps show them too. Songs from this device stay in Fathom.</string>
+    <string name="auth_move_offer_decline">Keep in Fathom</string>
+    <plurals name="auth_move_offer_refused">
+        <item quantity="one">%1$d playlist stayed in Fathom: YouTube didn\'t accept it</item>
+        <item quantity="other">%1$d playlists stayed in Fathom: YouTube didn\'t accept them</item>
+    </plurals>
+    <string name="auth_import_summary">Adds the channels you follow on YouTube to Fathom</string>
+    <string name="auth_feed_signed_out">Sign in with YouTube from your profile to see your YouTube home. Showing Fathom\'s instead.</string>
+    <string name="auth_feed_expired">YouTube signed you out. Sign in again from your profile. Showing Fathom\'s feed instead.</string>
+    <string name="auth_feed_failed">Couldn\'t load your YouTube home. Showing Fathom\'s instead.</string>
 </resources>

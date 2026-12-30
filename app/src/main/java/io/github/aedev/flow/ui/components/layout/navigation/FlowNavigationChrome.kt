@@ -113,7 +113,6 @@ fun FlowNavigationChrome(
     barSongCover: String? = null,
     onBarHeightChanged: (Dp) -> Unit = {},
     onRailWidthChanged: (Dp) -> Unit = {},
-    ownerTab: FlowTab? = selectedTab,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val usesRail = flowUsesNavigationRail()
@@ -141,6 +140,7 @@ fun FlowNavigationChrome(
                 tabs = tabs,
                 selectedTab = selectedTab,
                 onTabSelected = onTabSelected,
+                labels = barLook.labels,
                 modifier =
                     Modifier
                         .testTag(FLOW_NAV_RAIL_TAG)
@@ -170,7 +170,6 @@ fun FlowNavigationChrome(
                 NavigationBarSlot(
                     tabs = tabs,
                     selectedTab = selectedTab,
-                    ownerTab = ownerTab,
                     onTabSelected = onTabSelected,
                     visible = barVisible,
                     covered = barCovered,
@@ -190,7 +189,6 @@ fun FlowNavigationChrome(
 private fun BoxScope.NavigationBarSlot(
     tabs: List<FlowTab>,
     selectedTab: FlowTab?,
-    ownerTab: FlowTab?,
     onTabSelected: (FlowTab) -> Unit,
     visible: Boolean,
     covered: Boolean,
@@ -251,7 +249,6 @@ private fun BoxScope.NavigationBarSlot(
                     FlowFloatingNavigationBar(
                         tabs = tabs,
                         selectedTab = selectedTab,
-                        foldTab = ownerTab,
                         onTabSelected = onTabSelected,
                         look = look,
                         collapsed = scrollState?.isCollapsed == true,

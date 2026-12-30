@@ -21,6 +21,7 @@ internal fun rememberCollectionHeaderState(
     downloadProgress: Float?,
     isDownloaded: Boolean,
     artworkKey: String?,
+    continues: Boolean,
 ): CollectionHeaderState {
     val details = requireNotNull(state.details)
     val isAlbum = state.kind == MusicCollectionKind.ALBUM
@@ -42,11 +43,12 @@ internal fun rememberCollectionHeaderState(
         description = (if (isAlbum) details.about else details.description).orEmpty(),
         artworkUrl = details.thumbnailUrl.ifBlank { tracks.firstOrNull()?.thumbnailUrl.orEmpty() },
         artworkKey = artworkKey,
-        isSaved = state.isSaved,
-        canSave = state.kind in SavableKinds,
+        isSaved = state.isKept,
+        canSave = state.kind in SavableKinds && !state.isAccountOwn,
         canShare = state.kind != null,
         downloadProgress = downloadProgress,
         isDownloaded = isDownloaded,
+        continues = continues,
     )
 }
 

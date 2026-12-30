@@ -102,11 +102,21 @@ android {
             dimension = "version"
             isDefault = true
             buildConfigField("Boolean", "UPDATER_ENABLED", "true")
+            buildConfigField("String", "UPDATE_APK_PREFIX", "\"fathom\"")
             buildConfigField("String", "DISCORD_APPLICATION_ID", "\"1526515771021328514\"")
         }
         create("foss") {
             dimension = "version"
             buildConfigField("Boolean", "UPDATER_ENABLED", "false")
+            buildConfigField("String", "UPDATE_APK_PREFIX", "\"fathom-foss\"")
+        }
+        // Signed-in YouTube. Installs beside github and foss, and is the only flavor that links the auth modules.
+        create("auth") {
+            dimension = "version"
+            applicationIdSuffix = ".auth"
+            buildConfigField("Boolean", "UPDATER_ENABLED", "true")
+            buildConfigField("String", "UPDATE_APK_PREFIX", "\"fathom-auth\"")
+            buildConfigField("String", "DISCORD_APPLICATION_ID", "\"1526515771021328514\"")
         }
     }
 
@@ -198,8 +208,14 @@ android {
 
     sourceSets {
         getByName("androidTest").assets.directories.add("$projectDir/schemas")
-        listOf("github", "foss").forEach { getByName(it).res.srcDir("src/fathom/res") }
+        listOf("github", "foss", "auth").forEach { getByName(it).res.srcDir("src/fathom/res") }
         listOf("debug", "release", "nightly").forEach { getByName(it).manifest.srcFile("src/fathom/AndroidManifest.xml") }
+        // auth ships github's updater and Discord as they are, rather than a copy of them. Its manifest repeats
+        // github's entries for them; AuthManifestTest keeps the two in step.
+        getByName("auth") {
+            kotlin.directories.add("$projectDir/src/github/java")
+        }
+        getByName("testAuth").kotlin.directories.add("$projectDir/src/testGithub/java")
     }
 
     compileOptions {
@@ -364,6 +380,8 @@ dependencies {
     implementation(libs.coil.gif)
     implementation(libs.coil.network.okhttp)
     implementation("androidx.palette:palette-ktx:1.0.0")
+
+    "authImplementation"(project(":auth:android"))
 
     // --- Dependency Injection ---
     implementation(libs.hilt.android)

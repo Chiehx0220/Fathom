@@ -37,6 +37,7 @@ const EXTRA_KEYS = [
   'recap_insight_weekend_body',
   'taste_all_interests_summary',
   'taste_group_remove_body',
+  'taste_group_footer',
 ];
 
 // Intentional "Flow": engine, original author, original theme.
@@ -76,6 +77,8 @@ const KEEP_KEYS = new Set([
   'import_flow_backup_failed_template',
   'import_flow_backup_item_title',
   'import_flow_backup_success',
+  'onboarding_import_source_flow',
+  'settings_backup_restore_flow',
   'settings_custom_theme_empty_body',
   'theme_desc_classic_dark',
   'theme_name_classic_dark',

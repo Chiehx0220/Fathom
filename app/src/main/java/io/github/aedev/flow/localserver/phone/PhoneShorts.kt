@@ -50,13 +50,14 @@ private object PhoneShorts {
                 streams = graph.shortsStreams(),
                 metadata = graph.shortsMetadata(),
                 engagement = graph.videoEngagement(),
-                playlistRepository = graph.playlistRepository(),
+                savedShorts = graph.savedShorts(),
                 watchHistory = graph.shortsWatchHistory(),
                 queueFactory = graph.shortsQueueFactory(),
                 playerPreferences = graph.playerPreferences(),
                 videoStats = graph.videoStats(),
                 feedback = graph.videoFeedback(),
                 reelLog = graph.shortsReelLog(),
+                accountActions = graph.accountActions(),
             )
         }
 
@@ -195,7 +196,12 @@ internal suspend fun RequestContext.handleApiShortsEvent(params: Query): ReelSta
     val position = params.long("position") ?: 0L
     val duration = params.long("duration") ?: 0L
     val graph = phone.graph
-    var saved = graph.playlistRepository().isInSavedShorts(id)
+    var saved =
+        graph
+            .savedShorts()
+            .videos
+            .first()
+            .any { it.id == id }
     when (event) {
         "shown" -> {
             shorts.onReelShown(id)

@@ -15,6 +15,9 @@ internal data class SubscriptionCheckPlan(
     val alertsWanted: Boolean,
     val announceReelsInFeed: Boolean,
     val notifyShorts: Boolean,
+    val notifyScheduled: Boolean = true,
+    val mutedShorts: Set<String> = emptySet(),
+    val mutedLive: Set<String> = emptySet(),
     val autoDownloadEnabled: Boolean = false,
     val autoChannels: Set<String> = emptySet(),
     val includeShorts: Boolean = false,
@@ -25,12 +28,42 @@ internal data class SubscriptionCheckPlan(
     fun alert(entry: CheckedEntry): Boolean =
         entry.belled &&
             alertsWanted &&
+            !(entry.isShort && entry.channelId in mutedShorts) &&
             SubscriptionNotificationPolicy.shouldAnnounce(
                 videoId = entry.video.videoId,
                 reelVideoIds = if (entry.isShort) setOf(entry.video.videoId) else emptySet(),
                 announceReelsInFeed = announceReelsInFeed,
                 notifyShorts = notifyShorts,
             )
+
+    /** Whether the channel's bell covers a video [alert] let through, now that the lookup says if it [isStream]. */
+    fun covers(
+        entry: CheckedEntry,
+        isStream: Boolean,
+    ): Boolean = !isStream || entry.channelId !in mutedLive
+
+    /** Whether a video [alert] let through is announced now that its [kind] is known. */
+    fun announces(kind: NewVideoKind): Boolean = notifyScheduled || (kind != NewVideoKind.UpcomingStream && kind.startsAtMs == null)
+
+    /**
+     * The alert to send when [video] starts, for one [announces] held back. The channel's pointer moves
+     * past it, so no later check would find it again.
+     */
+    fun startAlert(
+        channelId: String,
+        video: SubscriptionNotifications.NewVideoEntry,
+    ): UpcomingReminder? =
+        video.kind.startsAtMs?.takeUnless { announces(video.kind) }?.let { startMs ->
+            UpcomingReminder(
+                videoId = video.videoId,
+                releaseTimeMs = startMs,
+                title = video.videoTitle,
+                channelName = video.channelName,
+                thumbnailUrl = video.thumbnailUrl,
+                bellChannelId = channelId,
+                isStream = video.kind is NewVideoKind.ScheduledStream,
+            )
+        }
 
     /** Before classification; [downloadsKind] still has to pass once the video's kind is known. */
     fun download(entry: CheckedEntry): Boolean = autoDownloads(entry.channelId) && (!entry.isShort || includeShorts)
