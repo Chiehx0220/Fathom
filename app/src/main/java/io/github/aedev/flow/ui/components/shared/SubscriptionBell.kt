@@ -142,7 +142,8 @@ fun sharedSubscriptionBellViewModel(): SubscriptionBellViewModel {
 internal fun rememberBellCoverage(
     channelId: String,
     viewModel: SubscriptionBellViewModel = sharedSubscriptionBellViewModel(),
-): BellCoverage {
+): BellCoverage? {
+    if (!bellHasKinds(channelId)) return null
     val mutedShorts by viewModel.mutedShortsChannels.collectAsStateWithLifecycle()
     val mutedLive by viewModel.mutedLiveChannels.collectAsStateWithLifecycle()
     val shortsAlertsOn by viewModel.shortsAlertsOn.collectAsStateWithLifecycle()
