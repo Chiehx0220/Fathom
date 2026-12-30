@@ -38,6 +38,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 |---|---|---|
 | app/src/main/assets/web/app/js/shorts-controls.js | `SHORTS_FAST_FORWARD_SPEED` | hold speed |
 | app/src/main/assets/web/app/js/shorts-signals.js | `ShortsReelEffects, ShortsPagerEffects` | shown, progress, watched, dwell, abandon, timed advance |
+| app/src/main/assets/web/app/js/tabbar.js | `ownerTab` | root → itself; sub-page → owner (history state); deep link → `match`. |
 | localserver/phone/PhoneActivity.kt | `PlaybackSessionApplier` | click on viewer-chosen loads only. |
 | localserver/phone/PhoneRules.kt | `SubscriptionsScreen` | merged videos/Shorts list, live-first. |
 | localserver/phone/PhoneRules.kt | `SubscriptionFeedRepository` | groups-disabled switch. |
@@ -50,7 +51,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **106** (878 changed lines). New files: **387**.
+- Modified upstream files: **107** (871 changed lines). New files: **388**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
@@ -69,7 +70,6 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | ui/screens/channel/ChannelViewModel.kt | 13 | 4 |
 | player/EnhancedPlayerManager.kt | 14 | 1 |
 | ui/screens/player/effects/PlayerLoadEffects.kt | 13 | 2 |
-| data/update/GitHubRelease.kt | 7 | 7 |
 | ui/FlowNavigation.kt | 7 | 7 |
 | ui/screens/home/HomeFeedSources.kt | 11 | 3 |
 | ui/screens/player/PlayerSecondaryMetadataLoader.kt | 10 | 4 |
@@ -114,7 +114,8 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | player/datasource/YouTubeHttpDataSource.kt | 3 | 2 |
 | player/error/VideoErrorMapper.kt | 5 | 0 |
 | ui/IncomingIntents.kt | 4 | 1 |
-| ... 46 more, each small | | |
+| ui/components/shared/card/VideoCardStacked.kt | 3 | 2 |
+| ... 47 more, each small | | |
 
 ## FlowNeuro (Chinese text handling)
 
@@ -134,11 +135,11 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Build
 
-- Modified upstream files: **2** (16 changed lines). New files: **0**.
+- Modified upstream files: **2** (22 changed lines). New files: **0**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
-| app/build.gradle.kts | 12 | 3 |
+| app/build.gradle.kts | 15 | 6 |
 | build.gradle.kts | 1 | 0 |
 
 ## Resources / strings
@@ -147,11 +148,11 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Tests
 
-- Modified upstream files: **16** (128 changed lines). New files: **98**.
+- Modified upstream files: **16** (150 changed lines). New files: **98**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
-| app/src/test/java/io/github/aedev/flow/data/update/GitHubReleaseTest.kt | 16 | 16 |
+| app/src/test/java/io/github/aedev/flow/data/update/GitHubReleaseTest.kt | 27 | 27 |
 | app/src/test/java/io/github/aedev/flow/platform/LauncherAliasManifestTest.kt | 14 | 3 |
 | app/src/test/java/io/github/aedev/flow/utils/ShareVideoTest.kt | 12 | 3 |
 | app/src/test/java/io/github/aedev/flow/data/subscriptions/SubscriptionRefreshPlannerTest.kt | 13 | 0 |
