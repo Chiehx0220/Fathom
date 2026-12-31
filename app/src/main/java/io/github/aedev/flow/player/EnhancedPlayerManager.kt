@@ -35,6 +35,7 @@ import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.model.SponsorBlockCategories
 import io.github.aedev.flow.data.model.SponsorBlockSegment
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.model.isYouTube
 import io.github.aedev.flow.data.repository.WatchRelatedPages
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.innertube.YouTube
@@ -2719,7 +2720,7 @@ class EnhancedPlayerManager private constructor() {
         context: Context,
     ): ResolvedStreamData? =
         coroutineScope {
-            if (!InnerTubeVideoStreamExtractor.supportsVideo(video.id)) {
+            if (!video.isYouTube) {
                 return@coroutineScope nonYouTubePreload(video, context)
             }
             val extractionDeferred =

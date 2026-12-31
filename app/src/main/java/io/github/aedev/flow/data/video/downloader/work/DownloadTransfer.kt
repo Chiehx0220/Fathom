@@ -121,7 +121,7 @@ class DownloadTransfer
                         }
 
                         ResolveOutcome.NoCompatibleAudio -> {
-                            // TV_TIZEN answer can lack an AAC track: re-extract
+                            // TV_TIZEN: possible missing AAC track, re-extract
                             if (noAudioRetries++ < NO_AUDIO_RETRIES) continue
                             return FetchOutcome.Failed(FetchFailure.NO_COMPATIBLE_AUDIO)
                         }
@@ -233,7 +233,7 @@ class DownloadTransfer
                     }
                 }
             }
-            // SABR is YouTube-only: no fallback for a refused Bilibili URL.
+            // SABR: YouTube-only, no Bilibili fallback.
             if (!request.videoId.isYouTubeVideoId) return FetchOutcome.Failed(FetchFailure.REFUSED)
             return viaSabr(request, staging, itemId, trace)
         }

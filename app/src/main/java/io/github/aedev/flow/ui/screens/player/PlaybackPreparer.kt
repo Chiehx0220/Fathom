@@ -266,7 +266,7 @@ internal class PlaybackPreparer(
             if (decision is SpeedDecision.Override) playerManager.setPlaybackSpeed(decision.speed)
         }
 
-    private suspend fun decideSpeed(speedContext: PlaybackSpeedContext): SpeedDecision {
+    internal suspend fun decideSpeed(speedContext: PlaybackSpeedContext): SpeedDecision {
         val channelSpeed =
             speedContext.channelId
                 ?.takeIf { it.isNotBlank() && playerPreferences.speedPerChannel.first() }

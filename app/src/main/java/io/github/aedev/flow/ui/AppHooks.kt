@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui
 
 import android.content.Context
+import android.net.Uri
 import android.util.Log
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -103,8 +104,9 @@ fun HandleDeepLinks(
             navController.openShorts(ShortsQueueSource.SeededFeed(videoId))
         } else {
             navController.leaveShortsForPlayer(shortsExitRoute())
-            // navigateToPlayer (PlayerNavigation.kt) encodes the id: raw Bilibili id may contain "?p=1".
-            navController.navigateToPlayer(videoId)
+            navController.navigate("player/${Uri.encode(videoId)}") {
+                launchSingleTop = true
+            }
         }
         onDeeplinkConsumed()
     }

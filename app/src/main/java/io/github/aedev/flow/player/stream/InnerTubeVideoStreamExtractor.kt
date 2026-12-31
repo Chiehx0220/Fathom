@@ -4,9 +4,7 @@ import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
 import androidx.media3.common.util.UnstableApi
-import io.github.aedev.flow.bilibili.serviceIdOfVideo
 import io.github.aedev.flow.data.local.StreamClient
-import io.github.aedev.flow.data.model.isYouTubeServiceId
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.AttestationPlatform
 import io.github.aedev.flow.innertube.models.YouTubeClient
@@ -111,11 +109,6 @@ object InnerTubeVideoStreamExtractor {
         val isSabrSessionOnly: Boolean
             get() = !isLive && videoFormats.isEmpty() && audioFormats.isEmpty() && sabrInfo?.videoFormats?.isNotEmpty() == true
     }
-
-    /** InnerTube is YouTube-only; callers racing it against the generic extractor skip non-YouTube ids (client-ladder timeout). */
-    fun supportsService(serviceId: Int): Boolean = serviceId.isYouTubeServiceId
-
-    fun supportsVideo(videoId: String): Boolean = supportsService(serviceIdOfVideo(videoId))
 
     private val reusable =
         ReusableExtractions(

@@ -10,6 +10,7 @@ import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.repository.SponsorBlockRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
+import io.github.aedev.flow.data.repository.isYouTubeVideoId
 import io.github.aedev.flow.data.video.DownloadedVideo
 import io.github.aedev.flow.data.video.VideoDownloadManager
 import io.github.aedev.flow.di.IoDispatcher
@@ -110,7 +111,7 @@ class PlaybackLoadResolver
 
                 val innerTubeDeferred =
                     scope.async(networkDispatcher) {
-                        if (!InnerTubeVideoStreamExtractor.supportsVideo(videoId)) return@async null
+                        if (!videoId.isYouTubeVideoId) return@async null
                         extractInnerTube(videoId, forceSabr = request.escalateToSabr, freshStreams = request.freshStreams)
                     }
 
@@ -165,8 +166,7 @@ class PlaybackLoadResolver
             val videoId = request.videoId
             Log.d(TAG, "Loading video $videoId with preferred quality: ${preferences.quality.label} (isWifi=${request.isWifi})")
 
-            // InnerTube = YouTube-only; other services via native client, own step type.
-            if (!InnerTubeVideoStreamExtractor.supportsVideo(videoId)) {
+            if (!videoId.isYouTubeVideoId) {
                 nonYouTube.resolve(request, preferences, isCurrent, onStep)
                 return
             }

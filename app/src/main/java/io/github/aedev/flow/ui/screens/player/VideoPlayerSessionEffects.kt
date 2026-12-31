@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.model.isYouTube
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.state.EnhancedPlayerState
@@ -122,8 +123,7 @@ internal fun VideoPlayerSessionEffects(
 
     if (!playerUiState.isRestoredSession) {
         ShortVideoPromptEffect(
-            videoDuration = video.duration,
-            videoServiceId = video.serviceId,
+            videoDuration = if (video.isYouTube) video.duration else 0,
             screenState = screenState,
             isInQueue = playerState.queueSize > 1,
             disableShortsPlayer = prefs.disableShortsPlayer,

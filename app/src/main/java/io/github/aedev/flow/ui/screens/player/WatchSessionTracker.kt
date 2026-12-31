@@ -11,7 +11,6 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.recommendation.InteractionType
 import io.github.aedev.flow.data.repository.YouTubeRepository
-import io.github.aedev.flow.data.repository.isYouTubeVideoId
 import io.github.aedev.flow.data.stats.VideoStatsRecorder
 import io.github.aedev.flow.data.stats.ViewEvent
 import io.github.aedev.flow.data.stats.ViewFormat
@@ -467,13 +466,9 @@ internal class WatchSessionTracker(
                         videoId = videoId,
                         candidates =
                             playerRelated.ifEmpty {
-                                if (!videoId.isYouTubeVideoId) {
-                                    emptyList()
-                                } else {
-                                    withTimeoutOrNull(RELATED_PREWARM_TIMEOUT_MS) {
-                                        repository.getRelatedCandidates(videoId)
-                                    }.orEmpty()
-                                }
+                                withTimeoutOrNull(RELATED_PREWARM_TIMEOUT_MS) {
+                                    repository.getRelatedCandidates(videoId)
+                                }.orEmpty()
                             },
                         shortsEnabled = shortsEnabled(),
                     )

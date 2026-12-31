@@ -14,6 +14,6 @@ import io.github.aedev.flow.player.stream.PlaybackPrefetcher
  */
 internal fun NavController.navigateToPlayer(videoId: String) {
     PlaybackPrefetcher.prefetch(videoId)
-    // Encoded: Bilibili id may hold "?" or ":" ("BVxxxx?p=1", "live:123"): breaks the route.
+    // Route-reserved characters in Bilibili ids ("BVxxxx?p=1", "live:123").
     navigate("player/${Uri.encode(videoId)}")
 }

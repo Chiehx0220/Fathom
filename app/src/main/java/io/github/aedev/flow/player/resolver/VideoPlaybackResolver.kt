@@ -12,7 +12,6 @@ import androidx.media3.exoplayer.source.MergingMediaSource
 import io.github.aedev.flow.player.config.PlayerConfig
 import io.github.aedev.flow.player.live.LiveSegmentMediaSource
 import io.github.aedev.flow.player.live.LiveSegmentSessions
-import io.github.aedev.flow.player.stream.BilibiliDashManifest
 import io.github.aedev.flow.player.stream.StreamProcessor
 import io.github.aedev.flow.player.stream.VideoCodecUtils
 import io.github.aedev.flow.player.stream.model.AudioStream
@@ -314,11 +313,7 @@ class VideoPlaybackResolver(
         durationSeconds: Long,
     ): MediaSource {
         val itagItem = stream.itagItem
-        // Bilibili streams carry init/index ranges, no ItagItem: own manifest maker.
-        val item = { playbackItem(stream.content).build() }
-        BilibiliDashManifest
-            .videoSourceOrNull(dashDataSourceFactory, stream, durationSeconds, item, ::createProgressiveSource)
-            ?.let { return it }
+
         if (itagItem != null && durationSeconds > 0) {
             Log.d(TAG, "Generating progressive DASH manifest for ${VideoCodecUtils.qualityHeightFromStream(stream)}p to avoid throttling")
             val manifestString = ManifestGenerator.generateProgressiveManifest(stream, itagItem, durationSeconds)
@@ -345,10 +340,7 @@ class VideoPlaybackResolver(
         durationSeconds: Long,
     ): MediaSource {
         val itagItem = stream.itagItem
-        val item = { playbackItem(stream.content).build() }
-        BilibiliDashManifest
-            .audioSourceOrNull(dashDataSourceFactory, stream, durationSeconds, item, ::createProgressiveSourceForAudio)
-            ?.let { return it }
+
         if (itagItem != null && durationSeconds > 0) {
             Log.d(TAG, "Generating progressive DASH manifest for audio to avoid throttling")
             val manifestString = ManifestGenerator.generateProgressiveManifest(stream, itagItem, durationSeconds)

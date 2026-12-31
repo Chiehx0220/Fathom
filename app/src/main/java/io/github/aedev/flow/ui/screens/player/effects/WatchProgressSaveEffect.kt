@@ -144,7 +144,7 @@ internal fun WatchProgressSaveEffect(
 
     LaunchedEffect(video.id) {
         delay(3000)
-        saveFromPlayer(
+        saveWatchProgress(
             viewModel = viewModel,
             video = video,
             uiState = currentUi,
@@ -156,7 +156,7 @@ internal fun WatchProgressSaveEffect(
     LaunchedEffect(video.id, isPlaying) {
         while (isPlaying) {
             delay(10000)
-            saveFromPlayer(
+            saveWatchProgress(
                 viewModel = viewModel,
                 video = video,
                 uiState = currentUi,
@@ -164,9 +164,5 @@ internal fun WatchProgressSaveEffect(
                 duration = currentDurProvider(),
             )
         }
-    }
-
-    PauseEdgeEffect(video.id, isPlaying) {
-        saveFromPlayer(viewModel, video, currentUi, currentPosProvider(), currentDurProvider(), playerOnly = true)
     }
 }

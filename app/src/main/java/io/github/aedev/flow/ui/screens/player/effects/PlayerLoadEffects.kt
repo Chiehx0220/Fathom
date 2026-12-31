@@ -8,7 +8,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.localmedia.LocalMediaIds
 import io.github.aedev.flow.data.model.Video
-import io.github.aedev.flow.data.model.isYouTubeServiceId
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.state.SubtitleLoadFailure
 import io.github.aedev.flow.player.state.SubtitleOption
@@ -113,28 +112,18 @@ internal fun GlobalVideoSyncEffect(
 @Composable
 internal fun ShortVideoPromptEffect(
     videoDuration: Int,
-    videoServiceId: Int,
     screenState: PlayerScreenState,
     isInQueue: Boolean,
     disableShortsPlayer: Boolean,
     showShortsPlayerPrompt: Boolean,
 ) {
-    LaunchedEffect(
-        videoDuration,
-        videoServiceId,
-        screenState.hasShownShortsPrompt,
-        isInQueue,
-        disableShortsPlayer,
-        showShortsPlayerPrompt,
-    ) {
+    LaunchedEffect(videoDuration, screenState.hasShownShortsPrompt, isInQueue, disableShortsPlayer, showShortsPlayerPrompt) {
         if (disableShortsPlayer || !showShortsPlayerPrompt) {
             screenState.showShortsPrompt = false
             return@LaunchedEffect
         }
 
-        // Shorts player: YouTube streams only; elsewhere suggestion = dead end.
-        val isYouTube = videoServiceId.isYouTubeServiceId
-        if (isYouTube && !isInQueue && !screenState.hasShownShortsPrompt && videoDuration > 0 && videoDuration <= 80) {
+        if (!isInQueue && !screenState.hasShownShortsPrompt && videoDuration > 0 && videoDuration <= 80) {
             delay(1000)
             if (!disableShortsPlayer && showShortsPlayerPrompt) {
                 screenState.showShortsPrompt = true

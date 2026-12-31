@@ -4,6 +4,11 @@ import io.github.aedev.flow.bilibili.BilibiliApi
 import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.video.downloader.request.DownloadRequest
 import io.github.aedev.flow.data.video.toDownloadFormats
+import io.github.aedev.flow.innertube.models.ResponseContext
+import io.github.aedev.flow.innertube.models.YouTubeClient
+import io.github.aedev.flow.innertube.models.response.PlayerResponse
+import io.github.aedev.flow.innertube.models.response.PlayerResponse.StreamingData.Format
+import io.github.aedev.flow.player.stream.InnerTubeVideoStreamExtractor
 import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,6 +37,26 @@ class BilibiliDownloadResolver
                     return ResolveOutcome.Unavailable
                 }
             val (video, audio) = playback.toDownloadFormats()
-            return DownloadStreamResolver.choose(request, video, audio, playback.info.durationSec * 1_000L, avoidItags, defaults())
+            return DownloadStreamResolver.select(request, extractionOf(video, audio), avoidItags, defaults())
         }
+
+        /** Direct formats only; blank InnerTube envelope (duration: format field). */
+        private fun extractionOf(
+            video: List<Format>,
+            audio: List<Format>,
+        ) = InnerTubeVideoStreamExtractor.VideoExtractionResult(
+            videoFormats = video,
+            audioFormats = audio,
+            playerResponse =
+                PlayerResponse(
+                    responseContext = ResponseContext(visitorData = null, serviceTrackingParams = null),
+                    playabilityStatus = PlayerResponse.PlayabilityStatus(status = "OK", reason = null),
+                    playerConfig = null,
+                    streamingData = null,
+                    videoDetails = null,
+                    playbackTracking = null,
+                ),
+            usedClient = YouTubeClient.WEB,
+            sabrInfo = null,
+        )
     }

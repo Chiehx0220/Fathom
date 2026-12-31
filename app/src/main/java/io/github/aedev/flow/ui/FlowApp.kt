@@ -356,7 +356,8 @@ fun FlowApp(
             if (!isInPipMode) return@LaunchedEffect
             navController.awaitGraph()
             val video = currentVideo
-            if (!isShortsPlayerRoute && !currentRoute.value.startsWith("player") && video != null) {
+            val route = currentRoute.value
+            if (route != SHORTS_ROUTE_KEY && !route.startsWith("player") && video != null) {
                 navController.navigateToPlayer(video.id)
             }
         }

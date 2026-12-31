@@ -10,7 +10,6 @@ import io.github.aedev.flow.player.datasource.BilibiliMirrors
 import io.github.aedev.flow.player.stream.model.AudioStream
 import io.github.aedev.flow.player.stream.model.ItagInfo
 import io.github.aedev.flow.player.stream.model.MediaFormat
-import io.github.aedev.flow.player.stream.model.Stream
 import io.github.aedev.flow.player.stream.model.VideoStream
 import java.util.Locale
 
@@ -26,7 +25,7 @@ object BilibiliStreamBridge {
             BilibiliMirrors.register(format.url, format.backupUrls)
             try {
                 val label = resolutionLabel(format)
-                val item = ItagInfo(NO_ITAG, ItagInfo.ItagType.VIDEO_ONLY, MediaFormat.MPEG_4, label, parseFps(format.frameRate))
+                val item = ItagInfo(itagOf(format), ItagInfo.ItagType.VIDEO_ONLY, MediaFormat.MPEG_4, label, parseFps(format.frameRate))
                 item.codec = format.codecs
                 item.bitrate = format.bandwidth
                 item.width = format.width
@@ -56,9 +55,10 @@ object BilibiliStreamBridge {
             .mapIndexedNotNull { index, format ->
                 BilibiliMirrors.register(format.url, format.backupUrls)
                 try {
-                    val item = ItagInfo(NO_ITAG, ItagInfo.ItagType.AUDIO, MediaFormat.M4A, null, 0)
+                    val item = ItagInfo(itagOf(format), ItagInfo.ItagType.AUDIO, MediaFormat.M4A, null, 0)
                     item.codec = format.codecs
                     item.bitrate = format.bandwidth
+                    item.audioChannels = STEREO
                     item.applyRanges(format)
                     AudioStream(
                         id = streamId(bvid, "audio", format, index),
@@ -73,8 +73,25 @@ object BilibiliStreamBridge {
                 }
             }
 
-    /** Quality ids non-unique across codecs: no itag. */
+    private const val STEREO = 2
+
     private const val NO_ITAG = -1
+
+    /** Above YouTube's itags. */
+    private const val ITAG_BASE = 1_000_000
+
+    /** Stable per quality and codec; [NO_ITAG] without byte ranges: no DASH manifest. */
+    private fun itagOf(format: BilibiliStreamFormat): Int {
+        if (format.initRange == null || format.indexRange == null) return NO_ITAG
+        val codec =
+            when (format.codecs.substringBefore('.').lowercase(Locale.ROOT)) {
+                "avc1" -> 1
+                "hev1", "hvc1" -> 2
+                "av01" -> 3
+                else -> 0
+            }
+        return ITAG_BASE + format.id * 10 + codec
+    }
 
     /** Live FLV as single muxed stream (no HLS). */
     fun liveFlvStream(url: String): VideoStream =
@@ -87,10 +104,6 @@ object BilibiliStreamBridge {
             isVideoOnly = false,
         )
 
-    /** Stream built by this bridge. */
-    fun isBilibili(stream: Stream): Boolean = stream.id.startsWith(ID_PREFIX)
-
-    /** Marks streams of this bridge ([isBilibili]). */
     private const val ID_PREFIX = "bilibili-"
 
     private fun streamId(

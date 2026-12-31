@@ -12,7 +12,6 @@ import io.github.aedev.flow.data.video.DefaultDownloadSelection
 import io.github.aedev.flow.data.video.DownloadStreamPolicy
 import io.github.aedev.flow.data.video.downloader.request.DownloadRequest
 import io.github.aedev.flow.data.video.playsSmoothlyHere
-import io.github.aedev.flow.innertube.models.response.PlayerResponse
 import io.github.aedev.flow.innertube.models.response.PlayerResponse.StreamingData.Format
 import io.github.aedev.flow.player.audio.LoudnessGain
 import io.github.aedev.flow.player.quality.VideoDecoderSupport
@@ -150,37 +149,13 @@ class DownloadStreamResolver
                 acceptOtherTrack: Boolean = false,
                 sdk: Int = Build.VERSION.SDK_INT,
                 playsSmoothly: (Format) -> Boolean = { true },
-            ): ResolveOutcome =
-                choose(
-                    request,
-                    result.videoFormats,
-                    result.audioFormats,
-                    result.durationMs(),
-                    avoidItags,
-                    defaults,
-                    acceptOtherTrack,
-                    result.playerResponse.playerConfig?.audioConfig,
-                    sdk,
-                    playsSmoothly,
-                )
-
-            internal fun choose(
-                request: DownloadRequest,
-                allVideo: List<Format>,
-                allAudio: List<Format>,
-                durationMs: Long,
-                avoidItags: Set<Int>,
-                defaults: SelectionDefaults,
-                acceptOtherTrack: Boolean = false,
-                audioConfig: PlayerResponse.PlayerConfig.AudioConfig? = null,
-                sdk: Int = Build.VERSION.SDK_INT,
-                playsSmoothly: (Format) -> Boolean = { true },
             ): ResolveOutcome {
                 val audioFormats =
                     DownloadStreamPolicy
-                        .buildDownloadAudioFormats(allAudio)
+                        .buildDownloadAudioFormats(result.audioFormats)
                         .filterNot { it.itag in avoidItags }
                 val language = request.audioLanguage ?: defaults.language
+                val durationMs = result.durationMs()
                 val quality = if (request.wantsAudioOnly) defaults.musicQuality else defaults.videoAudioQuality
 
                 // Every dub of a video shares one itag (140 for AAC), so a picked track is found by its
@@ -198,7 +173,7 @@ class DownloadStreamResolver
                         ?.takeIf { DownloadStreamPolicy.isAacFormat(it) }
                         ?: DownloadStreamPolicy.pickAacAudio(trackFormats, language, quality)
                         ?: DownloadStreamPolicy.pickAacAudio(audioFormats, language, quality)
-                        ?: return if (allAudio.any { !it.url.isNullOrBlank() }) {
+                        ?: return if (result.audioFormats.any { !it.url.isNullOrBlank() }) {
                             ResolveOutcome.NoCompatibleAudio
                         } else {
                             ResolveOutcome.Unavailable
@@ -206,7 +181,7 @@ class DownloadStreamResolver
 
                 val gainDb =
                     LoudnessGain.gainDb(
-                        audioConfig,
+                        result.playerResponse.playerConfig?.audioConfig,
                         audio.loudnessDb,
                         audio.trackAbsoluteLoudnessLkfs,
                     )
@@ -224,7 +199,7 @@ class DownloadStreamResolver
 
                 val videoFormats =
                     DownloadStreamPolicy
-                        .buildDownloadVideoFormats(allVideo, sdk)
+                        .buildDownloadVideoFormats(result.videoFormats, sdk)
                         .filterNot { it.itag in avoidItags }
                 request.videoItag
                     ?.let { itag -> videoFormats.firstOrNull { it.itag == itag } }

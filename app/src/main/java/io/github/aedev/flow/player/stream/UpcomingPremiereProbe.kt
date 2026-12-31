@@ -62,7 +62,7 @@ class UpcomingPremiereProbe
         /** One single-client `/player` call for a video counting down; null when it fails. */
         suspend fun poll(videoId: String): UpcomingPoll? =
             try {
-                videoId.takeIf { it.isYouTubeVideoId }?.let { fetch(it) }?.let(::pollOf)
+                fetch(videoId)?.let(::pollOf)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
