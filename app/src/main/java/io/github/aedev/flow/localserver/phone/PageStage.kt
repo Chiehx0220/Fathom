@@ -6,39 +6,26 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeoutOrNull
 
-internal val pageStage = PageStage(watchRelay)
+internal val pageStage = PageStage()
 
-/** Pages playing right now: view to video. */
-internal class PageStage(
-    private val relay: WatchRelay,
-) {
+/** Pages playing right now: view to video id. */
+internal class PageStage {
     private val playing = MutableStateFlow(emptyMap<String, String>())
 
-    /**
-     * Stop: final position handed before leaving the stage (ordering for [awaitYield]).
-     * History: page's progress report.
-     */
-    fun update(
+    fun enter(
         view: String,
-        videoUrl: String,
-        isPlaying: Boolean,
-        positionMs: Long,
-        durationMs: Long,
-    ) {
-        if (!isPlaying && view in playing.value && durationMs > 0) relay.hand(view, videoUrl, positionMs, durationMs)
-        val videoId = LocalServerMedia.getVideoId(videoUrl)
-        playing.update { if (isPlaying) it + (view to videoId) else it - view }
-    }
+        videoId: String,
+    ) = playing.update { it + (view to videoId) }
 
-    /** Pages gone with their connection. */
-    fun leave(views: Set<String>) = playing.update { it - views }
+    fun leave(view: String) = playing.update { it - view }
 
-    /** Wait until no page plays [videoUrl], [timeoutMs] cap. */
+    /** Wait until no page plays [videoUrl]; silent for [timeoutMs]: gone, off the stage. */
     suspend fun awaitYield(
         videoUrl: String,
         timeoutMs: Long,
     ) {
         val videoId = LocalServerMedia.getVideoId(videoUrl)
         withTimeoutOrNull(timeoutMs) { playing.first { videoId !in it.values } }
+            ?: playing.update { pages -> pages.filterValues { it != videoId } }
     }
 }

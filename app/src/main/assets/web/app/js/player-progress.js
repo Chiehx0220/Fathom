@@ -19,9 +19,12 @@ const moved = () => Math.round(P.media().currentTime) !== lastReported;
 // History notify: pause, close, switch.
 const report = (quiet) => {
     // Ended: `pause` precedes `ended`; [finish] reports.
-    if (!P.media().ended && moved() && send(undefined, quiet !== true)) viewing = true;
+    if (P.media().ended) return;
+    const pausing = quiet !== true;
+    if ((moved() || (pausing && viewing)) && send(pausing ? 'pause' : undefined, pausing)) viewing = true;
 };
-// Playback heartbeat; self-stopping on pause.
+// Playback heartbeat, first beat early; self-stopping on pause.
+const FIRST_MS = 2000;
 let timer = 0;
 const tick = () => {
     if (P.media().paused) { clearInterval(timer); timer = 0; return; }
@@ -29,7 +32,9 @@ const tick = () => {
 };
 const start = () => {
     if (!viewing) viewing = send('start', false);
-    if (!timer) timer = setInterval(tick, 15000);
+    if (timer) return;
+    timer = setInterval(tick, 15000);
+    setTimeout(tick, FIRST_MS);
 };
 // Close, switch, ended: `end`; page teardown: `left`.
 const finish = (event = 'end') => {

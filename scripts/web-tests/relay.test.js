@@ -57,3 +57,25 @@ test('how to open is claimed once, by the request for that video', async () => {
   assert.strictEqual(relay.claim(video(4).url), null);
   assert.strictEqual(relay.claim(video(3).url), null);
 });
+
+test('a paused copy follows a stop elsewhere, a playing one and the mover do not', async () => {
+  const { sockets, media, resumes, settle } = await stage({});
+  const moved = (payload) => sockets.find((s) => s.url.endsWith('/events')).message('moved ' + JSON.stringify(payload));
+  await settle();
+  const opened = resumes().length;
+  const { url } = video(1);
+  moved({ url, view: 'phone' });
+  await settle();
+  assert.strictEqual(resumes().length, opened);
+
+  media.paused = true;
+  moved({ url, view: 'v1' });
+  moved({ url: video(2).url, view: 'phone' });
+  await settle();
+  assert.strictEqual(resumes().length, opened);
+
+  media.currentTime = 10;
+  moved({ url, view: 'phone' });
+  await settle();
+  assert.strictEqual(media.currentTime, 90);
+});

@@ -44,7 +44,7 @@ class WatchRelayTest {
 
     private val history = Stored { clock }
     private val relay = WatchRelay { clock }
-    private val stage by lazy { PageStage(relay) }
+    private val stage = PageStage()
 
     private suspend fun report(
         view: String,
@@ -53,7 +53,9 @@ class WatchRelayTest {
     ): Boolean {
         clock += 1_000
         val event = if (closing) WatchEvent.END else WatchEvent.PROGRESS
-        return relay.report(history, WatchReport(URL, positionMs, DURATION, view, event), save = true)
+        val news = relay.move(WatchReport(URL, positionMs, DURATION, view, event), keep = true)
+        if (news) history.updateWatchPosition(URL, positionMs, DURATION)
+        return news
     }
 
     private suspend fun look(
@@ -123,31 +125,25 @@ class WatchRelayTest {
         }
 
     @Test
-    fun `a yield is waited for only while a page plays, and carries its position`() =
+    fun `a yield is waited for only while a page plays`() =
         runTest {
             stage.awaitYield(URL, 2_000)
             assertThat(currentTime).isEqualTo(0)
-            val seen = look("a", null)
-            stage.update("a", URL, isPlaying = true, positionMs = 10_000, durationMs = DURATION)
+            stage.enter("a", "jNQXAC9IVRw")
             launch {
                 delay(300)
-                clock += 1_000
-                stage.update("a", URL, isPlaying = false, positionMs = 138_000, durationMs = DURATION)
+                stage.leave("a")
             }
             stage.awaitYield(URL, 2_000)
             assertThat(currentTime).isEqualTo(300)
-            val pickup = look(PHONE_VIEW, seen.atMs)
-            assertThat(pickup.positionMs).isEqualTo(138_000)
-            assertThat(pickup.elsewhere).isTrue()
         }
 
     @Test
-    fun `a page that never answers is given up on, and leaves with its connection`() =
+    fun `a page that never answers is waited for once`() =
         runTest {
-            stage.update("a", URL, isPlaying = true, positionMs = 0, durationMs = DURATION)
+            stage.enter("a", "jNQXAC9IVRw")
             stage.awaitYield(URL, 2_000)
             assertThat(currentTime).isEqualTo(2_000)
-            stage.leave(setOf("a"))
             stage.awaitYield(URL, 2_000)
             assertThat(currentTime).isEqualTo(2_000)
         }

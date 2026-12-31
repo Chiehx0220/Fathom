@@ -1,11 +1,11 @@
-// Playback relay: view pickup (history, phone command, catch-up), hand to phone.
+// Playback relay: last mover holds the place; one side plays, paused copies follow.
 import { api } from './api.js';
 import { events } from './events.js';
 import { P } from './player-state.js';
 import { t, toast } from './util.js';
 
 // Closer than this: same place.
-const SAME_PLACE_S = 5;
+const SAME_PLACE_S = 2;
 // Next-open intent (autoplay, position): claimed once by its request.
 /** @typedef {{ url: string, auto?: boolean, sec?: number }} OpenIntent */
 /** @type {OpenIntent | null} */
@@ -19,7 +19,13 @@ const claim = (url) => {
     return found && sameVideo(found.url, url) ? found : null;
 };
 
-const sameVideo = (a, b) => a === b || (new URL(a, location.href).searchParams.get('v') || a) === (new URL(b, location.href).searchParams.get('v') || b);
+// YouTube `v`, Bilibili id and part; other: whole url.
+const videoKey = (url) => {
+    const { pathname, searchParams } = new URL(url, location.href);
+    const bvid = /\/video\/(BV\w+)/.exec(pathname)?.[1];
+    return searchParams.get('v') || (bvid ? `${bvid}?p=${searchParams.get('p') || 1}` : url);
+};
+const sameVideo = (a, b) => a === b || videoKey(a) === videoKey(b);
 
 // Live: yield only, no shared position.
 const isLive = (info) => !!(info.isLive || info.playback?.liveRoom);
@@ -30,25 +36,9 @@ const seekTo = (owner, media, sec) => {
     if (media.readyState >= 1) seek(); else media.addEventListener('loadedmetadata', seek, { once: true });
 };
 
-// Single page report: playback plus `extras` (remote pairing).
-export const pageState = {
-    /** @type {() => Record<string, unknown>} */
-    extras: () => ({}),
-    /** @param {boolean} [stopped] the video is going away */
-    send(stopped) {
-        const owner = P.current;
-        const media = owner ? P.media() : null;
-        const own = owner && media ? { view: owner.view, url: owner.url, t: media.currentTime || 0, d: !isLive(owner.info) && isFinite(media.duration) ? media.duration : 0 } : {};
-        const state = { ...own, ...pageState.extras(), ...(media ? { paused: stopped || media.paused ? '1' : '0' } : {}) };
-        if (Object.keys(state).length) events.send('state ' + JSON.stringify(state));
-    },
-};
-P.on('release', () => pageState.send(true));
-
 // History resume; no pre-playback report (0% overwrite).
 const open = (owner, media, info) => {
-    media.addEventListener('play', () => { pageState.send(); catchUp(true); });
-    media.addEventListener('pause', () => { if (P.media() === media) pageState.send(); });
+    media.addEventListener('play', () => catchUp({ take: true }));
     if (isLive(info)) return;
     if (Number.isFinite(owner.startAt)) { seekTo(owner, media, owner.startAt); return; }
     api.resume(info.url, owner.view).then(({ positionMs, at }) => {
@@ -66,8 +56,8 @@ const open = (owner, media, info) => {
     }).catch(() => {});
 };
 
-// View start (`take`: phone yields) or refocus: follow the latest mover.
-const catchUp = (take) => {
+// Follow the latest mover; `take`: starting, phone yields; `quiet`: no toast.
+const catchUp = ({ take = false, quiet = false } = {}) => {
     const owner = P.current;
     if (!owner) return;
     api.resume(owner.url, owner.view, owner.since, take).then(({ positionMs, elsewhere, at }) => {
@@ -75,17 +65,23 @@ const catchUp = (take) => {
         const media = P.media();
         if (!P.live(owner) || isLive(owner.info) || !elsewhere || !positionMs || Math.abs(media.currentTime - positionMs / 1000) < SAME_PLACE_S) return;
         media.currentTime = positionMs / 1000;
-        toast(t('relay_caught_up'));
+        if (!quiet) toast(t('relay_caught_up'));
     }).catch(() => {});
 };
-document.addEventListener('visibilitychange', () => { if (!document.hidden && P.media().paused) catchUp(false); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && P.media().paused) catchUp(); });
 
 // Phone takeover: one side plays.
 events.on('taken', (taken) => {
-    if (!taken && !P.media().paused) pageState.send();
     if (!taken || !P.current || P.media().paused || !sameVideo(P.current.url, taken.url)) return;
     P.controls.toggle();
     toast(t('relay_phone_took'));
+});
+
+// Stopped elsewhere: paused copy moves along. No payload (reconnect): moves missed.
+events.on('moved', (moved) => {
+    const owner = P.current;
+    if (!owner || document.hidden || !P.media().paused) return;
+    if (!moved || (moved.view !== owner.view && sameVideo(owner.url, moved.url))) catchUp({ quiet: true });
 });
 
 // Phone-sent video: open view seeks (true), else held.

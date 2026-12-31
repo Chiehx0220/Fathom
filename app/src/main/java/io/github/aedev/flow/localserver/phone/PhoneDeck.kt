@@ -1,11 +1,15 @@
 package io.github.aedev.flow.localserver.phone
 
+import io.github.aedev.flow.data.model.serviceId
 import io.github.aedev.flow.localserver.videoIdToUrl
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.GlobalPlayerState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+
+/** Inside `PlaybackResumePolicy`'s finished range. */
+private const val END_MARGIN_MS = 1_000L
 
 /** Phone player adapter, sole localserver access. Reads: thread-safe; calls: main thread. */
 internal object PhoneDeck {
@@ -15,6 +19,8 @@ internal object PhoneDeck {
     fun loaded(videoId: String): Boolean = video?.id == videoId
 
     fun isPlaying(videoId: String): Boolean = loaded(videoId) && player.playerState.value.let { it.playWhenReady && !it.hasEnded }
+
+    fun isPaused(videoId: String): Boolean = loaded(videoId) && !isPlaying(videoId)
 
     fun url(): String? = video?.let { videoIdToUrl(it.id, it.serviceId) }
 
@@ -31,9 +37,13 @@ internal object PhoneDeck {
 
     fun play() = player.play()
 
+    /** Just short of the end: reads as watched, no autoplay; past any closing segment. */
+    fun park() = player.skipToSegmentEnd((durationMs() - END_MARGIN_MS).coerceAtLeast(0L))
+
     fun pause() {
         player.pause()
     }
 
-    fun seekTo(positionMs: Long) = player.seekTo(positionMs)
+    /** Exact: keyframe snap lands seconds off. */
+    fun seekTo(positionMs: Long) = player.seekTo(positionMs, exact = true)
 }

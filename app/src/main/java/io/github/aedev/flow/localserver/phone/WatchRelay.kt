@@ -28,11 +28,12 @@ internal interface WatchPositions {
     )
 }
 
-/** Pickup position; [elsewhere]: moved by another participant since [atMs]. */
+/** Pickup position, 0 once [finished]; [elsewhere]: moved by another participant since [atMs]. */
 internal data class Pickup(
     val positionMs: Long,
     val elsewhere: Boolean,
     val atMs: Long,
+    val finished: Boolean,
 )
 
 /**
@@ -63,15 +64,6 @@ internal class WatchRelay(
 
     private var last = 0L
 
-    /** Playback given up: final position takes the baton. */
-    @Synchronized
-    fun hand(
-        view: String,
-        videoUrl: String,
-        positionMs: Long,
-        durationMs: Long,
-    ) = take(LocalServerMedia.getVideoId(videoUrl), view, positionMs, durationMs)
-
     /**
      * Single gate; true: news. Restated position, unknown view closing: ignored (stale overwrite).
      * [keep]: news takes the baton.
@@ -92,17 +84,10 @@ internal class WatchRelay(
         return news
     }
 
-    /** [move], persisted when news. */
-    suspend fun report(
-        history: WatchPositions,
+    fun move(
         report: WatchReport,
-        save: Boolean,
-    ): Boolean =
-        with(report) {
-            val news = move(view, videoUrl, positionMs, durationMs, closing, keep = save)
-            if (news && save) history.updateWatchPosition(videoUrl, positionMs, durationMs)
-            news
-        }
+        keep: Boolean,
+    ): Boolean = with(report) { move(view, videoUrl, positionMs, durationMs, closing, keep) }
 
     /** Deliberate push (handoff to phone). */
     suspend fun push(
@@ -137,14 +122,22 @@ internal class WatchRelay(
                 mark = Mark(saved.positionMs, saved.durationMs, HISTORY_VIEW, saved.atMs)
                 batons[videoId] = mark
             }
-            if (mark == null) return@synchronized Pickup(0L, false, 0L)
+            if (mark == null) return@synchronized Pickup(0L, elsewhere = false, atMs = 0L, finished = false)
             Pickup(
-                PlaybackResumePolicy.resolveStartPosition(mark.positionMs, mark.durationMs, resumeAllowed = true),
-                sinceMs != null && mark.by != view && mark.atMs > sinceMs,
-                mark.atMs,
+                positionMs = PlaybackResumePolicy.resolveStartPosition(mark.positionMs, mark.durationMs, resumeAllowed = true),
+                elsewhere = sinceMs != null && mark.by != view && mark.atMs > sinceMs,
+                atMs = mark.atMs,
+                finished = PlaybackResumePolicy.shouldRestartCompletedPlayback(mark.positionMs, mark.durationMs),
             )
         }
     }
+
+    /** Baton with another participant. */
+    @Synchronized
+    fun isElsewhere(
+        view: String,
+        videoUrl: String,
+    ): Boolean = batons[LocalServerMedia.getVideoId(videoUrl)]?.let { it.by != view } == true
 
     // Strictly increasing: same-tick ordering.
     private fun take(

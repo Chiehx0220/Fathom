@@ -27,6 +27,9 @@ internal const val TOPIC_PROGRESS = "progress"
 /** The phone took over a video; payload `{url}`. */
 internal const val TOPIC_TAKEN = "taken"
 
+/** Playback stopped, position settled; payload `{url, view}`: paused copies move along. */
+internal const val TOPIC_MOVED = "moved"
+
 /** The page's remote pairing ended; payload `{}`. */
 internal const val TOPIC_RELEASED = "released"
 
@@ -41,7 +44,18 @@ internal object PushEvents {
     }
 
     /** The phone started playing [url]: pages on it pause. */
-    fun taken(url: String) {
-        shared.tryEmit("$TOPIC_TAKEN ${JsonObject(mapOf("url" to JsonPrimitive(url)))}")
+    fun taken(url: String) = emit(TOPIC_TAKEN, "url" to url)
+
+    /** [view] stopped on [url]. */
+    fun moved(
+        url: String,
+        view: String,
+    ) = emit(TOPIC_MOVED, "url" to url, "view" to view)
+
+    private fun emit(
+        topic: String,
+        vararg fields: Pair<String, String>,
+    ) {
+        shared.tryEmit("$topic ${JsonObject(fields.associate { (name, value) -> name to JsonPrimitive(value) })}")
     }
 }

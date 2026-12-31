@@ -2,7 +2,7 @@ package io.github.aedev.flow.localserver.http
 
 import android.content.Context
 import io.github.aedev.flow.data.local.likedVideosDataStore
-import io.github.aedev.flow.localserver.api.PageSession
+import io.github.aedev.flow.localserver.api.receivePageState
 import io.github.aedev.flow.localserver.control.REMOTE_PATH
 import io.github.aedev.flow.localserver.localServerEntryPoint
 import io.github.aedev.flow.localserver.phone.PhoneData
@@ -81,19 +81,17 @@ internal fun appChangeTopics(phone: PhoneData): Flow<String> {
     return merge(topics, continueFrames(phone.watching.continueWatching(), SETTLE_MS), PushEvents.frames)
 }
 
-/** Topic stream out, page state in, for the connection lifetime. */
+/** Topic stream out, remote state in, for the connection lifetime. */
 internal suspend fun serveEvents(
     session: DefaultWebSocketSession,
     topics: Flow<String>,
-    page: PageSession = PageSession(),
 ) = coroutineScope {
     val sender = launch { topics.collect { session.outgoing.send(Frame.Text(it)) } }
     try {
         session.incoming.consumeEach { frame ->
-            if (frame is Frame.Text) page.receive(frame.readText())?.let { session.outgoing.send(Frame.Text(it)) }
+            if (frame is Frame.Text) receivePageState(frame.readText())?.let { session.outgoing.send(Frame.Text(it)) }
         }
     } finally {
         sender.cancel()
-        page.close()
     }
 }
