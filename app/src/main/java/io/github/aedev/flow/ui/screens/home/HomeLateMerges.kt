@@ -96,7 +96,7 @@ internal class HomeLateMerges(
         userSubs: Set<String>,
     ) {
         val exclusions = session.feedExclusions()
-        val videos = uploads.allowedBy(session.playerPreferences).filterNot(exclusions::hidesFromRecommendations)
+        val videos = uploads.filterNot(exclusions::hidesFromRecommendations)
         val onScreen = uiState.value.videos.mapTo(HashSet()) { it.id }
         val candidates =
             videos
@@ -160,7 +160,6 @@ internal class HomeLateMerges(
                 val ranked =
                     FlowNeuroEngine.rank(
                         fresh
-                            .allowedBy(session.playerPreferences)
                             .filterValid()
                             .filterWatched(session.watchedVideoIds.value)
                             .filterNot {

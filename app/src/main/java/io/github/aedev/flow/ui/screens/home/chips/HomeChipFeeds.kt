@@ -2,7 +2,6 @@ package io.github.aedev.flow.ui.screens.home.chips
 
 import android.util.Log
 import androidx.lifecycle.SavedStateHandle
-import io.github.aedev.flow.data.local.HomeContentSourceFilter
 import io.github.aedev.flow.data.local.HomeFeedCacheFilters
 import io.github.aedev.flow.data.local.HomeFeedCacheRepository
 import io.github.aedev.flow.data.local.LikedVideosRepository
@@ -22,6 +21,7 @@ import io.github.aedev.flow.data.source.SearchFilter
 import io.github.aedev.flow.data.source.VideoSources
 import io.github.aedev.flow.data.stats.VideoStatsRecorder
 import io.github.aedev.flow.data.subscriptions.SubscriptionFeedRepository
+import io.github.aedev.flow.innertube.YouTubeSearchParams
 import io.github.aedev.flow.ui.screens.home.HomeFeedSources
 import io.github.aedev.flow.ui.screens.home.enrichAvatars
 import io.github.aedev.flow.ui.screens.home.filterValid
@@ -54,7 +54,6 @@ internal class ChipFeedContext(
     val filters: suspend () -> HomeFeedCacheFilters,
     val exclusions: suspend () -> FeedExclusions,
     val watched: () -> Set<String>,
-    val source: suspend () -> HomeContentSourceFilter = { HomeContentSourceFilter.YOUTUBE },
 )
 
 /**
@@ -233,7 +232,6 @@ class HomeChipFeeds
             val pool =
                 videos
                     .distinctBy { it.id }
-                    .let { context.inSource(it) }
                     .filterValid()
                     .filter { !it.isShort }
                     .filterWatched(context.watched())
@@ -316,13 +314,12 @@ class HomeChipFeeds
 
         private suspend fun search(
             queries: List<String>,
-            filter: SearchFilter = SearchFilter.ANY,
-        ): List<Video> = sources.searchAll(context.source(), queries, filter)
+            params: String? = null,
+        ): List<Video> = sources.searchAll(queries, SearchFilter.of(params))
 
         private suspend fun related(seedIds: List<String>): List<Video> =
             coroutineScope {
-                context
-                    .idsInSource(seedIds)
+                seedIds
                     .map { id -> async { runCatching { feedSources.relatedVideos(id, context.filters) }.getOrDefault(emptyList()) } }
                     .awaitAll()
                     .flatten()
@@ -388,16 +385,25 @@ class HomeChipFeeds
             return unknown.filterNot { it.id in rejected }.take(HomeChipParams.MAX_VIDEOS)
         }
 
-        private fun interestQuery(): List<String> = interests.take(2).mapNotNull { interestQueries(it, 1).firstOrNull() }
-
         private suspend fun recentlyUploaded(): List<Video> {
             val now = System.currentTimeMillis()
-            val pool = storedUploads() + search(interestQuery(), SearchFilter.UPLOADED_THIS_WEEK)
+            val week =
+                YouTubeSearchParams.build(
+                    contentType = YouTubeSearchParams.ContentType.VIDEO,
+                    uploadDate = YouTubeSearchParams.UploadDate.THIS_WEEK,
+                )
+            val pool = storedUploads() + search(interests.take(2).mapNotNull { interestQueries(it, 1).firstOrNull() }, week)
             return freshnessOrder(ranked(uploadedThisWeek(pool, now)), now).take(HomeChipParams.MAX_VIDEOS)
         }
 
         private suspend fun live(): List<Video> {
-            val pool = storedUploads().filter { it.isLive } + search(liveQueries(interests), SearchFilter.LIVE)
+            val liveParams =
+                YouTubeSearchParams.build(
+                    contentType = YouTubeSearchParams.ContentType.VIDEO,
+                    features = setOf(YouTubeSearchParams.Feature.LIVE),
+                )
+            val pool =
+                storedUploads().filter { it.isLive } + search(liveQueries(interests), liveParams)
             return ranked(pool.filter { it.isLive && !it.isUpcoming }).take(HomeChipParams.MAX_VIDEOS)
         }
 
@@ -412,12 +418,10 @@ class HomeChipFeeds
             val taste = FlowNeuroEngine.tasteAffinity(history.map { it.toResumeVideo() })
             val disliked = runCatching { likedVideos.dislikedVideoIds() }.getOrDefault(emptySet())
             val exclusions = context.exclusions()
-            val source = context.source()
             val ordered =
                 watchAgain(history, rewatches, taste, disliked, now)
                     .asSequence()
                     .map { it.toResumeVideo().withThumbnail() }
-                    .filter { source.allows(it) }
                     .filterNot(exclusions::hidesFromRecommendations)
                     .take(limit)
                     .toList()
@@ -448,7 +452,7 @@ class HomeChipFeeds
             if (videos.isEmpty()) return emptyList()
             val clusters = FlowNeuroEngine.clusterKeys(videos.map { it.first })
             val likedIds = likes.mapTo(HashSet()) { it.videoId }
-            val source = context.source()
+            val source = sources.homeSource()
             val candidates =
                 videos.filter { (video, _) -> source.allows(video) }.map { (video, at) ->
                     val liked = video.id in likedIds
@@ -490,7 +494,8 @@ class HomeChipFeeds
         }
 
         /** Some stored records lack a thumbnail; every YouTube video has one at a known address. */
-        private fun Video.withThumbnail(): Video = if (thumbnailUrl.isNotBlank()) this else withHighQualityThumbnail()
+        private fun Video.withThumbnail(): Video =
+            if (thumbnailUrl.isNotBlank()) this else copy(thumbnailUrl = ThumbnailUrlResolver.buildHighQualityYoutubeThumbnail(id))
 
         private companion object {
             const val TAG = "HomeChipFeeds"

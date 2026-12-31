@@ -85,7 +85,7 @@ internal class FirstRelatedLists(
 /**
  * Seed discovery and related-graph retrieval for the home feed.
  *
- * `@Singleton`: relatedCache and savedSeedCooldown are shared with Local Server (LocalServerEntryPoint, outside Hilt's graph).
+ * `@Singleton`: relatedCache, savedSeedCooldown shared with LocalServerEntryPoint.
  */
 @Singleton
 class HomeFeedSources
@@ -209,10 +209,9 @@ class HomeFeedSources
             seedIds.forEach { savedSeedCooldown[it] = now }
         }
 
-        internal suspend fun searchDiscovery(
-            query: String,
-            youtube: suspend (String) -> List<Video>,
-        ): List<Video> = sources.search(query, youtube)
+        /** Discovery search pages, Home services. */
+        internal fun searchPages(youtube: suspend (query: String, continuation: String?) -> Result<Pair<List<Video>, String?>>) =
+            HomeSearchPages({ query, continuation -> sources.searchPage(query, continuation, youtube) })
 
         /** One seed's related list, through the same memory and Room caches the feed uses. */
         internal suspend fun relatedVideos(

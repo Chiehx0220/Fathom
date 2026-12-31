@@ -32,6 +32,7 @@ class FeedExclusions(
     val hideMembersOnly: Boolean = false,
     private val takenTo: (channelId: String) -> Boolean = { false },
     private val sparedSubscriptions: Set<String>? = null,
+    private val fromSource: (Video) -> Boolean = { true },
 ) {
     val isEmpty: Boolean
         get() =
@@ -53,6 +54,7 @@ class FeedExclusions(
 
     fun hidesFromRecommendations(video: Video): Boolean =
         hides(video) ||
+            !fromSource(video) ||
             (video.channelId.isNotBlank() && video.channelId in suppressedChannelIds) ||
             (blockedText(video.title, video.channelName) && !spares(video.channelId)) ||
             ai.blocks(video)
@@ -83,6 +85,20 @@ class FeedExclusions(
                 sparedSubscriptions,
             )
         }
+
+    /** Plus every video outside [source] (Home content source); applied last. */
+    fun limitedTo(source: (Video) -> Boolean): FeedExclusions =
+        FeedExclusions(
+            suppressedVideoIds,
+            blockedChannelIds,
+            suppressedChannelIds,
+            blockedText,
+            ai,
+            hideMembersOnly,
+            takenTo,
+            sparedSubscriptions,
+            source,
+        )
 
     companion object {
         val NONE = FeedExclusions()

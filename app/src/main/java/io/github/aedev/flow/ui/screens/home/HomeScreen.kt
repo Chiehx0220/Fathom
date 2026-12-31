@@ -210,7 +210,7 @@ fun HomeScreen(
                             viewModel.selectChip(key)
                         },
                         leading = {
-                            // Source filter shapes the mixed feed only: picking one returns to All.
+                            // Source filter: mixed feed only, pick returns to All.
                             HomeContentSourceFilterChip(
                                 selected = contentSourceFilter,
                                 onSelect = viewModel.sourceFilter::set,

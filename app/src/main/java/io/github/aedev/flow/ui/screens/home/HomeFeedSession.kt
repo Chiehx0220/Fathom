@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.screens.home
 
+import io.github.aedev.flow.data.local.HomeContentSourceFilter
 import io.github.aedev.flow.data.local.HomeFeedCacheFilters
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SubscriptionRepository
@@ -20,8 +21,9 @@ internal const val HOME_LOG_TAG = "HomeViewModel"
  */
 internal class HomeFeedSession(
     private val subscriptionRepository: SubscriptionRepository,
-    val playerPreferences: PlayerPreferences,
-    val searchPages: MultiSourceSearchPages,
+    private val playerPreferences: PlayerPreferences,
+    val searchPages: HomeSearchPages,
+    private val source: suspend () -> HomeContentSourceFilter = { HomeContentSourceFilter.MIX },
 ) {
     val uiState = MutableStateFlow(HomeUiState())
 
@@ -65,6 +67,7 @@ internal class HomeFeedSession(
             .getOrDefault(FeedExclusions.NONE)
             .hidingChannels(scope.hidden)
             .sparing(scope.boosted)
+            .limitedTo(source()::allows)
     }
 
     suspend fun cacheFilters(): HomeFeedCacheFilters =

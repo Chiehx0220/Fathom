@@ -8,7 +8,6 @@ import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -18,9 +17,8 @@ internal class HomeSourceFilterState(
     private val scope: CoroutineScope,
     private val onChanged: suspend () -> Unit,
 ) {
-    val filter: StateFlow<HomeContentSourceFilter> = preferences.homeContentSourceFilterIn(scope, SharingStarted.WhileSubscribed(5_000))
-
-    suspend fun current(): HomeContentSourceFilter = preferences.homeContentSourceFilter.first()
+    val filter: StateFlow<HomeContentSourceFilter> =
+        preferences.homeContentSourceFilter.stateIn(scope, SharingStarted.WhileSubscribed(5_000), HomeContentSourceFilter.YOUTUBE)
 
     fun set(filter: HomeContentSourceFilter) {
         scope.launch(PerformanceDispatcher.diskIO) {

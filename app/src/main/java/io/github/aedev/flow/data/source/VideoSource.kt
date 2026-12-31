@@ -1,13 +1,32 @@
 package io.github.aedev.flow.data.source
 
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.innertube.YouTubeSearchParams
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 
-enum class SearchFilter {
-    ANY,
-    UPLOADED_THIS_WEEK,
-    LIVE,
+/** [params]: InnerTube search token of the same filter. */
+enum class SearchFilter(
+    val params: String?,
+) {
+    ANY(null),
+    UPLOADED_THIS_WEEK(
+        YouTubeSearchParams.build(
+            contentType = YouTubeSearchParams.ContentType.VIDEO,
+            uploadDate = YouTubeSearchParams.UploadDate.THIS_WEEK,
+        ),
+    ),
+    LIVE(
+        YouTubeSearchParams.build(
+            contentType = YouTubeSearchParams.ContentType.VIDEO,
+            features = setOf(YouTubeSearchParams.Feature.LIVE),
+        ),
+    ),
+    ;
+
+    companion object {
+        fun of(params: String?): SearchFilter = entries.first { it.params == params }
+    }
 }
 
 /** Per-service video catalogue; timeout or failure yields empty. */

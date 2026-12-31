@@ -69,18 +69,23 @@ class VideoSourcesTest {
                     SearchingSource(BILIBILI_SERVICE_ID, listOf(bilibiliHit)),
                 )
             var youtubeAsked = 0
-            val askYoutube: suspend (String) -> List<Video> = {
-                youtubeAsked++
-                listOf(video("dQw4w9WgXcQ"))
-            }
 
-            assertThat(VideoSources(searching) { HomeContentSourceFilter.BILIBILI }.search("q", askYoutube)).containsExactly(bilibiliHit)
+            suspend fun page(
+                source: HomeContentSourceFilter,
+                continuation: String? = null,
+            ) = VideoSources(searching) { source }
+                .searchPage("q", continuation) { _, _ ->
+                    youtubeAsked++
+                    Result.success(listOf(video("dQw4w9WgXcQ")) to "next")
+                }.getOrThrow()
+                .let { (videos, next) -> videos.map { it.id } to next }
+
+            assertThat(page(HomeContentSourceFilter.BILIBILI)).isEqualTo(listOf(bilibiliHit.id) to null)
             assertThat(youtubeAsked).isEqualTo(0)
 
-            assertThat(VideoSources(searching) { HomeContentSourceFilter.YOUTUBE }.search("q", askYoutube).map { it.id })
-                .containsExactly("dQw4w9WgXcQ")
-            assertThat(VideoSources(searching) { HomeContentSourceFilter.MIX }.search("q", askYoutube).map { it.id })
-                .containsExactly("dQw4w9WgXcQ", "BV1xx411c7mD")
+            assertThat(page(HomeContentSourceFilter.YOUTUBE)).isEqualTo(listOf("dQw4w9WgXcQ") to "next")
+            assertThat(page(HomeContentSourceFilter.MIX)).isEqualTo(listOf("dQw4w9WgXcQ", bilibiliHit.id) to "next")
+            assertThat(page(HomeContentSourceFilter.MIX, continuation = "next")).isEqualTo(listOf("dQw4w9WgXcQ") to "next")
         }
 
     @Test

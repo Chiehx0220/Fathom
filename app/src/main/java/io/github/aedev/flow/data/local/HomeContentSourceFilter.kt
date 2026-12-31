@@ -3,6 +3,7 @@ package io.github.aedev.flow.data.local
 import io.github.aedev.flow.bilibili.BILIBILI_SERVICE_ID
 import io.github.aedev.flow.content.ServiceIds
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.model.serviceId
 
 /** Home subscription/recommendation lane source; Subscriptions and Search unaffected. */
 enum class HomeContentSourceFilter {

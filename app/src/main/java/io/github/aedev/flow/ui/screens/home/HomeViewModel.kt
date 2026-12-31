@@ -16,6 +16,7 @@ import io.github.aedev.flow.data.local.IsolatedHomeFeed
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.local.WatchProgressStore
+import io.github.aedev.flow.data.local.homeContentSourceFilter
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.ChannelMemoryRepository
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
@@ -42,6 +43,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -94,9 +96,8 @@ class HomeViewModel
             HomeFeedSession(
                 subscriptionRepository = subscriptionRepository,
                 playerPreferences = playerPreferences,
-                searchPages =
-                    HomeSearchPages({ query, continuation -> repository.searchVideoPage(query, continuation) })
-                        .acrossSources(feedSources),
+                searchPages = feedSources.searchPages { query, continuation -> repository.searchVideoPage(query, continuation) },
+                source = { playerPreferences.homeContentSourceFilter.first() },
             )
 
         private val _uiState = session.uiState
@@ -233,13 +234,7 @@ class HomeViewModel
             chipFeeds.attach(
                 scope = viewModelScope,
                 savedState = savedStateHandle,
-                context =
-                    ChipFeedContext(
-                        filters = session::cacheFilters,
-                        exclusions = session::feedExclusions,
-                        watched = { session.watchedVideoIds.value },
-                        source = sourceFilter::current,
-                    ),
+                context = ChipFeedContext(session::cacheFilters, session::feedExclusions) { session.watchedVideoIds.value },
             )
             viewModelScope.launch {
                 playerPreferences.homeTitlePhrases.distinctUntilChanged().collect { on ->

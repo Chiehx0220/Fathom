@@ -353,8 +353,8 @@ internal class HomeFeedLoader(
                             totalInteractions = brain.totalInteractions,
                             laneMix = laneMix,
                         )
-                    val finalMix = lane.mix(mix.videos)
-                    session.subsBacklog = lane.backlog(mix.subsBacklog)
+                    val finalMix = mix.videos.spreadByService()
+                    session.subsBacklog = mix.subsBacklog
                     session.channelMemoryQuota = mix.quotas[FeedSource.CHANNEL_MEMORY] ?: 0
                     session.relatedPickIds.clear()
                     mix.sourceMix.items

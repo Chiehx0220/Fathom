@@ -4,7 +4,6 @@ import android.util.Log
 import io.github.aedev.flow.data.feed.FeedPrefetchQueue
 import io.github.aedev.flow.data.local.HomeFeedCacheRepository
 import io.github.aedev.flow.data.local.PlayerPreferences
-import io.github.aedev.flow.data.local.homeContentSourceFilter
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.recommendation.NeuroScoring
@@ -299,7 +298,6 @@ internal class HomeLoadMorePages(
     ): List<Video>? {
         if (page.isEmpty() || !homePrefetchQueue.isCurrent(generation)) return null
         val exclusions = session.feedExclusions()
-        val sourceFilter = playerPreferences.homeContentSourceFilter.first()
         val followed = session.subscriptionScope().boosted
         var updatedSnapshot: List<Video>? = null
         var appendedPage = emptyList<Video>()
@@ -311,7 +309,7 @@ internal class HomeLoadMorePages(
                 page
                     .filterWatched(session.watchedVideoIds.value)
                     .filterNot { it.id in existingVideoIds || exclusions.hidesFromRecommendations(it) }
-                    .forSourceFilter(sourceFilter)
+                    .spreadByService()
             if (appendedPage.isEmpty()) return@update state
             val tail = state.videos.takeLast(CHANNEL_GAP)
             val keysOf = { video: Video -> subjectKeys(origins[video.id] ?: state.origins[video.id], topics[video.id]) }
