@@ -36,102 +36,95 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 | Fork code | Mirrors | Note |
 |---|---|---|
-| app/src/main/assets/web/app/js/shorts-controls.js | `SHORTS_FAST_FORWARD_SPEED` | hold speed |
 | app/src/main/assets/web/app/js/shorts-signals.js | `ShortsReelEffects, ShortsPagerEffects` | shown, progress, watched, dwell, abandon, timed advance |
 | app/src/main/assets/web/app/js/tabbar.js | `ownerTab` | root → itself; sub-page → owner (history state); deep link → `match`. |
-| localserver/phone/PhoneActivity.kt | `PlaybackSessionApplier` | click on viewer-chosen loads only. |
-| localserver/phone/PhoneRules.kt | `SubscriptionsScreen` | merged videos/Shorts list, live-first. |
-| localserver/phone/PhoneRules.kt | `SubscriptionFeedRepository` | groups-disabled switch. |
-| localserver/phone/PhoneRules.kt | `VideoCardState` | DeArrow thumbnail mode, random-frame fallback. |
 | localserver/phone/PhoneRules.kt | `SponsorBlockHandler` | start-off, segments display-only. |
-| localserver/phone/PhoneRules.kt | `PlaybackPreparer` | speed-decision inputs. |
-| localserver/phone/PhoneRules.kt | `LibraryViewModel` | Library sort order. |
-| localserver/phone/WatchSessions.kt | `WatchSessionTracker` | interruption, marked-watched, self-started criteria. |
 | ui/screens/settings/about/FathomNoticesDialog.kt | `NoticesDialog` | upstream notices, then the Fathom notices (web page font, icons, player). |
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **107** (871 changed lines). New files: **388**.
+- Modified upstream files: **94** (578 changed lines). New files: **389**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
-| ui/screens/home/chips/HomeChipFeeds.kt | 32 | 34 |
-| data/video/downloader/resolve/DownloadStreamResolver.kt | 32 | 5 |
-| data/backup/NewPipeSubscriptionCodec.kt | 21 | 5 |
-| utils/ShareVideo.kt | 14 | 10 |
-| data/repository/YouTubeRepository.kt | 16 | 7 |
-| data/update/UpdateRepository.kt | 14 | 9 |
-| ui/screens/home/HomeViewModel.kt | 19 | 4 |
-| data/local/BackupRepository.kt | 14 | 8 |
+| ui/screens/home/chips/HomeChipFeeds.kt | 19 | 16 |
+| data/repository/YouTubeRepository.kt | 15 | 7 |
 | ui/screens/player/PlaybackSessionApplier.kt | 21 | 0 |
-| data/innertube/RssSubscriptionService.kt | 17 | 3 |
 | ui/screens/categories/CategoriesScreen.kt | 14 | 6 |
 | ui/screens/home/HomeScreen.kt | 15 | 4 |
+| data/backup/NewPipeSubscriptionCodec.kt | 12 | 5 |
 | ui/screens/channel/ChannelViewModel.kt | 13 | 4 |
-| player/EnhancedPlayerManager.kt | 14 | 1 |
-| ui/screens/player/effects/PlayerLoadEffects.kt | 13 | 2 |
+| player/EnhancedPlayerManager.kt | 15 | 1 |
+| ui/screens/home/HomeViewModel.kt | 13 | 3 |
+| data/innertube/RssSubscriptionService.kt | 12 | 2 |
 | ui/FlowNavigation.kt | 7 | 7 |
-| ui/screens/home/HomeFeedSources.kt | 11 | 3 |
-| ui/screens/player/PlayerSecondaryMetadataLoader.kt | 10 | 4 |
-| data/local/ViewHistory.kt | 12 | 0 |
-| player/resolver/VideoPlaybackResolver.kt | 10 | 2 |
-| data/local/LikedVideosRepository.kt | 10 | 1 |
-| ui/FlowApp.kt | 2 | 9 |
+| ui/screens/home/HomeFeedSources.kt | 10 | 3 |
 | ui/screens/channel/ChannelContent.kt | 7 | 4 |
-| ui/screens/home/HomeFeedLoader.kt | 6 | 5 |
-| ui/screens/player/WatchSessionTracker.kt | 8 | 3 |
 | ui/screens/search/SearchViewModel.kt | 9 | 2 |
-| data/local/HomeFeedCacheRepository.kt | 8 | 2 |
 | ui/screens/onboarding/ImportStep.kt | 7 | 3 |
+| ui/screens/player/PlaybackPreparer.kt | 7 | 3 |
 | ui/screens/player/dialogs/PlayerDialogsContainer.kt | 7 | 3 |
+| utils/ShareVideo.kt | 6 | 4 |
 | utils/ThumbnailUrlResolver.kt | 6 | 4 |
-| data/local/WatchHistoryJson.kt | 2 | 7 |
-| data/local/dao/WatchHistoryDao.kt | 9 | 0 |
 | data/local/migrations/Migrations.kt | 9 | 0 |
 | data/video/VideoDownloadManager.kt | 7 | 2 |
+| ui/screens/home/HomeFeedLoader.kt | 5 | 4 |
 | ui/screens/player/content/RelatedVideosList.kt | 6 | 3 |
 | data/local/LocalDataManager.kt | 4 | 4 |
-| data/local/SubscriptionRecordCodec.kt | 5 | 3 |
 | player/stream/PlaybackLoadResolver.kt | 8 | 0 |
+| ui/FlowApp.kt | 1 | 7 |
 | ui/PlayerNavigation.kt | 5 | 3 |
-| ui/screens/player/PlaybackPreparer.kt | 6 | 2 |
 | ui/screens/player/content/PlayerErrorPanel.kt | 4 | 4 |
-| ui/screens/player/effects/WatchProgressSaveEffect.kt | 6 | 2 |
-| utils/YouTubeLink.kt | 8 | 0 |
+| data/local/BackupRepository.kt | 4 | 3 |
 | data/video/downloader/work/DownloadTransfer.kt | 7 | 0 |
-| player/stream/InnerTubeVideoStreamExtractor.kt | 7 | 0 |
 | ui/components/videoplayer/settings/PlayerSettingsMainPage.kt | 5 | 2 |
 | ui/screens/player/PlaybackLoadController.kt | 6 | 1 |
 | ui/screens/playlists/PlaylistDetailViewModel.kt | 3 | 4 |
-| data/model/Models.kt | 5 | 1 |
-| sync/merge/CollectionMergers.kt | 2 | 4 |
-| ui/AppHooks.kt | 2 | 4 |
-| ui/screens/channel/ChannelCommunityController.kt | 5 | 1 |
+| data/local/SubscriptionRecordCodec.kt | 4 | 2 |
+| ui/components/shared/card/VideoCardStacked.kt | 4 | 2 |
 | ui/screens/home/HomeFeedCache.kt | 5 | 1 |
 | ui/screens/subscriptions/SubscriptionsFeedContent.kt | 4 | 2 |
-| data/local/SubscriptionRepository.kt | 4 | 1 |
-| data/subscriptions/SubscriptionFeedRepository.kt | 3 | 2 |
+| data/local/WatchHistoryJson.kt | 3 | 2 |
 | player/datasource/YouTubeHttpDataSource.kt | 3 | 2 |
 | player/error/VideoErrorMapper.kt | 5 | 0 |
 | ui/IncomingIntents.kt | 4 | 1 |
-| ui/components/shared/card/VideoCardStacked.kt | 3 | 2 |
-| ... 47 more, each small | | |
+| data/subscriptions/SubscriptionFeedRepository.kt | 2 | 2 |
+| data/update/GitHubRelease.kt | 2 | 2 |
+| data/update/UpdateRepository.kt | 2 | 2 |
+| sync2/live/TrackDetails.kt | 3 | 1 |
+| ui/screens/channel/ChannelCommunityController.kt | 3 | 1 |
+| ui/screens/player/dialogs/PlayerSettingsSheetHost.kt | 4 | 0 |
+| ui/screens/search/SearchScreen.kt | 3 | 1 |
+| data/model/CollaborationSignals.kt | 2 | 1 |
+| data/repository/LiveChatRepository.kt | 3 | 0 |
+| data/repository/WatchRelatedPages.kt | 2 | 1 |
+| player/stream/PlaybackPrefetcher.kt | 2 | 1 |
+| player/stream/ResolvedStreamData.kt | 3 | 0 |
+| ui/components/shared/FlowFilterChip.kt | 3 | 0 |
+| ui/components/shared/SubscriptionBell.kt | 2 | 1 |
+| ui/screens/home/HomeFeedSession.kt | 3 | 0 |
+| ui/screens/home/HomeLoadMorePages.kt | 2 | 1 |
+| ui/screens/home/chips/HomeChipPolicies.kt | 3 | 0 |
+| ui/screens/player/PlayerCollaborators.kt | 2 | 1 |
+| ui/screens/player/VideoPlayerSessionEffects.kt | 2 | 1 |
+| ... 34 more, each small | | |
 
 ## FlowNeuro (Chinese text handling)
 
-- Modified upstream files: **1** (12 changed lines). New files: **3**.
+- Modified upstream files: **2** (19 changed lines). New files: **3**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
-| data/recommendation/FlowNeuroEngine.kt | 9 | 3 |
+| data/recommendation/FeedExclusions.kt | 16 | 0 |
+| data/recommendation/FlowNeuroEngine.kt | 2 | 1 |
 
 ## Bilibili (native client, mappers, player/paging glue)
 
-- Modified upstream files: **0** (0 changed lines). New files: **153**.
+- Modified upstream files: **0** (0 changed lines). New files: **152**.
 
 ## Local server (fork-only feature)
 
-- Modified upstream files: **0** (0 changed lines). New files: **200**.
+- Modified upstream files: **0** (0 changed lines). New files: **198**.
 
 ## Build
 
@@ -148,14 +141,13 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Tests
 
-- Modified upstream files: **16** (150 changed lines). New files: **98**.
+- Modified upstream files: **15** (137 changed lines). New files: **98**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
 | app/src/test/java/io/github/aedev/flow/data/update/GitHubReleaseTest.kt | 27 | 27 |
 | app/src/test/java/io/github/aedev/flow/platform/LauncherAliasManifestTest.kt | 14 | 3 |
 | app/src/test/java/io/github/aedev/flow/utils/ShareVideoTest.kt | 12 | 3 |
-| app/src/test/java/io/github/aedev/flow/data/subscriptions/SubscriptionRefreshPlannerTest.kt | 13 | 0 |
 | app/src/test/java/io/github/aedev/flow/data/repository/ChannelMetadataNeedTest.kt | 7 | 1 |
 | app/src/test/java/io/github/aedev/flow/ui/NavigationDestinationsTest.kt | 8 | 0 |
 | app/src/test/java/io/github/aedev/flow/data/shorts/ShortsStreamSelectionTest.kt | 5 | 0 |
