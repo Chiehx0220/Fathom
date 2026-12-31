@@ -1,6 +1,7 @@
 package io.github.aedev.flow.data.backup
 
 import io.github.aedev.flow.data.local.ChannelSubscription
+import io.github.aedev.flow.data.local.serviceId
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -42,7 +43,7 @@ data class NewPipeSubscriptionExport(
 /**
  * NewPipe's subscription export: `{app_version, app_version_int, subscriptions: [{service_id, url, name}]}`.
  * NewPipe decodes it strictly, so [encode] writes exactly those keys, and only channels it can open:
- * a `/channel/UC…` id or `@handle` (`service_id: 0`), or `space.bilibili.com/{mid}` (`service_id: 5`, PipePipe numbering).
+ * a `/channel/UC…` id or an `@handle`.
  */
 object NewPipeSubscriptionCodec {
     private const val YOUTUBE_SERVICE_ID = 0
@@ -86,13 +87,8 @@ object NewPipeSubscriptionCodec {
     ): NewPipeSubscriptionExport {
         val items =
             subscriptions.mapNotNull { subscription ->
-                val (serviceId, url) =
-                    if (subscription.serviceId == NewPipeBilibili.SERVICE_ID) {
-                        NewPipeBilibili.SERVICE_ID to NewPipeBilibili.url(subscription.channelId)
-                    } else {
-                        YOUTUBE_SERVICE_ID to (channelUrl(subscription.channelId) ?: return@mapNotNull null)
-                    }
-                Item(serviceId, url, subscription.channelName.ifBlank { subscription.channelId.trim() })
+                val url = NewPipeBilibili.url(subscription) ?: channelUrl(subscription.channelId) ?: return@mapNotNull null
+                Item(subscription.serviceId, url, subscription.channelName.ifBlank { subscription.channelId.trim() })
             }
         val json = Json.encodeToString(Export.serializer(), Export(appVersion, appVersionInt, items))
         return NewPipeSubscriptionExport(json, skipped = subscriptions.size - items.size)
@@ -104,15 +100,10 @@ object NewPipeSubscriptionCodec {
             reader
                 .decodeFromString(Import.serializer(), json)
                 .subscriptions
-                .mapNotNull { item -> refFor(item)?.let { NewPipeSubscriptionEntry(it, item.name.trim()) } }
-                .distinctBy { it.ref }
-        }
-
-    private fun refFor(item: ImportItem): NewPipeChannelRef? =
-        when (item.serviceId) {
-            YOUTUBE_SERVICE_ID -> parseChannelUrl(item.url)
-            NewPipeBilibili.SERVICE_ID -> NewPipeBilibili.ref(item.url)
-            else -> null
+                .filter { it.serviceId == YOUTUBE_SERVICE_ID || it.serviceId == NewPipeBilibili.SERVICE_ID }
+                .mapNotNull { item ->
+                    (NewPipeBilibili.ref(item.url) ?: parseChannelUrl(item.url))?.let { NewPipeSubscriptionEntry(it, item.name.trim()) }
+                }.distinctBy { it.ref }
         }
 
     /** A stored channel id as a URL NewPipe can open, or null when the id is neither a UC id nor an @handle. */

@@ -2,13 +2,16 @@ package io.github.aedev.flow.data.subscriptions
 
 import android.util.Log
 import io.github.aedev.flow.bilibili.BilibiliApi
-import io.github.aedev.flow.data.innertube.ChannelLabel
+import io.github.aedev.flow.bilibili.serviceIdOfChannel
+import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.model.isBilibiliServiceId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -24,21 +27,24 @@ class BilibiliSubscriptionFeed
     @Inject
     constructor(
         private val bilibiliApi: BilibiliApi,
+        private val subscriptions: SubscriptionRepository,
     ) {
-        /** Latest uploads of one uploader; [channelId] numeric, [label] = name + avatar. */
+        /** By id shape. */
+        fun owns(channelId: String): Boolean = serviceIdOfChannel(channelId).isBilibiliServiceId
+
+        /** Latest uploads of one uploader; name and avatar from its subscription. */
         suspend fun latestVideos(
             channelId: String,
             limit: Int = 5,
-            label: ChannelLabel? = null,
         ): List<Video> {
             val mid = channelId.toLongOrNull() ?: return emptyList()
-            return bilibiliApi.latestVideos(mid, limit, channelName = label?.name.orEmpty(), channelAvatarUrl = label?.avatarUrl.orEmpty())
+            val saved = subscriptions.getSubscription(channelId).first()
+            return bilibiliApi.latestVideos(mid, limit, saved?.channelName.orEmpty(), saved?.channelThumbnail.orEmpty())
         }
 
         /** Chunked read of [channelIds], per-chunk [onChunk]; cutoff [minimumDateMillis]. */
         internal suspend fun readInChunks(
             channelIds: List<String>,
-            labelByChannel: Map<String, ChannelLabel>,
             minimumDateMillis: Long,
             onChunk: suspend (BilibiliFeedChunk) -> Unit,
         ) {
@@ -46,9 +52,8 @@ class BilibiliSubscriptionFeed
                 val results =
                     coroutineScope {
                         chunk
-                            .map { channelId ->
-                                async(Dispatchers.IO) { channelId to read(channelId, minimumDateMillis, labelByChannel[channelId]) }
-                            }.awaitAll()
+                            .map { channelId -> async(Dispatchers.IO) { channelId to read(channelId, minimumDateMillis) } }
+                            .awaitAll()
                     }
                 val failures = HashMap<String, String>()
                 val videos = ArrayList<Video>()
@@ -62,10 +67,9 @@ class BilibiliSubscriptionFeed
         private suspend fun read(
             channelId: String,
             minimumDateMillis: Long,
-            label: ChannelLabel?,
         ): Result<List<Video>> =
             try {
-                Result.success(latestVideos(channelId, MAX_VIDEOS_PER_CHANNEL, label).filter { it.timestamp > minimumDateMillis })
+                Result.success(latestVideos(channelId, MAX_VIDEOS_PER_CHANNEL).filter { it.timestamp > minimumDateMillis })
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

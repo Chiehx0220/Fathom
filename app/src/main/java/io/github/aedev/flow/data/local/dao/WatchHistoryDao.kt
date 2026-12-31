@@ -29,15 +29,6 @@ interface WatchHistoryDao {
     @Query("DELETE FROM watch_history WHERE videoId = :videoId")
     suspend fun deleteEntry(videoId: String)
 
-    /** Progress columns only; unlike [upsert] (REPLACE), keeps title/thumbnail/channel. */
-    @Query("UPDATE watch_history SET position = :position, duration = :duration, timestamp = :timestamp WHERE videoId = :videoId")
-    suspend fun updateProgress(
-        videoId: String,
-        position: Long,
-        duration: Long,
-        timestamp: Long,
-    )
-
     @Query("DELETE FROM watch_history")
     suspend fun clearAll()
 

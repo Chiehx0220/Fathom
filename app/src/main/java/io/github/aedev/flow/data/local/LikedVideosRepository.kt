@@ -6,7 +6,6 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import io.github.aedev.flow.bilibili.serviceIdOfVideo
 import io.github.aedev.flow.data.profile.StoreScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -213,13 +212,7 @@ private val LikeJson =
  */
 internal fun deserializeVideo(data: String): LikedVideoInfo? {
     if (data.startsWith("{")) return runCatching { LikeJson.decodeFromString(LikedVideoInfo.serializer(), data) }.getOrNull()
-    val fields = data.split("|")
-    // Legacy fork `...|isMusic|serviceId` suffix, dropped.
-    val hasServiceSuffix =
-        fields.size > LEGACY_MIN_PARTS + 1 &&
-            fields.last().toIntOrNull() != null &&
-            fields[fields.lastIndex - 1] in setOf("true", "false")
-    val parts = if (hasServiceSuffix) fields.dropLast(1) else fields
+    val parts = data.split("|").withoutServiceSuffix(LEGACY_MIN_PARTS)
     if (parts.size < LEGACY_MIN_PARTS) return null
     val hasMusicFlag = parts.last() == "true" || parts.last() == "false"
     val likedAtIndex = if (hasMusicFlag) parts.lastIndex - 1 else parts.lastIndex
@@ -268,8 +261,6 @@ data class LikedVideoInfo(
     val channelId: String? = null,
     val durationSeconds: Int = 0,
 ) {
-    val serviceId: Int get() = serviceIdOfVideo(videoId)
-
     /** This like, with the channel and length [stored] already knew where this one lacks them. */
     fun keepingDetailsOf(stored: LikedVideoInfo): LikedVideoInfo =
         copy(

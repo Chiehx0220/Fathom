@@ -104,7 +104,7 @@ internal class BilibiliChannelLoader(
                 isLoading = false,
             )
         }
-        community.reset(channelId, info.name, header.avatarUrl, postsParams = null, serviceId = BILIBILI_SERVICE_ID)
+        community.reset(channelId, info.name, header.avatarUrl, postsParams = null)
         onLoaded(channelId, tabs.firstOrNull()?.kind)
     }
 

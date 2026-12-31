@@ -190,19 +190,6 @@ class SubscriptionRefreshPlannerTest {
     }
 
     @Test
-    fun `a Bilibili channel carries its subscribed name and avatar`() {
-        val bilibili = subscription("455557356", lastFeedFetchAt = 0L).copy(channelThumbnail = "https://i0.hdslb.com/a.jpg")
-        val youtube = subscription("UCabc", lastFeedFetchAt = 0L)
-
-        val plan = SubscriptionRefreshPlanner.plan(listOf(bilibili, youtube), now)
-
-        val labels = plan.services.labelByChannel
-        assertEquals(setOf("455557356"), labels.keys)
-        assertEquals("https://i0.hdslb.com/a.jpg", labels.getValue("455557356").avatarUrl)
-        assertEquals("Channel 455557356", labels.getValue("455557356").name)
-    }
-
-    @Test
     fun `an All refresh plans only the channels All shows (1387)`() {
         val subscriptions = listOf(subscription("a", lastFeedFetchAt = 0L), subscription("b", lastFeedFetchAt = 0L), subscription("c"))
 

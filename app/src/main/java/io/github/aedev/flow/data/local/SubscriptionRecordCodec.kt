@@ -2,11 +2,11 @@ package io.github.aedev.flow.data.local
 
 /**
  * The stored form of a subscription:
- * `id|name|thumbnail|subscribedAt|lastVideoId|lastCheckTime|notify|isMusic|lastFeedFetchAt`; legacy fork rows add `|serviceId`, read and dropped.
+ * `id|name|thumbnail|subscribedAt|lastVideoId|lastCheckTime|notify|isMusic|lastFeedFetchAt`; legacy fork suffix `|serviceId`, dropped.
  *
  * Text fields escape `|` as `%7C`, and `%` as `%25` only where it would otherwise read as an escape,
  * so a record without either is byte-identical to what older versions wrote. An older version
- * reading an escaped record still gets all its fields and simply shows `%7C` in the name. The
+ * reading an escaped record still gets all nine fields and simply shows `%7C` in the name. The
  * thumbnail is a URL, where `%7C` already means `|`, so it is written that way and read verbatim.
  *
  * Older versions wrote text unescaped and had fewer trailing fields, so [decode] also recovers

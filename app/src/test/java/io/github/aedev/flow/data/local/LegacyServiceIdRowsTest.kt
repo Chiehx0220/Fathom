@@ -5,6 +5,7 @@ import io.github.aedev.flow.bilibili.BILIBILI_SERVICE_ID
 import io.github.aedev.flow.content.ServiceIds
 import io.github.aedev.flow.data.local.entity.VideoEntity
 import io.github.aedev.flow.data.local.entity.WatchHistoryEntity
+import io.github.aedev.flow.data.model.serviceId
 import org.junit.Test
 
 /** Rows stored before the service column (0): every persisted-to-domain mapping resolves the service from the id. */

@@ -6,7 +6,6 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import io.github.aedev.flow.bilibili.serviceIdOfChannel
 import io.github.aedev.flow.data.engagement.FeedInvalidationBus
 import io.github.aedev.flow.data.local.AppDatabase
 import io.github.aedev.flow.data.profile.StoreScope
@@ -390,9 +389,7 @@ data class ChannelSubscription(
     val isMusic: Boolean = false,
     /** When the subscription feed last fetched this channel; 0 means never. */
     val lastFeedFetchAt: Long = 0L,
-) {
-    val serviceId: Int get() = serviceIdOfChannel(channelId)
-}
+)
 
 /** The viewer turned the bell of [channelId] on or off. */
 data class BellTap(

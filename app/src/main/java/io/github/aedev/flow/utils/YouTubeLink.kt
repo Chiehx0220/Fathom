@@ -148,14 +148,6 @@ fun parseYouTubeLink(text: String): YouTubeLink? {
     }
 }
 
-/** Video id [parseYouTubeLink] finds in [url] (watch, Short, front-end link); null if none. */
-fun youtubeVideoIdFromUrl(url: String): String? =
-    when (val link = parseYouTubeLink(url)) {
-        is YouTubeLink.Video -> link.id
-        is YouTubeLink.Short -> link.id
-        else -> null
-    }
-
 private fun firstUri(text: String): URI? {
     val candidate =
         URL_IN_TEXT.find(text)?.value?.trimEnd { it in TRAILING_PUNCTUATION }

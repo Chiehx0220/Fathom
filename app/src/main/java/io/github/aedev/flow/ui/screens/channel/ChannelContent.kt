@@ -155,7 +155,7 @@ internal fun ChannelContent(
     val activeState = tabStates[settledTab.kind]
     val activeFilters = activeState?.filters.orEmpty()
     val activeSelection = activeState?.selected.orEmpty()
-    // Bilibili tabs have no watched filter.
+    // Watched filter: YouTube tabs only.
     val filtersWatched = { kind: ChannelTabKind -> uiState.serviceId.isYouTubeServiceId && kind.supportsWatchFilter() }
     val showFilterBar = (activeFilters.isNotEmpty() || filtersWatched(settledTab.kind)) && !settledTab.isAbout
 

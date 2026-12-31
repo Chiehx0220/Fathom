@@ -2,8 +2,13 @@ package io.github.aedev.flow.data.model
 
 import io.github.aedev.flow.bilibili.BILIBILI_SERVICE_ID
 import io.github.aedev.flow.bilibili.BilibiliRef
+import io.github.aedev.flow.bilibili.serviceIdOfVideo
 import io.github.aedev.flow.content.ServiceIds
 import io.github.aedev.flow.player.stream.serviceSupportsBulletComments
+
+/** By id shape. */
+val Video.serviceId: Int
+    get() = serviceIdOfVideo(id)
 
 val Video.isYouTube: Boolean
     get() = serviceId.isYouTubeServiceId

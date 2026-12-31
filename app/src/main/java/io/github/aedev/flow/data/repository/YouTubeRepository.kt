@@ -8,7 +8,6 @@ import io.github.aedev.flow.data.model.Comment
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.VideoCollaborator
 import io.github.aedev.flow.data.model.isYouTube
-import io.github.aedev.flow.data.model.isYouTubeServiceId
 import io.github.aedev.flow.data.model.needsCollaboratorResolution
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.YouTubeClient
@@ -90,7 +89,9 @@ class YouTubeRepository
                 capacity = DeviceTier.WATCH_CACHE_ENTRIES,
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
                 identity = { YouTube.locale },
-                fetch = { videoId -> YouTube.watchNextJson(videoId, watchPlaylistFor.remove(videoId)).getOrNull() },
+                fetch = { videoId ->
+                    if (videoId.isYouTubeVideoId) YouTube.watchNextJson(videoId, watchPlaylistFor.remove(videoId)).getOrNull() else null
+                },
             )
 
         fun watchCacheEntries(): Int = watchResponses.size()
@@ -407,6 +408,7 @@ class YouTubeRepository
          */
         suspend fun getVideo(videoId: String): Video? =
             withContext(Dispatchers.IO) {
+                if (!videoId.isYouTubeVideoId) return@withContext null
                 coroutineScope {
                     val watch = async { runCatching { watchMetadataFor(videoId, forFeed = true) }.getOrNull() }
                     val player =
@@ -474,8 +476,7 @@ class YouTubeRepository
          * Returns null when the request fails; callers fall back to whatever they used before
          * rather than failing the surface.
          */
-        suspend fun watchNextResponse(videoId: String): JsonElement? =
-            if (videoId.isYouTubeVideoId) watchResponses.forPlayer(videoId) else null
+        suspend fun watchNextResponse(videoId: String): JsonElement? = watchResponses.forPlayer(videoId)
 
         /**
          * The part of [playlistId] around [videoId], read from the watch request the player makes for
@@ -509,7 +510,6 @@ class YouTubeRepository
             videoId: String,
             forFeed: Boolean = false,
         ): WatchMetadataResponse? {
-            if (!videoId.isYouTubeVideoId) return null
             val response = if (forFeed) watchResponses.forFeed(videoId) else watchResponses.forPlayer(videoId)
             return response?.let(::decodeWatchMetadata)
         }
@@ -766,7 +766,6 @@ class YouTubeRepository
 
         suspend fun refreshVideoMetadata(video: Video): Video? =
             withContext(Dispatchers.IO) {
-                if (!video.isYouTube) return@withContext null
                 val response = watchMetadataFor(video.id, forFeed = true) ?: return@withContext null
                 mergeWatchMetadata(video, response)
             }
@@ -820,9 +819,9 @@ class YouTubeRepository
         }
     }
 
-/** YouTube-only: other services' ids are not "UC" ids (lookup 404). */
+/** YouTube-only: non-"UC" ids, lookup 404. */
 internal fun Video.needsChannelMetadata(): Boolean =
-    serviceId.isYouTubeServiceId &&
+    isYouTube &&
         (
             channelId.isBlank() ||
                 !channelId.startsWith("UC") ||

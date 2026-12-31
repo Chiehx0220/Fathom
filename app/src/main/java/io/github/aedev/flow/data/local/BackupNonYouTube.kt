@@ -1,68 +1,20 @@
 package io.github.aedev.flow.data.local
 
 import android.content.Context
-import io.github.aedev.flow.data.model.isYouTubeServiceId
+import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.di.bilibiliApi
-import io.github.aedev.flow.localserver.videoIdToUrl
-import io.github.aedev.flow.utils.resolveNonYouTubeChannelId
-import io.github.aedev.flow.utils.resolveNonYouTubeChannelUrl
-import io.github.aedev.flow.utils.resolveNonYouTubeStreamId
 import kotlinx.coroutines.CancellationException
 
-// BackupRepository non-YouTube (Bilibili) support via service link handlers.
+// BackupRepository non-YouTube (Bilibili) support.
 
-/** Imported video id: [youtube] parser or service link handler. */
-internal fun importedVideoId(
-    url: String,
-    serviceId: Int,
-    youtube: (String) -> String?,
-): String? = if (serviceId.isYouTubeServiceId) youtube(url) else nonYouTubeVideoId(url, serviceId)
+/** Imported video id: YouTube or Bilibili link. */
+internal fun importedVideoId(url: String): String? = extractYouTubeVideoId(url) ?: BilibiliRef.Video.ofUrl(url)?.id
 
 /** Imported channel id; blank if unresolved. */
-internal fun importedChannelId(
-    url: String?,
-    serviceId: Int,
-    youtube: (String?) -> String,
-): String =
-    when {
-        serviceId.isYouTubeServiceId -> youtube(url)
-        url.isNullOrBlank() -> ""
-        else -> resolveNonYouTubeChannelId(url, serviceId) { "" }
-    }
+internal fun importedChannelId(url: String?): String = url?.let(BilibiliRef.Uploader::ofLink)?.id ?: extractImportedChannelId(url)
 
-/** Takeout channel link: YouTube `UC` id or service-specific. */
-internal fun takeoutChannelUrl(
-    channelId: String,
-    serviceId: Int,
-    ucIdRegex: Regex,
-): String =
-    if (serviceId.isYouTubeServiceId) {
-        ucIdRegex
-            .find(channelId.trim())
-            ?.value
-            ?.let { "https://www.youtube.com/channel/$it" }
-            ?: "https://www.youtube.com/"
-    } else {
-        nonYouTubeChannelUrlOrHome(channelId, serviceId)
-    }
-
-/** Takeout history watch link. */
-internal fun takeoutVideoUrl(
-    videoId: String,
-    serviceId: Int,
-): String = videoIdToUrl(videoId, serviceId)
-
-/** Non-YouTube video id of [url]; null on service mismatch. */
-internal fun nonYouTubeVideoId(
-    url: String,
-    serviceId: Int,
-): String? = resolveNonYouTubeStreamId(url, serviceId) { "" }.ifEmpty { null }
-
-/** Non-YouTube channel link; YouTube home fallback. */
-internal fun nonYouTubeChannelUrlOrHome(
-    channelId: String,
-    serviceId: Int,
-): String = resolveNonYouTubeChannelUrl(channelId, serviceId) { "" }.ifEmpty { "https://www.youtube.com/" }
+/** Takeout channel link without a `UC` id: Bilibili space, else YouTube home. */
+internal fun takeoutChannelUrl(channelId: String): String = BilibiliRef.Uploader.ofId(channelId.trim())?.url ?: "https://www.youtube.com/"
 
 /** NewPipe-export uploader: exported name, best-effort Bilibili avatar. */
 internal suspend fun bilibiliSubscriptionFromNewPipe(

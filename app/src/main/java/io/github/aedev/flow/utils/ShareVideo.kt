@@ -17,18 +17,14 @@ import io.github.aedev.flow.data.repository.isYouTubeVideoId
 import io.github.aedev.flow.localserver.videoIdToUrl
 
 /**
- * Canonical watch link; `&t=` seek to [positionSeconds] only for a YouTube id.
+ * The canonical watch link for a video, optionally seeked to [positionSeconds].
  */
 fun youtubeWatchUrl(
     videoId: String,
     positionSeconds: Long? = null,
 ): String {
     val watchUrl = videoIdToUrl(videoId)
-    return if (positionSeconds == null || !videoId.isYouTubeVideoId) {
-        watchUrl
-    } else {
-        "$watchUrl&t=${positionSeconds}s"
-    }
+    return if (positionSeconds == null || !videoId.isYouTubeVideoId) watchUrl else "$watchUrl&t=${positionSeconds}s"
 }
 
 /** The link YouTube apps register for themselves. Unlike a web link, Android never hands it back to Flow (#1420). */
@@ -91,7 +87,8 @@ fun shareVideoIntent(
 
 /**
  * The share a chooser wraps, for sending straight to an app the user picked before. [startSeconds]
- * opens a regular video at that time; a Short has no start time. Templates receive the whole link.
+ * opens a regular video at that time; a Short has no start time. The id goes into the translated
+ * templates with the time attached, so every locale's text keeps working.
  */
 fun videoSendIntent(
     context: Context,
@@ -101,12 +98,13 @@ fun videoSendIntent(
     isShort: Boolean = false,
     startSeconds: Long? = null,
 ): Intent {
-    val url = if (isShort) youtubeShortsUrl(videoId) else youtubeWatchUrl(videoId, startSeconds)
+    val linkId = if (isShort) youtubeShortsUrl(videoId) else youtubeWatchUrl(videoId, startSeconds)
     val shareText =
         when {
-            linkOnly -> context.getString(R.string.share_link_only_template, url)
-            isShort -> context.getString(R.string.check_out_short_template, title, url)
-            else -> context.getString(R.string.check_out_video_template, title, url)
+            linkOnly && isShort -> youtubeShortsUrl(videoId)
+            linkOnly -> context.getString(R.string.share_link_only_template, linkId)
+            isShort -> context.getString(R.string.check_out_short_template, title, linkId)
+            else -> context.getString(R.string.check_out_video_template, title, linkId)
         }
     return textSend(shareText, title.takeUnless { linkOnly })
 }

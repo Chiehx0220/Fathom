@@ -8,7 +8,6 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import io.github.aedev.flow.bilibili.serviceIdOfVideo
 import io.github.aedev.flow.data.local.dao.WatchHistoryDao
 import io.github.aedev.flow.data.local.dao.WatchProgress
 import io.github.aedev.flow.data.local.dao.WatchProgressFingerprint
@@ -212,15 +211,6 @@ class ViewHistory private constructor(
             return
         }
         savePlaybackPosition(videoId, position, duration, title, thumbnailUrl, channelName, isMusic = true)
-    }
-
-    /** Progress columns only; no-op without a history row ([touchHistoryEntry] first). */
-    suspend fun updatePlaybackProgress(
-        videoId: String,
-        position: Long,
-        duration: Long,
-    ) {
-        dao.updateProgress(videoId, position, duration, System.currentTimeMillis())
     }
 
     /**
@@ -467,8 +457,6 @@ data class VideoHistoryEntry(
     val isShort: Boolean = false,
     val isLocal: Boolean = false,
 ) {
-    val serviceId: Int get() = serviceIdOfVideo(videoId)
-
     val progressPercentage: Float
         get() = if (duration > 0) (position.toFloat() / duration.toFloat()) * 100f else 0f
 }

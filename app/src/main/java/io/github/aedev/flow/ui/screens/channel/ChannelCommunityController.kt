@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.screens.channel
 
 import android.util.Log
+import io.github.aedev.flow.bilibili.serviceIdOfChannel
 import io.github.aedev.flow.data.model.isYouTubeServiceId
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.pages.renderer.CommunityPost
@@ -29,7 +30,6 @@ internal class ChannelCommunityController(
         val name: String,
         val avatarUrl: String,
         val postsParams: String?,
-        val serviceId: Int,
     )
 
     private val _state = MutableStateFlow(ChannelCommunityUiState())
@@ -43,15 +43,13 @@ internal class ChannelCommunityController(
         channelName: String,
         avatarUrl: String,
         postsParams: String?,
-        serviceId: Int = 0,
     ) {
-        channel = ChannelContext(channelId, channelName, avatarUrl, postsParams, serviceId)
+        channel = ChannelContext(channelId, channelName, avatarUrl, postsParams)
         _state.value = ChannelCommunityUiState()
     }
 
     fun ensurePostsLoaded() {
-        val channelSnapshot = channel ?: return
-        if (!channelSnapshot.serviceId.isYouTubeServiceId) return
+        val channelSnapshot = channel?.takeIf { serviceIdOfChannel(it.id).isYouTubeServiceId } ?: return
         val stateSnapshot = _state.value
         if (stateSnapshot.postsLoaded || stateSnapshot.isLoadingPosts) return
 

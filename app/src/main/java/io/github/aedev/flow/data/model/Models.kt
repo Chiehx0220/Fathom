@@ -1,6 +1,5 @@
 package io.github.aedev.flow.data.model
 
-import io.github.aedev.flow.bilibili.serviceIdOfVideo
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -53,9 +52,7 @@ data class Video(
     // "@Name" or "/@Name" as YouTube sends it, in memory only. Nullable because LocalDataManager still
     // reads videos through Gson, which skips Kotlin defaults and would leave a non-null field null.
     val channelHandle: String? = null,
-) {
-    val serviceId: Int get() = serviceIdOfVideo(id)
-}
+)
 
 data class Channel(
     val id: String,

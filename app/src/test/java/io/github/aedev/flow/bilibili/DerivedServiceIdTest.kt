@@ -2,7 +2,9 @@ package io.github.aedev.flow.bilibili
 
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.data.local.ChannelSubscription
+import io.github.aedev.flow.data.local.serviceId
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.model.serviceId
 import org.junit.Test
 
 /** Service derived from the id, so a caller cannot omit it. */

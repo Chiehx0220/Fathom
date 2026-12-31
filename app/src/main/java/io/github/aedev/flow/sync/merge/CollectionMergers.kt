@@ -35,7 +35,8 @@ object WatchHistoryMerger {
     ): CanonicalWatchHistory {
         val primary = Crdt.preferByHlc(x, x.hlc, y, y.hlc) { contentKey(it) }
         val secondary = if (primary === x) y else x
-        return primary.copy(
+        return CanonicalWatchHistory(
+            videoId = x.videoId,
             title = Crdt.ifEmptyOther(primary.title, secondary.title),
             channelName = Crdt.ifEmptyOther(primary.channelName, secondary.channelName),
             channelId = Crdt.ifEmptyOther(primary.channelId, secondary.channelId),
@@ -134,7 +135,8 @@ object SubscribedChannelsMerger {
     ): CanonicalSubscribedChannel {
         val winner = Crdt.preferByHlc(x, x.hlc, y, y.hlc) { contentKey(it) }
         val loser = if (winner === x) y else x
-        return winner.copy(
+        return CanonicalSubscribedChannel(
+            channelId = x.channelId,
             // Display metadata survives from whichever side actually has it: a tombstone carries
             // none, so a re-subscribe must not blank the name and avatar.
             name = Crdt.ifEmptyOther(winner.name, loser.name),

@@ -31,7 +31,6 @@ import io.github.aedev.flow.data.local.historyPageReader
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.music.PlaylistRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
-import io.github.aedev.flow.data.repository.isYouTubeVideoId
 import io.github.aedev.flow.data.shorts.ShortsContentFilter
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueHandoff
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueSource
@@ -331,8 +330,6 @@ class HistoryViewModel
                     stubs.chunked(ENRICHMENT_CHUNK_SIZE).forEach { chunk ->
                         chunk.forEach { stub ->
                             try {
-                                // YouTube lookup cannot fill a Bilibili row.
-                                if (!stub.videoId.isYouTubeVideoId) return@forEach
                                 val video = youTubeRepository.getVideo(stub.videoId) ?: return@forEach
                                 val entity = VideoEntity.fromDomain(video)
                                 videoDao.insertVideoOrIgnore(entity)

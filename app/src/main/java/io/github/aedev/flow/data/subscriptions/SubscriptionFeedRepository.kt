@@ -175,7 +175,6 @@ class SubscriptionFeedRepository
             rssSubscriptionService
                 .fetchSubscriptionVideos(
                     channelIds = plan.channelIds,
-                    services = plan.services,
                     knownVideoIds = if (plan.isFullRefresh) emptySet() else cachedRows.mapTo(HashSet()) { it.videoId },
                     storedReelVerdicts = trustedReelVerdicts(cachedRows, lastFeedFetchAt),
                     readAllTabs = plan.readAllTabs,

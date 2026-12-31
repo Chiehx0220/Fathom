@@ -23,7 +23,6 @@ private const val STABLE_RELEASE_API = "https://api.github.com/repos/Chiehx0220/
 private const val NIGHTLY_RELEASE_API = "https://api.github.com/repos/Chiehx0220/Fathom/releases/tags/nightly"
 private const val NIGHTLY_CHANNEL = "nightly"
 private const val GITHUB_JSON = "application/vnd.github+json"
-private const val HTTP_NOT_FOUND = 404
 
 /**
  * Asks GitHub every time, but lets it answer "unchanged": a stored copy is never trusted without
@@ -133,20 +132,16 @@ class UpdateRepository
                 withContext(Dispatchers.IO) {
                     val request = releaseRequest(if (isNightly) NIGHTLY_RELEASE_API else STABLE_RELEASE_API)
                     client.newCall(request).execute().use { response ->
-                        when {
-                            response.code == HTTP_NOT_FOUND -> null
-                            !response.isSuccessful -> throw IOException("Update check failed: HTTP ${response.code}")
-                            else -> response.body.string()
-                        }
+                        if (!response.isSuccessful) throw IOException("Update check failed: HTTP ${response.code}")
+                        response.body.string()
                     }
                 }
+            val parsed = parseGitHubRelease(body)
             val release =
-                body?.let(::parseGitHubRelease)?.let { parsed ->
-                    if (isNightly) {
-                        parsed.toNightlyReleaseIfNewer(BuildConfig.NIGHTLY_RUN, BuildConfig.UPDATE_APK_PREFIX)
-                    } else {
-                        parsed.toAppReleaseIfNewer(BuildConfig.VERSION_NAME, Build.SUPPORTED_ABIS.toList(), BuildConfig.UPDATE_APK_PREFIX)
-                    }
+                if (isNightly) {
+                    parsed.toNightlyReleaseIfNewer(BuildConfig.NIGHTLY_RUN, BuildConfig.UPDATE_APK_PREFIX)
+                } else {
+                    parsed.toAppReleaseIfNewer(BuildConfig.VERSION_NAME, Build.SUPPORTED_ABIS.toList(), BuildConfig.UPDATE_APK_PREFIX)
                 }
             dataManager.setLastUpdateCheck(System.currentTimeMillis())
             _latest.value = release

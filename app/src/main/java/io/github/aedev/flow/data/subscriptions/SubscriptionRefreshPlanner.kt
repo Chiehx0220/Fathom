@@ -16,7 +16,6 @@ data class SubscriptionRefreshPlan(
     val readAllTabs: Boolean = false,
     /** The group's channels the screen is showing; null for every subscription. */
     val scope: Set<String>? = null,
-    val services: ChannelServices = ChannelServices.NONE,
 ) {
     val isEmpty: Boolean get() = channelIds.isEmpty()
 
@@ -86,12 +85,10 @@ object SubscriptionRefreshPlanner {
         force: Boolean = false,
     ): SubscriptionRefreshPlan {
         if (subscriptions.isEmpty()) return SubscriptionRefreshPlan.NOTHING_TO_DO
-        val services = ChannelServices.of(subscriptions)
         if (force) {
             return SubscriptionRefreshPlan(
                 channelIds = subscriptions.map { it.channelId },
                 isFullRefresh = true,
-                services = services,
             )
         }
 
@@ -99,7 +96,6 @@ object SubscriptionRefreshPlanner {
         return SubscriptionRefreshPlan(
             channelIds = stale.map { it.channelId },
             isFullRefresh = stale.size == subscriptions.size,
-            services = services,
         )
     }
 

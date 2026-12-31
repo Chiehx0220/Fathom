@@ -30,7 +30,7 @@ class RssSubscriptionServiceTest {
     private val rssClient: ChannelRssClient = mockk()
     private val reelIndex: ChannelReelIndex = mockk()
     private val uploads: ChannelUploadsClient = mockk()
-    private val service = RssSubscriptionService(rssClient, reelIndex, uploads, BilibiliSubscriptionFeed(mockk()))
+    private val service = RssSubscriptionService(rssClient, reelIndex, uploads, BilibiliSubscriptionFeed(mockk(), mockk()))
     private val hour = 3_600_000L
 
     private var reelIds: Set<String> = emptySet()

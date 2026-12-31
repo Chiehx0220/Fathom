@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.aedev.flow.bilibili.BILIBILI_SERVICE_ID
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.data.model.serviceId
 import io.github.aedev.flow.ui.theme.BilibiliPink
 import io.github.aedev.flow.ui.theme.YouTubeRed
 

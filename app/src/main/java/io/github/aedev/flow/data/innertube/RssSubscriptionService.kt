@@ -6,7 +6,6 @@ import io.github.aedev.flow.data.shorts.ChannelReelIndex
 import io.github.aedev.flow.data.subscriptions.BilibiliSubscriptionFeed
 import io.github.aedev.flow.data.subscriptions.ChannelRssClient
 import io.github.aedev.flow.data.subscriptions.ChannelRssEntry
-import io.github.aedev.flow.data.subscriptions.ChannelServices
 import io.github.aedev.flow.data.subscriptions.ChannelUploadsClient
 import io.github.aedev.flow.data.subscriptions.StreamedUploadDate
 import io.github.aedev.flow.data.subscriptions.classifiedFromVerdicts
@@ -92,20 +91,17 @@ class RssSubscriptionService
         private val channelUploads: ChannelUploadsClient,
         private val bilibili: BilibiliSubscriptionFeed,
     ) {
-        /** [services]: non-YouTube channels, read after YouTube phases. */
         fun fetchSubscriptionVideos(
             channelIds: List<String>,
-            services: ChannelServices = ChannelServices.NONE,
             knownVideoIds: Set<String> = emptySet(),
             storedReelVerdicts: Map<String, Boolean> = emptyMap(),
             readAllTabs: Boolean = false,
             notBeforeMillis: Long = System.currentTimeMillis() - (SUBSCRIPTION_FEED_LOOKBACK_DAYS * 86400000L),
         ): Flow<SubscriptionFeedChunk> =
             flow {
-                val split = services.partition(channelIds)
-                val uniqueChannelIds = split.youTube
-                Log.i(TAG, "======== FEED FETCH START: ${split.all.size} channels, allTabs=$readAllTabs ========")
-                if (split.all.isEmpty()) {
+                val (bilibiliIds, uniqueChannelIds) = channelIds.distinct().partition(bilibili::owns)
+                Log.i(TAG, "======== FEED FETCH START: ${uniqueChannelIds.size} channels, allTabs=$readAllTabs ========")
+                if (uniqueChannelIds.isEmpty() && bilibiliIds.isEmpty()) {
                     Log.w(TAG, "No channel IDs provided — emitting empty list")
                     emit(SubscriptionFeedChunk(emptyList(), emptySet()))
                     return@flow
@@ -244,7 +240,7 @@ class RssSubscriptionService
                     emit(sweep.chunk(SubscriptionRefreshStage.CHECKS, processedChecks, checked.size))
                 }
 
-                bilibili.readInChunks(split.other, services.labelByChannel, minimumDateMillis) { chunk ->
+                bilibili.readInChunks(bilibiliIds, minimumDateMillis) { chunk ->
                     sweep.unreachable += chunk.failureReasons.keys
                     sweep.reasons += chunk.failureReasons
                     sweep.add(chunk.videos)

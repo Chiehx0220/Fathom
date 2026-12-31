@@ -4,10 +4,13 @@ import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.bilibili.BilibiliApi
 import io.github.aedev.flow.bilibili.BilibiliChannelVideo
 import io.github.aedev.flow.bilibili.BilibiliChannelVideosPage
-import io.github.aedev.flow.data.innertube.ChannelLabel
+import io.github.aedev.flow.data.local.ChannelSubscription
+import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.testing.DefaultLocaleRule
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -18,7 +21,8 @@ class BilibiliSubscriptionFeedTest {
     val locale = DefaultLocaleRule()
 
     private val api: BilibiliApi = mockk()
-    private val feed = BilibiliSubscriptionFeed(api)
+    private val subscriptions: SubscriptionRepository = mockk { every { getSubscription(any()) } returns flowOf(null) }
+    private val feed = BilibiliSubscriptionFeed(api, subscriptions)
     private val now = 1_700_000_000L
 
     private fun page(vararg bvidsWithAge: Pair<String, Long>) =
@@ -33,11 +37,10 @@ class BilibiliSubscriptionFeedTest {
 
     private suspend fun readAll(
         ids: List<String>,
-        labels: Map<String, ChannelLabel> = emptyMap(),
         minimumDateMillis: Long = 0L,
     ): List<BilibiliFeedChunk> {
         val chunks = mutableListOf<BilibiliFeedChunk>()
-        feed.readInChunks(ids, labels, minimumDateMillis) { chunks += it }
+        feed.readInChunks(ids, minimumDateMillis) { chunks += it }
         return chunks
     }
 
@@ -46,6 +49,11 @@ class BilibiliSubscriptionFeedTest {
         runTest {
             assertThat(feed.latestVideos("UCabc")).isEmpty()
         }
+
+    @Test
+    fun `only numeric channel ids are its own`() {
+        assertThat(listOf("UCabc", "12345", "@handle").filter(feed::owns)).containsExactly("12345")
+    }
 
     @Test
     fun `uploaders are read three at a time and each group is handed over as soon as it is read`() =
@@ -85,7 +93,9 @@ class BilibiliSubscriptionFeedTest {
         runTest {
             coEvery { api.channelVideos(1L, any()) } returns page("BV1" to 10L)
 
-            val video = feed.latestVideos("1", label = ChannelLabel("Uploader", "https://avatar")).single()
+            every { subscriptions.getSubscription("1") } returns flowOf(ChannelSubscription("1", "Uploader", "https://avatar"))
+
+            val video = feed.latestVideos("1").single()
 
             assertThat(video.channelName).isEqualTo("Uploader")
             assertThat(video.channelThumbnailUrl).isEqualTo("https://avatar")

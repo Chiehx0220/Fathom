@@ -6,9 +6,9 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
-import io.github.aedev.flow.data.innertube.ChannelLabel
 import io.github.aedev.flow.data.local.ChannelSubscription
 import io.github.aedev.flow.data.local.SubscriptionRepository
+import io.github.aedev.flow.data.local.serviceId
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.isYouTubeServiceId
 import io.github.aedev.flow.data.subscriptions.BilibiliSubscriptionFeed
@@ -52,10 +52,7 @@ internal object NonYouTubeChannelCheck {
         val videos =
             dependencies
                 .bilibiliSubscriptionFeed()
-                .latestVideos(
-                    subscription.channelId,
-                    label = ChannelLabel(subscription.channelName, subscription.channelThumbnail),
-                )
+                .latestVideos(subscription.channelId)
         val latestVideo = videos.firstOrNull() ?: return emptyList()
 
         // No Bilibili shorts.

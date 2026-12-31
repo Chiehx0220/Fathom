@@ -3,6 +3,7 @@ package io.github.aedev.flow.bilibili
 import android.app.Application
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.bilibili.fake.FakeBilibili
+import io.github.aedev.flow.data.model.serviceId
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith

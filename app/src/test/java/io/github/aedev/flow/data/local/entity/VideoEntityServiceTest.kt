@@ -3,6 +3,7 @@ package io.github.aedev.flow.data.local.entity
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.bilibili.BILIBILI_SERVICE_ID
 import io.github.aedev.flow.content.ServiceIds
+import io.github.aedev.flow.data.model.serviceId
 import org.junit.Test
 
 class VideoEntityServiceTest {

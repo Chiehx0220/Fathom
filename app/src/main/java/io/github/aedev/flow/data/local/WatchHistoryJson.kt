@@ -4,6 +4,7 @@ import com.google.gson.Gson
 import com.google.gson.JsonParseException
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
+import io.github.aedev.flow.localserver.videoIdToUrl
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
 import java.io.BufferedReader
 import java.io.IOException
@@ -77,10 +78,15 @@ internal class WatchHistoryJson(
             history.asSequence().mapNotNull { entry ->
                 val videoId = entry.videoId.trim()
                 if (videoId.isEmpty()) return@mapNotNull null
-                val channelUrl = takeoutChannelUrl(entry.channelId, entry.serviceId, UC_ID)
+                val channelUrl =
+                    UC_ID
+                        .find(entry.channelId.trim())
+                        ?.value
+                        ?.let { "https://www.youtube.com/channel/$it" }
+                        ?: takeoutChannelUrl(entry.channelId)
                 YouTubeTakeoutHistoryEntryOut(
                     title = "Watched ${entry.title}",
-                    titleUrl = takeoutVideoUrl(videoId, entry.serviceId),
+                    titleUrl = videoIdToUrl(videoId),
                     subtitles = listOf(YouTubeTakeoutSubtitleOut(name = entry.channelName.ifBlank { "YouTube" }, url = channelUrl)),
                     time = Instant.ofEpochMilli(entry.timestamp).toString(),
                 )

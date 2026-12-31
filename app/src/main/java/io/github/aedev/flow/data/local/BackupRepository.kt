@@ -456,15 +456,12 @@ class BackupRepository(
      * kept as `@handle` so it still exports; a `/user/` or `/c/` link that does not is dropped.
      */
     private suspend fun resolveNewPipeEntry(entry: NewPipeSubscriptionEntry): ChannelSubscription? {
-        val bilibiliRef = entry.ref as? NewPipeChannelRef.Bilibili
-        if (bilibiliRef != null) return bilibiliSubscriptionFromNewPipe(context, bilibiliRef.mid, entry.name)
-
         val channelId =
             when (val ref = entry.ref) {
                 is NewPipeChannelRef.Id -> ref.channelId
                 is NewPipeChannelRef.Handle -> YouTube.resolveChannelId(ref.url).getOrElse { "@${ref.handle}" }
                 is NewPipeChannelRef.Legacy -> YouTube.resolveChannelId(ref.url).getOrNull() ?: return null
-                is NewPipeChannelRef.Bilibili -> return null
+                is NewPipeChannelRef.Bilibili -> return bilibiliSubscriptionFromNewPipe(context, ref.mid, entry.name)
             }
         val header = if (channelId.startsWith("UC")) YouTube.channelLanding(channelId).getOrNull()?.header else null
         return ChannelSubscription(
@@ -691,7 +688,7 @@ class BackupRepository(
                     .rawQuery(
                         """
                         SELECT s.url, s.title, s.duration, s.uploader, s.uploader_url, s.thumbnail_url,
-                               h.access_date, COALESCE(ss.progress_time, 0), s.service_id
+                               h.access_date, COALESCE(ss.progress_time, 0)
                         FROM stream_history h
                         INNER JOIN streams s ON s.uid = h.stream_id
                         LEFT JOIN stream_state ss ON ss.stream_id = s.uid
@@ -701,14 +698,13 @@ class BackupRepository(
                     ).use { cursor ->
                         while (cursor.moveToNext()) {
                             val videoUrl = cursor.getString(0).orEmpty()
-                            val serviceId = cursor.getInt(8)
-                            val videoId = importedVideoId(videoUrl, serviceId, ::extractYouTubeVideoId) ?: continue
+                            val videoId = importedVideoId(videoUrl) ?: continue
 
                             val title = cursor.getString(1).orEmpty()
                             if (title.isBlank()) continue
                             val durationMs = if (cursor.isNull(2)) 0L else cursor.getLong(2).coerceAtLeast(0L) * 1000L
                             val channelName = cursor.getString(3).orEmpty()
-                            val channelId = importedChannelId(cursor.getString(4), serviceId, ::extractImportedChannelId)
+                            val channelId = importedChannelId(cursor.getString(4))
                             val storedThumbnail = cursor.getString(5).orEmpty()
                             val timestamp = readSqliteTimestamp(cursor, 6) ?: (System.currentTimeMillis() - entries.size)
                             val rawPositionMs = if (cursor.isNull(7)) 0L else cursor.getLong(7).coerceAtLeast(0L)
@@ -992,13 +988,12 @@ class BackupRepository(
                         android.database.sqlite.SQLiteDatabase.OPEN_READONLY,
                     )
 
-                val streamMap = mutableMapOf<Long, String>()
-                db.rawQuery("SELECT uid, service_id, url FROM streams", null).use { cursor ->
+                val streamUrlMap = mutableMapOf<Long, String>()
+                db.rawQuery("SELECT uid, url FROM streams", null).use { cursor ->
                     while (cursor.moveToNext()) {
                         val uid = cursor.getLong(0)
-                        val serviceId = cursor.getInt(1)
-                        val url = cursor.getString(2)
-                        importedVideoId(url, serviceId, ::extractYouTubeVideoId)?.let { streamMap[uid] = it }
+                        val url = cursor.getString(1)
+                        streamUrlMap[uid] = url
                     }
                 }
 
@@ -1035,7 +1030,7 @@ class BackupRepository(
 
                     val videoIds =
                         (playlistStreams[playlist.uid] ?: emptyList()).mapNotNull { streamId ->
-                            streamMap[streamId]
+                            importedVideoId(streamUrlMap[streamId] ?: return@mapNotNull null)
                         }
 
                     if (videoIds.isEmpty()) return@forEachIndexed
