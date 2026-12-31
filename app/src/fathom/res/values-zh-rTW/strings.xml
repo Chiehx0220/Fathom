@@ -33,4 +33,28 @@
     <string name="recognition_file_unreadable">此檔案沒有 Fathom 可讀取的音訊。</string>
     <string name="update_failed_signature">此更新的簽署金鑰與你目前安裝的 Fathom 不同，Android 無法直接覆蓋安裝。請先備份資料、解除安裝目前的版本，再從發布頁面安裝更新。</string>
     <string name="update_failed_conflict">Android 拒絕了此更新，因為它與你目前的 Fathom 衝突，通常是簽署金鑰不同所致。</string>
+    <string name="player_settings_overlay_save_frame_subtitle">輕觸一下，即可將目前畫面儲存到 Pictures/Fathom</string>
+    <string name="home_account_feed_unavailable">無法載入該動態，改為顯示 Fathom 的內容。</string>
+    <string name="content_settings_source_flow">Fathom</string>
+    <string name="auth_keep_summary">將你的 YouTube 播放清單、「稍後觀看」和已儲存的 Shorts 儲存在 Fathom 中</string>
+    <string name="auth_keep_failed_body">部分 YouTube 播放清單無法儲存到 Fathom。這些清單會從 Fathom 中消失，但仍保留在 YouTube 上。</string>
+    <string name="auth_risk_body">如果帳戶用於非 YouTube 開發的應用程式，YouTube 可能會限制或停權。Fathom 無法撤銷這類處置。</string>
+    <string name="auth_mirror_summary">在 Fathom 中按喜歡或追蹤的內容，YouTube 上也會同步喜歡或訂閱</string>
+    <string name="auth_history_summary">在 Fathom 中播放的影片、Shorts 和歌曲會顯示在你的 YouTube 觀看記錄中</string>
+    <string name="auth_history_pause_body">YouTube 將停止儲存你觀看的內容，包括在 Fathom 和 YouTube 官方應用程式中。已儲存的記錄會保留。</string>
+    <string name="auth_history_clear_body">這會刪除所有 YouTube 應用程式和裝置上的全部 YouTube 觀看記錄，並重設 YouTube 的推薦內容。此操作無法復原。Fathom 本身的記錄會保留。</string>
+    <plurals name="auth_move_offer_title">
+        <item quantity="one">Move %1$d Fathom playlist to your account?</item>
+        <item quantity="other">要將 %1$d 個 Fathom 播放清單移至你的帳戶嗎？</item>
+    </plurals>
+    <string name="auth_move_offer_text">音樂播放清單會移至 YouTube Music，影片播放清單會移至 YouTube，讓官方應用程式也能顯示。這部裝置上的歌曲會留在 Fathom。</string>
+    <string name="auth_move_offer_decline">保留在 Fathom</string>
+    <plurals name="auth_move_offer_refused">
+        <item quantity="one">%1$d playlist stayed in Fathom: YouTube didn\'t accept it</item>
+        <item quantity="other">%1$d 個播放清單仍留在 Fathom：YouTube 未接受</item>
+    </plurals>
+    <string name="auth_import_summary">將你在 YouTube 訂閱的頻道加入 Fathom</string>
+    <string name="auth_feed_signed_out">請從個人檔案登入 YouTube，才能看到你的 YouTube 首頁。目前顯示 Fathom 的首頁。</string>
+    <string name="auth_feed_expired">YouTube 已將你登出，請從個人檔案重新登入。目前顯示 Fathom 的動態。</string>
+    <string name="auth_feed_failed">無法載入你的 YouTube 首頁，改為顯示 Fathom 的首頁。</string>
 </resources>

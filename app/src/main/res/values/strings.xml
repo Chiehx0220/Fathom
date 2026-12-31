@@ -239,6 +239,11 @@
     <string name="player_appearance_behind_art_blur_gradient_detail">The blurred cover under a tinted gradient</string>
     <string name="player_appearance_moving_reflection_title">Moving reflection</string>
     <string name="player_appearance_moving_reflection_subtitle">The mirror follows animated artwork. Uses more battery</string>
+    <string name="player_appearance_moving_reflection_off">Off</string>
+    <string name="player_appearance_moving_reflection_slow">Slow</string>
+    <string name="player_appearance_moving_reflection_real_time">Real time</string>
+    <string name="player_appearance_reflection_blur_title">Blur the reflection</string>
+    <string name="player_appearance_reflection_blur_subtitle">Soften the mirror under the controls</string>
     <string name="player_appearance_hide_title_title">Hide the Now playing title</string>
     <string name="player_appearance_hide_title_subtitle">Show only the artwork at the top of the player</string>
     <string name="player_appearance_accent_title_title">Coloured song title</string>
@@ -609,6 +614,16 @@
     </plurals>
     <string name="filter_timed">Timed</string>
     <string name="no_timed_comments">No comments with a timestamp yet</string>
+    <string name="comments_search">Search comments</string>
+    <string name="comments_search_close">Close search</string>
+    <string name="comments_search_note">Searches the comments loaded so far</string>
+    <plurals name="comments_search_matches">
+        <item quantity="one">%1$d match in %2$d loaded comments</item>
+        <item quantity="other">%1$d matches in %2$d loaded comments</item>
+    </plurals>
+    <string name="comments_search_none">No loaded comments match</string>
+    <string name="comments_search_more">Keep searching</string>
+    <string name="comments_search_all_read">Every comment was searched</string>
     <string name="comments_load_more">Load more comments</string>
     <string name="comments_timed_follow">Follow the video</string>
     <string name="comments_timed_waiting">Comments about what you\'re watching show up here as the video plays. The next one is at %1$s.</string>
@@ -1303,6 +1318,16 @@
     <string name="player_appearance_paid_promotion_subtitle">Say when a creator declared paid promotion</string>
     <string name="paid_promotion_label">Includes paid promotion</string>
     <string name="stats_for_nerds">Stats for nerds</string>
+    <string name="post_image_save">Save image</string>
+    <string name="post_images_save_all">Save all images</string>
+    <plurals name="post_images_saved">
+        <item quantity="one">Image saved to Pictures/Flow/Posts</item>
+        <item quantity="other">%d images saved to Pictures/Flow/Posts</item>
+    </plurals>
+    <plurals name="post_images_save_failed">
+        <item quantity="one">Couldn\'t save the image</item>
+        <item quantity="other">Couldn\'t save some of the images</item>
+    </plurals>
     <string name="player_frame_save">Save frame</string>
     <string name="player_frame_saved">Frame saved to Pictures/Flow</string>
     <string name="player_frame_save_failed">Couldn\'t save the frame</string>
@@ -1724,6 +1749,10 @@
     <string name="content_settings_comments_enabled_subtitle">Show comments under videos</string>
     <string name="content_settings_comments_preview_title">Comments preview</string>
     <string name="content_settings_comments_preview_subtitle">Show the latest comment inside the comments card</string>
+    <string name="settings_comment_profile_tap_title">Open profiles from comments</string>
+    <string name="settings_comment_profile_tap_single">Tap the name</string>
+    <string name="settings_comment_profile_tap_double">Double tap the name</string>
+    <string name="settings_comment_profile_tap_off">Off</string>
     <string name="content_settings_comment_gifs_title">GIFs in comments</string>
     <string name="content_settings_comment_gifs_subtitle">Show GIFs people attach to comments</string>
     <string name="content_settings_comment_gifs_wifi_title">GIFs on Wi-Fi only</string>
@@ -1829,7 +1858,7 @@
     <!-- Player Settings -->
     <string name="player_settings_title">Player Settings</string>
     <string name="proxy_settings_title">Proxy Settings</string>
-    <string name="proxy_settings_description">Route remote traffic through an HTTP or SOCKS5 proxy. Casting and local devices stay direct.</string>
+    <string name="proxy_settings_description">Route remote traffic through an HTTP or SOCKS5 proxy. Devices on your network stay direct.</string>
     <string name="proxy_settings_enabled">Enable Proxy</string>
     <string name="proxy_settings_enabled_subtitle">Use the configured proxy for remote network traffic</string>
     <string name="proxy_settings_type">Proxy Type</string>
@@ -1862,6 +1891,7 @@
     <string name="player_settings_shorts_playback_mode_title">Shorts Playback Mode</string>
     <string name="shorts_playback_mode">Playback mode</string>
     <string name="player_settings_shorts_playback_mode_loop">Loop (repeat current short)</string>
+    <string name="player_settings_shorts_playback_mode_once">Play once (stop at the end)</string>
     <string name="player_settings_shorts_playback_mode_auto_next">Auto Play Next (advance to next short)</string>
     <string name="player_settings_shorts_playback_mode_auto_interval">Auto-scroll after custom time</string>
     <plurals name="player_settings_shorts_playback_mode_auto_interval_summary">
@@ -2393,6 +2423,8 @@
     <string name="import_playlists_section_subtitle">Import video playlists from other apps</string>
     <string name="import_newpipe_playlists">Import NewPipe Playlists</string>
     <string name="import_newpipe_playlists_desc">Import your NewPipe local playlists from a backup ZIP file.</string>
+    <string name="import_libretube_history">Import LibreTube watch history</string>
+    <string name="import_libretube_history_desc">Videos and how far you got, from a LibreTube backup file (JSON).</string>
     <string name="import_libretube_playlists">Import LibreTube Playlists</string>
     <string name="import_libretube_playlists_desc">Import your LibreTube local playlists from a backup JSON file.</string>
     <string name="import_yt_takeout_all">Import from Google Takeout</string>
@@ -2434,6 +2466,7 @@
     <string name="import_label_libretube_subscriptions">LibreTube subscriptions</string>
     <string name="import_label_metrolist_playlists">Metrolist music playlists</string>
     <string name="import_label_newpipe_playlists">NewPipe playlists</string>
+    <string name="import_label_libretube_watch_history">LibreTube watch history</string>
     <string name="import_label_libretube_playlists">LibreTube playlists</string>
     <string name="import_label_youtube_takeout">YouTube Takeout</string>
     <string name="import_subscriptions_section_title">Subs</string>
@@ -2482,8 +2515,9 @@
         <item quantity="one">%d ad removed from history</item>
         <item quantity="other">%d ads removed from history</item>
     </plurals>
+    <string name="video_title_unavailable">Title not available</string>
     <string name="import_yt_playlist">Import YouTube Playlist</string>
-    <string name="import_yt_playlist_desc">Import a playlist from YouTube Takeout CSV (Playlist-&lt;name&gt;.csv).</string>
+    <string name="import_yt_playlist_desc">Import a playlist from a YouTube Takeout CSV, or from a text file with one YouTube link per line.</string>
     <string name="import_yt_watch_later">Import Watch Later</string>
     <string name="import_yt_watch_later_desc">Import a YouTube Takeout CSV straight into your Watch Later list, whatever the file is named.</string>
     <string name="import_yt_music_playlist">Import YouTube Music Playlist</string>
@@ -2495,7 +2529,7 @@
     </plurals>
     <string name="import_yt_playlist_failed_template">Failed to import playlist: %1$s</string>
     <string name="import_yt_history_empty_error">No watch history entries found in this file. Make sure it is a YouTube Takeout watch-history.html file.</string>
-    <string name="import_yt_playlist_empty_error">No videos found in this CSV. Make sure it is a YouTube Takeout playlist CSV file.</string>
+    <string name="import_yt_playlist_empty_error">No videos found in this file. Use a YouTube Takeout playlist CSV, or a text file with one YouTube link per line.</string>
     <!-- Download Settings Screen -->
     <string name="download_settings_title">Download Settings</string>
     <string name="permissions_header">Permissions</string>
@@ -3355,6 +3389,7 @@
         <item quantity="other">Remove %1$d paused, failed, or partial downloads? Completed downloads will not be touched.</item>
     </plurals>
     <string name="audio_track">Audio Track</string>
+    <string name="download_audio_quality">Audio quality</string>
     <string name="audio_track_number_template">%1$s %2$d</string>
     <string name="audio_track_unsupported">Not supported on this device</string>
     <string name="subtitle_auto_generated_template">%1$s (%2$s)</string>
@@ -3903,6 +3938,7 @@
     <string name="error_bot_wall_hint">Try another network or turn off your VPN.</string>
     <string name="error_bot_wall_network_hint">Try mobile data or a VPN, or wait a while. This usually clears on its own.</string>
     <string name="error_bot_wall_mobile_data_hint">Try Wi-Fi or a VPN, or wait a while. This usually clears on its own.</string>
+    <string name="error_bot_wall_instance_hint">You can also play through your own server, in Settings, Network.</string>
     <string name="error_bot_wall_session">YouTube wants to confirm you\'re not a bot</string>
     <string name="error_bot_wall_session_hint">Reset the YouTube session, then try again.</string>
     <string name="error_login_required">Sign-in required</string>
@@ -3988,6 +4024,8 @@
     <string name="player_settings_overlay_next_prev_subtitle">Show previous and next video buttons on the video player overlay</string>
     <string name="player_settings_notification_seek">Rewind and forward in notification</string>
     <string name="player_settings_notification_seek_subtitle">Instead of previous and next</string>
+    <string name="player_settings_pip_seek">Rewind and forward in picture-in-picture</string>
+    <string name="player_settings_pip_seek_subtitle">Instead of background and next</string>
     <plurals name="video_notification_seek_back">
         <item quantity="one">Back %d second</item>
         <item quantity="other">Back %d seconds</item>
@@ -4068,6 +4106,8 @@
     <string name="profiles_in_use">In use</string>
     <string name="profiles_default_syncs">Syncs with your other devices</string>
     <string name="profiles_settings_for">Profile settings, %1$s</string>
+    <string name="profiles_add_to_home">Add to home screen</string>
+    <string name="profiles_shortcut_deleted">This profile was deleted</string>
     <string name="profiles_delete">Delete</string>
     <string name="profiles_delete_profile">Delete profile</string>
     <string name="profiles_delete_running">Switch to another profile to delete this one</string>
@@ -4865,6 +4905,8 @@
     <string name="downloads_storage_used">%1$s in Flow</string>
     <string name="downloads_storage_free">%1$s free</string>
     <string name="downloads_storage_videos">Videos %1$s</string>
+    <string name="downloads_storage_images">Images %1$s</string>
+    <string name="downloads_tab_images">Images</string>
     <string name="downloads_storage_music">Music %1$s</string>
     <string name="downloads_section_in_progress">In progress</string>
     <string name="downloads_section_downloaded">Downloaded</string>
@@ -5169,6 +5211,7 @@
     <string name="settings_keywords_watch_actions">reorder, hide, like, save, download, share, copy link</string>
     <string name="settings_keywords_next_prev">skip, previous video, next video, double tap</string>
     <string name="settings_keywords_notification_seek">notification, lock screen, rewind, forward, seek</string>
+    <string name="settings_keywords_pip_seek">pip, floating window, popup, skip, seek, 10 seconds</string>
     <string name="settings_keywords_gestures">swipe, double tap, touch</string>
     <string name="settings_keywords_haptics">haptics, haptic feedback, vibrate, touch</string>
     <string name="settings_keywords_tilt_fullscreen">rotate, rotation lock, auto-rotate, landscape, sideways</string>
@@ -5253,6 +5296,8 @@
     <string name="settings_quality_metered_wifi">Metered Wi-Fi uses mobile data quality</string>
     <string name="settings_quality_metered_wifi_summary">Hotspots and networks marked metered in Android</string>
     <string name="settings_quality_limit_frame_rate_summary">Saves data and battery on older phones</string>
+    <string name="settings_quality_software_av1">AV1 without hardware support</string>
+    <string name="settings_quality_software_av1_summary">Uses less data, but more battery. May stutter</string>
     <string name="settings_quality_sizes">Show sizes in the quality menu</string>
     <string name="settings_quality_sizes_summary">About how much data each quality uses</string>
     <string name="quality_high_frame_rate_hidden">60 fps qualities are hidden</string>
@@ -5327,6 +5372,8 @@
     <string name="settings_keywords_backup">export, import, restore, migrate, transfer, takeout, newpipe, libretube, freetube</string>
     <string name="settings_quick_download_quality">Download quality</string>
     <string name="settings_quick_download_quality_summary">Selected first when you download</string>
+    <string name="settings_video_download_audio_quality">Audio quality in videos</string>
+    <string name="settings_video_download_audio_quality_summary">Used when downloading a video</string>
     <string name="settings_music_download_quality">Song download quality</string>
     <string name="settings_music_download_quality_summary">Used for songs, albums and music playlists</string>
     <string name="download_retag_title">Tags for older downloads</string>
@@ -5351,6 +5398,29 @@
     <string name="settings_stream_client">Stream client</string>
     <string name="settings_stream_client_footer">If this client fails, Flow tries the others in its usual order</string>
     <string name="settings_stream_client_dialog_body">Flow asks this client for videos first. Shorts, music and downloads skip the web clients, which they cannot play.</string>
+    <string name="settings_keywords_video_instance">invidious, piped, instance, server, blocked network, private, front end</string>
+    <string name="settings_section_video_instance">Your own server</string>
+    <string name="video_instance_title">Invidious or Piped server</string>
+    <string name="video_instance_not_set">Not set</string>
+    <string name="video_instance_footer">Plays videos, Shorts, music and downloads through this server when YouTube blocks your network. Its owner can see what you play through it.</string>
+    <string name="video_instance_use">Use it</string>
+    <string name="video_instance_use_fallback">If YouTube fails</string>
+    <string name="video_instance_use_first">Always first</string>
+    <string name="video_instance_dialog_body">Enter a server you run or trust. Many public ones block apps, so Flow tries a video first.</string>
+    <string name="video_instance_invidious">Invidious</string>
+    <string name="video_instance_piped">Piped</string>
+    <string name="video_instance_address">Address</string>
+    <string name="video_instance_address_piped">API address</string>
+    <string name="video_instance_invalid">Enter an address like https://example.com</string>
+    <string name="video_instance_checking">Trying a video…</string>
+    <string name="video_instance_check_save">Try and save</string>
+    <string name="video_instance_save_anyway">Save anyway</string>
+    <string name="video_instance_remove">Remove</string>
+    <string name="video_instance_problem_unreachable">Couldn\'t reach this server</string>
+    <string name="video_instance_problem_not_instance">No Invidious or Piped API answers here. Check the type and address.</string>
+    <string name="video_instance_problem_refused">This server refused the request. Its owner may have turned off app access.</string>
+    <string name="video_instance_problem_no_streams">This server answers but gives no video. Invidious needs its companion service for that.</string>
+    <string name="video_instance_problem_not_relaying">This server lists videos but doesn\'t pass them on</string>
     <string name="stream_client_automatic">Automatic</string>
     <string name="stream_client_automatic_desc">Flow\'s own order, best for most people</string>
     <string name="stream_client_visionos">visionOS</string>
@@ -6191,8 +6261,8 @@
     <string name="auth_login_failed">Sign-in didn\'t finish. Try again.</string>
     <string name="auth_login_not_supported">This account can\'t be used here.</string>
     <string name="auth_sync_header">Sync with YouTube</string>
-    <string name="auth_mirror_title">Send likes and subscriptions</string>
-    <string name="auth_mirror_summary">What you like or follow in Flow is liked or followed on YouTube too</string>
+    <string name="auth_mirror_title">Sync likes and subscriptions</string>
+    <string name="auth_mirror_summary">Changes in Flow or YouTube show up in both</string>
     <string name="auth_history_title">Add to YouTube history</string>
     <string name="auth_history_summary">Videos, Shorts and songs you play in Flow show up in your YouTube history</string>
     <string name="auth_history_paused_summary">Your YouTube history is paused, so nothing is added</string>

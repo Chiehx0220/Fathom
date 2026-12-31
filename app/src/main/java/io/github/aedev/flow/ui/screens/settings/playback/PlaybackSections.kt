@@ -219,6 +219,7 @@ internal fun SettingsListScope.playbackSections(
     }
     group(key = "playback.pip", header = R.string.settings_section_pip) {
         switch(PlaybackIndex.autoPip, viewModel.autoPip, viewModel::setAutoPip)
+        switch(PlaybackIndex.pipSeekButtons, viewModel.pipSeekButtons, viewModel::setPipSeekButtons)
         switch(PlaybackIndex.continueWatchingMiniPlayer, viewModel.continueWatchingMiniPlayer, viewModel::setContinueWatchingMiniPlayer)
         switch(PlaybackIndex.minimizeToAudioBar, viewModel.minimizeToAudioBar, viewModel::setMinimizeToAudioBar)
         choice(PlaybackIndex.audioBarTap, onClick = { openDialog(PlaybackDialog.AUDIO_BAR_TAP) }) {
@@ -388,6 +389,14 @@ private fun SettingsListScope.watchPageSection(
     }
     switch(PlaybackIndex.comments, viewModel.comments, viewModel::setComments)
     switch(PlaybackIndex.commentsPreview, viewModel.commentsPreview, viewModel::setCommentsPreview, enabled = state.comments)
+    choice(
+        PlaybackIndex.commentProfileTap,
+        onClick = { openDialog(PlaybackDialog.COMMENT_PROFILE_TAP) },
+        enabled = state.comments,
+    ) {
+        val tap by viewModel.commentProfileTap.collectAsStateWithLifecycle()
+        commentProfileTapLabel(tap)
+    }
     switch(PlaybackIndex.commentGifs, viewModel.commentGifs, viewModel::setCommentGifs, enabled = state.comments)
     switch(
         PlaybackIndex.commentGifsWifiOnly,

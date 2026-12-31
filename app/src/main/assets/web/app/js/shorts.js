@@ -31,6 +31,7 @@ const stage = (scope) => {
     /** @type {any} */
     let reel = null; // { item, info, signals, events }
     let autoNext = false;
+    let loop = true;
     let interval = 0;
     let speed = 1;
     let fetching = false;
@@ -125,7 +126,7 @@ const stage = (scope) => {
     const attach = (own, element) => {
         const listen = (type, run) => element.addEventListener(type, run, { signal: own.events.signal });
         media = element;
-        media.loop = !autoNext;
+        media.loop = loop;
         media.muted = controls.muted;
         controls.speed(speed);
         if (media.currentTime) media.currentTime = 0;
@@ -134,7 +135,8 @@ const stage = (scope) => {
         listen('timeupdate', tick);
         listen('ended', () => {
             own.signals.ended(element.duration * 1000);
-            if (autoNext && !comments.open) step(1);
+            if (!autoNext) controls.mark('play_arrow', true);
+            else if (!comments.open) step(1);
         });
         place(own.item, element);
         // Pooled element already loaded.
@@ -243,6 +245,7 @@ const stage = (scope) => {
         start(body) {
             items = body.items;
             autoNext = body.autoNext;
+            loop = body.loop;
             interval = body.intervalSeconds * 1000;
             speed = body.playbackSpeed || 1;
             show(Math.max(0, items.findIndex((item) => item.id === lastId)));

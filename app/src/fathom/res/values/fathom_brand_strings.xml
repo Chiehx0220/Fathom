@@ -51,4 +51,9 @@
     <string name="auth_feed_signed_out">Sign in with YouTube from your profile to see your YouTube home. Showing Fathom\'s instead.</string>
     <string name="auth_feed_expired">YouTube signed you out. Sign in again from your profile. Showing Fathom\'s feed instead.</string>
     <string name="auth_feed_failed">Couldn\'t load your YouTube home. Showing Fathom\'s instead.</string>
+    <plurals name="post_images_saved">
+        <item quantity="one">Image saved to Pictures/Fathom/Posts</item>
+        <item quantity="other">%d images saved to Pictures/Fathom/Posts</item>
+    </plurals>
+    <string name="video_instance_dialog_body">Enter a server you run or trust. Many public ones block apps, so Fathom tries a video first.</string>
 </resources>

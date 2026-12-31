@@ -33,6 +33,7 @@ import io.github.aedev.flow.data.video.storage.DownloadLocation
 import io.github.aedev.flow.network.AppProxyConfig
 import io.github.aedev.flow.network.AppProxyType
 import io.github.aedev.flow.notification.UpcomingReminder
+import io.github.aedev.flow.notification.WaitingVideo
 import io.github.aedev.flow.player.musicvideo.MusicVideoQuality
 import io.github.aedev.flow.player.musicvideo.resolveMusicVideoQuality
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
@@ -270,6 +271,8 @@ class PlayerPreferences(
         val IMMERSIVE_FULL_ARTWORK = booleanPreferencesKey("immersive_full_artwork")
         val IMMERSIVE_BEHIND_ART = stringPreferencesKey("immersive_behind_art")
         val IMMERSIVE_MOVING_REFLECTION = booleanPreferencesKey("immersive_moving_reflection")
+        val IMMERSIVE_REFLECTION_MOTION = stringPreferencesKey("immersive_reflection_motion")
+        val IMMERSIVE_REFLECTION_BLUR = booleanPreferencesKey("immersive_reflection_blur")
         val IMMERSIVE_LOOK = stringPreferencesKey("immersive_look")
         val IMMERSIVE_SHADE = booleanPreferencesKey("immersive_shade")
         val MUSIC_PLAYER_LYRIC_LINE = booleanPreferencesKey("music_player_lyric_line")
@@ -516,6 +519,7 @@ class PlayerPreferences(
         val LIVE_CHAT_ENABLED = booleanPreferencesKey("live_chat_enabled")
         val LIVE_CHAT_IN_BACKGROUND = booleanPreferencesKey("live_chat_in_background")
         val COMMENTS_PREVIEW_ENABLED = booleanPreferencesKey("comments_preview_enabled")
+        val COMMENT_PROFILE_TAP = stringPreferencesKey("comment_profile_tap")
         val COMMENT_GIFS_ENABLED = booleanPreferencesKey("comment_gifs_enabled")
         val TIMED_COMMENTS_FOLLOW = booleanPreferencesKey("timed_comments_follow")
 
@@ -530,6 +534,7 @@ class PlayerPreferences(
         val CHANNEL_AUTO_DOWNLOAD_PENDING = stringSetPreferencesKey("channel_auto_download_pending")
         val UPCOMING_VIDEO_REMINDER_IDS = stringSetPreferencesKey("upcoming_video_reminder_ids")
         val UPCOMING_VIDEO_REMINDERS = stringPreferencesKey("upcoming_video_reminders")
+        val NOTIF_WAITING_VIDEOS = stringPreferencesKey("notif_waiting_videos")
 
         // Newest-first, newline-delimited so the list can be trimmed to a bounded size.
         val HIDE_UNPLAYABLE_SUBSCRIPTIONS = booleanPreferencesKey("hide_unplayable_subscriptions")
@@ -577,7 +582,11 @@ class PlayerPreferences(
         val REMEMBER_VIDEO_QUALITY = device(booleanPreferencesKey("remember_video_quality"))
         val LOWER_QUALITY_WHEN_SMALL = device(booleanPreferencesKey("lower_quality_when_small"))
         val DEFAULT_VIDEO_CODEC = device(stringPreferencesKey("default_video_codec"))
+        val SOFTWARE_AV1 = device(booleanPreferencesKey("software_av1"))
         val STREAM_CLIENT = device(stringPreferencesKey("stream_client"))
+        val VIDEO_INSTANCE_URL = device(stringPreferencesKey("video_instance_url"))
+        val VIDEO_INSTANCE_KIND = device(stringPreferencesKey("video_instance_kind"))
+        val VIDEO_INSTANCE_USE = device(stringPreferencesKey("video_instance_use"))
         val FALLBACK_VIDEO_CODEC = device(stringPreferencesKey("fallback_video_codec"))
         val TILT_FULLSCREEN_ROTATION_LOCKED = device(booleanPreferencesKey("tilt_fullscreen_rotation_locked"))
         val SIDE_PANE_COMMENTS = device(booleanPreferencesKey("side_pane_comments"))
@@ -609,6 +618,7 @@ class PlayerPreferences(
         val DEFAULT_DOWNLOAD_QUALITY = device(stringPreferencesKey("default_download_quality"))
         val DEFAULT_DOWNLOAD_CODEC = device(stringPreferencesKey("default_download_codec"))
         val MUSIC_DOWNLOAD_QUALITY = device(stringPreferencesKey("music_download_quality"))
+        val VIDEO_DOWNLOAD_AUDIO_QUALITY = device(stringPreferencesKey("video_download_audio_quality"))
         val DOWNLOAD_RETAG_RESULT = device(stringPreferencesKey("download_retag_result"))
         val DOWNLOAD_LOCATION = device(stringPreferencesKey("download_location"))
         val MUSIC_DOWNLOAD_LOCATION = device(stringPreferencesKey("music_download_location"))
@@ -669,6 +679,7 @@ class PlayerPreferences(
         // Notification preferences
         val NOTIF_DOWNLOADS_ENABLED = device(booleanPreferencesKey("notif_downloads_enabled"))
         val NOTIF_UPDATES_ENABLED = device(booleanPreferencesKey("notif_updates_enabled"))
+        val PIP_SEEK_BUTTONS = device(booleanPreferencesKey("pip_seek_buttons"))
         val NOTIF_SEEK_BUTTONS = device(booleanPreferencesKey("notif_seek_buttons"))
         val NOTIF_VIDEO_BUTTONS = device(stringPreferencesKey("notif_video_buttons"))
         val NOTIF_MUSIC_BUTTONS = device(stringPreferencesKey("notif_music_buttons"))
@@ -2717,6 +2728,33 @@ class PlayerPreferences(
         }
     }
 
+    /** The user's own Invidious or Piped server, or null when none is set (#2739). */
+    val videoInstance: Flow<VideoInstance?> =
+        context.devicePreferencesDataStore.data
+            .map { preferences ->
+                preferences[DeviceKeys.VIDEO_INSTANCE_URL]?.let(VideoInstance::normalizeUrl)?.let { url ->
+                    VideoInstance(
+                        url = url,
+                        kind = VideoInstanceKind.fromKey(preferences[DeviceKeys.VIDEO_INSTANCE_KIND]),
+                        use = VideoInstanceUse.fromKey(preferences[DeviceKeys.VIDEO_INSTANCE_USE]),
+                    )
+                }
+            }
+
+    suspend fun setVideoInstance(instance: VideoInstance?) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            if (instance == null) {
+                preferences.remove(DeviceKeys.VIDEO_INSTANCE_URL)
+                preferences.remove(DeviceKeys.VIDEO_INSTANCE_KIND)
+                preferences.remove(DeviceKeys.VIDEO_INSTANCE_USE)
+            } else {
+                preferences[DeviceKeys.VIDEO_INSTANCE_URL] = instance.url
+                preferences[DeviceKeys.VIDEO_INSTANCE_KIND] = instance.kind.key
+                preferences[DeviceKeys.VIDEO_INSTANCE_USE] = instance.use.key
+            }
+        }
+    }
+
     val defaultVideoCodec: Flow<VideoCodec> =
         context.devicePreferencesDataStore.data
             .map { preferences ->
@@ -2726,6 +2764,17 @@ class PlayerPreferences(
     suspend fun setDefaultVideoCodec(codec: VideoCodec) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.DEFAULT_VIDEO_CODEC] = codec.label
+        }
+    }
+
+    /** Whether AV1 may play on a device that only decodes it in software. */
+    val softwareAv1: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.SOFTWARE_AV1] ?: false }
+
+    suspend fun setSoftwareAv1(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.SOFTWARE_AV1] = enabled
         }
     }
 
@@ -3404,6 +3453,17 @@ class PlayerPreferences(
     suspend fun setNotifDownloadsEnabled(enabled: Boolean) {
         context.devicePreferencesDataStore.edit { preferences ->
             preferences[DeviceKeys.NOTIF_DOWNLOADS_ENABLED] = enabled
+        }
+    }
+
+    /** Picture-in-picture shows rewind and forward in place of background and next. */
+    val pipSeekButtons: Flow<Boolean> =
+        context.devicePreferencesDataStore.data
+            .map { preferences -> preferences[DeviceKeys.PIP_SEEK_BUTTONS] ?: false }
+
+    suspend fun setPipSeekButtons(enabled: Boolean) {
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.PIP_SEEK_BUTTONS] = enabled
         }
     }
 
@@ -4907,6 +4967,17 @@ class PlayerPreferences(
         }
     }
 
+    val commentProfileTap: Flow<CommentProfileTap> =
+        context.playerPreferencesDataStore.data
+            .map { preferences -> CommentProfileTap.fromStored(preferences[Keys.COMMENT_PROFILE_TAP]) }
+            .distinctUntilChanged()
+
+    suspend fun setCommentProfileTap(value: CommentProfileTap) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            preferences[Keys.COMMENT_PROFILE_TAP] = value.name
+        }
+    }
+
     val commentGifsEnabled: Flow<Boolean> =
         context.playerPreferencesDataStore.data
             .map { preferences -> preferences[Keys.COMMENT_GIFS_ENABLED] ?: true }
@@ -5365,6 +5436,24 @@ class PlayerPreferences(
     suspend fun saveUpcomingReminder(reminder: UpcomingReminder) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences.writeReminders(preferences.readReminders().filterNot { it.videoId == reminder.videoId } + reminder)
+        }
+    }
+
+    /** New videos whose alert waits until the next check can tell what they are. */
+    internal val waitingVideos: Flow<List<WaitingVideo>> =
+        context.playerPreferencesDataStore.data.map { preferences ->
+            preferences[Keys.NOTIF_WAITING_VIDEOS]
+                ?.let { runCatching { ReminderJson.decodeFromString<List<WaitingVideo>>(it) }.getOrNull() }
+                .orEmpty()
+        }
+
+    internal suspend fun setWaitingVideos(videos: List<WaitingVideo>) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            if (videos.isEmpty()) {
+                preferences.remove(Keys.NOTIF_WAITING_VIDEOS)
+            } else {
+                preferences[Keys.NOTIF_WAITING_VIDEOS] = ReminderJson.encodeToString(videos)
+            }
         }
     }
 
@@ -6047,6 +6136,20 @@ class PlayerPreferences(
         }
     }
 
+    /** The sound a video download takes (#3104); playback has its own [videoAudioQuality]. */
+    val videoDownloadAudioQuality: Flow<MusicAudioQuality> =
+        context.devicePreferencesDataStore.data
+            .map { preferences ->
+                preferences[DeviceKeys.VIDEO_DOWNLOAD_AUDIO_QUALITY]
+                    ?.let(MusicAudioQuality::fromString)
+                    ?.takeIf { it != MusicAudioQuality.AUTO }
+                    ?: MusicAudioQuality.HIGH
+            }
+
+    suspend fun setVideoDownloadAudioQuality(quality: MusicAudioQuality) {
+        context.devicePreferencesDataStore.edit { it[DeviceKeys.VIDEO_DOWNLOAD_AUDIO_QUALITY] = quality.label }
+    }
+
     /** What the one pass that tagged older downloads did, once it has run; null before. */
     val downloadRetagResult: Flow<RetagResult?> =
         context.devicePreferencesDataStore.data
@@ -6373,12 +6476,22 @@ class PlayerPreferences(
         context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_BEHIND_ART] = behind.name }
     }
 
-    /** Whether the Reflection look's mirror follows animated artwork as it plays, instead of mirroring the still cover. */
-    val immersiveMovingReflection: Flow<Boolean> =
-        context.playerPreferencesDataStore.data.map { it[Keys.IMMERSIVE_MOVING_REFLECTION] ?: false }
+    /** How the Reflection look's mirror follows animated artwork; the older on/off switch decides until it is saved. */
+    val immersiveReflectionMotion: Flow<ReflectionMotion> =
+        context.playerPreferencesDataStore.data.map {
+            ReflectionMotion.resolve(it[Keys.IMMERSIVE_REFLECTION_MOTION], it[Keys.IMMERSIVE_MOVING_REFLECTION] ?: false)
+        }
 
-    suspend fun setImmersiveMovingReflection(enabled: Boolean) {
-        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_MOVING_REFLECTION] = enabled }
+    suspend fun setImmersiveReflectionMotion(motion: ReflectionMotion) {
+        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_REFLECTION_MOTION] = motion.name }
+    }
+
+    /** Whether the Reflection look's mirror softens under the controls. */
+    val immersiveReflectionBlur: Flow<Boolean> =
+        context.playerPreferencesDataStore.data.map { it[Keys.IMMERSIVE_REFLECTION_BLUR] ?: true }
+
+    suspend fun setImmersiveReflectionBlur(enabled: Boolean) {
+        context.playerPreferencesDataStore.edit { it[Keys.IMMERSIVE_REFLECTION_BLUR] = enabled }
     }
 
     /** Whether the full music player shows the line being sung under the title, as the lock screen does. */
@@ -7363,6 +7476,21 @@ enum class ImmersiveBehindArt {
 
     companion object {
         fun fromStored(stored: String?): ImmersiveBehindArt = entries.firstOrNull { it.name == stored } ?: BLUR
+    }
+}
+
+/** Whether the Reflection look's mirror stays still, follows animated artwork a few times a second, or on every frame. */
+enum class ReflectionMotion {
+    OFF,
+    SLOW,
+    REAL_TIME,
+    ;
+
+    companion object {
+        fun resolve(
+            stored: String?,
+            legacyMoving: Boolean,
+        ): ReflectionMotion = entries.firstOrNull { it.name == stored } ?: if (legacyMoving) SLOW else OFF
     }
 }
 

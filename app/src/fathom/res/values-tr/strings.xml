@@ -129,7 +129,7 @@
     <string name="auth_keep_summary">YouTube çalma listelerinizi, Daha sonra izle ve kaydedilmiş Shorts\'larınızı Fathom\'da saklar</string>
     <string name="auth_keep_failed_body">Bazı YouTube çalma listeleri Fathom\'da kaydedilemedi. Fathom\'dan kaybolacaklar ama YouTube\'da kalacaklar.</string>
     <string name="auth_risk_body">YouTube, kendi yapmadığı uygulamalarda kullanılan hesapları sınırlayabilir veya askıya alabilir. Fathom bunu geri alamaz.</string>
-    <string name="auth_mirror_summary">Fathom\'da beğendiğiniz veya takip ettiğiniz şeyler YouTube\'da da beğenilir veya takip edilir</string>
+    <string name="auth_mirror_summary">Fathom veya YouTube\'daki değişiklikler her ikisinde de görünür</string>
     <string name="auth_history_summary">Fathom\'da oynattığınız videolar, Shorts\'lar ve şarkılar YouTube geçmişinizde görünür</string>
     <string name="auth_history_pause_body">YouTube, Fathom\'da ve kendi uygulamalarında izlediklerinizi kaydetmeyi durdurur. Zaten kaydedilmiş olanlar kalır.</string>
     <string name="auth_history_clear_body">Bu, tüm YouTube geçmişinizi her YouTube uygulamasından ve cihazdan siler ve oradaki önerilerinizi sıfırlar. Geri alınamaz. Fathom\'un kendi geçmişi kalır.</string>
@@ -147,4 +147,5 @@
     <string name="auth_feed_signed_out">YouTube ana sayfanızı görmek için profilinizden YouTube ile oturum açın. Bunun yerine Fathom\'unki gösteriliyor.</string>
     <string name="auth_feed_expired">YouTube oturumunuzu kapattı. Profilinizden tekrar oturum açın. Bunun yerine Fathom\'un akışı gösteriliyor.</string>
     <string name="auth_feed_failed">YouTube ana sayfanız yüklenemedi. Bunun yerine Fathom\'unki gösteriliyor.</string>
+    <string name="video_instance_dialog_body">Kendi çalıştırdığınız veya güvendiğiniz bir sunucu girin. Birçok herkese açık sunucu uygulamaları engeller; bu yüzden Fathom önce bir videoyu dener.</string>
 </resources>

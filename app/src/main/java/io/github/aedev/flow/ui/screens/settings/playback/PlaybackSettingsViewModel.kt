@@ -4,6 +4,7 @@ import android.content.Context
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.local.AudioBarTap
+import io.github.aedev.flow.data.local.CommentProfileTap
 import io.github.aedev.flow.data.local.ControlsShowDelay
 import io.github.aedev.flow.data.local.CrossfadeCurve
 import io.github.aedev.flow.data.local.DEFAULT_BACKGROUND_PLAY_ENABLED
@@ -118,6 +119,7 @@ class PlaybackSettingsViewModel
         val musicNotificationButtons = preferences.musicNotificationButtons.asState(NotificationButtonPair.musicDefault())
 
         val autoPip = preferences.autoPipEnabled.asState(true)
+        val pipSeekButtons = preferences.pipSeekButtons.asState(false)
         val continueWatchingMiniPlayer = preferences.miniPlayerContinueWatchingEnabled.asState(true)
         val minimizeToAudioBar = preferences.minimizeToAudioBar.asState(false)
         val audioBarTap = preferences.audioBarTap.asState(AudioBarTap.SOUND_ONLY_PLAYER)
@@ -152,6 +154,7 @@ class PlaybackSettingsViewModel
         val liveChat = preferences.liveChatEnabled.asState(true)
         val liveChatInBackground = preferences.liveChatInBackground.asState(false)
         val commentsPreview = preferences.commentsPreviewEnabled.asState(true)
+        val commentProfileTap = preferences.commentProfileTap.asState(CommentProfileTap.TAP)
         val commentGifs = preferences.commentGifsEnabled.asState(true)
         val commentGifsWifiOnly = preferences.commentGifsWifiOnly.asState(false)
 
@@ -352,6 +355,8 @@ class PlaybackSettingsViewModel
 
         fun setAutoPip(value: Boolean) = write { preferences.setAutoPipEnabled(value) }
 
+        fun setPipSeekButtons(value: Boolean) = write { preferences.setPipSeekButtons(value) }
+
         fun setContinueWatchingMiniPlayer(value: Boolean) = write { preferences.setMiniPlayerContinueWatchingEnabled(value) }
 
         fun setMinimizeToAudioBar(value: Boolean) = write { preferences.setMinimizeToAudioBar(value) }
@@ -389,6 +394,8 @@ class PlaybackSettingsViewModel
         fun setLiveChatInBackground(value: Boolean) = write { preferences.setLiveChatInBackground(value) }
 
         fun setCommentsPreview(value: Boolean) = write { preferences.setCommentsPreviewEnabled(value) }
+
+        fun setCommentProfileTap(value: CommentProfileTap) = write { preferences.setCommentProfileTap(value) }
 
         fun setCommentGifs(value: Boolean) = write { preferences.setCommentGifsEnabled(value) }
 
@@ -488,6 +495,7 @@ class PlaybackSettingsViewModel
 /** The stored values of the Shorts playback mode preference. */
 object ShortsPlaybackModes {
     const val LOOP = "loop"
+    const val PLAY_ONCE = "play_once"
     const val AUTO_NEXT = "auto_next"
     const val AUTO_INTERVAL = "auto_interval"
 }

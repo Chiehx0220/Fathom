@@ -19,6 +19,7 @@ import io.github.aedev.flow.localserver.videoIdToUrl
 import io.github.aedev.flow.localserver.web.WebFormat
 import io.github.aedev.flow.ui.components.shorts.SHORTS_PLAYBACK_AUTO_INTERVAL
 import io.github.aedev.flow.ui.components.shorts.SHORTS_PLAYBACK_AUTO_NEXT
+import io.github.aedev.flow.ui.components.shorts.SHORTS_PLAYBACK_ONCE
 import io.github.aedev.flow.ui.screens.shorts.ShortsViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -123,11 +124,12 @@ internal class ReelDto(
     val channelName: String,
 )
 
-/** [enabled]: phone tab switch; [autoNext], [intervalSeconds] (0: off): phone playback mode; [playbackSpeed]: phone Shorts rate. */
+/** [enabled]: phone tab switch; [autoNext], [loop], [intervalSeconds] (0: off): phone playback mode; [playbackSpeed]: phone Shorts rate. */
 @Serializable
 internal class ReelsDto(
     val enabled: Boolean,
     val autoNext: Boolean,
+    val loop: Boolean,
     val intervalSeconds: Int,
     val playbackSpeed: Float,
     val items: List<ReelDto>,
@@ -143,14 +145,16 @@ internal class ReelState(
 internal suspend fun RequestContext.handleApiShorts(params: Query): ReelsDto {
     val context = phone.appContext
     val preferences = localServerEntryPoint(context).playerPreferences()
-    if (!preferences.effectiveShortsNavigationEnabled.first()) return ReelsDto(false, false, 0, 1f, emptyList())
+    if (!preferences.effectiveShortsNavigationEnabled.first()) return ReelsDto(false, false, false, 0, 1f, emptyList())
     val mode = preferences.shortsPlaybackMode.first()
+    val autoNext = mode == SHORTS_PLAYBACK_AUTO_NEXT || mode == SHORTS_PLAYBACK_AUTO_INTERVAL
     val interval =
         if (mode == SHORTS_PLAYBACK_AUTO_INTERVAL) preferences.shortsAutoScrollSeconds.first().coerceIn(INTERVAL_SECONDS) else 0
     val items = PhoneShorts.queue(context, params.flag("more"), params.flag("refresh"))
     return ReelsDto(
         enabled = true,
-        autoNext = mode == SHORTS_PLAYBACK_AUTO_NEXT || mode == SHORTS_PLAYBACK_AUTO_INTERVAL,
+        autoNext = autoNext,
+        loop = !autoNext && mode != SHORTS_PLAYBACK_ONCE,
         intervalSeconds = interval,
         playbackSpeed = preferences.shortsPlaybackSpeed.first(),
         items =

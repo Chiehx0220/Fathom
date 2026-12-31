@@ -111,6 +111,7 @@ import io.github.aedev.flow.player.stream.StreamProcessor
 import io.github.aedev.flow.player.stream.VideoAudioQuality
 import io.github.aedev.flow.player.stream.VideoCodecUtils
 import io.github.aedev.flow.player.stream.VideoStallLog
+import io.github.aedev.flow.player.stream.instance.InstanceStreams
 import io.github.aedev.flow.player.stream.model.AudioStream
 import io.github.aedev.flow.player.stream.model.StreamType
 import io.github.aedev.flow.player.stream.model.VideoStream
@@ -178,6 +179,7 @@ class EnhancedPlayerManager private constructor() {
     private var bandwidthMeter: DefaultBandwidthMeter? = null
     private var bandwidthSeedRecorder: BandwidthSeedRecorder? = null
     private var viewportJob: Job? = null
+    private var softwareAv1Job: Job? = null
     private var analyticsLogger: PlaybackAnalyticsLogger? = null
     private var videoEqualizer: EqualizerAudioProcessor? = null
     private var eqObserver: Job? = null
@@ -300,6 +302,9 @@ class EnhancedPlayerManager private constructor() {
     @Volatile
     var resumePositionSource: ResumePositionSource? = null
 
+    /** Set by the DI graph; null until then, when only the player screen saves where a video stops. */
+    var videoPlaceListener: VideoPlaceListener? = null
+
     // Coroutine scope
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val sabrStall = SabrStallWatcher(scope)
@@ -367,6 +372,7 @@ class EnhancedPlayerManager private constructor() {
             playDownload = ::playDownloadAfterDenial,
             extract = { videoId ->
                 InnerTubeVideoStreamExtractor.forgetReusable(videoId)
+                InstanceStreams.onStreamsRefused(videoId)
                 withTimeoutOrNull(DENIAL_RELOAD_TIMEOUT_MS) { InnerTubeVideoStreamExtractor.extract(videoId) }
             },
             prepare = { videoId, extraction, startPositionMs ->
@@ -758,6 +764,7 @@ class EnhancedPlayerManager private constructor() {
         scope.launch(Dispatchers.IO) { VideoDecoderSupport.prewarm(applicationContext) }
         withContext(Dispatchers.IO) {
             playerFactory.preloadPreferences(applicationContext)
+            VideoDecoderSupport.softwareAv1 = PlayerPreferences(applicationContext).softwareAv1.first()
             PlayerCacheManager.preload(applicationContext)
         }
         withContext(Dispatchers.Main) { initialize(applicationContext) }
@@ -782,6 +789,11 @@ class EnhancedPlayerManager private constructor() {
         videoSizeCap = VideoSizeCap.forDevice(context)
         trackSelector = playerFactory.createTrackSelector(context, videoSizeCap)
         VideoDecoderSupport.attach(context)
+        softwareAv1Job =
+            PlayerPreferences(context)
+                .softwareAv1
+                .onEach { VideoDecoderSupport.softwareAv1 = it }
+                .launchIn(scope)
         viewportJob =
             combine(
                 GlobalPlayerState.miniPlayerExpansionState,
@@ -907,6 +919,7 @@ class EnhancedPlayerManager private constructor() {
                         }
                     }
                 },
+                onAutoSave = { reportPlace { id, position, duration -> onPlayedOn(id, position, duration) } },
                 onLivePlaybackTick = { exoPlayer ->
                     mediaLoader?.getActiveSabrOrchestrator()?.updatePlayhead(exoPlayer.currentPosition)
                     updateLiveEdgeState(exoPlayer)
@@ -1248,7 +1261,11 @@ class EnhancedPlayerManager private constructor() {
                         sabrStall.onSeek()
                         videoStallLog.onSeek()
                     }
-                    if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) emitCompletionOnAdvance(oldPosition)
+                    if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
+                        emitCompletionOnAdvance(oldPosition)
+                    } else if (oldPosition.mediaItemIndex != newPosition.mediaItemIndex) {
+                        reportPlaceLeft(oldPosition)
+                    }
                 }
 
                 override fun onRenderedFirstFrame() {
@@ -1272,6 +1289,7 @@ class EnhancedPlayerManager private constructor() {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     _playerState.value = _playerState.value.copy(isPlaying = isPlaying)
                     if (isPlaying) {
+                        currentVideoId?.let { videoPlaceListener?.onPlaying(it) }
                         abandonedSkips.onPlaybackStarted()
                     } else {
                         mediaLoader?.getActiveSabrOrchestrator()?.measuredThroughputBps?.let { bandwidthSeedRecorder?.offer(it) }
@@ -1285,6 +1303,7 @@ class EnhancedPlayerManager private constructor() {
                     reason: Int,
                 ) {
                     _playerState.value = _playerState.value.copy(playWhenReady = playWhenReady)
+                    if (!playWhenReady) reportPlace()
                     autoNextLog("onPlayWhenReadyChanged playWhenReady=$playWhenReady reason=$reason")
                 }
 
@@ -1584,6 +1603,7 @@ class EnhancedPlayerManager private constructor() {
     fun isStartPausedArmed(videoId: String?): Boolean = videoId != null && videoId == startPausedVideoId
 
     private fun resetPlaybackStateForNewVideo(videoId: String) {
+        if (currentVideoId != videoId) reportPlace()
         if (startPausedVideoId != videoId) startPausedVideoId = null
         clearAutoplayCountdownInternal()
         currentVideoId = videoId
@@ -2278,11 +2298,32 @@ class EnhancedPlayerManager private constructor() {
     // The preloaded next video shares the timeline, so the one that finished never reports ENDED.
     private fun emitCompletionOnAdvance(old: Player.PositionInfo) {
         val videoId = currentVideoId ?: return
-        val timeline = player?.currentTimeline ?: return
-        if (old.mediaItemIndex !in 0 until timeline.windowCount) return
-        val windowDurationMs = timeline.getWindow(old.mediaItemIndex, Timeline.Window()).durationMs
+        val windowDurationMs = windowDurationMs(old) ?: return
         val durationMs = PlaybackResumePolicy.finishedDurationOnAdvance(windowDurationMs, old.positionMs) ?: return
         _playbackCompletedEvent.tryEmit(PlaybackCompletion(videoId, durationMs))
+    }
+
+    private fun windowDurationMs(at: Player.PositionInfo): Long? {
+        val timeline = player?.currentTimeline ?: return null
+        if (at.mediaItemIndex !in 0 until timeline.windowCount) return null
+        return timeline.getWindow(at.mediaItemIndex, Timeline.Window()).durationMs
+    }
+
+    // Until it is prepared, the player already names the next video but still holds the one before it.
+    private fun reportPlace(
+        report: VideoPlaceListener.(String, Long, Long) -> Unit = { id, position, duration -> onPlace(id, position, duration) },
+    ) {
+        val listener = videoPlaceListener ?: return
+        val videoId = currentVideoId ?: return
+        if (currentIsLiveStream || !_playerState.value.isPrepared) return
+        val (positionMs, durationMs) = player?.let(::resumablePlace) ?: return
+        listener.report(videoId, positionMs, durationMs)
+    }
+
+    private fun reportPlaceLeft(old: Player.PositionInfo) {
+        val videoId = currentVideoId ?: return
+        val durationMs = windowDurationMs(old)?.takeIf { it != C.TIME_UNSET && it > 0L } ?: return
+        videoPlaceListener?.onPlace(videoId, old.positionMs.coerceIn(0L, durationMs), durationMs)
     }
 
     private fun maybeStartAutoplayCountdownOrAdvance() {
@@ -2386,6 +2427,7 @@ class EnhancedPlayerManager private constructor() {
         resume: Boolean = false,
     ) {
         val context = appContext ?: return
+        reportPlace()
         val resumeInAudioOnly = audioOnlyMode.isActive
         acquireAdvanceWakeLock()
         preload.clear()
@@ -3126,6 +3168,7 @@ class EnhancedPlayerManager private constructor() {
     }
 
     fun stop() {
+        reportPlace()
         autoplayJob?.cancel()
         autoplayJob = null
         releaseAdvanceWakeLock()
@@ -3987,6 +4030,7 @@ class EnhancedPlayerManager private constructor() {
     // ===== Clear & Release =====
 
     fun clearCurrentVideo() {
+        reportPlace()
         preload.clear()
         videoStallLog.stop()
         audioOnlyMode.reset()
@@ -4077,6 +4121,8 @@ class EnhancedPlayerManager private constructor() {
         bandwidthSeedRecorder = null
         viewportJob?.cancel()
         viewportJob = null
+        softwareAv1Job?.cancel()
+        softwareAv1Job = null
         player?.release()
         player = null
         playerFactory.clearPreferences()

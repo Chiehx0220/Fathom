@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.aedev.flow.data.local.CommentProfileTap
 import io.github.aedev.flow.data.model.Comment
 import io.github.aedev.flow.ui.components.shared.savedcomments.CommentSaves
 
@@ -38,6 +39,7 @@ fun FlowReplyItem(
     creatorAvatar: String? = null,
     modifier: Modifier = Modifier,
     saves: CommentSaves? = null,
+    profileTap: CommentProfileTap = CommentProfileTap.TAP,
 ) {
     val uriHandler = LocalUriHandler.current
     val accent = tint?.accent ?: MaterialTheme.colorScheme.primary
@@ -50,6 +52,13 @@ fun FlowReplyItem(
             onChannel = onAuthorClick,
         )
     val replyText = translation.shown(rememberCommentText(reply, linkActions, accent))
+    val searchTerms = LocalCommentSearchTerms.current
+    val shownText =
+        replyText.annotated.withFinds(
+            terms = searchTerms,
+            background = MaterialTheme.colorScheme.primaryContainer,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
     var replyTextLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
     var showFullSizeImage by remember { mutableStateOf(false) }
 
@@ -86,13 +95,14 @@ fun FlowReplyItem(
             CommentAuthorRow(
                 comment = reply,
                 onAuthorClick = onAuthorClick,
+                profileTap = profileTap,
             )
 
             Spacer(modifier = Modifier.height(2.dp))
 
             SelectionContainer {
                 BasicText(
-                    text = replyText.annotated,
+                    text = shownText,
                     inlineContent = replyText.inlineContent,
                     style =
                         MaterialTheme.typography.bodySmall.copy(

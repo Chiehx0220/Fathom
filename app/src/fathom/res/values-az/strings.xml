@@ -131,7 +131,7 @@
     <string name="auth_keep_summary">YouTube pleylistlərinizi, Daha sonra izlə siyahısını və yadda saxlanılan Shorts-ları Fathom-da saxlayır</string>
     <string name="auth_keep_failed_body">Bəzi YouTube pleylistləri Fathom-da saxlanıla bilmədi. Onlar Fathom-dan silinəcək, amma YouTube-da qalacaq.</string>
     <string name="auth_risk_body">YouTube özünün hazırlamadığı tətbiqlərdə istifadə olunan hesabları məhdudlaşdıra və ya dondura bilər. Fathom bunu geri qaytara bilməz.</string>
-    <string name="auth_mirror_summary">Fathom-da bəyəndiyiniz və ya izlədiyiniz şeylər YouTube-da da bəyənilir və ya izlənir</string>
+    <string name="auth_mirror_summary">Fathom və ya YouTube-dakı dəyişikliklər hər ikisində görünür</string>
     <string name="auth_history_summary">Fathom-da oynatdığınız videolar, Shorts-lar və mahnılar YouTube tarixçənizdə görünür</string>
     <string name="auth_history_pause_body">YouTube həm Fathom-da, həm də öz tətbiqlərində izlədiklərinizi yadda saxlamağı dayandırır. Artıq saxlanılanlar qalır.</string>
     <string name="auth_history_clear_body">Bu, bütün YouTube tətbiqləri və cihazlarından YouTube tarixçənizi tamamilə silir və oradakı tövsiyələri sıfırlayır. Bunu geri qaytarmaq mümkün deyil. Fathom-un öz tarixçəsi qalır.</string>
@@ -149,4 +149,5 @@
     <string name="auth_feed_signed_out">YouTube ev səhifənizi görmək üçün profilinizdən YouTube ilə daxil olun. Əvəzində Fathom lent göstərilir.</string>
     <string name="auth_feed_expired">YouTube sizi hesabdan çıxardı. Profilinizdən yenidən daxil olun. Əvəzində Fathom lenti göstərilir.</string>
     <string name="auth_feed_failed">YouTube ev səhifəniz yüklənə bilmədi. Əvəzində Fathom lent göstərilir.</string>
+    <string name="video_instance_dialog_body">İdarə etdiyiniz və ya etibar etdiyiniz serveri daxil edin. İctimai serverlərin çoxu tətbiqləri bloklayır, ona görə Fathom əvvəlcə bir videonu yoxlayır.</string>
 </resources>

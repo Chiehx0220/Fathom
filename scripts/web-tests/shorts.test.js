@@ -8,11 +8,11 @@ const reel = (n) => ({ id: `r${n}`, url: `https://www.youtube.com/shorts/r${n}`,
 const detail = { title: 'Reel', channelName: 'Channel', channelId: 'UC1', channelThumbnailUrl: '', likeCount: 0, viewCount: 0, uploadDate: '', description: '', playback: {}, url: 'u' };
 
 // Shorts page on a scripted player: sent events, media of the current reel.
-const reels = async ({ intervalSeconds = 0, autoNext = false, play = async () => {} } = {}) => {
+const reels = async ({ intervalSeconds = 0, autoNext = false, loop = !autoNext, play = async () => {} } = {}) => {
     const page = await open({
         routes: {
             '/api/v1/recommendations': { videos: [] }, '/api/v1/history': { videos: [] },
-            '/api/v1/shorts': { enabled: true, autoNext, intervalSeconds, items: [reel(1), reel(2), reel(3)] },
+            '/api/v1/shorts': { enabled: true, autoNext, loop, intervalSeconds, items: [reel(1), reel(2), reel(3)] },
             '/api/v1/shorts/play': detail,
         },
     });
@@ -102,6 +102,15 @@ test('a reel that ended under the comments advances when they close', async () =
     assert.ok(!s.sent.includes('state:r2'));
     await s.press('reel-comments-close');
     assert.ok(s.sent.includes('state:r2'));
+});
+
+test('play once: the reel stops at its end and stays', async () => {
+    const s = await reels({ loop: false });
+    assert.strictEqual(s.media().loop, false);
+    s.media().dispatchEvent(new s.window.Event('ended'));
+    await s.page.settle();
+    assert.ok(s.window.document.querySelector('.reel-flash.held'));
+    assert.ok(!s.sent.includes('state:r2'));
 });
 
 test('every queued reel has a slide, the neighbour is buffered in its own', async () => {

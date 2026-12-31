@@ -32,7 +32,7 @@
     <string name="onboarding_welcome_title">Fathom を自分のものにしましょう</string>
     <string name="flow_control_center">Fathom コントロール センター</string>
     <string name="persona_audiophile_description">Fathom は主に音楽に使用します。雰囲気がすべてです。</string>
-    <string name="eq_system_desc">Fathom 独自のイコライザーを追加します。</string>
+    <string name="eq_system_desc">Fathom 独自のイコライザーを追加します</string>
     <string name="flow_is_up_to_date">Fathom は最新です!</string>
     <string name="sync_error_qr_not_flow">これは有効な Fathom 接続データではないようです。</string>
     <string name="sync_collection_recommendation_profile_body">あなたが見ているものについて Fathom が学んだこと。</string>
@@ -100,5 +100,7 @@
     <string name="profiles_copy_recommendations_summary">Fathom があなたの好みについて学んだこと</string>
     <string name="linked_webdav_body">Fathom 専用の空のフォルダーを使用します。ログインはこのデバイスの安全なストレージにのみ保存され、リンクしたデバイスに渡されます。</string>
     <string name="linked_profile_switch_body">使用中のプロファイルのみが同期を開始できるため、最初に Fathom がそのプロファイルで再起動されます。次に、そこで同期をオンにします。</string>
+    <string name="buffer_cache_size_link_summary">どのくらい Fathom が動画と音楽をディスクに保持しているか</string>
     <string name="export_playlists_desc">再生リスト、後で見る、高評価した動画や保存したショート動画などをまとめ、Fathomが認識できるデータにします</string>
+    <string name="translation_server_dialog_body">Fathom は翻訳する文章をサーバーに送信します。Fathom はサーバーを保有していません。</string>
 </resources>

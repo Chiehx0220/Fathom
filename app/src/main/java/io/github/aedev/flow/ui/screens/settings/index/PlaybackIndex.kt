@@ -206,6 +206,16 @@ internal object PlaybackIndex {
             section = R.string.settings_section_pip,
             destination = page,
         )
+    val pipSeekButtons =
+        SettingEntry(
+            key = "playback.pip_seek_buttons",
+            title = R.string.player_settings_pip_seek,
+            summary = R.string.player_settings_pip_seek_subtitle,
+            keywords = R.string.settings_keywords_pip_seek,
+            section = R.string.settings_section_pip,
+            destination = page,
+            availability = SettingAvailability.NotOnTv,
+        )
     val continueWatchingMiniPlayer =
         SettingEntry(
             key = "playback.continue_watching_mini_player",
@@ -342,6 +352,13 @@ internal object PlaybackIndex {
             key = "playback.comments_preview",
             title = R.string.content_settings_comments_preview_title,
             summary = R.string.content_settings_comments_preview_subtitle,
+            section = R.string.settings_section_watch_page,
+            destination = page,
+        )
+    val commentProfileTap =
+        SettingEntry(
+            key = "playback.comment_profile_tap",
+            title = R.string.settings_comment_profile_tap_title,
             section = R.string.settings_section_watch_page,
             destination = page,
         )
@@ -510,6 +527,7 @@ internal object PlaybackIndex {
             PlaybackButtonsIndex.all +
             listOf(
                 autoPip,
+                pipSeekButtons,
                 continueWatchingMiniPlayer,
                 minimizeToAudioBar,
                 audioBarTap,
@@ -527,6 +545,7 @@ internal object PlaybackIndex {
                 watchActions,
                 comments,
                 commentsPreview,
+                commentProfileTap,
                 commentGifs,
                 commentGifsWifiOnly,
                 liveChat,
