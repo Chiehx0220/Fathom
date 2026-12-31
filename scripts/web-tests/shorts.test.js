@@ -12,7 +12,7 @@ const reels = async ({ intervalSeconds = 0, autoNext = false, loop = !autoNext, 
     const page = await open({
         routes: {
             '/api/v1/recommendations': { videos: [] }, '/api/v1/history': { videos: [] },
-            '/api/v1/shorts': { enabled: true, autoNext, loop, intervalSeconds, items: [reel(1), reel(2), reel(3)] },
+            '/api/v1/shorts': { enabled: true, autoNext, loop, intervalSeconds, playbackSpeed: 1, boostSpeed: 2, completeFraction: 0.9, items: [reel(1), reel(2), reel(3)] },
             '/api/v1/shorts/play': detail,
         },
     });

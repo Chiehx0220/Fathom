@@ -2,7 +2,10 @@ package io.github.aedev.flow.localserver.phone
 
 import io.github.aedev.flow.bilibili.serviceIdOfVideo
 import io.github.aedev.flow.content.InfoItem
+import io.github.aedev.flow.data.local.serviceId
 import io.github.aedev.flow.data.model.PlaylistInfo
+import io.github.aedev.flow.data.model.serviceId
+import io.github.aedev.flow.data.playlist.inListOrder
 import io.github.aedev.flow.localserver.api.PlaylistCard
 import io.github.aedev.flow.localserver.api.PlaylistChoice
 import io.github.aedev.flow.localserver.api.PlaylistRef
@@ -19,13 +22,11 @@ internal class PhonePlaylists(
 ) {
     /** User video playlists (Watch Later, saved and music excluded). */
     suspend fun userPlaylists(): List<PlaylistInfo> =
-        inPhoneListOrder(
-            phone.playerPreferences(),
-            phone.library
-                .playlistRepository()
-                .getUserCreatedVideoPlaylistsFlow()
-                .first(),
-        )
+        phone.library
+            .playlistRepository()
+            .getUserCreatedVideoPlaylistsFlow()
+            .inListOrder(phone.playerPreferences().playlistListOrder)
+            .first()
 
     suspend fun userPlaylist(playlistId: String): PlaylistInfo? = userPlaylists().firstOrNull { it.id == playlistId }
 

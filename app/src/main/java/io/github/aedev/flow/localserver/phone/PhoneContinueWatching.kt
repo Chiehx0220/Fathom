@@ -2,7 +2,7 @@ package io.github.aedev.flow.localserver.phone
 
 import io.github.aedev.flow.data.local.VideoHistoryEntry
 import io.github.aedev.flow.data.local.dao.WatchProgress
-import io.github.aedev.flow.data.local.isWatched
+import io.github.aedev.flow.data.local.serviceId
 import io.github.aedev.flow.localserver.api.VideoCard
 import io.github.aedev.flow.localserver.videoIdToUrl
 import io.github.aedev.flow.ui.screens.home.HomeHistoryFilterResult
@@ -19,24 +19,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** Continue-watching and watched ids. */
+/** Home history filter and continue shelf. */
 internal class PhoneContinueWatching(
     private val phone: PhoneData,
 ) {
     private fun watchProgress(): Flow<List<WatchProgress>> = phone.graph.watchProgressStore().videoProgress
 
-    /** Watched ids: phone threshold, imported-rows setting. */
-    suspend fun watchedIds(): Set<String> {
-        val preferences = phone.graph.playerPreferences()
-        val threshold = preferences.watchedThreshold.first()
-        val countImported = preferences.countImportedAsWatched.first()
-        return watchProgress()
-            .first()
-            .filter { threshold.isWatched(it.position, it.duration, countImported) }
-            .mapTo(HashSet()) { it.videoId }
-    }
-
-    /** Phone Home history filter. */
     fun homeHistory(): Flow<HomeHistoryFilterResult> {
         val preferences = phone.graph.playerPreferences()
         return combine(
@@ -57,7 +45,6 @@ internal class PhoneContinueWatching(
         }
     }
 
-    /** Phone Home continue shelf. */
     fun continueWatching(): Flow<List<VideoHistoryEntry>> =
         homeHistory()
             .map { it.continueWatchingIds }

@@ -1,9 +1,8 @@
 package io.github.aedev.flow.localserver.phone
 
 import android.content.Context
-import io.github.aedev.flow.content.InfoItem
+import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.entity.NotificationEntity
-import io.github.aedev.flow.data.model.toUiModel
 import io.github.aedev.flow.localserver.api.VideoCard
 import io.github.aedev.flow.localserver.channelUrlToId
 import io.github.aedev.flow.localserver.http.Query
@@ -11,6 +10,7 @@ import io.github.aedev.flow.localserver.http.RequestContext
 import io.github.aedev.flow.localserver.media.LocalServerMedia
 import io.github.aedev.flow.localserver.videoIdToUrl
 import io.github.aedev.flow.localserver.web.WebFormat
+import io.github.aedev.flow.ui.screens.subscriptions.isUngrouped
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 
@@ -74,6 +74,7 @@ private fun NotificationEntity.toItem(): InboxItem {
 @Serializable
 internal class GroupDto(
     val name: String,
+    val label: String,
     val channels: List<String>,
 )
 
@@ -82,27 +83,16 @@ internal class GroupsDto(
     val groups: List<GroupDto>,
 )
 
-/** Groups with active subscription URLs. */
+/** Phone group chips with subscription URLs. */
 internal suspend fun RequestContext.handleApiGroups(): GroupsDto {
-    val groups =
-        phoneChannelGroups(phone.playerPreferences(), phone.graph.subscriptionGroupDao())
     val urlById = phone.subscriptions.all().associateBy({ channelUrlToId(it.url) }, { it.url })
     return GroupsDto(
-        groups.map { entity ->
-            GroupDto(entity.name, entity.toUiModel().channelIds.mapNotNull { urlById[it] })
+        phone.subscriptionsState().takeIf { it.groupsEnabled }?.groupChips().orEmpty().map { group ->
+            GroupDto(
+                name = group.name,
+                label = if (group.isUngrouped()) phone.appContext.getString(R.string.group_ungrouped) else group.name,
+                channels = group.channelIds.mapNotNull { urlById[it] },
+            )
         },
     )
-}
-
-/** Group [name] subscriptions; null or unknown: all. */
-internal suspend fun RequestContext.groupSubscriptions(name: String?): List<InfoItem> {
-    val all = phone.subscriptions.all()
-    if (name.isNullOrEmpty()) return all
-    val urls =
-        handleApiGroups()
-            .groups
-            .firstOrNull { it.name == name }
-            ?.channels
-            ?.toSet() ?: return all
-    return all.filter { it.url in urls }
 }

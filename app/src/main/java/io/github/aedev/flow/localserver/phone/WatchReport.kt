@@ -3,7 +3,7 @@ package io.github.aedev.flow.localserver.phone
 import io.github.aedev.flow.localserver.media.LocalServerMedia
 
 /** Page playback moment; [LEFT]: page teardown. */
-internal enum class WatchEvent { START, PROGRESS, END, LEFT }
+internal enum class WatchEvent { START, PROGRESS, PAUSE, END, LEFT }
 
 /**
  * One page progress report, passed whole to relay and grading.
@@ -21,4 +21,8 @@ internal data class WatchReport(
 ) {
     val videoId: String get() = LocalServerMedia.getVideoId(videoUrl)
     val closing: Boolean get() = event == WatchEvent.END || event == WatchEvent.LEFT
+    val stopped: Boolean get() = closing || event == WatchEvent.PAUSE
+
+    /** Place to resume from: not a start (before the resume seek), not live. */
+    val hasPlace: Boolean get() = event != WatchEvent.START && durationMs > 0
 }

@@ -11,6 +11,7 @@ import io.github.aedev.flow.localserver.http.PairingSnapshot
 import io.github.aedev.flow.localserver.http.PairingStorage
 import io.github.aedev.flow.localserver.http.installLocalServer
 import io.github.aedev.flow.localserver.phone.PhoneData
+import io.github.aedev.flow.localserver.phone.watchSessions
 import io.github.aedev.flow.localserver.source.ContentSource
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
@@ -111,6 +112,7 @@ internal fun serverScenario(
         try {
             block()
         } finally {
+            watchSessions.endAll()
             pool.shutdownNow()
         }
     }

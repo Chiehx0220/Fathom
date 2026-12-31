@@ -5,6 +5,7 @@ import io.github.aedev.flow.content.PlaylistInfoItem
 import io.github.aedev.flow.content.StreamInfoItem
 import io.github.aedev.flow.data.local.LikedVideosRepository
 import io.github.aedev.flow.data.local.PlaylistRepository
+import io.github.aedev.flow.data.playlist.inListOrder
 import io.github.aedev.flow.localserver.channelUrlToId
 import io.github.aedev.flow.localserver.http.Query
 import io.github.aedev.flow.localserver.localServerEntryPoint
@@ -43,13 +44,17 @@ internal class PhoneLibrary(
 
     /** Bookmarks as [InfoItem]s; no uploader column. */
     suspend fun bookmarkedPlaylists(): List<InfoItem> =
-        inPhoneListOrder(phone.playerPreferences(), playlistRepository().getSavedVideoPlaylistsFlow().first()).map { info ->
-            val item = PlaylistInfoItem(0, playlistIdToUrl(info.id), info.name)
-            if (info.thumbnailUrl.isNotEmpty()) {
-                item.thumbnailUrl = info.thumbnailUrl
+        playlistRepository()
+            .getSavedVideoPlaylistsFlow()
+            .inListOrder(phone.playerPreferences().playlistListOrder)
+            .first()
+            .map { info ->
+                val item = PlaylistInfoItem(0, playlistIdToUrl(info.id), info.name)
+                if (info.thumbnailUrl.isNotEmpty()) {
+                    item.thumbnailUrl = info.thumbnailUrl
+                }
+                item
             }
-            item
-        }
 
     suspend fun isWatchLater(videoUrl: String): Boolean {
         val videoId = LocalServerMedia.getVideoId(videoUrl)

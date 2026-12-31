@@ -109,7 +109,7 @@ internal suspend fun RequestContext.handleApiVideo(params: Query): VideoDetail {
             ?.url
             .orEmpty()
     val uploaderAvatarUrl = info.uploaderAvatars.takeIf { it.isNotEmpty() }?.let { WebFormat.getThumbnailUrl(it) }
-    phone.history.saveToHistory(info.name, info.url, info.uploaderName, thumbUrl, info.uploaderUrl)
+    phone.history.saveToHistory(info.name, info.url, info.uploaderName, thumbUrl, info.uploaderUrl, info.isShortFormContent)
     return info
         .toDetail(
             serviceId,
@@ -149,6 +149,7 @@ internal suspend fun RequestContext.handleApiWatchProgress(params: Query): Statu
             event =
                 when (params["event"]) {
                     "start" -> WatchEvent.START
+                    "pause" -> WatchEvent.PAUSE
                     "end" -> WatchEvent.END
                     "left" -> WatchEvent.LEFT
                     else -> WatchEvent.PROGRESS
@@ -179,7 +180,7 @@ private const val MAX_IMPRESSION_IDS = 60
 internal suspend fun RequestContext.handleApiResume(params: Query): ResumeDto {
     val url = params.required("id")
     val view = params["view"].orEmpty()
-    phoneSide.answerPage(url, take = params.flag("take"))
+    phoneSide.answerPage(url, view, take = params.flag("take"))
     val pickup = watchRelay.pickUp(phone.history, view, url, params["since"]?.toLongOrNull())
     return ResumeDto(pickup.positionMs, pickup.elsewhere, pickup.atMs.takeIf { view.isNotEmpty() })
 }

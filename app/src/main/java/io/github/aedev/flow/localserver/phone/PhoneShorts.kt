@@ -3,6 +3,7 @@ package io.github.aedev.flow.localserver.phone
 import android.content.Context
 import io.github.aedev.flow.content.ServiceIds
 import io.github.aedev.flow.data.model.ShortVideo
+import io.github.aedev.flow.data.shorts.SHORT_COMPLETE_FRACTION
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueSource
 import io.github.aedev.flow.localserver.api.ErrorBody
 import io.github.aedev.flow.localserver.api.VideoDetail
@@ -17,6 +18,7 @@ import io.github.aedev.flow.localserver.source.streams
 import io.github.aedev.flow.localserver.source.toFlowVideo
 import io.github.aedev.flow.localserver.videoIdToUrl
 import io.github.aedev.flow.localserver.web.WebFormat
+import io.github.aedev.flow.ui.components.shorts.SHORTS_FAST_FORWARD_SPEED
 import io.github.aedev.flow.ui.components.shorts.SHORTS_PLAYBACK_AUTO_INTERVAL
 import io.github.aedev.flow.ui.components.shorts.SHORTS_PLAYBACK_AUTO_NEXT
 import io.github.aedev.flow.ui.components.shorts.SHORTS_PLAYBACK_ONCE
@@ -124,7 +126,7 @@ internal class ReelDto(
     val channelName: String,
 )
 
-/** [enabled]: phone tab switch; [autoNext], [loop], [intervalSeconds] (0: off): phone playback mode; [playbackSpeed]: phone Shorts rate. */
+/** Phone Shorts settings; [intervalSeconds] 0: off, [boostSpeed]: hold rate, [completeFraction]: watched line. */
 @Serializable
 internal class ReelsDto(
     val enabled: Boolean,
@@ -132,6 +134,8 @@ internal class ReelsDto(
     val loop: Boolean,
     val intervalSeconds: Int,
     val playbackSpeed: Float,
+    val boostSpeed: Float,
+    val completeFraction: Float,
     val items: List<ReelDto>,
 )
 
@@ -145,7 +149,7 @@ internal class ReelState(
 internal suspend fun RequestContext.handleApiShorts(params: Query): ReelsDto {
     val context = phone.appContext
     val preferences = localServerEntryPoint(context).playerPreferences()
-    if (!preferences.effectiveShortsNavigationEnabled.first()) return ReelsDto(false, false, false, 0, 1f, emptyList())
+    if (!preferences.effectiveShortsNavigationEnabled.first()) return ReelsDto(false, false, false, 0, 1f, 1f, 1f, emptyList())
     val mode = preferences.shortsPlaybackMode.first()
     val autoNext = mode == SHORTS_PLAYBACK_AUTO_NEXT || mode == SHORTS_PLAYBACK_AUTO_INTERVAL
     val interval =
@@ -157,6 +161,8 @@ internal suspend fun RequestContext.handleApiShorts(params: Query): ReelsDto {
         loop = !autoNext && mode != SHORTS_PLAYBACK_ONCE,
         intervalSeconds = interval,
         playbackSpeed = preferences.shortsPlaybackSpeed.first(),
+        boostSpeed = SHORTS_FAST_FORWARD_SPEED,
+        completeFraction = SHORT_COMPLETE_FRACTION,
         items =
             items.map {
                 ReelDto(

@@ -5,9 +5,10 @@ import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.StreamInfoItem
 import io.github.aedev.flow.data.recommendation.FeedExclusions
 import io.github.aedev.flow.localserver.channelUrlToId
-import io.github.aedev.flow.localserver.localServerEntryPoint
 import io.github.aedev.flow.localserver.media.LocalServerMedia
 import io.github.aedev.flow.localserver.source.toFlowVideo
+import io.github.aedev.flow.player.PlayerRelatedVideosPolicy
+import kotlinx.coroutines.flow.first
 
 /** Per-surface list rules; playlist unfiltered; subscriptions: subscriptionFeed. */
 internal class PhoneFilters(
@@ -21,21 +22,23 @@ internal class PhoneFilters(
     }
 
     /** Home, Trending: plus Home hide-watched. */
-    suspend fun homeVisible(items: List<InfoItem>): List<InfoItem> {
-        val visible = searchVisible(items)
-        if (!phone.settings.isOn(PhoneToggle.HIDE_WATCHED)) return visible
-        return visible.without(watchRule(emptySet()) { phone.watching.watchedIds() })
-    }
+    suspend fun homeVisible(items: List<InfoItem>): List<InfoItem> =
+        searchVisible(items).without(
+            watchRule(emptySet()) {
+                phone.watching
+                    .homeHistory()
+                    .first()
+                    .watchedVideoIds
+            },
+        )
 
     /** Player suggestions: hide-watched alone. */
     suspend fun suggestionVisible(items: List<InfoItem>): List<InfoItem> =
-        items.without(
-            watchRule(emptySet()) {
-                localServerEntryPoint(
-                    phone.appContext,
-                ).watchedSuggestions().watchedAmong(items.filterIsInstance<StreamInfoItem>().map { it.toFlowVideo() })
-            },
-        )
+        watchRule(items) {
+            val videos = items.filterIsInstance<StreamInfoItem>().map { it.toFlowVideo() }
+            val kept = PlayerRelatedVideosPolicy.withoutWatched(videos, phone.graph.watchedSuggestions())
+            items.without(videos.mapTo(HashSet()) { it.id } - kept.mapTo(HashSet()) { it.id })
+        }
 
     /** Channel page: "Not interested" alone; blocked channel's own page kept. */
     suspend fun channelVisible(items: List<InfoItem>): List<InfoItem> = items.without(currentFeedExclusions().suppressedVideoIds)

@@ -5,9 +5,15 @@ import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
-import io.github.aedev.flow.localserver.phone.flushWatchSessions
+import io.github.aedev.flow.data.local.entity.SubscriptionGroupEntity
+import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
+import io.github.aedev.flow.data.recommendation.InteractionType
 import io.github.aedev.flow.localserver.source.streamInfo
 import io.ktor.client.request.get
+import io.ktor.client.statement.bodyAsText
+import io.mockk.every
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import kotlinx.coroutines.flow.first
 import org.junit.Rule
 import org.junit.Test
@@ -15,6 +21,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
+import java.util.concurrent.CopyOnWriteArrayList
 
 private const val VIDEO = "https://www.youtube.com/watch?v=jNQXAC9IVRw"
 private const val CHANNEL = "https://www.youtube.com/channel/UC4QobU6STFB0P71PMvOGN5A"
@@ -59,39 +66,48 @@ class EngagementRouteTest {
     }
 
     @Test
-    fun `progress reports grade a view once, when it ends`() {
+    fun `a chosen video clicks on start and is graded once, when it ends`() {
+        val taught = CopyOnWriteArrayList<InteractionType>()
+        mockkObject(FlowNeuroEngine.Companion)
+        every { FlowNeuroEngine.onVideoInteractionAsync(any(), any(), any(), any(), any()) } answers {
+            taught += thirdArg<InteractionType>()
+        }
         val source = FakeSource()
-        serverScenario(source) {
-            val progress = "/api/v1/watch_progress?id=$VIDEO&serviceId=0&durationSeconds=19&positionSeconds="
-            // Autoplayed: no click lookup, only the grading one.
-            client.get("${progress}0&event=start&auto=true")
-            client.get("${progress}5")
-            client.get("${progress}10")
-            assertThat(source.calls).isEmpty()
-            client.get("${progress}15&event=end")
-            flushWatchSessions()
-            source.awaitCalls(1)
-            assertThat(source.calls.single()).startsWith("streamInfo")
-            assertThat(client.get("/api/v1/sponsor/skipped?category=sponsor&ms=4000").status.value).isEqualTo(200)
+        try {
+            serverScenario(source) {
+                graph.viewHistory().touchHistoryEntry(videoId = "jNQXAC9IVRw", title = "Zoo", duration = 19_000)
+                val progress = "/api/v1/watch_progress?id=$VIDEO&serviceId=0&durationSeconds=19&positionSeconds="
+                client.get("${progress}0&event=start&view=auto&auto=true")
+                client.get("${progress}1&event=left&view=auto&auto=true")
+                Thread.sleep(200)
+                assertThat(taught).isEmpty()
+                client.get("${progress}0&event=start&view=chosen")
+                client.get("${progress}10&view=chosen")
+                client.get("${progress}15&event=end&view=chosen")
+                repeat(100) { if (taught.size < 2) Thread.sleep(20) }
+                assertThat(taught).containsExactly(InteractionType.CLICK, InteractionType.WATCHED)
+                assertThat(source.calls.single()).startsWith("streamInfo")
+                assertThat(client.get("/api/v1/sponsor/skipped?category=sponsor&ms=4000").status.value).isEqualTo(200)
+            }
+        } finally {
+            unmockkObject(FlowNeuroEngine.Companion)
         }
     }
 
     @Test
-    fun `a click is recorded when a chosen video starts, not when its details are read`() {
-        val source = FakeSource()
-        serverScenario(source) {
-            val progress = "/api/v1/watch_progress?id=$VIDEO&serviceId=0&durationSeconds=19&positionSeconds=0&event=start"
-            client.get("$progress&view=auto&auto=true")
-            Thread.sleep(200)
-            assertThat(source.calls).isEmpty()
-            client.get("$progress&view=chosen")
-            source.awaitCalls(1)
-            assertThat(source.calls.single()).startsWith("streamInfo")
+    fun `group chips follow the phone's hidden and Ungrouped settings`() {
+        serverScenario {
+            client.get("/subscribe?action=subscribe&id=$CHANNEL&name=jawed")
+            val groups = graph.subscriptionGroupDao()
+            groups.insertGroup(SubscriptionGroupEntity("Shown", ""))
+            groups.insertGroup(SubscriptionGroupEntity("Hidden", ""))
+            graph.playerPreferences().setSubscriptionGroupHidden("Hidden", hidden = true)
+            graph.playerPreferences().setSubscriptionUngroupedEnabled(true)
+            val chips = client.get("/api/v1/groups").bodyAsText()
+            assertThat(chips).contains("\"label\":\"Shown\"")
+            assertThat(chips).contains("\"label\":\"Ungrouped\"")
+            assertThat(chips).doesNotContain("Hidden")
         }
-    }
-
-    private fun FakeSource.awaitCalls(count: Int) {
-        repeat(100) { if (calls.size < count) Thread.sleep(20) }
     }
 
     @Test
@@ -106,7 +122,7 @@ class EngagementRouteTest {
             client.get("${progress}5")
             assertThat(stored()).isEqualTo(5_000)
             // Phone plays on.
-            history.updatePlaybackProgress("jNQXAC9IVRw", 12_000, 19_000)
+            history.savePlaybackPosition("jNQXAC9IVRw", 12_000, 19_000, title = "Zoo")
             client.get("${progress}5&event=left")
             assertThat(stored()).isEqualTo(12_000)
             client.get("/api/v1/watch_progress?id=$VIDEO&durationSeconds=19&view=unseen&positionSeconds=3&event=end")

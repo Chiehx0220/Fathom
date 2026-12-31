@@ -7,12 +7,11 @@ const SHOWN_AFTER = 1000;
 const HISTORY_FIRST = 1500;
 const HISTORY_EVERY = 5000;
 const DWELL_AFTER = 8000;
-const COMPLETE = 0.9;
 const ABANDON_FROM = 1000;
 
 
-// current(): reel still on screen.
-export const shortsSignals = (id, current) => {
+// current(): reel still on screen; complete: watched fraction.
+export const shortsSignals = (id, current, complete) => {
     const report = (event, position, duration) => { api.shortsEvent(id, event, position, duration).catch(() => {}); };
     let started = false;
     let done = false;
@@ -42,7 +41,7 @@ export const shortsSignals = (id, current) => {
                 saved = position;
                 report('progress', position, duration);
             }
-            if (duration && position >= duration * COMPLETE) watched(position, duration);
+            if (duration && position >= duration * complete) watched(position, duration);
             if (!dwelt && position >= DWELL_AFTER) { dwelt = true; report('dwell'); }
             // Shorter reels play out.
             if (!interval || held || advanced || position < interval || (duration && duration <= interval)) return false;

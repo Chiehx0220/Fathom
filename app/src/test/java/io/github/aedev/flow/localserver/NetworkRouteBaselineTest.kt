@@ -67,6 +67,8 @@ class NetworkRouteBaselineTest {
                 get("/live_chat?room=545068&since=3")
                 get("/live_chat")
                 get("/api/v1/watch_progress?id=$VIDEO&positionSeconds=8&durationSeconds=19&serviceId=0")
+                // Details lookup: background, once per view.
+                repeat(100) { if (source.calls.none { call -> call.startsWith("streamInfo") }) Thread.sleep(20) }
                 note(source.calls.joinToString("\n"))
             }
         }

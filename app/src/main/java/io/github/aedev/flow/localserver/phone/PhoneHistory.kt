@@ -1,6 +1,7 @@
 package io.github.aedev.flow.localserver.phone
 
 import io.github.aedev.flow.data.local.VideoHistoryEntry
+import io.github.aedev.flow.data.local.serviceId
 import io.github.aedev.flow.localserver.api.VideoCard
 import io.github.aedev.flow.localserver.channelIdToUrl
 import io.github.aedev.flow.localserver.channelUrlToId
@@ -16,10 +17,12 @@ internal class PhoneHistory(
 ) : WatchPositions {
     fun viewHistory() = phone.graph.viewHistory()
 
+    suspend fun entry(videoId: String) = viewHistory().getVideoHistory(videoId).first()
+
     override suspend fun saved(videoUrl: String): Saved? {
         val videoId = LocalServerMedia.getVideoId(videoUrl)
         if (videoId.isEmpty()) return null
-        val entry = viewHistory().getVideoHistory(videoId).first() ?: return null
+        val entry = entry(videoId) ?: return null
         return Saved(entry.position, entry.duration, entry.timestamp)
     }
 
@@ -30,6 +33,7 @@ internal class PhoneHistory(
         uploader: String,
         thumbnailUrl: String,
         uploaderUrl: String?,
+        isShort: Boolean = false,
     ) {
         val videoId = LocalServerMedia.getVideoId(url)
         if (videoId.isEmpty()) return
@@ -39,6 +43,7 @@ internal class PhoneHistory(
             thumbnailUrl = thumbnailUrl,
             channelName = uploader,
             channelId = channelUrlToId(uploaderUrl) ?: "",
+            isShort = isShort,
         )
     }
 
@@ -50,8 +55,19 @@ internal class PhoneHistory(
     ) {
         val videoId = LocalServerMedia.getVideoId(videoUrl)
         if (videoId.isEmpty()) return
-        // Paused history, Deep Flow: rows untouched (`ViewHistory` writers' rule).
-        if (!phone.playerPreferences().isWatchHistorySavingBlocked()) viewHistory().updatePlaybackProgress(videoId, positionMs, durationMs)
+        val row = entry(videoId) ?: return
+        viewHistory().savePlaybackPosition(
+            videoId = videoId,
+            position = positionMs,
+            duration = durationMs,
+            title = row.title,
+            thumbnailUrl = row.thumbnailUrl,
+            channelName = row.channelName,
+            channelId = row.channelId,
+            isMusic = row.isMusic,
+            isShort = row.isShort,
+            isLocal = row.isLocal,
+        )
     }
 
     suspend fun removeFromHistory(videoUrl: String) {

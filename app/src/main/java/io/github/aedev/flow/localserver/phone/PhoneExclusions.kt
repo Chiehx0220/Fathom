@@ -11,10 +11,6 @@ internal suspend fun currentFeedExclusions(): FeedExclusions =
         FlowNeuroEngine.feedExclusions()
     }.getOrDefault(FeedExclusions.NONE)
 
-/** Minus [exclusions]; before InfoItem conversion (members-only flag dropped there). */
-internal fun List<Video>.withoutExcluded(exclusions: FeedExclusions): List<Video> =
-    if (exclusions.isEmpty) this else filterNot(exclusions::hides)
-
 /** Channel tab, pre-conversion members-only rule; "Not interested": [channelVisible]. */
 internal fun List<Video>.withoutMembersOnly(exclusions: FeedExclusions): List<Video> =
     if (exclusions.hideMembersOnly) filterNot { it.isMembersOnly } else this

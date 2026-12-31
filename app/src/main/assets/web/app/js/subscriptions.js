@@ -19,7 +19,7 @@ const subsSource = (params, used) => {
     return used.some((s) => String(s.id) === raw) ? raw : 'all';
 };
 
-// Phone group name; '' = all.
+// Phone group key; '' = all.
 const subsGroup = (params, groups) => {
     const name = params.grp ?? local.get(GROUP_KEY);
     return groups.some((g) => g.name === name) ? name : '';
@@ -39,7 +39,7 @@ const subsPills = (tab, src, used, grp, groups, scoped, serviceOf) => {
         used.length > 1 && [source('all', t('source_mix'), scoped.length),
             ...used.map((s) => source(String(s.id), s.name, scoped.filter((c) => serviceOf(c) === s.id).length))],
         groups.length > 0 && [pill(t('groups_all'), null, !grp, go(tab, src, ''), 'grp-all'),
-            ...groups.map((g) => pill(g.name, null, g.name === grp, go(tab, src, g.name), 'grp:' + g.name))],
+            ...groups.map((g) => pill(g.label ?? g.name, null, g.name === grp, go(tab, src, g.name), 'grp:' + g.name))],
     ].filter(Boolean);
     const tabs = tabRow(tab, (id) => go(id, src));
     if (!sets.length) return tabs;

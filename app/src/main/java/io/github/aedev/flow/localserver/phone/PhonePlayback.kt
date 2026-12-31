@@ -5,12 +5,15 @@ import io.github.aedev.flow.localserver.api.VideoDetail
 import io.github.aedev.flow.localserver.channelUrlToId
 import io.github.aedev.flow.localserver.localServerEntryPoint
 import io.github.aedev.flow.localserver.source.streams
+import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.state.SubtitleOption
 import io.github.aedev.flow.player.stream.AudioStreamSelector
 import io.github.aedev.flow.player.stream.model.AudioStream
 import io.github.aedev.flow.player.stream.model.MediaFormat
 import io.github.aedev.flow.player.subtitle.SubtitleAutoPolicy
 import io.github.aedev.flow.player.subtitle.SubtitleChoice
+import io.github.aedev.flow.ui.screens.player.PlaybackPreparer
+import io.github.aedev.flow.ui.screens.player.PlaybackSpeedContext
 import kotlinx.coroutines.flow.first
 
 // Playback and watch page: phone preferences, phone selectors.
@@ -40,7 +43,9 @@ internal class PhonePlayback(
         val preferences = phone.graph.playerPreferences()
         detail.hideComments = true.takeUnless { preferences.commentsEnabled.first() }
         detail.hideRelated = true.takeUnless { preferences.showRelatedVideos.first() }
-        detail.playback.startSpeed = phoneStartSpeed(preferences, channelUrlToId(detail.channelId), category)
+        detail.playback.startSpeed =
+            PlaybackPreparer(phone.appContext, EnhancedPlayerManager.getInstance(), preferences, cachedCategory = { category })
+                .webStartSpeed(PlaybackSpeedContext(detail.id, channelUrlToId(detail.channelId)))
     }
 
     /** Auto-captions track flag. */

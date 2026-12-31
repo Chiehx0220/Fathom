@@ -34,6 +34,7 @@ const stage = (scope) => {
     let loop = true;
     let interval = 0;
     let speed = 1;
+    let complete = 1;
     let fetching = false;
 
     const pool = shortsPool();
@@ -164,7 +165,7 @@ const stage = (scope) => {
         const item = items[at];
         const own = { item, info: null, events: new AbortController() };
         const current = () => reel === own && scope.live();
-        own.signals = shortsSignals(item.id, current);
+        own.signals = shortsSignals(item.id, current, complete);
         reel = own;
         lastId = item.id;
         // Skipped reels released at once.
@@ -248,6 +249,8 @@ const stage = (scope) => {
             loop = body.loop;
             interval = body.intervalSeconds * 1000;
             speed = body.playbackSpeed || 1;
+            complete = body.completeFraction;
+            controls.boostSpeed(body.boostSpeed);
             show(Math.max(0, items.findIndex((item) => item.id === lastId)));
         },
     };

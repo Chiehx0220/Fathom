@@ -68,7 +68,7 @@ private suspend fun startSwitch(
     entry.profileSwitchSteps().refusal(target)?.let { return it.name.lowercase() }
     ServerService.keepAcrossRestart(context)
     switchScope.launch {
-        flushWatchSessions()
+        watchSessions.endAll()
         runCatching { entry.profileSwitcher().switchTo(target) }
             .onFailure { serverLog("Profile switch failed: ${it.message}") }
             .onSuccess { if (it !is SwitchResult.Restarting) ServerResume.disarm(context) }
