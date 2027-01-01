@@ -5,7 +5,7 @@ import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.player.stream.StreamProcessor
 import io.github.aedev.flow.player.stream.captions
-import kotlinx.coroutines.withTimeoutOrNull
+import io.github.aedev.flow.utils.optional
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -23,8 +23,7 @@ class BilibiliDownloadOptions
         suspend fun load(video: Video): VideoDownloadOptions? {
             if (BilibiliRef.Live.ofId(video.id) != null) return null
             val ref = BilibiliRef.Video.parse(video.id)
-            val playback =
-                withTimeoutOrNull(LOOKUP_TIMEOUT_MS) { runCatching { api.playback(ref.bvid, ref.part) }.getOrNull() } ?: return null
+            val playback = optional("Formats of ${video.id}", LOOKUP_TIMEOUT_MS) { api.playback(ref.bvid, ref.part) } ?: return null
             val (videoFormats, audioFormats) = playback.toDownloadFormats()
             if (videoFormats.isEmpty()) return null
             return VideoDownloadOptions(

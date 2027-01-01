@@ -2,7 +2,7 @@ package io.github.aedev.flow.bilibili
 
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.player.stream.BilibiliVideoMapper
-import kotlinx.coroutines.CancellationException
+import io.github.aedev.flow.utils.optional
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -15,12 +15,6 @@ class BilibiliVideoLookup
     ) {
         suspend fun video(id: String): Video? {
             val ref = BilibiliRef.ofVideoId(id) as? BilibiliRef.Video ?: return null
-            return try {
-                BilibiliVideoMapper.videoFromInfo(id, api.videoInfo(ref.bvid, ref.part))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                null
-            }
+            return optional("Details of $id") { BilibiliVideoMapper.videoFromInfo(id, api.videoInfo(ref.bvid, ref.part)) }
         }
     }

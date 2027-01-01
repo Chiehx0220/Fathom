@@ -10,10 +10,10 @@ import io.github.aedev.flow.data.local.serviceId
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.isBilibili
 import io.github.aedev.flow.data.model.serviceId
-import io.github.aedev.flow.data.source.boundedOrEmpty
 import io.github.aedev.flow.data.subscriptions.BilibiliSubscriptionFeed
 import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.player.stream.BilibiliVideoMapper
+import io.github.aedev.flow.utils.optional
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
@@ -58,12 +58,12 @@ private fun CoroutineScope.launchBilibiliWave1Feeds(
         if (!filter.allows(BILIBILI_SERVICE_ID)) return@async BilibiliWave1Feeds(emptyList(), emptyList())
         val bilibili = bilibiliApi(context)
         val bilibiliSubs =
-            runCatching {
+            optional("Bilibili subscriptions") {
                 subscriptionRepository
                     .getAllSubscriptions()
                     .first()
                     .filter { it.serviceId == BILIBILI_SERVICE_ID }
-            }.getOrElse { emptyList() }
+            }.orEmpty()
 
         // Shuffled: no uploader is always the one the timeout cuts.
         val deferredSubs =
@@ -75,12 +75,17 @@ private fun CoroutineScope.launchBilibiliWave1Feeds(
 
         val deferredViral =
             async {
-                val popular = async { boundedOrEmpty(WAVE1_TIMEOUT_MS) { bilibili.popular().map(BilibiliVideoMapper::videoFromRelated) } }
+                val popular =
+                    async {
+                        optional("Popular videos", WAVE1_TIMEOUT_MS) {
+                            bilibili.popular().map(BilibiliVideoMapper::videoFromRelated)
+                        }.orEmpty()
+                    }
                 val lives =
                     async {
-                        boundedOrEmpty(WAVE1_TIMEOUT_MS) {
+                        optional("Recommended lives", WAVE1_TIMEOUT_MS) {
                             bilibili.recommendedLives().take(BILIBILI_LIVES_LIMIT).map(BilibiliVideoMapper::videoFromLiveItem)
-                        }
+                        }.orEmpty()
                     }
                 popular.await() + lives.await()
             }

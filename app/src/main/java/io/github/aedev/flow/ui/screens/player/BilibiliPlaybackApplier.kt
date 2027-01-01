@@ -15,7 +15,7 @@ import io.github.aedev.flow.player.stream.LiveFromBilibili
 import io.github.aedev.flow.player.stream.VodFromBilibili
 import io.github.aedev.flow.player.stream.toStoryboard
 import io.github.aedev.flow.ui.screens.player.state.*
-import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
+import io.github.aedev.flow.utils.optional
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** [PlaybackSessionApplier] Bilibili steps (merge isolation). */
 internal class BilibiliPlaybackApplier(
@@ -186,15 +185,7 @@ internal class BilibiliPlaybackApplier(
         apply: (VideoPlayerUiState, List<T>) -> VideoPlayerUiState,
     ) {
         scope.launch(networkDispatcher) {
-            val items =
-                try {
-                    withTimeoutOrNull(8_000L) { read() }.orEmpty()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.w(TAG, "Bilibili $what failed for ${load.videoId}: ${e.message}")
-                    emptyList()
-                }
+            val items = optional("Bilibili $what of ${load.videoId}", EXTRA_TIMEOUT_MS, read).orEmpty()
             Log.w(TAG, "Bilibili $what for ${load.videoId}: ${items.size}")
             if (items.isEmpty() || !isLoadCurrent(load.token)) return@launch
             uiState.update { apply(it, items) }
@@ -203,5 +194,6 @@ internal class BilibiliPlaybackApplier(
 
     private companion object {
         const val TAG = "BilibiliPlaybackApplier"
+        const val EXTRA_TIMEOUT_MS = 8_000L
     }
 }

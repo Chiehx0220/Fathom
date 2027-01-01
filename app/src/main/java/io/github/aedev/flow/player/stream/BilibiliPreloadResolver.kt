@@ -1,7 +1,6 @@
 package io.github.aedev.flow.player.stream
 
 import android.content.Context
-import android.util.Log
 import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.model.Video
@@ -9,13 +8,11 @@ import io.github.aedev.flow.data.model.isBilibili
 import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.player.stream.model.StreamType
 import io.github.aedev.flow.utils.NetworkState
-import kotlinx.coroutines.CancellationException
+import io.github.aedev.flow.utils.optional
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** Gapless preload resolution, YouTube-parity data. */
 internal object BilibiliPreloadResolver {
-    private const val TAG = "BilibiliPreload"
     private const val RESOLVE_TIMEOUT_MS = 25_000L
 
     /** Null: non-Bilibili, live room or unresolved. */
@@ -24,20 +21,13 @@ internal object BilibiliPreloadResolver {
         context: Context,
     ): ResolvedStreamData? {
         if (!video.isBilibili || BilibiliRef.Live.ofId(video.id) != null) return null
-        return try {
-            resolve(video, context)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "Could not resolve ${video.id}: ${e.message}")
-            null
-        }
+        return optional("Preload of ${video.id}", RESOLVE_TIMEOUT_MS) { resolve(video, context) }
     }
 
     private suspend fun resolve(
         video: Video,
         context: Context,
-    ): ResolvedStreamData? {
+    ): ResolvedStreamData {
         val prefs = PlayerPreferences(context)
         val isWifi = NetworkState.isOnWifi(context)
         val preferences =
@@ -56,9 +46,7 @@ internal object BilibiliPreloadResolver {
                 allowShorts = false,
             )
         // Player-screen resolution path (preload parity).
-        val step =
-            withTimeoutOrNull(RESOLVE_TIMEOUT_MS) { BilibiliPlaybackSource(bilibiliApi(context)).resolve(request, preferences) }
-                ?: return null
+        val step = BilibiliPlaybackSource(bilibiliApi(context)).resolve(request, preferences)
         val streams = step.buildStreams()
 
         return ResolvedStreamData(

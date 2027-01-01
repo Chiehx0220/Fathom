@@ -14,10 +14,10 @@ import io.github.aedev.flow.content.StreamInfo
 import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.localserver.phone.ref
 import io.github.aedev.flow.localserver.phone.thumbnailUrl
-import io.github.aedev.flow.localserver.serverLog
 import io.github.aedev.flow.player.stream.BilibiliStreamBridge
 import io.github.aedev.flow.player.stream.captions
 import io.github.aedev.flow.player.stream.model.StreamType
+import io.github.aedev.flow.utils.optional
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import java.time.Instant
@@ -62,7 +62,7 @@ internal object LocalServerBilibiliStreams {
         val video = playback.info
         val (related, shot) =
             coroutineScope {
-                val relatedItems = async { runCatching { api.related(bvid) }.getOrDefault(emptyList()) }
+                val relatedItems = async { optional("Related videos of $bvid") { api.related(bvid) }.orEmpty() }
                 val previews = async { fetchPreviews(api, video) }
                 relatedItems.await() to previews.await()
             }
@@ -126,18 +126,14 @@ internal object LocalServerBilibiliStreams {
         info.audioStreams = BilibiliStreamBridge.convertAudioFormats(video.bvid, playback.audioFormats)
         info.previewFrames = previews
         info.subtitles = playback.captions()
-        info.relatedItems =
-            related.map { it.toVideoItem() }
+        info.relatedItems = related.map { it.toVideoItem() }
         return info
     }
 
     private suspend fun fetchPreviews(
         api: BilibiliApi,
         video: BilibiliVideoInfo,
-    ): List<Frameset> =
-        runCatching { api.videoshot(video) }
-            .onFailure { serverLog("Bilibili previews for ${video.bvid} failed: ${it.message}") }
-            .getOrDefault(emptyList())
+    ): List<Frameset> = optional("Previews of ${video.bvid}") { api.videoshot(video) }.orEmpty()
 
     private suspend fun retryPreviews(
         context: Context,

@@ -21,6 +21,7 @@ import io.github.aedev.flow.player.stream.StoryboardSpec
 import io.github.aedev.flow.player.stream.StreamProcessor
 import io.github.aedev.flow.player.stream.model.StreamType
 import io.github.aedev.flow.player.subtitle.AudioCaptions
+import io.github.aedev.flow.utils.optional
 import io.github.aedev.flow.utils.youtubeVideoIdFromUrl
 import kotlinx.coroutines.flow.first
 import java.time.Instant
@@ -64,12 +65,12 @@ internal object LocalServerYouTubeInfo {
             info.previewFrames = framesOf(it, info.duration)
         }
         // Description from watch response; empty on miss.
-        runCatching { repo.getVideoDescription(videoId) }.getOrNull()?.description?.text?.takeIf { it.isNotBlank() }?.let {
+        optional("Description of $videoId") { repo.getVideoDescription(videoId) }?.description?.text?.takeIf { it.isNotBlank() }?.let {
             info.description = Description(it, Description.PLAIN_TEXT)
         }
         info.streamSegments =
-            runCatching { repo.videoChapters(videoId) }
-                .getOrDefault(emptyList())
+            optional("Chapters of $videoId") { repo.videoChapters(videoId) }
+                .orEmpty()
                 .map { chapter -> StreamSegment(chapter.title, chapter.startTimeSeconds).also { it.previewUrl = chapter.thumbnailUrl } }
         return info
     }

@@ -7,6 +7,7 @@ import io.github.aedev.flow.bilibili.BilibiliSearchItem
 import io.github.aedev.flow.bilibili.BilibiliSearchType
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.player.stream.BilibiliVideoMapper
+import io.github.aedev.flow.utils.optional
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -50,32 +51,35 @@ class BilibiliVideoSource
         suspend fun popular(pages: Int = POPULAR_PAGES): List<Video> =
             coroutineScope {
                 (1..pages)
-                    .map { page -> async { boundedOrEmpty(TIMEOUT_MS) { api.popular(page) } } }
+                    .map { page -> async { optional("Popular videos", TIMEOUT_MS) { api.popular(page) }.orEmpty() } }
                     .awaitAll()
                     .flatten()
                     .distinctBy { it.bvid }
                     .map(BilibiliVideoMapper::videoFromRelated)
             }
 
-        suspend fun lives(): List<Video> = boundedOrEmpty(TIMEOUT_MS) { api.recommendedLives().map(BilibiliVideoMapper::videoFromLiveItem) }
+        suspend fun lives(): List<Video> =
+            optional("Recommended lives", TIMEOUT_MS) {
+                api.recommendedLives().map(BilibiliVideoMapper::videoFromLiveItem)
+            }.orEmpty()
 
         override suspend fun related(videoId: String): List<Video> =
             if (BilibiliRef.Live.ofId(videoId) != null) {
                 emptyList()
             } else {
-                boundedOrEmpty(TIMEOUT_MS) {
+                optional("Related videos of $videoId", TIMEOUT_MS) {
                     api.related(BilibiliRef.Video.parse(videoId).bvid).map(BilibiliVideoMapper::videoFromRelated)
-                }
+                }.orEmpty()
             }
 
         private suspend fun searchVideos(query: String): List<Video> =
-            boundedOrEmpty(TIMEOUT_MS) {
+            optional("Bilibili search", TIMEOUT_MS) {
                 api
                     .search(query, BilibiliSearchType.VIDEO, page = 1)
                     .items
                     .filterIsInstance<BilibiliSearchItem.Video>()
                     .map(::withUploadTime)
-            }
+            }.orEmpty()
 
         // Upload time over mapper default (freshness filter).
         private fun withUploadTime(item: BilibiliSearchItem.Video): Video {

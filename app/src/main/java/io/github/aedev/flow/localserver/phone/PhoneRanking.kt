@@ -10,8 +10,8 @@ import io.github.aedev.flow.localserver.source.ListPage
 import io.github.aedev.flow.localserver.source.related
 import io.github.aedev.flow.localserver.source.toStreamInfoItem
 import io.github.aedev.flow.player.PlayerRelatedVideosPolicy
+import io.github.aedev.flow.utils.optional
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
 
 internal class PhoneRanking(
     private val phone: PhoneData,
@@ -33,10 +33,10 @@ internal class PhoneRanking(
         val repo = phone.youTubeRepository()
         // Collaborator avatar stacks: unused by the web client.
         val pages = WatchRelatedPages(repo, collabLookups = 0)
-        val page = blockingWithin { if (nextPage == null) pages.firstPage(videoId) else pages.nextPage(token.removePrefix(RELATED_MORE)) }
+        val page = boundedRequest { if (nextPage == null) pages.firstPage(videoId) else pages.nextPage(token.removePrefix(RELATED_MORE)) }
         check(page != null || nextPage == null) { "YouTube related page unavailable" }
-        val candidates = page?.videos ?: blockingWithin { repo.getRelatedCandidates(videoId) }.orEmpty()
-        val exclusions = blockingWithin { currentFeedExclusions() } ?: FeedExclusions.NONE
+        val candidates = page?.videos ?: boundedRequest { repo.getRelatedCandidates(videoId) }.orEmpty()
+        val exclusions = boundedRequest { currentFeedExclusions() } ?: FeedExclusions.NONE
         val videos =
             PlayerRelatedVideosPolicy
                 .sanitize(videoId, candidates, shortsEnabled = !phone.settings.isOn(PhoneToggle.HIDE_SHORTS), exclusions)
@@ -49,8 +49,6 @@ internal class PhoneRanking(
 
 private const val RELATED_MORE = "yt:rel:"
 
-/** Bounded related request; failure or timeout: null. */
-private suspend fun <T> blockingWithin(request: suspend () -> T): T? =
-    runCatching { withTimeoutOrNull(RELATED_TIMEOUT_MS) { request() } }.getOrNull()
+private suspend fun <T> boundedRequest(request: suspend () -> T): T? = optional("Related request", RELATED_TIMEOUT_MS, request)
 
 private const val RELATED_TIMEOUT_MS = 10_000L

@@ -13,6 +13,7 @@ import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.localserver.api.Bullet
 import io.github.aedev.flow.localserver.api.webName
 import io.github.aedev.flow.player.stream.model.StreamType
+import io.github.aedev.flow.utils.optional
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -59,14 +60,14 @@ internal object LocalServerBilibiliLive {
         info.uploaderUrl = LocalServerBilibili.channelUrl(room.uploader.mid.toString())
         info.uploaderAvatars = listOf(Image(room.uploader.avatarUrl))
         info.hlsUrl = hls
-        info.relatedItems = runCatching { api.recommendedLives() }.getOrDefault(emptyList()).map(::bilibiliLiveItem)
+        info.relatedItems = optional("Recommended lives") { api.recommendedLives() }.orEmpty().map(::bilibiliLiveItem)
         return info
     }
 
     /** Currently live rooms, list head. */
     suspend fun recommended(context: Context): List<StreamInfoItem> =
-        runCatching { bilibiliApi(context).recommendedLives() }
-            .getOrDefault(emptyList())
+        optional("Recommended lives") { bilibiliApi(context).recommendedLives() }
+            .orEmpty()
             .take(RECOMMENDED_LIMIT)
             .map(::bilibiliLiveItem)
 
@@ -74,7 +75,7 @@ internal object LocalServerBilibiliLive {
     suspend fun roomOf(
         context: Context,
         mid: Long,
-    ): StreamInfoItem? = runCatching { bilibiliApi(context).channelLiveRoom(mid) }.getOrNull()?.let(::bilibiliLiveItem)
+    ): StreamInfoItem? = bilibiliApi(context).channelLiveRoom(mid)?.let(::bilibiliLiveItem)
 
     // region Chat
 

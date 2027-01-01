@@ -6,6 +6,7 @@ import io.github.aedev.flow.bilibili.BilibiliChannelVideo
 import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.model.Playlist
 import io.github.aedev.flow.player.stream.BilibiliVideoMapper
+import io.github.aedev.flow.utils.optional
 
 /** Full series/season, 30/page. */
 internal object BilibiliPlaylistLoader {
@@ -16,7 +17,7 @@ internal object BilibiliPlaylistLoader {
         playlistId: String,
         ref: BilibiliRef.Series,
     ): Playlist {
-        val uploader = runCatching { api.channelInfo(ref.mid) }.getOrNull()
+        val uploader = optional("Uploader ${ref.mid}") { api.channelInfo(ref.mid) }
         val videos = mutableListOf<BilibiliChannelVideo>()
         var total = 0
         var page = 1

@@ -1,8 +1,10 @@
 package io.github.aedev.flow.bilibili
 
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.serializer
 
 /** API answer codes of a risk control refusal. */
 internal val RISK_CONTROL_CODES = setOf(-352, -412)
@@ -84,10 +86,15 @@ private fun String.excerpt() = take(120)
 /** `code` of an API answer; -1: unreadable. */
 internal fun Json.answerCode(body: String): Int = runCatching { decodeFromString<CodeOnly>(body).code }.getOrDefault(-1)
 
-/** Unreadable body: content unavailable. */
-internal inline fun <reified T> Json.decodeBilibili(body: String): T =
+internal inline fun <reified T> Json.decodeBilibili(body: String): T = decodeBilibili(serializer<T>(), body)
+
+/** [withoutEmptyObjects] applied; unreadable body: content unavailable. */
+internal fun <T> Json.decodeBilibili(
+    shape: KSerializer<T>,
+    body: String,
+): T =
     try {
-        decodeFromString<T>(body)
+        decodeFromJsonElement(shape, parseToJsonElement(body).withoutEmptyObjects(shape.descriptor))
     } catch (e: SerializationException) {
         throw BilibiliContentNotAvailableException("Unreadable Bilibili response: ${e.message}")
     }

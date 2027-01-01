@@ -6,12 +6,10 @@
  */
 package io.github.aedev.flow.bilibili
 
-import android.util.Log
 import io.github.aedev.flow.content.Frameset
-import kotlinx.coroutines.CancellationException
+import io.github.aedev.flow.utils.optional
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 
 /** Video endpoints: metadata, playback, chapters, danmaku, related, popular. */
@@ -57,7 +55,7 @@ internal class BilibiliVideos(
     ): BilibiliPlayback =
         coroutineScope {
             val info = videoInfo(bvid, page)
-            val subtitles = async { subtitlesOrNone(info) }
+            val subtitles = async { optional("Subtitles of $bvid", SUBTITLES_TIMEOUT_MS) { subtitles(info) }.orEmpty() }
             streams(info).copy(subtitles = subtitles.await())
         }
 
@@ -70,7 +68,7 @@ internal class BilibiliVideos(
                 json,
                 videoUrl(bvid),
                 account,
-                refused = { it.code == 0 && it.data?.hasStreams() != true && !it.data?.voucher.isNullOrEmpty() },
+                refused = { it.code == 0 && it.data?.hasStreams != true && !it.data?.voucher.isNullOrEmpty() },
             ) { session.signedUrl(PLAYURL_URL, playUrlParams(info, asVisitor = account == null)) }
         if (response.code != 0) {
             val message = response.message
@@ -78,7 +76,7 @@ internal class BilibiliVideos(
             throw BilibiliContentNotAvailableException(message.ifBlank { "Bilibili code ${response.code}" })
         }
         val dash = response.data?.dash
-        if (dash == null || response.data?.hasStreams() != true) throw BilibiliPaidContentException("Paid content")
+        if (dash == null || !response.data.hasStreams) throw BilibiliPaidContentException("Paid content")
 
         // Audio order (PipePipe): FLAC, Dolby, regular.
         val audioItems = listOfNotNull(dash.flac?.audio) + dash.dolby?.audio.orEmpty() + dash.audio.orEmpty()
@@ -95,17 +93,6 @@ internal class BilibiliVideos(
         return playback
     }
 
-    /** Optional to playback: empty on failure or after [SUBTITLES_TIMEOUT_MS]. */
-    private suspend fun subtitlesOrNone(info: BilibiliVideoInfo): List<BilibiliSubtitle> =
-        try {
-            withTimeoutOrNull(SUBTITLES_TIMEOUT_MS) { subtitles(info) }.orEmpty()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w("BilibiliVideos", "Subtitles of ${info.bvid} failed: ${e.message}")
-            emptyList()
-        }
-
     private suspend fun subtitles(info: BilibiliVideoInfo): List<BilibiliSubtitle> =
         session
             .getJson<DanmakuViewResponse>(json, videoUrl(info.bvid)) { "$DANMAKU_VIEW_URL?aid=${info.aid}&oid=${info.cid}&type=1" }
@@ -117,11 +104,7 @@ internal class BilibiliVideos(
             session.getJson<PlayerV2Response>(json, videoUrl(info.bvid), loggedInCookie()) {
                 session.signedUrl(PLAYER_V2_URL, linkedMapOf("aid" to info.aid.toString(), "cid" to info.cid.toString()))
             }
-        return response.data
-            ?.viewPoints
-            .orEmpty()
-            .filter { it.content.isNotBlank() }
-            .map { BilibiliChapter(it.content, it.from.toInt(), it.imgUrl.takeIf { url -> url.isNotBlank() }) }
+        return response.toChapters()
     }
 
     /** Part seek-bar previews; empty if absent. */
@@ -176,47 +159,6 @@ internal class BilibiliVideos(
         params["web_location"] = "1315873"
         params.putAll(BilibiliSigning.dmImgParams())
         return params
-    }
-
-    private fun PlayUrlResponse.PlayUrlData.hasStreams() = !dash?.video.isNullOrEmpty() || !dash?.audio.isNullOrEmpty()
-
-    private fun RelatedResponse.Item.toRelated(): BilibiliRelated? {
-        val id = BilibiliSigning.bvidOf(bvid, aid) ?: return null
-        return BilibiliRelated(
-            bvid = id,
-            title = title,
-            thumbnailUrl = pic.toHttps(),
-            durationSec = duration,
-            viewCount = stat.view,
-            uploader = BilibiliUploader(owner.mid, owner.name, owner.face.toHttps()),
-            uploadTimeSec = pubdate,
-            category = tname,
-        )
-    }
-
-    private fun PlayUrlResponse.DashItem.toFormat(): BilibiliStreamFormat? {
-        if (baseUrl.isEmpty()) return null
-        val urls = BilibiliCdn.stableUrls(baseUrl, backupUrl.orEmpty())
-        return BilibiliStreamFormat(
-            id = id,
-            url = urls.first(),
-            backupUrls = urls.drop(1),
-            codecs = codecs,
-            bandwidth = bandwidth,
-            width = width,
-            height = height,
-            frameRate = frameRate,
-            initRange = segmentBase?.initialization?.toRange(),
-            indexRange = segmentBase?.indexRange?.toRange(),
-        )
-    }
-
-    private fun String.toRange(): LongRange? {
-        val parts = split("-")
-        if (parts.size != 2) return null
-        val start = parts[0].toLongOrNull() ?: return null
-        val end = parts[1].toLongOrNull() ?: return null
-        return start..end
     }
 
     private companion object {

@@ -8,6 +8,7 @@ import io.github.aedev.flow.localserver.channelUrlToId
 import io.github.aedev.flow.localserver.media.LocalServerMedia
 import io.github.aedev.flow.localserver.source.toFlowVideo
 import io.github.aedev.flow.player.PlayerRelatedVideosPolicy
+import io.github.aedev.flow.utils.optional
 import kotlinx.coroutines.flow.first
 
 /** Per-surface list rules; playlist unfiltered; subscriptions: subscriptionFeed. */
@@ -24,21 +25,21 @@ internal class PhoneFilters(
     /** Home, Trending: plus Home hide-watched. */
     suspend fun homeVisible(items: List<InfoItem>): List<InfoItem> =
         searchVisible(items).without(
-            watchRule(emptySet()) {
+            optional("Watched videos") {
                 phone.watching
                     .homeHistory()
                     .first()
                     .watchedVideoIds
-            },
+            }.orEmpty(),
         )
 
     /** Player suggestions: hide-watched alone. */
     suspend fun suggestionVisible(items: List<InfoItem>): List<InfoItem> =
-        watchRule(items) {
+        optional("Watched suggestions") {
             val videos = items.filterIsInstance<StreamInfoItem>().map { it.toFlowVideo() }
             val kept = PlayerRelatedVideosPolicy.withoutWatched(videos, phone.graph.watchedSuggestions())
             items.without(videos.mapTo(HashSet()) { it.id } - kept.mapTo(HashSet()) { it.id })
-        }
+        } ?: items
 
     /** Channel page: "Not interested" alone; blocked channel's own page kept. */
     suspend fun channelVisible(items: List<InfoItem>): List<InfoItem> = items.without(currentFeedExclusions().suppressedVideoIds)
@@ -65,9 +66,3 @@ private fun InfoItem.isHiddenBy(exclusions: FeedExclusions): Boolean =
             false
         }
     }
-
-/** App graph or history unavailable: [fallback]. */
-private suspend fun <T> watchRule(
-    fallback: T,
-    read: suspend () -> T,
-): T = runCatching { read() }.getOrDefault(fallback)

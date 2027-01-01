@@ -12,6 +12,7 @@ import io.github.aedev.flow.content.PlaylistInfoItem
 import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.localserver.phone.ref
 import io.github.aedev.flow.localserver.phone.thumbnailUrl
+import io.github.aedev.flow.utils.optional
 
 /** Bilibili lists as content-model items/pages; continuation [Page] url: page number or "<page>:<lastAid>". */
 internal object LocalServerBilibili {
@@ -51,8 +52,7 @@ internal object LocalServerBilibili {
         val result = api.search(query, BilibiliSearchType.VIDEO, page)
         val lives =
             if (page == 1) {
-                runCatching { api.search(query, BilibiliSearchType.LIVE, 1) }
-                    .getOrNull()
+                optional("Bilibili live search") { api.search(query, BilibiliSearchType.LIVE, 1) }
                     ?.items
                     ?.filterIsInstance<BilibiliSearchItem.Live>()
                     ?.take(SEARCH_LIVES)
@@ -123,7 +123,7 @@ internal object LocalServerBilibili {
         val api = bilibiliApi(context)
         val page = nextPage?.url?.toIntOrNull() ?: 1
         val result = api.playlistVideos(parsed.kind, parsed.mid, parsed.seriesId, page)
-        val owner = runCatching { api.channelInfo(parsed.mid) }.getOrNull()
+        val owner = optional("Uploader ${parsed.mid}") { api.channelInfo(parsed.mid) }
         val ownerUrl = channelUrl(parsed.mid.toString())
         val items = result.videos.map { it.toStreamItem(owner?.name.orEmpty(), owner?.avatarUrl.orEmpty(), ownerUrl) }
         val header = PlaylistHeader(parsed.name, playlistUrl, owner?.name.orEmpty(), result.total.toLong())

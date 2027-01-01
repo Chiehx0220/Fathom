@@ -1,7 +1,7 @@
 package io.github.aedev.flow.bilibili
 
 import io.github.aedev.flow.content.Frameset
-import kotlinx.coroutines.CancellationException
+import io.github.aedev.flow.utils.optional
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.Json
 
@@ -109,28 +109,14 @@ class BilibiliApi(
     /** Avatar missing in room info; channel lookup, optional. */
     private suspend fun withAvatar(room: BilibiliLiveRoom): BilibiliLiveRoom {
         if (room.uploader.avatarUrl.isNotBlank() || room.uploader.mid <= 0) return room
-        val avatar =
-            try {
-                channelInfo(room.uploader.mid).avatarUrl
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                return room
-            }
+        val avatar = optional("Avatar of room ${room.roomId}") { channelInfo(room.uploader.mid).avatarUrl } ?: return room
         return room.copy(uploader = room.uploader.copy(avatarUrl = avatar))
     }
 
     suspend fun recommendedLives(): List<BilibiliLiveItem> = live.recommended()
 
     /** Room [mid] is live in; null if offline/no room. */
-    suspend fun channelLiveRoom(mid: Long): BilibiliLiveItem? =
-        try {
-            live.roomOf(mid)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        }
+    suspend fun channelLiveRoom(mid: Long): BilibiliLiveItem? = optional("Live room of $mid") { live.roomOf(mid) }
 
     /** Room chat; auto-reconnect until collector stops. [roomId]: long room number. */
     fun liveMessages(roomId: Long): Flow<BilibiliLiveMessage> = liveChat.messages(roomId)

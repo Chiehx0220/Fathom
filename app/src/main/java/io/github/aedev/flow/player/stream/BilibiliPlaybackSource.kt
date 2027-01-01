@@ -1,14 +1,12 @@
 package io.github.aedev.flow.player.stream
 
-import android.util.Log
 import io.github.aedev.flow.bilibili.BilibiliApi
 import io.github.aedev.flow.bilibili.BilibiliContentNotAvailableException
 import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.model.Video
-import kotlinx.coroutines.CancellationException
+import io.github.aedev.flow.utils.optional
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** [PlaybackLoadResolver] Bilibili branch: VOD or live [ResolvedPlayback] step. */
 internal class BilibiliPlaybackSource(
@@ -26,20 +24,7 @@ internal class BilibiliPlaybackSource(
     ): VodFromBilibili =
         coroutineScope {
             val ref = BilibiliRef.Video.parse(request.videoId)
-            // Parallel related fetch; failure isolated.
-            val related =
-                async {
-                    try {
-                        withTimeoutOrNull(RELATED_TIMEOUT_MS) {
-                            relatedVideos(ref.bvid)
-                        }.orEmpty()
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Related videos failed for ${request.videoId}: ${e.message}")
-                        emptyList<Video>()
-                    }
-                }
+            val related = async { optional("Related videos of ${ref.bvid}", RELATED_TIMEOUT_MS) { relatedVideos(ref.bvid) }.orEmpty() }
             val playback = api.playback(ref.bvid, ref.part)
             VodFromBilibili(
                 playback = playback,
@@ -64,7 +49,6 @@ internal class BilibiliPlaybackSource(
             .distinctBy { it.id }
 
     private companion object {
-        const val TAG = "BilibiliPlaybackSource"
         const val RELATED_TIMEOUT_MS = 6_000L
     }
 }

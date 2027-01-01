@@ -9,7 +9,7 @@ import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.local.ThumbnailQuality
 import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
-import kotlinx.coroutines.CancellationException
+import io.github.aedev.flow.utils.optional
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -18,7 +18,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 
 // On-display cover lookup (visible cards, once each).
@@ -74,13 +73,9 @@ internal class BilibiliCoverCache(
         bvid: String,
     ): String? {
         val cover =
-            try {
-                gate.withPermit { withTimeoutOrNull(timeoutMs) { fetch(context, bvid) } }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                null
-            }?.takeIf { it.isNotBlank() }
+            gate
+                .withPermit { optional("Cover of $bvid", timeoutMs) { fetch(context, bvid) } }
+                ?.takeIf { it.isNotBlank() }
         if (cover != null) covers[bvid] = cover else failedAt[bvid] = now()
         inFlight.remove(bvid)
         return cover

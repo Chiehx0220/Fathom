@@ -2,8 +2,6 @@ package io.github.aedev.flow.data.source
 
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.innertube.YouTubeSearchParams
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** [params]: InnerTube search token of the same filter. */
 enum class SearchFilter(
@@ -46,15 +44,3 @@ interface VideoSource {
         filter: SearchFilter,
     ): List<String> = queries
 }
-
-internal suspend fun <T> boundedOrEmpty(
-    timeoutMs: Long,
-    fetch: suspend () -> List<T>,
-): List<T> =
-    try {
-        withTimeoutOrNull(timeoutMs) { fetch() }.orEmpty()
-    } catch (cancellation: CancellationException) {
-        throw cancellation
-    } catch (_: Exception) {
-        emptyList()
-    }

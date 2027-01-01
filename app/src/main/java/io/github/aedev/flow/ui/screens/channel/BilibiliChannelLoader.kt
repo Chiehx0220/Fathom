@@ -1,7 +1,6 @@
 package io.github.aedev.flow.ui.screens.channel
 
 import android.content.Context
-import android.util.Log
 import io.github.aedev.flow.R
 import io.github.aedev.flow.bilibili.BILIBILI_SERVICE_ID
 import io.github.aedev.flow.bilibili.BilibiliChannelSort
@@ -11,14 +10,13 @@ import io.github.aedev.flow.data.model.isBilibiliServiceId
 import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.innertube.pages.channel.ChannelTabKind
 import io.github.aedev.flow.utils.PerformanceDispatcher
-import kotlinx.coroutines.CancellationException
+import io.github.aedev.flow.utils.optional
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** Open channel service by id shape (uploader id: all digits). */
 internal val ChannelUiState.serviceId: Int
@@ -69,15 +67,7 @@ internal class BilibiliChannelLoader(
 
     private suspend fun loadChannel(mid: Long) {
         uiState.update { it.copy(isLoading = true, error = null) }
-        val info =
-            try {
-                withTimeoutOrNull(LOAD_TIMEOUT_MS) { bilibiliApi(appContext).channelInfo(mid) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Failed to load Bilibili channel $mid: ${e.message}")
-                null
-            }
+        val info = optional("Bilibili channel $mid", LOAD_TIMEOUT_MS) { bilibiliApi(appContext).channelInfo(mid) }
         if (info == null) {
             uiState.update {
                 it.copy(error = appContext.getString(R.string.error_failed_to_load_channel), isLoading = false)
@@ -109,7 +99,6 @@ internal class BilibiliChannelLoader(
     }
 
     private companion object {
-        const val TAG = "BilibiliChannelLoader"
         const val LOAD_TIMEOUT_MS = 20_000L
     }
 }

@@ -43,7 +43,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **95** (580 changed lines). New files: **390**.
+- Modified upstream files: **96** (582 changed lines). New files: **389**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
@@ -107,7 +107,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | ui/screens/home/chips/HomeChipPolicies.kt | 3 | 0 |
 | ui/screens/player/PlayerCollaborators.kt | 2 | 1 |
 | ui/screens/player/VideoPlayerSessionEffects.kt | 2 | 1 |
-| ... 35 more, each small | | |
+| ... 36 more, each small | | |
 
 ## FlowNeuro (Chinese text handling)
 
@@ -120,7 +120,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Bilibili (native client, mappers, player/paging glue)
 
-- Modified upstream files: **0** (0 changed lines). New files: **154**.
+- Modified upstream files: **0** (0 changed lines). New files: **158**.
 
 ## Local server (fork-only feature)
 

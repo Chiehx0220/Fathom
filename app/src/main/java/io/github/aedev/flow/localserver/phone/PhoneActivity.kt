@@ -5,12 +5,12 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.recommendation.InteractionType
 import io.github.aedev.flow.localserver.http.RequestContext
-import io.github.aedev.flow.localserver.serverLog
 import io.github.aedev.flow.localserver.serverScope
 import io.github.aedev.flow.localserver.source.streamInfo
 import io.github.aedev.flow.localserver.source.toFlowVideo
 import io.github.aedev.flow.ui.screens.player.WatchSessionTracker
 import io.github.aedev.flow.utils.PerformanceDispatcher
+import io.github.aedev.flow.utils.optional
 import kotlinx.coroutines.launch
 
 // Web activity → native tracker, engine and recap ledger.
@@ -62,11 +62,7 @@ private suspend fun RequestContext.watchSource(
     val content = source
     return WatchSource(
         tracker = { richVideoFor -> phone.activity.tracker(shortsEnabled, richVideoFor) },
-        describe = {
-            runCatching { content.streamInfo(serviceId, videoUrl).toFlowVideo() }
-                .onFailure { serverLog("Watch details failed: ${it.message}") }
-                .getOrNull()
-        },
+        describe = { optional("Watch details") { content.streamInfo(serviceId, videoUrl).toFlowVideo() } },
     )
 }
 

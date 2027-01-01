@@ -10,7 +10,7 @@ import io.github.aedev.flow.innertube.models.response.PlayerResponse
 import io.github.aedev.flow.innertube.models.response.PlayerResponse.StreamingData.Format
 import io.github.aedev.flow.player.stream.InnerTubeVideoStreamExtractor
 import io.github.aedev.flow.player.stream.captions
-import kotlinx.coroutines.CancellationException
+import io.github.aedev.flow.utils.optional
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -30,13 +30,7 @@ class BilibiliDownloadResolver
             if (!BilibiliRef.isVideoId(request.videoId)) return null
             val ref = BilibiliRef.Video.parse(request.videoId)
             val playback =
-                try {
-                    api.playback(ref.bvid, ref.part)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    return ResolveOutcome.Unavailable
-                }
+                optional("Streams of ${request.videoId}") { api.playback(ref.bvid, ref.part) } ?: return ResolveOutcome.Unavailable
             val (video, audio) = playback.toDownloadFormats()
             val outcome = DownloadStreamResolver.select(request, extractionOf(video, audio), avoidItags, defaults())
             if (outcome !is ResolveOutcome.Resolved || request.wantsAudioOnly) return outcome

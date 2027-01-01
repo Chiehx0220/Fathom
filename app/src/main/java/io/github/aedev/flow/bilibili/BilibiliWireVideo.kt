@@ -70,7 +70,9 @@ internal data class PlayUrlResponse(
     data class PlayUrlData(
         val dash: Dash? = null,
         @SerialName("v_voucher") val voucher: String = "",
-    )
+    ) {
+        val hasStreams get() = !dash?.video.isNullOrEmpty() || !dash?.audio.isNullOrEmpty()
+    }
 
     @Serializable
     data class Dash(
@@ -101,7 +103,24 @@ internal data class PlayUrlResponse(
         val height: Int = 0,
         @SerialName("frameRate") val frameRate: String? = null,
         @SerialName("SegmentBase") val segmentBase: SegmentBase? = null,
-    )
+    ) {
+        fun toFormat(): BilibiliStreamFormat? {
+            if (baseUrl.isEmpty()) return null
+            val urls = BilibiliCdn.stableUrls(baseUrl, backupUrl.orEmpty())
+            return BilibiliStreamFormat(
+                id = id,
+                url = urls.first(),
+                backupUrls = urls.drop(1),
+                codecs = codecs,
+                bandwidth = bandwidth,
+                width = width,
+                height = height,
+                frameRate = frameRate,
+                initRange = segmentBase?.initialization?.toRange(),
+                indexRange = segmentBase?.indexRange?.toRange(),
+            )
+        }
+    }
 
     @Serializable
     data class SegmentBase(
@@ -126,6 +145,13 @@ internal data class PlayerV2Response(
         val from: Long = 0,
         val imgUrl: String = "",
     )
+
+    fun toChapters(): List<BilibiliChapter> =
+        data
+            ?.viewPoints
+            .orEmpty()
+            .filter { it.content.isNotBlank() }
+            .map { BilibiliChapter(it.content, it.from.toInt(), it.imgUrl.ifBlank { null }) }
 }
 
 @Serializable
@@ -160,7 +186,7 @@ internal data class VideoshotResponse(
         }
     }
 
-    /** Long side within [PREVIEW_SIZES]: a 480 px grid decodes to over 50 MB per sheet. */
+    /** Long side within [PREVIEW_SIZES]; 480 px grid: 50 MB+ decoded per sheet. */
     private fun previewSizes(
         width: Int,
         height: Int,
@@ -189,7 +215,21 @@ internal data class RelatedResponse(
         val tname: String = "",
         val owner: ViewResponse.Owner = ViewResponse.Owner(),
         val stat: ViewResponse.Stat = ViewResponse.Stat(),
-    )
+    ) {
+        fun toRelated(): BilibiliRelated? {
+            val id = BilibiliSigning.bvidOf(bvid, aid) ?: return null
+            return BilibiliRelated(
+                bvid = id,
+                title = title,
+                thumbnailUrl = pic.toHttps(),
+                durationSec = duration,
+                viewCount = stat.view,
+                uploader = BilibiliUploader(owner.mid, owner.name, owner.face.toHttps()),
+                uploadTimeSec = pubdate,
+                category = tname,
+            )
+        }
+    }
 }
 
 @Serializable
@@ -204,3 +244,12 @@ internal data class PopularResponse(
 }
 
 private val PREVIEW_SIZES = listOf(160, 320)
+
+/** "0-993", inclusive. */
+private fun String.toRange(): LongRange? {
+    val parts = split("-")
+    if (parts.size != 2) return null
+    val start = parts[0].toLongOrNull() ?: return null
+    val end = parts[1].toLongOrNull() ?: return null
+    return start..end
+}

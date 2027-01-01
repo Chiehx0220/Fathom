@@ -10,11 +10,7 @@ import io.github.aedev.flow.data.local.HomeContentSourceFilter
 import io.github.aedev.flow.data.model.Video
 import io.mockk.coEvery
 import io.mockk.mockk
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class VideoSourcesTest {
@@ -130,25 +126,4 @@ class VideoSourcesTest {
 
             assertThat(ids).containsExactly("BVa?p=1", "BVb?p=1").inOrder()
         }
-
-    @Test
-    fun `a failing fetch yields no videos`() =
-        runTest {
-            val result = boundedOrEmpty<Video>(1_000L) { error("boom") }
-            assertThat(result).isEmpty()
-        }
-
-    @Test
-    fun `a fetch that runs out of time yields no videos`() =
-        runTest {
-            val result = boundedOrEmpty<Video>(10L) { delay(1_000L).let { listOf() } }
-            assertThat(result).isEmpty()
-        }
-
-    @Test
-    fun `cancellation is not swallowed`() {
-        assertThrows(CancellationException::class.java) {
-            runBlocking { boundedOrEmpty<Video>(1_000L) { throw CancellationException("stop") } }
-        }
-    }
 }
