@@ -116,6 +116,7 @@ export const player = {
 
     get upNextActive() { return P.upNext.active(); },
     upNextBack: P.upNext.back,
+    next: P.upNext.next,
 
     setQuality: P.stream.setQuality,
     stepChapter: P.segments.step,

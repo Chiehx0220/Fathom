@@ -8,6 +8,7 @@ import io.github.aedev.flow.localserver.control.RemoteSession
 private const val QUALITY = "quality:"
 private const val RATE = "rate:"
 private const val DANMAKU = "danmaku:"
+private const val CAPTIONS = "captions:"
 private const val VOLUME = "volume:"
 internal const val LIKE = "like"
 internal const val DISLIKE = "dislike"
@@ -17,6 +18,8 @@ internal fun qualityCommand(id: String) = QUALITY + id
 internal fun rateCommand(rate: Float) = RATE + rate
 
 internal fun danmakuCommand(on: Boolean) = DANMAKU + if (on) 1 else 0
+
+internal fun captionsCommand(on: Boolean) = CAPTIONS + if (on) 1 else 0
 
 internal fun volumeCommand(step: Float) = VOLUME + step
 
@@ -53,6 +56,11 @@ internal fun sendRemoteCommand(command: String) {
             command.startsWith(DANMAKU) -> {
                 hold.hold(RemoteChoice.DANMAKU)
                 now.copy(danmaku = command == danmakuCommand(true))
+            }
+
+            command.startsWith(CAPTIONS) -> {
+                hold.hold(RemoteChoice.CAPTIONS)
+                now.copy(captions = command == captionsCommand(true))
             }
 
             command == LIKE || command == DISLIKE -> {

@@ -173,6 +173,7 @@ cache_dir	held_link/	main:data/profile/SwitchIntentQueue.kt	CACHE	-	A playlist f
 files_dir	profile_avatars/	main:data/profile/ProfileAvatarPhotos.kt	DEVICE	-	Avatar photos of every profile, named by profile id, beside the registry that lists them; backed up with it and deleted with the profile.
 cache_dir	master_live_slice.zip	main:data/profile/ProfileSlices.kt	CACHE	-	The running profile exported while a master backup is put together; deleted once the backup is written.
 prefs_datastore	remote_hints	main:localserver/remote/RemoteHints.kt	DEVICE	-	One-time web remote hint card.
+prefs_datastore	remote_places	main:localserver/remote/RemotePlaces.kt	DEVICE	-	Shortcut order of the web remote on this phone.
 shared_prefs	fathom_pairing	main:localserver/http/PairingStorage.kt	DEVICE	-	Web remote pairing codes belong to the phone.
 shared_prefs	fathom_server_resume	main:localserver/control/ServerResume.kt	DEVICE	-	Two-minute mark that revives the web server after a profile-switch restart.
 cache_dir	launcher_icon_mask	main:platform/LauncherIconArt.kt	CACHE	-	The launcher icon mask rendered from the system shape; redrawn when missing.

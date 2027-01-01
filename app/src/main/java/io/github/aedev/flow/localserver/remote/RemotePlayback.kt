@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
@@ -78,7 +79,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.localserver.control.RemoteRating
 import io.github.aedev.flow.localserver.control.RemoteState
 
-/** Playback mode: now playing, seek, transport, tools, back. */
+/** Playback mode: now playing, seek, transport, up next, tools, back. */
 @Composable
 internal fun PlaybackMode(
     state: RemoteState,
@@ -99,7 +100,7 @@ internal fun PlaybackMode(
             TransportKeys(state, send)
         }
 
-        VolumeKeysHint()
+        VolumeKeysHint { state.next?.let { UpNext(it, send) } }
 
         ButtonGroup(overflowIndicator = {}, modifier = Modifier.fillMaxWidth()) {
             toolKey(
@@ -107,6 +108,9 @@ internal fun PlaybackMode(
                 R.string.remote_mute,
                 toggled = state.muted,
             ) { send("mute") }
+            state.captions?.let { on ->
+                toolKey(Icons.Default.ClosedCaption, R.string.captions, toggled = on) { send(captionsCommand(!on)) }
+            }
             if (hasSettings(state)) toolKey(Icons.Default.Tune, R.string.remote_settings) { showSettings = true }
             toolKey(
                 if (state.fullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
@@ -356,7 +360,7 @@ private fun ChapterListDialog(
     )
 }
 
-private fun formatTime(seconds: Float): String {
+internal fun formatTime(seconds: Float): String {
     val total = seconds.toInt().coerceAtLeast(0)
     val h = total / 3600
     val m = total % 3600 / 60

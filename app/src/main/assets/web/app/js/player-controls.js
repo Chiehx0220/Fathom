@@ -31,6 +31,10 @@ export const part = {
         p.muted = !p.muted;
         P.hud(p.muted ? 'volume_off' : 'volume_up', p.muted ? t('muted') : Math.round(p.volume * 100) + '%');
     },
+    setCaptions(on) {
+        P.tree?.host.store?.toggleSubtitles?.(on);
+        P.hud('subtitles', t(on ? 'set_on' : 'set_off', { name: t('shortcut_captions') }));
+    },
     setRate(rate) {
         const value = parseFloat(rate);
         if (!(value >= 0.25 && value <= 4)) return;
@@ -55,6 +59,7 @@ export const part = {
         const p = P.media();
         const current = P.current;
         const danmaku = P.danmaku.current();
+        const next = P.upNext.upcoming();
         return {
             open: !!current, title: current ? current.info.title : '', t: p.currentTime || 0, d: p.duration || 0, paused: !!p.paused,
             vol: p.volume == null ? 1 : p.volume, muted: !!p.muted, fs: P.isFullscreen(),
@@ -62,6 +67,9 @@ export const part = {
             skip: P.segments.skipLabel(),
             rate: p.playbackRate || 1,
             danmaku: danmaku ? danmaku.on : null,
+            captions: current?.info.subtitles?.length ? !!P.tree?.host.store?.subtitlesShowing : null,
+            thumb: current?.info.thumbnailUrl || '',
+            next: next ? { title: next.title, thumb: next.thumbnailUrl || '' } : null,
             ...P.stream.snapshot(),
         };
     },

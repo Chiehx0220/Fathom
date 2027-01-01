@@ -5,6 +5,8 @@ package io.github.aedev.flow.localserver.remote
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,38 +25,61 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.center
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toOffset
 import io.github.aedev.flow.R
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.max
 
 // Swipe travel per step (dp).
 private const val SWIPE_STEP_DP = 40f
 
+// Held-direction repeat: first interval, shrink per step, floor.
+private const val REPEAT_FIRST_MS = 220L
+private const val REPEAT_SHRINK_MS = 15L
+private const val REPEAT_FLOOR_MS = 90L
+
+internal fun repeatDelayMs(step: Int): Long = (REPEAT_FIRST_MS - step * REPEAT_SHRINK_MS).coerceAtLeast(REPEAT_FLOOR_MS)
+
 private enum class WheelKey(
-    val command: String,
+    name: String,
+    val unit: Offset,
 ) {
-    UP("key:up"),
-    DOWN("key:down"),
-    LEFT("key:left"),
-    RIGHT("key:right"),
+    UP("up", Offset(0f, -1f)),
+    DOWN("down", Offset(0f, 1f)),
+    LEFT("left", Offset(-1f, 0f)),
+    RIGHT("right", Offset(1f, 0f)),
+    ;
+
+    val command = "key:$name"
+    val hold = "hold:$name"
 }
 
-/** Eyes-free wheel: tap direction, swipe steps, hold options, centre OK. */
+/** Eyes-free wheel: tap, accelerating hold, swipe steps; centre OK, held: options. */
 @Composable
 internal fun DirectionWheel(
     send: (String) -> Unit,
@@ -70,70 +95,7 @@ internal fun DirectionWheel(
                 .size(wheelSize)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.secondaryContainer)
-                .pointerInput(okSize) {
-                    val slop = viewConfiguration.touchSlop
-                    val longPress = viewConfiguration.longPressTimeoutMillis
-                    val step = SWIPE_STEP_DP.dp.toPx()
-                    awaitEachGesture {
-                        val down = awaitFirstDown()
-                        val centre = Offset(size.width / 2f, size.height / 2f)
-                        val touched = wheelKeyAt(down.position - centre)
-                        var lastTime = down.uptimeMillis
-                        var travelled = 0f
-                        var accX = 0f
-                        var accY = 0f
-                        var swiping = false
-                        var held = false
-                        while (true) {
-                            val wait = if (swiping || held) null else longPress - (lastTime - down.uptimeMillis)
-                            val event =
-                                if (wait ==
-                                    null
-                                ) {
-                                    awaitPointerEvent()
-                                } else {
-                                    withTimeoutOrNull(wait.coerceAtLeast(1)) { awaitPointerEvent() }
-                                }
-                            if (event == null) {
-                                held = true
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                send("key:menu")
-                                continue
-                            }
-                            val change = event.changes.first()
-                            lastTime = change.uptimeMillis
-                            if (!change.pressed) {
-                                if (!swiping && !held) {
-                                    tick()
-                                    send(touched.command)
-                                }
-                                break
-                            }
-                            val move = change.positionChange()
-                            travelled += abs(move.x) + abs(move.y)
-                            if (travelled > slop && !held) swiping = true
-                            if (swiping) {
-                                change.consume()
-                                accX += move.x
-                                accY += move.y
-                                while (max(abs(accX), abs(accY)) >= step) {
-                                    tick()
-                                    val key =
-                                        if (abs(accX) > abs(accY)) {
-                                            val direction = if (accX > 0) WheelKey.RIGHT else WheelKey.LEFT
-                                            accX -= if (accX > 0) step else -step
-                                            direction
-                                        } else {
-                                            val direction = if (accY > 0) WheelKey.DOWN else WheelKey.UP
-                                            accY -= if (accY > 0) step else -step
-                                            direction
-                                        }
-                                    send(key.command)
-                                }
-                            }
-                        }
-                    }
-                },
+                .pointerInput(Unit) { wheelGestures(haptic, tick, send) },
     ) {
         Arrow(Icons.Default.KeyboardArrowUp, R.string.remote_up, Modifier.align(Alignment.TopCenter).padding(top = 12.dp))
         Arrow(Icons.Default.KeyboardArrowDown, R.string.remote_down, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
@@ -144,6 +106,60 @@ internal fun DirectionWheel(
         )
         Arrow(Icons.AutoMirrored.Filled.KeyboardArrowRight, R.string.remote_right, Modifier.align(Alignment.CenterEnd).padding(end = 12.dp))
         OkKey(send, okSize, Modifier.align(Alignment.Center))
+    }
+}
+
+/** Tap, hold or swipe: mutually exclusive per touch. */
+private suspend fun PointerInputScope.wheelGestures(
+    haptic: HapticFeedback,
+    tick: () -> Unit,
+    send: (String) -> Unit,
+) = coroutineScope {
+    val slop = viewConfiguration.touchSlop
+    val step = SWIPE_STEP_DP.dp.toPx()
+    awaitEachGesture {
+        val touched = wheelKeyAt(awaitFirstDown().position - size.center.toOffset())
+        var held = false
+        val repeat =
+            launch {
+                delay(viewConfiguration.longPressTimeoutMillis)
+                held = true
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                var steps = 0
+                while (true) {
+                    send(touched.hold)
+                    delay(repeatDelayMs(steps++))
+                }
+            }
+        var travelled = 0f
+        var pending = Offset.Zero
+        try {
+            while (true) {
+                val change = awaitPointerEvent().changes.first()
+                if (!change.pressed) {
+                    if (travelled <= slop && !held) {
+                        tick()
+                        send(touched.command)
+                    }
+                    break
+                }
+                if (held) continue
+                val move = change.positionChange()
+                travelled += abs(move.x) + abs(move.y)
+                if (travelled <= slop) continue
+                repeat.cancel()
+                change.consume()
+                pending += move
+                while (max(abs(pending.x), abs(pending.y)) >= step) {
+                    val key = wheelKeyAt(pending)
+                    pending -= key.unit * step
+                    tick()
+                    send(key.command)
+                }
+            }
+        } finally {
+            repeat.cancel()
+        }
     }
 }
 
@@ -169,7 +185,7 @@ private fun Arrow(
     )
 }
 
-/** OK button: scalloped disc morphing on press. */
+/** OK button: scalloped disc morphing on press; held: options. */
 @Composable
 private fun OkKey(
     send: (String) -> Unit,
@@ -177,11 +193,28 @@ private fun OkKey(
     modifier: Modifier,
 ) {
     val tick = rememberKeyTick()
+    val haptic = LocalHapticFeedback.current
+    val holdMs = LocalViewConfiguration.current.longPressTimeoutMillis
+    val interaction = remember { MutableInteractionSource() }
+    var held by remember { mutableStateOf(false) }
+    LaunchedEffect(interaction) {
+        interaction.interactions.collectLatest {
+            if (it !is PressInteraction.Press) return@collectLatest
+            held = false
+            delay(holdMs)
+            held = true
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            send("key:menu")
+        }
+    }
     FilledIconButton(
         onClick = {
-            tick()
-            send("key:ok")
+            if (!held) {
+                tick()
+                send("key:ok")
+            }
         },
+        interactionSource = interaction,
         modifier = modifier.size(size),
         shapes = IconButtonDefaults.shapes(shape = MaterialShapes.Cookie9Sided.toShape(), pressedShape = CircleShape),
     ) {

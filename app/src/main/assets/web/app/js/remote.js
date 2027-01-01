@@ -10,6 +10,7 @@ import { link } from './ui.js';
 import { searchHash, store, onPhone, remote } from './store.js';
 import { $, h, icon, serviceOfUrl, toast, t, local, session } from './util.js';
 import { events } from './events.js';
+import { profiles } from './profiles.js';
 const KEY = 'server_play_release_code';
 // Explicit disconnect; suppresses auto-pair until a manual connect.
 const OPT_OUT = 'fathom_remote_opt_out';
@@ -97,7 +98,10 @@ const clickPointer = () => {
 
 const KEYS = new Set(['up', 'down', 'left', 'right', 'ok', 'menu']);
 // Route whitelist.
-const PAGES = { home: '#/home', subscriptions: '#/subscriptions', library: '#/library', history: '#/library?tab=history' };
+const PAGES = {
+    home: '#/home', shorts: '#/shorts', subscriptions: '#/subscriptions', library: '#/library', history: '#/library?tab=history',
+    notifications: '#/notifications', settings: '#/settings',
+};
 
 const open = (url) => { location.hash = link.watch({ url, serviceId: serviceOfUrl(url) }); };
 
@@ -122,6 +126,8 @@ const COMMANDS = {
     forward: () => player.seek(10),
     rewind: () => player.seek(-10),
     key: (arg) => { if (KEYS.has(arg)) command(arg); },
+    // Held direction; Shorts: one reel per press.
+    hold: (arg) => { if (KEYS.has(arg) && route.name !== 'shorts') command(arg); },
     // next | prev | jump:<index>
     chapter: (arg) => {
         const index = parseInt(arg.replace('jump:', ''), 10);
@@ -129,6 +135,7 @@ const COMMANDS = {
         else player.stepChapter(arg === 'next' ? 1 : -1);
     },
     skip: () => player.skip(),
+    next: () => player.next(),
     search: (arg) => { if (arg.trim()) location.hash = searchHash(arg.trim()); },
     service: (arg) => setSource(route.name, parseInt(arg, 10)),
     goto: (arg) => { if (PAGES[arg]) location.hash = PAGES[arg]; },
@@ -137,6 +144,8 @@ const COMMANDS = {
     quality: (arg) => player.setQuality(arg),
     rate: (arg) => player.setRate(arg),
     danmaku: (arg) => player.setDanmaku(arg === '1'),
+    captions: (arg) => player.setCaptions(arg === '1'),
+    profiles: () => { input('keys'); profiles.open(); },
     like: () => P.rating?.toggle('like'),
     dislike: () => P.rating?.toggle('dislike'),
     mute: () => player.mute(),
@@ -171,6 +180,9 @@ const remoteFields = (lock) => {
         q.set('muted', snap.muted ? 1 : 0);
         if (snap.chapters.length) { q.set('chapters', JSON.stringify(snap.chapters)); q.set('chapi', snap.chapi); }
         if (snap.skip) q.set('skip', snap.skip);
+        if (snap.thumb) q.set('thumb', snap.thumb);
+        if (snap.next) { q.set('next', snap.next.title); q.set('nextthumb', snap.next.thumb); }
+        if (snap.captions !== null) q.set('captions', snap.captions ? 1 : 0);
         q.set('rate', snap.rate);
         if (P.rating) q.set('like', P.rating.state());
         if (snap.danmaku !== null) q.set('danmaku', snap.danmaku ? 1 : 0);

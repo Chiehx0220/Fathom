@@ -80,10 +80,10 @@ internal fun ButtonGroupScope.wideKey(
     icon: ImageVector,
     label: Int,
     onClick: () -> Unit,
-) = labelledKey(KeyHeight, ButtonDefaults.ContentPadding, onClick) {
+) = labelledKey(KeyHeight, PaddingValues(horizontal = 12.dp), onClick) {
     KeyIcon(icon, 20.dp)
     Spacer(Modifier.width(8.dp))
-    Text(stringResource(label))
+    Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /** Key, icon over short label (four per row). */
@@ -125,11 +125,12 @@ internal fun ButtonGroupScope.toolKey(
     icon: ImageVector,
     description: Int,
     toggled: Boolean? = null,
+    weight: Float = 1f,
     onClick: () -> Unit,
 ) = customItem({
     val interaction = remember { MutableInteractionSource() }
     val tick = rememberKeyTick()
-    val modifier = Modifier.weight(1f).height(KeyHeight).animateWidth(interaction)
+    val modifier = Modifier.weight(weight).height(KeyHeight).animateWidth(interaction)
     if (toggled == null) {
         FilledTonalIconButton(onClick = {
             tick()

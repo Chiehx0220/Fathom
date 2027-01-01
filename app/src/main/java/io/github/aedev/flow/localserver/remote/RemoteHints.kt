@@ -37,19 +37,22 @@ import kotlinx.coroutines.launch
 private val Context.remoteHints by safePreferencesDataStore(name = "remote_hints", scope = StoreScope.DEVICE)
 private val VolumeKeysSeen = booleanPreferencesKey("volume_keys_seen")
 
-/** One-time volume-key hint. */
+/** One-time volume-key hint, transport key height; dismissed: [after]. */
 @Composable
-internal fun VolumeKeysHint(modifier: Modifier = Modifier) {
+internal fun VolumeKeysHint(after: @Composable () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // Default seen (no pre-load flash).
     val seen by remember(context) { context.remoteHints.data.map { it[VolumeKeysSeen] ?: false } }.collectAsState(initial = true)
-    if (seen) return
+    if (seen) {
+        after()
+        return
+    }
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(start = 16.dp, top = 14.dp, end = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.Top) {
             Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, modifier = Modifier.padding(top = 2.dp).size(24.dp))

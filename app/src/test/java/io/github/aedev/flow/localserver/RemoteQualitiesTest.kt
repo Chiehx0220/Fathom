@@ -109,16 +109,16 @@ class RemoteQualitiesTest {
         var clock = 0L
         val hold = RemoteChoiceHold { clock }
 
-        assertThat(hold.danmaku(null, true)).isNull()
-        assertThat(hold.danmaku("1", null)).isTrue()
-        assertThat(hold.danmaku("0", true)).isFalse()
+        assertThat(hold.switch(RemoteChoice.DANMAKU, null, true)).isNull()
+        assertThat(hold.switch(RemoteChoice.DANMAKU, "1", null)).isTrue()
+        assertThat(hold.switch(RemoteChoice.DANMAKU, "0", true)).isFalse()
 
         hold.hold(RemoteChoice.DANMAKU)
-        assertThat(hold.danmaku("1", false)).isFalse()
-        assertThat(hold.danmaku(null, false)).isNull()
+        assertThat(hold.switch(RemoteChoice.DANMAKU, "1", false)).isFalse()
+        assertThat(hold.switch(RemoteChoice.DANMAKU, null, false)).isNull()
 
         clock += CHOICE_HOLD_MS + 1
-        assertThat(hold.danmaku("1", false)).isTrue()
+        assertThat(hold.switch(RemoteChoice.DANMAKU, "1", false)).isTrue()
     }
 
     @Test

@@ -55,7 +55,7 @@ const syncSession = () => {
     const bind = (action, target, go) => {
         try { navigator.mediaSession.setActionHandler(action, P.current && target() ? go : null); } catch {}
     };
-    bind('nexttrack', upcoming, () => { const next = upcoming(); if (next) playNext(next); });
+    bind('nexttrack', upcoming, () => part.next());
     bind('previoustrack', previous, () => { const back = previous(); if (back) playNext(back); });
 };
 addEventListener('fathom:queue', syncSession);
@@ -152,6 +152,11 @@ export const part = {
     syncSession,
     cancel,
     sync,
+    upcoming: () => (P.current ? upcoming() : null),
+    next() {
+        const next = part.upcoming();
+        if (next) playNext(next);
+    },
     active: () => !!upNext?.shown,
     // Back/Escape: in-place cancel (true: consumed).
     back(name) {

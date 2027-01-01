@@ -2,12 +2,7 @@
 
 package io.github.aedev.flow.localserver.remote
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
@@ -24,35 +19,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import io.github.aedev.flow.localserver.control.RemoteState
 
-/** Session controls: source menu (2+ sources), Deep Flow; outside page transition. */
+/** Source selector (web source chip parity). */
 @Composable
-internal fun RemoteStatusStrip(
-    state: RemoteState,
-    connected: Boolean,
-    send: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (connected && state.services.size > 1) {
-            SourceChip(state.services, state.activeService) { send("service:$it") }
-        }
-        Spacer(Modifier.weight(1f))
-        DeepFlowToggle()
-    }
-}
-
-// Source selector (web source chip parity).
-@Composable
-private fun SourceChip(
+internal fun SourceChip(
     services: List<Pair<Int, String>>,
     active: Int?,
     onSelect: (Int) -> Unit,

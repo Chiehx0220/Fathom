@@ -57,6 +57,10 @@
     <string name="remote_chapter_next">Next chapter</string>
     <string name="remote_home">Home</string>
     <string name="remote_subscriptions">Subs</string>
+    <string name="remote_open_on_screen">Open on the screen</string>
+    <string name="remote_switch_profile">Switch profile</string>
+    <string name="remote_places_on_page">On the remote</string>
+    <string name="remote_places_in_more">In More</string>
     <string name="remote_back">Back</string>
     <string name="cast_web_page">Web page (%1$s)</string>
     <string name="cast_web_address">%1$s\nOpen it in a browser; it connects by itself</string>

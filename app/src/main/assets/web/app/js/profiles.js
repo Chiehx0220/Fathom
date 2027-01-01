@@ -124,6 +124,9 @@ export const profiles = {
         return h('button', { type: 'button', class: 'rbtn pbtn', 'aria-label': t('profile_switch'), data: { f: '', key: 'profile' }, onclick: (e) => choose(e.currentTarget) }, avatar(current()));
     },
 
+    // Anchor-less: centred.
+    open() { if (list.length) choose(document.querySelector('#top .pbtn')); },
+
     async load() {
         try {
             const body = await api.profiles();

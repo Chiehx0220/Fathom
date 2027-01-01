@@ -5,7 +5,7 @@ import java.util.concurrent.ConcurrentHashMap
 internal const val CHOICE_HOLD_MS = 2500L
 
 /** Optimistic phone-side settings. */
-internal enum class RemoteChoice { QUALITY, RATE, DANMAKU, RATING }
+internal enum class RemoteChoice { QUALITY, RATE, DANMAKU, CAPTIONS, RATING }
 
 /** Optimistic guard: report field ignored for [CHOICE_HOLD_MS] after command (in-flight report). */
 internal class RemoteChoiceHold(
@@ -33,11 +33,12 @@ internal class RemoteChoiceHold(
         shown: Float,
     ): Float = resolve(RemoteChoice.RATE, shown, reported?.toFloatOrNull()?.takeIf { it > 0f && it.isFinite() } ?: 1f)
 
-    /** Null: no danmaku support. */
-    fun danmaku(
+    /** On/off choice; null: unsupported by the video. */
+    fun switch(
+        choice: RemoteChoice,
         reported: String?,
         shown: Boolean?,
-    ): Boolean? = reported?.let { resolve(RemoteChoice.DANMAKU, shown, it == "1") }
+    ): Boolean? = reported?.let { resolve(choice, shown, it == "1") }
 
     /** Null: no rating. */
     fun rating(

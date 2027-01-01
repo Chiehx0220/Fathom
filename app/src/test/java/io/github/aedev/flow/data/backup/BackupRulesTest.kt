@@ -86,6 +86,7 @@ class BackupRulesTest {
             "flow_file_tombstones",
             "music_home_cache_prefs",
             "remote_hints",
+            "remote_places",
             "fathom_pairing",
             "fathom_server_resume",
         )

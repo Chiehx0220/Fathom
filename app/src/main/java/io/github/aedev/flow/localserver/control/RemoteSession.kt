@@ -30,6 +30,12 @@ data class RemoteQuality(
     val label: String,
 )
 
+/** Video picked after the current one. */
+data class RemoteNext(
+    val title: String,
+    val thumbnail: String?,
+)
+
 /** Local like state (ranking only). */
 enum class RemoteRating { NONE, LIKED, DISLIKED }
 
@@ -39,6 +45,9 @@ data class RemoteState(
     /** Mini-player state. */
     val minimized: Boolean = false,
     val title: String? = null,
+    val thumbnail: String? = null,
+    /** Queue neighbour or first related; null: none. */
+    val next: RemoteNext? = null,
     val positionSec: Double = 0.0,
     val durationSec: Double = 0.0,
     val paused: Boolean = true,
@@ -61,6 +70,8 @@ data class RemoteState(
     val rate: Float = 1f,
     /** Danmaku toggle; null: unsupported. */
     val danmaku: Boolean? = null,
+    /** Caption toggle; null: no caption tracks. */
+    val captions: Boolean? = null,
     /** Null: unreported. */
     val rating: RemoteRating? = null,
 ) {

@@ -56,6 +56,10 @@
     <string name="remote_chapter_next">下一個章節</string>
     <string name="remote_home">首頁</string>
     <string name="remote_subscriptions">訂閱</string>
+    <string name="remote_open_on_screen">在螢幕上開啟</string>
+    <string name="remote_switch_profile">切換設定檔</string>
+    <string name="remote_places_on_page">放在外面</string>
+    <string name="remote_places_in_more">收在「更多」</string>
     <string name="remote_back">返回</string>
     <string name="cast_web_page">網頁（%1$s）</string>
     <string name="cast_web_address">%1$s\n請以瀏覽器開啟，將自動連線</string>

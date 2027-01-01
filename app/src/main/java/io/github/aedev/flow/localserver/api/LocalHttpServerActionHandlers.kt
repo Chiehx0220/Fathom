@@ -3,6 +3,8 @@ package io.github.aedev.flow.localserver.api
 import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.content.StreamInfoItem
 import io.github.aedev.flow.localserver.control.Handoff
+import io.github.aedev.flow.localserver.control.RemoteChoice
+import io.github.aedev.flow.localserver.control.RemoteNext
 import io.github.aedev.flow.localserver.control.RemoteSession
 import io.github.aedev.flow.localserver.control.RemoteState
 import io.github.aedev.flow.localserver.control.parseQualities
@@ -233,6 +235,9 @@ private fun parseChapterTitles(raw: String?): List<String> {
     }
 }
 
+/** Page-reported picture: HTTPS only. */
+private fun pictureUrl(raw: String?): String? = raw?.takeIf { it.startsWith("https://") }
+
 /** A paired page's report (phone remote progress and mode); false: pairing gone. */
 internal fun applyRemoteState(params: Query): Boolean {
     val code = RemoteSession.getActiveLockCode()
@@ -245,6 +250,8 @@ internal fun applyRemoteState(params: Query): Boolean {
             watching = watching,
             minimized = params.flag("mini"),
             title = params["title"]?.takeIf { it.isNotEmpty() },
+            thumbnail = pictureUrl(params["thumb"]),
+            next = params["next"]?.takeIf { it.isNotEmpty() }?.let { RemoteNext(it, pictureUrl(params["nextthumb"])) },
             positionSec = params.double("t")?.takeIf { it.isFinite() } ?: 0.0,
             durationSec = params.double("d")?.takeIf { it.isFinite() } ?: 0.0,
             paused = params["paused"] != "0",
@@ -264,7 +271,8 @@ internal fun applyRemoteState(params: Query): Boolean {
             quality = params["quality"]?.takeIf { it.isNotEmpty() },
             chosenQuality = RemoteSession.choiceHold.chosenQuality(params["qchosen"], previous.chosenQuality),
             rate = RemoteSession.choiceHold.rate(params["rate"], previous.rate),
-            danmaku = RemoteSession.choiceHold.danmaku(params["danmaku"], previous.danmaku),
+            danmaku = RemoteSession.choiceHold.switch(RemoteChoice.DANMAKU, params["danmaku"], previous.danmaku),
+            captions = RemoteSession.choiceHold.switch(RemoteChoice.CAPTIONS, params["captions"], previous.captions),
             rating = RemoteSession.choiceHold.rating(params["like"], previous.rating),
         ),
     )

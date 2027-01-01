@@ -12,7 +12,6 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -45,6 +44,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
 import io.github.aedev.flow.R
@@ -68,6 +68,7 @@ internal fun RemoteScreen(onBack: () -> Unit) {
     val state by RemoteSession.remoteState.collectAsState()
     var mode by rememberSaveable { mutableStateOf(RemoteMode.DIRECTIONS) }
     val volumeHud = rememberVolumeHud()
+    val places = rememberRemotePlaces()
     val keysFocus = remember { FocusRequester() }
     LaunchedEffect(lock.locked) { if (lock.locked) keysFocus.requestFocus() }
 
@@ -87,18 +88,15 @@ internal fun RemoteScreen(onBack: () -> Unit) {
                         volumeHud.press()
                     }
                 },
-        topBar = { RemoteTopBar(lock, onBack) },
+        topBar = { RemoteTopBar(lock, state, onBack) },
         bottomBar = {
             // Paired-only modes.
             if (lock.locked) RemoteModeBar(mode) { mode = it }
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            RemoteStatusStrip(state, connected = lock.locked, send = ::sendRemoteCommand)
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                VolumeHud(volumeHud, state, Modifier.align(BiasAlignment(0f, -0.72f)).zIndex(1f))
-                RemotePages(page = if (lock.locked) mode else null, state = state)
-            }
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            VolumeHud(volumeHud, state, Modifier.align(BiasAlignment(0f, -0.72f)).zIndex(1f))
+            RemotePages(page = if (lock.locked) mode else null, state = state, places = places) { mode = RemoteMode.PLAYBACK }
         }
     }
 }
@@ -106,13 +104,14 @@ internal fun RemoteScreen(onBack: () -> Unit) {
 @Composable
 private fun RemoteTopBar(
     lock: RemoteLock,
+    state: RemoteState,
     onBack: () -> Unit,
 ) {
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
         title = {
             Column {
-                Text(stringResource(R.string.remote_title))
+                Text(stringResource(R.string.remote_title), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     if (lock.locked) {
                         stringResource(R.string.remote_connected_to, lock.clientIp ?: "")
@@ -121,6 +120,8 @@ private fun RemoteTopBar(
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         },
@@ -130,7 +131,9 @@ private fun RemoteTopBar(
             }
         },
         actions = {
+            DeepFlowBadge()
             if (lock.locked) {
+                if (state.services.size > 1) SourceChip(state.services, state.activeService) { sendRemoteCommand("service:$it") }
                 IconButton(onClick = { RemoteSession.releaseLock() }) {
                     Icon(Icons.Default.LinkOff, contentDescription = stringResource(R.string.remote_disconnect))
                 }
@@ -161,6 +164,8 @@ private fun RemoteModeBar(
 private fun RemotePages(
     page: RemoteMode?,
     state: RemoteState,
+    places: RemotePlaces,
+    onOpenPlayback: () -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
     // Slide direction = tab order.
@@ -181,7 +186,7 @@ private fun RemotePages(
     ) {
         when (it) {
             null -> NotConnected()
-            RemoteMode.DIRECTIONS -> DirectionsMode(state, ::sendRemoteCommand)
+            RemoteMode.DIRECTIONS -> DirectionsMode(state, places, ::sendRemoteCommand, onOpenPlayback)
             RemoteMode.PLAYBACK -> PlaybackMode(state, ::sendRemoteCommand)
             RemoteMode.TOUCHPAD -> TouchpadMode(state, ::sendRemoteCommand)
         }
