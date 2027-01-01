@@ -152,7 +152,7 @@ GET /api/v1/comments?id=https://www.youtube.com/watch?v=jNQXAC9IVRw
       "author": "Commenter",
       "authorChannelId": "https:\/\/www.youtube.com\/channel\/UCcommenter",
       "authorThumbnail": "https:\/\/yt3.example\/c.jpg",
-      "continuationToken": "eyJ1cmwiOiJodHRwczovL3d3dy55b3V0dWJlLmNvbS9yZXBsaWVzL2MxIiwiaWQiOiJjMSJ9",
+      "continuationToken": "eyJ1cmwiOiJSRVBMSUVTOnJlcGxpZXMtYzEifQ",
       "id": "c1",
       "isPinned": false,
       "likeCount": 7,
@@ -164,7 +164,7 @@ GET /api/v1/comments?id=https://www.youtube.com/watch?v=jNQXAC9IVRw
       "author": "Commenter",
       "authorChannelId": "https:\/\/www.youtube.com\/channel\/UCcommenter",
       "authorThumbnail": "https:\/\/yt3.example\/c.jpg",
-      "continuationToken": "eyJ1cmwiOiJodHRwczovL3d3dy55b3V0dWJlLmNvbS9yZXBsaWVzL2MyIiwiaWQiOiJjMiJ9",
+      "continuationToken": "eyJ1cmwiOiJSRVBMSUVTOnJlcGxpZXMtYzIifQ",
       "id": "c2",
       "isPinned": true,
       "likeCount": 7,
@@ -174,10 +174,22 @@ GET /api/v1/comments?id=https://www.youtube.com/watch?v=jNQXAC9IVRw
     }
   ],
   "commentsDisabled": false,
-  "nextPage": "eyJ1cmwiOiJtb3JlOjIiLCJpZCI6ImN1cnNvciJ9"
+  "nextPage": "eyJ1cmwiOiJNT1JFOnBhZ2UtMiJ9",
+  "orders": [
+    {
+      "first": "eyJ1cmwiOiJTT1JURUQ6dG9wIn0",
+      "selected": true,
+      "title": "Top"
+    },
+    {
+      "first": "eyJ1cmwiOiJTT1JURUQ6bmV3In0",
+      "selected": false,
+      "title": "Newest"
+    }
+  ]
 }
 
-GET /api/v1/comments?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&nextPage=eyJ1cmwiOiJtb3JlOjIiLCJpZCI6ImN1cnNvciJ9
+GET /api/v1/comments?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&nextPage=eyJ1cmwiOiJNT1JFOnBhZ2UtMiJ9
 => 200 application/json
 {
   "comments": [
@@ -185,7 +197,7 @@ GET /api/v1/comments?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&nextPage=eyJ
       "author": "Commenter",
       "authorChannelId": "https:\/\/www.youtube.com\/channel\/UCcommenter",
       "authorThumbnail": "https:\/\/yt3.example\/c.jpg",
-      "continuationToken": "eyJ1cmwiOiJodHRwczovL3d3dy55b3V0dWJlLmNvbS9yZXBsaWVzL2MxIiwiaWQiOiJjMSJ9",
+      "continuationToken": "eyJ1cmwiOiJSRVBMSUVTOnJlcGxpZXMtYzEifQ",
       "id": "c1",
       "isPinned": false,
       "likeCount": 7,
@@ -197,7 +209,7 @@ GET /api/v1/comments?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&nextPage=eyJ
       "author": "Commenter",
       "authorChannelId": "https:\/\/www.youtube.com\/channel\/UCcommenter",
       "authorThumbnail": "https:\/\/yt3.example\/c.jpg",
-      "continuationToken": "eyJ1cmwiOiJodHRwczovL3d3dy55b3V0dWJlLmNvbS9yZXBsaWVzL2MyIiwiaWQiOiJjMiJ9",
+      "continuationToken": "eyJ1cmwiOiJSRVBMSUVTOnJlcGxpZXMtYzIifQ",
       "id": "c2",
       "isPinned": true,
       "likeCount": 7,
@@ -325,9 +337,9 @@ GET /api/v1/watch_progress?id=https://www.youtube.com/watch?v=jNQXAC9IVRw&positi
 
 # watchInfo service=0 url=https://www.youtube.com/watch?v=jNQXAC9IVRw
 related service=0 url=https://www.youtube.com/watch?v=jNQXAC9IVRw next=related-2
-comments service=0 url=https://www.youtube.com/watch?v=jNQXAC9IVRw next=null
-comments service=0 url=https://www.youtube.com/watch?v=jNQXAC9IVRw next=more:2
-comments service=0 url=https://www.youtube.com/watch?v=disabled0000 next=null
+comments url=https://www.youtube.com/watch?v=jNQXAC9IVRw cursor=CommentCursor(list=SORTED, token=)
+comments url=https://www.youtube.com/watch?v=jNQXAC9IVRw cursor=CommentCursor(list=MORE, token=page-2)
+comments url=https://www.youtube.com/watch?v=disabled0000 cursor=CommentCursor(list=SORTED, token=)
 sponsor video=jNQXAC9IVRw
 danmaku service=5 url=https://www.youtube.com/watch?v=jNQXAC9IVRw
 danmaku service=0 url=https://www.youtube.com/watch?v=jNQXAC9IVRw

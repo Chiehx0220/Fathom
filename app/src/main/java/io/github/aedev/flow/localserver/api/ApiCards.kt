@@ -2,7 +2,6 @@ package io.github.aedev.flow.localserver.api
 
 import io.github.aedev.flow.bilibili.BilibiliDanmakuPosition
 import io.github.aedev.flow.content.ChannelInfoItem
-import io.github.aedev.flow.content.CommentsInfoItem
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.Page
 import io.github.aedev.flow.content.PlaylistInfoItem
@@ -29,10 +28,7 @@ internal fun BilibiliDanmakuPosition.webName() =
 private fun StreamType?.isLive() = this == StreamType.LIVE_STREAM
 
 /** Empty without avatar (client initial). */
-private fun realAvatar(
-    hasAvatar: Boolean,
-    url: () -> String,
-) = if (hasAvatar) sameOriginImageUrl(url()) else ""
+internal fun avatarUrl(url: String?) = if (WebFormat.hasThumbnail(url)) sameOriginImageUrl(WebFormat.getThumbnailUrl(url)) else ""
 
 internal fun Page?.token(): String? = PageToken.encode(this)
 
@@ -46,10 +42,7 @@ internal fun InfoItem.toVideoCard(): VideoCard {
         channelName = stream?.uploaderName ?: name,
         channelId = stream?.uploaderUrl ?: "",
         thumbnailUrl = WebFormat.getThumbnailUrl(thumbnailUrl),
-        channelThumbnailUrl =
-            realAvatar(WebFormat.hasThumbnail(stream?.uploaderAvatarUrl)) {
-                WebFormat.getThumbnailUrl(stream?.uploaderAvatarUrl)
-            },
+        channelThumbnailUrl = avatarUrl(stream?.uploaderAvatarUrl),
         duration = stream?.duration?.coerceAtLeast(0)?.toInt() ?: 0,
         viewCount = stream?.viewCount?.coerceAtLeast(-1) ?: -1,
         uploadDate = stream?.textualUploadDate ?: "",
@@ -119,17 +112,3 @@ internal fun ChannelHeader.toDto(
     isNotifying = isNotifying,
     url = url,
 )
-
-internal fun CommentsInfoItem.toDto() =
-    CommentDto(
-        id = commentId ?: "",
-        author = uploaderName ?: "",
-        authorThumbnail = realAvatar(WebFormat.hasThumbnail(uploaderAvatarUrl)) { WebFormat.getThumbnailUrl(uploaderAvatarUrl) },
-        text = commentText.content,
-        likeCount = likeCount.coerceAtLeast(0),
-        publishedTime = textualUploadDate ?: "",
-        isPinned = isPinned,
-        authorChannelId = uploaderUrl ?: "",
-        replyCount = replyCount.coerceAtLeast(0),
-        continuationToken = replies.token(),
-    )

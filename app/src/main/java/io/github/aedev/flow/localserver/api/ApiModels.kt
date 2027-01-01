@@ -193,6 +193,15 @@ internal class CommentsDto(
     val comments: List<CommentDto>,
     val nextPage: JsonElement?,
     val commentsDisabled: Boolean,
+    val orders: List<CommentOrderDto>? = null,
+)
+
+/** [first]: `nextPage` token of the order's first page. */
+@Serializable
+internal class CommentOrderDto(
+    val title: String,
+    val first: String?,
+    val selected: Boolean,
 )
 
 @Serializable

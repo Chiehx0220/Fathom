@@ -3,7 +3,13 @@ package io.github.aedev.flow.localserver.source
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.Page
 import io.github.aedev.flow.content.StreamInfo
+import io.github.aedev.flow.data.comments.CommentsPageResult
+import io.github.aedev.flow.data.comments.VideoCommentsSource
+import io.github.aedev.flow.data.comments.orBilibili
 import io.github.aedev.flow.localserver.api.Bullet
+import io.github.aedev.flow.localserver.api.CommentCursor
+import io.github.aedev.flow.localserver.localServerEntryPoint
+import io.github.aedev.flow.localserver.media.LocalServerMedia
 import io.github.aedev.flow.localserver.phone.BlockDto
 import io.github.aedev.flow.localserver.phone.PhoneData
 import io.github.aedev.flow.localserver.phone.PhonePlaybackBlock
@@ -40,10 +46,9 @@ internal interface ContentSource {
     ): PlaylistPage
 
     suspend fun comments(
-        serviceId: Int,
         videoUrl: String,
-        nextPage: Page?,
-    ): CommentsResult
+        cursor: CommentCursor,
+    ): CommentsPageResult
 
     suspend fun streamInfo(
         serviceId: Int,
@@ -123,10 +128,12 @@ internal class AppContentSource(
     ) = LocalServerSource.playlist(context, serviceId, playlistUrl, nextPage)
 
     override suspend fun comments(
-        serviceId: Int,
         videoUrl: String,
-        nextPage: Page?,
-    ) = LocalServerSource.comments(context, serviceId, videoUrl, nextPage)
+        cursor: CommentCursor,
+    ) = cursor.read(
+        VideoCommentsSource(localServerEntryPoint(context).youTubeRepository()).orBilibili(context),
+        LocalServerMedia.getVideoId(videoUrl),
+    )
 
     override suspend fun streamInfo(
         serviceId: Int,

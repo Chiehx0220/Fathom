@@ -3,11 +3,13 @@ package io.github.aedev.flow.localserver
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.Page
 import io.github.aedev.flow.content.StreamInfo
+import io.github.aedev.flow.data.comments.CommentsPageResult
+import io.github.aedev.flow.innertube.pages.VideoCommentSort
 import io.github.aedev.flow.localserver.api.Bullet
+import io.github.aedev.flow.localserver.api.CommentCursor
 import io.github.aedev.flow.localserver.phone.SponsorBlockClient
 import io.github.aedev.flow.localserver.source.ChannelHeader
 import io.github.aedev.flow.localserver.source.ChannelPage
-import io.github.aedev.flow.localserver.source.CommentsResult
 import io.github.aedev.flow.localserver.source.ContentSource
 import io.github.aedev.flow.localserver.source.ListPage
 import io.github.aedev.flow.localserver.source.PlaylistHeader
@@ -48,9 +50,8 @@ internal object NoNetwork : ContentSource {
     ) = refuse()
 
     override suspend fun comments(
-        serviceId: Int,
         videoUrl: String,
-        nextPage: Page?,
+        cursor: CommentCursor,
     ) = refuse()
 
     override suspend fun streamInfo(
@@ -141,13 +142,18 @@ internal class FakeSource : ContentSource {
     }
 
     override suspend fun comments(
-        serviceId: Int,
         videoUrl: String,
-        nextPage: Page?,
-    ): CommentsResult {
-        calls += "comments service=$serviceId url=$videoUrl next=${nextPage?.url}"
-        if ("disabled" in videoUrl) return CommentsResult(emptyList(), null, disabled = true)
-        return CommentsResult(listOf(comment("c1", false), comment("c2", true)), more.takeIf { nextPage == null })
+        cursor: CommentCursor,
+    ): CommentsPageResult {
+        calls += "comments url=$videoUrl cursor=$cursor"
+        if ("disabled" in videoUrl) return CommentsPageResult.DISABLED
+        val comments = listOf(comment("c1"), comment("c2", pinned = true))
+        if (cursor != CommentCursor.FIRST) return CommentsPageResult(comments)
+        return CommentsPageResult(
+            comments = comments,
+            continuation = "page-2",
+            sortOptions = listOf(VideoCommentSort("Top", "top", selected = true), VideoCommentSort("", "new", selected = false)),
+        )
     }
 
     override suspend fun streamInfo(

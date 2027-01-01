@@ -2,6 +2,14 @@ package io.github.aedev.flow.bilibili
 
 // Comment results; wire: CommentsResponse.kt.
 
+/** [mode]: wire value. */
+enum class BilibiliCommentSort(
+    val mode: String,
+) {
+    HOT("3"),
+    NEWEST("2"),
+}
+
 data class BilibiliComment(
     val id: String,
     val authorMid: Long,

@@ -2,15 +2,15 @@ package io.github.aedev.flow.data.comments
 
 import io.github.aedev.flow.bilibili.BilibiliApi
 import io.github.aedev.flow.bilibili.BilibiliComment
+import io.github.aedev.flow.bilibili.BilibiliCommentSort
 import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.model.Comment
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
+import io.github.aedev.flow.innertube.pages.VideoCommentSort
+import io.github.aedev.flow.utils.formatYouTubeRelativeTime
 
-/** Bilibili comments for [CommentsPager]; main list: offset string, replies: page number. */
+/** Bilibili comments for [CommentsPager]; main list: "<sort>:<offset>", replies: page number. */
 internal class BilibiliCommentSource(
+    private val now: () -> Long = System::currentTimeMillis,
     apiProvider: () -> BilibiliApi,
 ) : CommentsSource {
     private val api by lazy(apiProvider)
@@ -18,16 +18,22 @@ internal class BilibiliCommentSource(
     override suspend fun firstPage(
         videoId: String,
         sortToken: String?,
-    ): CommentsPageResult = nextPage(videoId, continuation = "")
+    ): CommentsPageResult {
+        // Live room: no comments (chat via danmaku layer).
+        if (BilibiliRef.Live.ofId(videoId) != null) return CommentsPageResult.DISABLED
+        return nextPage(videoId, sortToken ?: SORT_OPTIONS.first().token).copy(sortOptions = SORT_OPTIONS)
+    }
 
     override suspend fun nextPage(
         videoId: String,
         continuation: String,
     ): CommentsPageResult {
-        // Live room: no comments (chat via danmaku layer).
-        if (BilibiliRef.Live.ofId(videoId) != null) return CommentsPageResult(comments = emptyList(), continuation = null)
-        val page = api.comments(bvidOf(videoId), continuation)
-        return CommentsPageResult(comments = page.comments.map { it.toComment() }, continuation = page.nextOffset)
+        val sort = BilibiliCommentSort.valueOf(continuation.substringBefore(':'))
+        val page = api.comments(bvidOf(videoId), continuation.substringAfter(':'), sort)
+        return CommentsPageResult(
+            comments = page.comments.map { it.toComment() },
+            continuation = page.nextOffset?.let { sort.cursor(it) },
+        )
     }
 
     /** [continuation] "<comment id>:<page>" (reply API keyed by parent). */
@@ -57,7 +63,7 @@ internal class BilibiliCommentSource(
             authorThumbnail = authorAvatarUrl,
             text = text,
             likeCount = likeCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-            publishedTime = formatTime(postedSec),
+            publishedTime = formatYouTubeRelativeTime(postedSec * 1000, now()),
             replyCount = replyCount,
             // First reply page token.
             continuationToken = if (hasReplies && replyCount > 0) "$id:1" else null,
@@ -66,8 +72,13 @@ internal class BilibiliCommentSource(
             isHearted = isLikedByUploader,
         )
 
-    private fun formatTime(seconds: Long): String =
-        SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
-            .apply { timeZone = TimeZone.getTimeZone("Asia/Shanghai") }
-            .format(Date(seconds * 1000))
+    private companion object {
+        fun BilibiliCommentSort.cursor(offset: String = "") = "$name:$offset"
+
+        /** Menu order: Top, Newest; blank title: app label. */
+        val SORT_OPTIONS =
+            listOf(BilibiliCommentSort.HOT, BilibiliCommentSort.NEWEST).map { sort ->
+                VideoCommentSort(title = "", token = sort.cursor(), selected = sort == BilibiliCommentSort.HOT)
+            }
+    }
 }

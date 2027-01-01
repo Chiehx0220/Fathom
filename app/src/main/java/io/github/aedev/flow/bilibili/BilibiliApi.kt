@@ -65,7 +65,8 @@ class BilibiliApi(
     suspend fun comments(
         bvid: String,
         offset: String = "",
-    ): BilibiliCommentsPage = comments.page(bvid, offset)
+        sort: BilibiliCommentSort = BilibiliCommentSort.HOT,
+    ): BilibiliCommentsPage = comments.page(bvid, offset, sort)
 
     /** Replies to [rpid]; 1-based page, 10/page. */
     suspend fun commentReplies(

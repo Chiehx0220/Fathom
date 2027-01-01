@@ -107,32 +107,6 @@ class PlaylistInfoItem(
     var description: Description? = null
 }
 
-class CommentsInfoItem(
-    serviceId: Int,
-    url: String,
-    name: String,
-) : InfoItem(serviceId, url, name) {
-    var commentId: String? = null
-    var commentText: Description = Description.EMPTY_DESCRIPTION
-    var uploaderName: String? = null
-    var uploaderAvatars: List<Image> = emptyList()
-    var uploaderUrl: String? = null
-    var textualUploadDate: String? = null
-    var uploadDate: DateWrapper? = null
-    var likeCount: Int = NO_LIKE_COUNT
-    var isHeartedByUploader: Boolean = false
-    var isPinned: Boolean = false
-    var isUploaderVerified: Boolean = false
-    var replyCount: Int = UNKNOWN_REPLY_COUNT
-    var replies: Page? = null
-    var isEdited: Boolean = false
-
-    companion object {
-        const val NO_LIKE_COUNT = -1
-        const val UNKNOWN_REPLY_COUNT = -1
-    }
-}
-
 class StreamSegment(
     var title: String?,
     var startTimeSeconds: Int,

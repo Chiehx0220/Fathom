@@ -52,7 +52,7 @@ class RendererBaselineTest {
                 append("channel\n").append(canonicalJson(ApiJson.encodeToString(header.toDto(true, true))))
                 append("\n\nchannel without avatar\n").append(canonicalJson(ApiJson.encodeToString(noAvatar.toDto(false, false))))
                 append("\n\ncomments\n")
-                append(canonicalJson(ApiJson.encodeToString(listOf(comment("c1", false), comment("c2", true)).map { it.toDto() })))
+                append(canonicalJson(ApiJson.encodeToString(listOf(comment("c1"), comment("c2", pinned = true)).map { it.toDto(0) })))
                 append("\n")
             }
         verifyBaseline("renderer-channel-comments", text)

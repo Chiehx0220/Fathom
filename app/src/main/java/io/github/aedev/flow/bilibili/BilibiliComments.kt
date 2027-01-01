@@ -8,7 +8,7 @@ package io.github.aedev.flow.bilibili
 
 import kotlinx.serialization.json.Json
 
-/** Comments: hot order, pinned first; replies per comment; closed → empty. */
+/** Comments: pinned first; replies per comment; closed → empty. */
 internal class BilibiliComments(
     private val session: BilibiliSession,
     private val json: Json,
@@ -17,6 +17,7 @@ internal class BilibiliComments(
     suspend fun page(
         bvid: String,
         offset: String,
+        sort: BilibiliCommentSort,
     ): BilibiliCommentsPage {
         val aid = BilibiliSigning.bv2av(bvid)
         val body =
@@ -24,7 +25,7 @@ internal class BilibiliComments(
                 val params = LinkedHashMap<String, String>()
                 params["oid"] = aid.toString()
                 params["type"] = "1"
-                params["mode"] = "3"
+                params["mode"] = sort.mode
                 params["pagination_str"] = """{"offset":"${escapeJson(offset)}"}"""
                 params["plat"] = "1"
                 params["web_location"] = "1315875"

@@ -5,13 +5,18 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.aedev.flow.bilibili.fake.FakeBilibili
 import io.github.aedev.flow.bilibili.fake.verifyGolden
 import io.github.aedev.flow.content.ChannelInfoItem
-import io.github.aedev.flow.content.CommentsInfoItem
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.Page
 import io.github.aedev.flow.content.PlaylistInfoItem
 import io.github.aedev.flow.content.StreamInfo
 import io.github.aedev.flow.content.StreamInfoItem
+import io.github.aedev.flow.data.comments.BilibiliCommentSource
+import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.di.bilibiliApiProvider
+import io.github.aedev.flow.localserver.api.ApiJson
+import io.github.aedev.flow.localserver.api.CommentCursor
+import io.github.aedev.flow.localserver.api.CommentsDto
+import io.github.aedev.flow.localserver.api.toDto
 import io.github.aedev.flow.localserver.api.token
 import io.github.aedev.flow.localserver.phone.thumbnailUrl
 import io.github.aedev.flow.localserver.phone.uploaderAvatarUrl
@@ -19,6 +24,7 @@ import io.github.aedev.flow.localserver.source.backendFor
 import io.github.aedev.flow.localserver.source.related
 import io.github.aedev.flow.localserver.source.streamInfo
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.encodeToString
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -35,6 +41,7 @@ import org.robolectric.annotation.ConscryptMode
 class LocalServerBilibiliGoldenTest {
     private val context get() = ApplicationProvider.getApplicationContext<Application>()
     private val backend = backendFor(5)
+
     private val saved = bilibiliApiProvider
 
     private val fake =
@@ -84,14 +91,6 @@ class LocalServerBilibiliGoldenTest {
 
                 is ChannelInfoItem -> {
                     append(" subscribers=${item.subscriberCount}")
-                }
-
-                is CommentsInfoItem -> {
-                    append(" id=${item.commentId} text=${item.commentText?.content} author=${item.uploaderName} likes=${item.likeCount}")
-                    append(
-                        " pinned=${item.isPinned} hearted=${item.isHeartedByUploader} replies=${item.replyCount} replyPage=${item.replies?.url}",
-                    )
-                    append(" date=${item.textualUploadDate}")
                 }
 
                 else -> {}
@@ -173,24 +172,24 @@ class LocalServerBilibiliGoldenTest {
             )
         }
 
+    private suspend fun comments(
+        videoId: String,
+        cursor: CommentCursor,
+    ): CommentsDto {
+        val source = BilibiliCommentSource(now = { 1_600_002_000_000 }) { bilibiliApi(context) }
+        return cursor.read(source, videoId).toDto(cursor, serviceId = 5, context::getString)
+    }
+
     @Test
     fun comments() =
         runBlocking<Unit> {
-            val first = backend.comments(context, "https://www.bilibili.com/video/BV1GJ411x7h7?p=1", null)
-            val replies = backend.comments(context, "https://www.bilibili.com/video/BV1GJ411x7h7?p=1", Page("r:9001:1"))
-            verifyGolden(
-                "server-comments",
-                "first next=${first.next.token()} disabled=${first.disabled}\n${first.items.lines()}\nreplies next=${replies.next.token()}\n${replies.items.lines()}",
-            )
+            val first = comments("BV1GJ411x7h7?p=1", CommentCursor.FIRST)
+            val replies = comments("BV1GJ411x7h7?p=1", CommentCursor(CommentCursor.List.REPLIES, "9001:1"))
+            verifyGolden("server-comments", listOf(first, replies).joinToString("\n") { canonicalJson(ApiJson.encodeToString(it)) })
         }
 
     @Test
-    fun liveRoomHasNoComments() =
-        runBlocking<Unit> {
-            val page = backend.comments(context, "https://live.bilibili.com/31069099", null)
-            assertTrue(page.disabled)
-            assertTrue(page.items.isEmpty())
-        }
+    fun liveRoomHasNoComments() = runBlocking<Unit> { assertTrue(comments("live:31069099", CommentCursor.FIRST).commentsDisabled) }
 
     @Test
     fun danmaku() =

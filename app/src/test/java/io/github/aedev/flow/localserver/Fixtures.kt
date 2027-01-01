@@ -1,14 +1,13 @@
 package io.github.aedev.flow.localserver
 
 import io.github.aedev.flow.content.ChannelInfoItem
-import io.github.aedev.flow.content.CommentsInfoItem
 import io.github.aedev.flow.content.Description
 import io.github.aedev.flow.content.Image
-import io.github.aedev.flow.content.Page
 import io.github.aedev.flow.content.PlaylistInfoItem
 import io.github.aedev.flow.content.StreamInfo
 import io.github.aedev.flow.content.StreamInfoItem
 import io.github.aedev.flow.content.StreamSegment
+import io.github.aedev.flow.data.model.Comment
 import io.github.aedev.flow.player.stream.model.AudioStream
 import io.github.aedev.flow.player.stream.model.ItagInfo
 import io.github.aedev.flow.player.stream.model.MediaFormat
@@ -45,19 +44,19 @@ internal fun playlist() =
 
 internal fun comment(
     id: String,
-    html: Boolean,
-) = CommentsInfoItem(0, "https://www.youtube.com/watch?v=jNQXAC9IVRw", "Comment").apply {
-    commentId = id
-    uploaderName = "Commenter"
-    uploaderUrl = "https://www.youtube.com/channel/UCcommenter"
-    uploaderAvatars = images("https://yt3.example/c.jpg")
-    commentText = Description("text $id", if (html) Description.HTML else Description.PLAIN_TEXT)
-    likeCount = 7
-    textualUploadDate = "1 day ago"
-    isPinned = html
-    replyCount = 2
-    replies = Page("https://www.youtube.com/replies/$id", id)
-}
+    pinned: Boolean = false,
+) = Comment(
+    id = id,
+    author = "Commenter",
+    authorThumbnail = "https://yt3.example/c.jpg",
+    text = "text $id",
+    likeCount = 7,
+    publishedTime = "1 day ago",
+    isPinned = pinned,
+    replyCount = 2,
+    continuationToken = "replies-$id",
+    authorChannelId = "UCcommenter",
+)
 
 internal fun zooInfo(): StreamInfo =
     StreamInfo(

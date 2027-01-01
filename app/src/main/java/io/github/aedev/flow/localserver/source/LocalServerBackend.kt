@@ -9,7 +9,7 @@ import io.github.aedev.flow.localserver.media.LocalServerMedia
 import io.github.aedev.flow.localserver.phone.PhoneData
 import io.github.aedev.flow.utils.youtubeVideoIdFromUrl
 
-/** Per-service lists, comments, streams; selected by [LocalServerSource]. */
+/** Per-service lists, streams; selected by [LocalServerSource]. */
 internal interface LocalServerBackend {
     /** Watch-page related page; null: native list on [streamInfo], single page. */
     suspend fun related(
@@ -43,12 +43,6 @@ internal interface LocalServerBackend {
         playlistUrl: String,
         nextPage: Page?,
     ): PlaylistPage
-
-    suspend fun comments(
-        context: Context,
-        videoUrl: String,
-        nextPage: Page?,
-    ): CommentsResult
 
     suspend fun danmaku(
         context: Context,
@@ -96,16 +90,10 @@ private object BilibiliBackend : LocalServerBackend {
         nextPage: Page?,
     ) = LocalServerBilibili.playlist(context, playlistUrl, nextPage)
 
-    override suspend fun comments(
-        context: Context,
-        videoUrl: String,
-        nextPage: Page?,
-    ) = LocalServerBilibiliComments.comments(context, videoUrl, nextPage)
-
     override suspend fun danmaku(
         context: Context,
         mediaUrl: String,
-    ) = LocalServerBilibiliComments.danmaku(context, mediaUrl)
+    ) = LocalServerBilibiliDanmaku.of(context, mediaUrl)
 
     override suspend fun streams(
         context: Context,
@@ -156,12 +144,6 @@ private object YouTubeBackend : LocalServerBackend {
         playlistUrl: String,
         nextPage: Page?,
     ): PlaylistPage = LocalServerYouTubePlaylist.page(context, playlistUrl, nextPage)
-
-    override suspend fun comments(
-        context: Context,
-        videoUrl: String,
-        nextPage: Page?,
-    ): CommentsResult = LocalServerYouTubeComments.comments(context, videoUrl, nextPage)
 
     override suspend fun streams(
         context: Context,

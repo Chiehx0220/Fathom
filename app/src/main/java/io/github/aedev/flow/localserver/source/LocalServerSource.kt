@@ -1,7 +1,6 @@
 package io.github.aedev.flow.localserver.source
 
 import android.content.Context
-import io.github.aedev.flow.content.CommentsInfoItem
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.Page
 import io.github.aedev.flow.content.StreamInfo
@@ -9,7 +8,6 @@ import io.github.aedev.flow.localserver.api.Bullet
 import io.github.aedev.flow.localserver.phone.PhoneData
 import io.github.aedev.flow.player.stream.model.AudioStream
 import io.github.aedev.flow.player.stream.model.VideoStream
-import io.github.aedev.flow.utils.youtubeVideoIdFromUrl
 
 internal class ListPage(
     val items: List<InfoItem>,
@@ -45,12 +43,6 @@ internal class PlaylistPage(
     val next: Page?,
 )
 
-internal class CommentsResult(
-    val items: List<CommentsInfoItem>,
-    val next: Page?,
-    val disabled: Boolean = false,
-)
-
 /** Service-id routing to [LocalServerBackend]. */
 internal object LocalServerSource {
     /** Unpersonalised home feed. */
@@ -83,13 +75,6 @@ internal object LocalServerSource {
         playlistUrl: String,
         nextPage: Page?,
     ): PlaylistPage = backendFor(serviceId).playlist(context, playlistUrl, nextPage)
-
-    suspend fun comments(
-        context: Context,
-        serviceId: Int,
-        videoUrl: String,
-        nextPage: Page?,
-    ): CommentsResult = backendFor(serviceId).comments(context, videoUrl, nextPage)
 
     /** Uploads only; empty where unsupported. */
     suspend fun danmaku(

@@ -1,7 +1,7 @@
 // Comment rows, placeholder, paging.
 import { api } from './api.js';
 import { ghost } from './ghost.js';
-import { button, loading, pager as makePager } from './ui.js';
+import { button, loading, pager as makePager, pill } from './ui.js';
 import { t, tn, count, toast, h, icon, avatar, description } from './util.js';
 
 const comment = (c, service, url) => {
@@ -39,32 +39,59 @@ const comment = (c, service, url) => {
 
 const ghostComments = () => ghost.fill(h('section', { class: 'comments', data: { zone: 'comments' } }, h('h2', {}, t('comments')), ...ghost.items(3).map((c) => comment(c))));
 
-// Comments: first page, then pager auto load.
+// Comments: order pills, first page, then pager auto load.
 const loadComments = async (holder, service, url, scope, pagers) => {
-    const list = h('div', {});
-    const rows = (items) => items.map((c) => list.appendChild(comment(c, service, url)));
+    const title = h('h2', {}, t('comments'));
+    const orders = h('div', { class: 'pills filters comment-orders', hidden: true });
+    let turn = 0;
+    /** @type {any} */
+    let shown = null;
+
     const page = async (cursor) => {
         const body = await scope.api.comments(service, url, cursor);
-        return { items: body.comments || [], next: body.nextPage, disabled: body.commentsDisabled };
+        return { items: body.comments || [], next: body.nextPage, disabled: body.commentsDisabled, orders: body.orders || [] };
     };
-    const note = (text, retry) => holder.replaceChildren(h('h2', {}, t('comments')), h('p', { class: 'card-meta comments-note' }, text),
+    // Header kept across orders: selection.
+    const fill = (...nodes) => {
+        if (title.parentNode !== holder) holder.replaceChildren(title, orders);
+        while (orders.nextSibling) orders.nextSibling.remove();
+        holder.append(...nodes);
+    };
+    const note = (text, retry) => fill(h('p', { class: 'card-meta comments-note' }, text),
         ...(retry ? [button(t('try_again'), 'refresh', retry, 'primary')] : []));
-    try {
-        const first = await page(null);
-        if (!scope.live()) return;
-        if (first.disabled) { note(t('comments_off')); return; }
-        if (!first.items.length && !first.next) { note(t('comments_none')); return; }
-        const pager = makePager({ list, selector: '.comment', fetch: page, add: rows, auto: true, scope });
-        rows(first.items);
-        pager.start(first.next);
-        pagers.push(pager);
-        holder.replaceChildren(h('h2', {}, t('comments')), list, pager.more);
-    } catch (e) {
-        if (scope.live()) note(t('could_not_load_comments'), () => {
-            holder.replaceChildren(h('h2', {}, t('comments')), loading());
-            loadComments(holder, service, url, scope, pagers);
-        });
-    }
+    const offer = (list) => {
+        if (list.length < 2 || orders.childElementCount) return;
+        orders.append(...list.map((order, i) => pill(order.title, null, order.selected, (event) => {
+            if (event.currentTarget.classList.contains('on')) return;
+            [...orders.children].forEach((el) => el.classList.toggle('on', el === event.currentTarget));
+            shown?.list.classList.add('waiting');
+            show(order.first);
+        }, 'comment-order-' + i)));
+        orders.hidden = false;
+    };
+    const show = async (cursor) => {
+        const mine = ++turn;
+        const live = () => scope.live() && mine === turn;
+        try {
+            const first = await page(cursor);
+            if (!live()) return;
+            shown = null;
+            if (first.disabled) { note(t('comments_off')); return; }
+            if (!first.items.length && !first.next) { note(t('comments_none')); return; }
+            const list = h('div', {});
+            const rows = (items) => items.map((c) => list.appendChild(comment(c, service, url)));
+            const pager = makePager({ list, selector: '.comment', fetch: page, add: rows, auto: true, scope });
+            rows(first.items);
+            pager.start(first.next);
+            shown = { list, pager };
+            offer(first.orders);
+            fill(list, pager.more);
+        } catch (e) {
+            if (live()) note(t('could_not_load_comments'), () => { fill(loading()); show(cursor); });
+        }
+    };
+    pagers.push({ near: (el) => shown?.pager.near(el) });
+    await show(null);
 };
 
 // Watch screen and the Shorts side panel.

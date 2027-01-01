@@ -1,14 +1,10 @@
 package io.github.aedev.flow.localserver.source
 
 import io.github.aedev.flow.bilibili.BilibiliChannelVideo
-import io.github.aedev.flow.bilibili.BilibiliComment
 import io.github.aedev.flow.bilibili.BilibiliLiveItem
 import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.bilibili.BilibiliRelated
-import io.github.aedev.flow.content.CommentsInfoItem
 import io.github.aedev.flow.content.DateWrapper
-import io.github.aedev.flow.content.Description
-import io.github.aedev.flow.content.Page
 import io.github.aedev.flow.content.StreamInfoItem
 import io.github.aedev.flow.localserver.phone.thumbnailUrl
 import io.github.aedev.flow.localserver.phone.uploaderAvatarUrl
@@ -79,27 +75,6 @@ internal fun BilibiliChannelVideo.toStreamItem(
             textualUploadDate = formatBilibiliDate(video.uploadTimeSec)
             uploadDate = DateWrapper(OffsetDateTime.ofInstant(Instant.ofEpochSecond(video.uploadTimeSec), ZoneOffset.UTC))
         }
-    }
-}
-
-/** Comment row; [hasReplies] false for replies. */
-internal fun BilibiliComment.toCommentItem(
-    videoUrl: String,
-    hasReplies: Boolean,
-): CommentsInfoItem {
-    val comment = this
-    return CommentsInfoItem(LocalServerBilibili.serviceId, videoUrl, authorName).apply {
-        commentId = comment.id
-        commentText = Description(comment.text, Description.PLAIN_TEXT)
-        uploaderName = comment.authorName
-        uploaderUrl = if (comment.authorMid > 0) LocalServerBilibili.channelUrl(comment.authorMid.toString()) else ""
-        uploaderAvatarUrl = comment.authorAvatarUrl
-        likeCount = comment.likeCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-        textualUploadDate = formatBilibiliDate(comment.postedSec)
-        isPinned = comment.isPinned
-        isHeartedByUploader = comment.isLikedByUploader
-        replyCount = comment.replyCount
-        if (hasReplies && comment.replyCount > 0) replies = Page("r:${comment.id}:1")
     }
 }
 

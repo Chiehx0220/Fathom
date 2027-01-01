@@ -24,9 +24,7 @@ import io.github.aedev.flow.localserver.phone.webAction
 import io.github.aedev.flow.localserver.serverLog
 import io.github.aedev.flow.localserver.source.related
 import io.github.aedev.flow.localserver.web.WebFormat
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 
 // `/api/v1/...` handlers.
 
@@ -126,14 +124,11 @@ internal suspend fun RequestContext.handleApiRelated(params: Query): RelatedDto 
 }
 
 internal suspend fun RequestContext.handleApiComments(params: Query): CommentsDto {
-    val serviceId = getServiceId(params)
     val videoUrl = params.required("id")
-    val nextPage = params.page("nextPage")
-    val page = source.comments(serviceId, videoUrl, nextPage)
-    if (page.disabled) {
-        return CommentsDto(emptyList(), JsonNull, commentsDisabled = true)
-    }
-    return CommentsDto(page.items.map { it.toDto() }, page.next.token()?.let(::JsonPrimitive), commentsDisabled = false)
+    val cursor =
+        params.page("nextPage")?.let { CommentCursor.of(it) ?: throw BadRequestException("Foreign 'nextPage' cursor") }
+            ?: CommentCursor.FIRST
+    return source.comments(videoUrl, cursor).toDto(cursor, getServiceId(params), phone.appContext::getString)
 }
 
 internal suspend fun RequestContext.handleApiWatchProgress(params: Query): Status {

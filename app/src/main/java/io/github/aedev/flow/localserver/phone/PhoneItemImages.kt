@@ -1,6 +1,5 @@
 package io.github.aedev.flow.localserver.phone
 
-import io.github.aedev.flow.content.CommentsInfoItem
 import io.github.aedev.flow.content.Image
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.StreamInfoItem
@@ -13,12 +12,6 @@ internal var InfoItem.thumbnailUrl: String?
     }
 
 internal var StreamInfoItem.uploaderAvatarUrl: String?
-    get() = uploaderAvatars.bestUrl()
-    set(value) {
-        uploaderAvatars = value.asImages()
-    }
-
-internal var CommentsInfoItem.uploaderAvatarUrl: String?
     get() = uploaderAvatars.bestUrl()
     set(value) {
         uploaderAvatars = value.asImages()

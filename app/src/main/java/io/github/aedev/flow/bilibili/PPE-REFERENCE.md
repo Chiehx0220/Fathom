@@ -22,12 +22,11 @@ left, re-port only what changed, and update the commit above. PPE paths are unde
 | `BilibiliApi.kt` (search), `BilibiliSearchParser.kt` | `extractors/BilibiliSearchExtractor.java`, `BilibiliStreamInfoItemExtractor.java`, `BilibiliSearchResultChannelInfoItemExtractor.java` | Search rows for videos and users |
 | `BilibiliDanmaku.kt` | `extractors/BilibiliBulletCommentsExtractor.java`, `BilibiliBulletCommentsInfoItemExtractor.java`, `utils.decompress` | Danmaku list, deflate XML, 2.5 s sync offset |
 | `BilibiliUserSpace.kt` | `extractors/BilibiliChannelExtractor.java`, `BilibiliChannelTabExtractor.java`, `BilibiliPlaylistExtractor.java`, `BilibiliChannelInfoItem*APIExtractor.java` | Channel profile, video list in three API modes, series and seasons |
-| `BilibiliComments.kt` | `extractors/BilibiliCommentExtractor.java`, `BilibiliCommentsInfoItemExtractor.java`, `linkHandler/BilibiliCommentsLinkHandlerFactory.java` | Hot-ordered comments, pinned first, and replies |
+| `BilibiliComments.kt` | `extractors/BilibiliCommentExtractor.java`, `BilibiliCommentsInfoItemExtractor.java`, `linkHandler/BilibiliCommentsLinkHandlerFactory.java` | Comments (hot or newest, PPE 9e1219c0), pinned first, and replies |
 
 ## Not ported
 - Rebroadcast rooms (`live_status` 2, PPE's "round play"), bangumi and other paid content, partition playlists.
 - Subtitles, login.
-- Comment sort order (PPE 9e1219c0).
 - A video's collection in its details (PPE c0096e91), and super chat author, avatar and pinned time (PPE 9fcdaa6a, c1b68a3b); no screen shows them.
 - Region message on the view response (PPE `BillibiliStreamExtractor.checkVideoResponse`): `videoInfo` reports it as not available; the playurl request already reports a region block.
 - PPE-only fixes with no counterpart here: `68a7a6bc` (shared audio array mutated on a repeat extraction).
