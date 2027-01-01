@@ -9,11 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridItemScope
-import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
-import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -67,18 +62,6 @@ fun LazyListScope.itemsWithPlatformBadge(
     ProvidePlatformBadge(show) { itemContent(index) }
 }
 
-/** [itemsIndexed] with the badge only when [show]. */
-fun <T> LazyGridScope.itemsIndexedWithPlatformBadge(
-    show: Boolean,
-    items: List<T>,
-    key: ((Int, T) -> Any)? = null,
-    span: (LazyGridItemSpanScope.(Int, T) -> GridItemSpan)? = null,
-    contentType: (Int, T) -> Any? = { _, _ -> null },
-    itemContent: @Composable LazyGridItemScope.(Int, T) -> Unit,
-) = itemsIndexed(items = items, key = key, span = span, contentType = contentType) { index, item ->
-    ProvidePlatformBadge(show) { itemContent(index, item) }
-}
-
 /** Service brand color. */
 fun serviceBrandColor(serviceId: Int): Color =
     when (serviceId) {
@@ -92,13 +75,14 @@ internal fun serviceDisplayName(serviceId: Int): String =
         else -> "YouTube"
     }
 
-/** Neutral pill with brand-color dot (theme-independent contrast). */
+/** Neutral pill with brand-color dot (theme-independent contrast); Bilibili off: YouTube unmarked. */
 @Composable
 fun PlatformBadge(
     serviceId: Int,
     modifier: Modifier = Modifier,
 ) {
     if (!LocalShowPlatformBadge.current) return
+    if (serviceId != BILIBILI_SERVICE_ID && !rememberBilibiliEnabled()) return
     Surface(
         modifier = modifier,
         shape = CircleShape,

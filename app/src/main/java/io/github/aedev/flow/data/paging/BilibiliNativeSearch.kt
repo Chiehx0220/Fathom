@@ -22,6 +22,9 @@ internal class BilibiliSearchPage(
 internal object BilibiliNativeSearch {
     private const val SECONDS_PER_HOUR = 3_600L
 
+    /** Result kinds of the search endpoint; no Shorts, playlists, movies. */
+    val CONTENT_TYPES = listOf(ContentType.ALL, ContentType.VIDEOS, ContentType.LIVE, ContentType.CHANNELS)
+
     suspend fun load(
         api: BilibiliApi,
         query: String,
@@ -36,7 +39,7 @@ internal object BilibiliNativeSearch {
 
                 ContentType.LIVE -> BilibiliSearchType.LIVE
 
-                // Shorts/playlist search unsupported.
+                // Outside [CONTENT_TYPES].
                 else -> return BilibiliSearchPage(emptyList(), nextKey = null)
             }
         val page = continuation?.toIntOrNull() ?: 1

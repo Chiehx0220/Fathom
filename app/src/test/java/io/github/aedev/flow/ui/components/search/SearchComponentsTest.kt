@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -32,6 +33,7 @@ import io.github.aedev.flow.data.local.WatchState
 import io.github.aedev.flow.data.model.Channel
 import io.github.aedev.flow.ui.components.shared.FeedPagingFooter
 import io.github.aedev.flow.ui.components.shared.FlowSuggestionRow
+import io.github.aedev.flow.ui.screens.search.servedContentTypes
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -172,6 +174,20 @@ class SearchComponentsTest {
         }
 
         assertThat(nodesContaining(string(R.string.tab_shorts))).isEmpty()
+    }
+
+    @Test
+    fun `the chip row leaves out kinds the service lacks`() {
+        show {
+            CompositionLocalProvider(LocalServedContentTypes provides servedContentTypes(5)) {
+                SearchFilterBar(filter = SearchFilter.DEFAULT, shortsEnabled = true, onFilterChange = {})
+            }
+        }
+
+        rule.onNodeWithText(string(R.string.channels_header)).assertIsDisplayed()
+        listOf(R.string.tab_shorts, R.string.tab_playlists, R.string.search_filter_movies).forEach {
+            assertThat(nodesContaining(string(it))).isEmpty()
+        }
     }
 
     @Test

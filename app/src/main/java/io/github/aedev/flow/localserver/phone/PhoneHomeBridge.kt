@@ -325,31 +325,31 @@ internal fun releaseLocalServerHomes() =
 internal class PhoneHomeBridge(
     private val phone: PhoneData,
 ) {
-    /** Host for [serviceId]: phone source when it covers the service, else isolated. */
-    private suspend fun homeFor(serviceId: Int): LocalServerHome {
+    /** Host for [source]: phone source when it covers it, else isolated. */
+    private suspend fun homeFor(source: HomeContentSourceFilter): LocalServerHome {
         val onPhone =
             phone.graph
                 .playerPreferences()
                 .homeContentSourceFilter
                 .first()
-        val pinned = if (onPhone.allows(serviceId)) null else HomeContentSourceFilter.entries.first { it.serviceId == serviceId }
+        val pinned = source.takeUnless { onPhone.isMix || onPhone == it }
         return synchronized(homes) { homes.getOrPut(pinned) { LocalServerHome(phone.appContext, pinned) } }
     }
 
-    /** Served home of [serviceId]; [more]: next page. */
+    /** Served home of [source]; [more]: next page. */
     suspend fun phoneHome(
-        serviceId: Int,
+        source: HomeContentSourceFilter,
         more: Boolean,
-    ): PhoneHome = homeFor(serviceId).feed(more).toPhoneHome(serviceId)
+    ): PhoneHome = homeFor(source).feed(more).toPhoneHome(source)
 
-    /** Accepts the held feed of [serviceId]. */
-    suspend fun applyPhoneHome(serviceId: Int): PhoneHome = homeFor(serviceId).apply().toPhoneHome(serviceId)
+    /** Accepts the held feed of [source]. */
+    suspend fun applyPhoneHome(source: HomeContentSourceFilter): PhoneHome = homeFor(source).apply().toPhoneHome(source)
 
     /** Viewport impressions to the recommendation engine. */
     suspend fun recordHomeImpressions(
-        serviceId: Int,
+        source: HomeContentSourceFilter,
         ids: List<String>,
-    ) = homeFor(serviceId).recordImpressions(ids)
+    ) = homeFor(source).recordImpressions(ids)
 }
 
 internal class PhoneHome(
@@ -359,10 +359,10 @@ internal class PhoneHome(
     val pending: Boolean,
 )
 
-private fun HomeFeed.toPhoneHome(serviceId: Int) =
+private fun HomeFeed.toPhoneHome(source: HomeContentSourceFilter) =
     PhoneHome(
         phase = phase,
-        items = items.filter { it.serviceId == serviceId }.map { it.toStreamInfoItem(serviceId) },
+        items = items.filter(source::allows).map { it.toStreamInfoItem(it.serviceId) },
         rev = rev,
         pending = pending,
     )

@@ -44,7 +44,7 @@ const shelfOf = (scope, title, sub, items, options = {}) => {
             row.append(card);
         }
     };
-    if (options.impressions && !items[0]?.ghost) trackImpressions(scope, row, store.service);
+    if (options.impressions && !items[0]?.ghost) trackImpressions(scope, row, store.source('home'));
     chunkStrip(scope, row, items, add);
     return h('section', { class: 'shelf' }, shelfHead(title, sub, options.expand), scroller(row));
 };
@@ -65,7 +65,7 @@ const hero = (v, resuming) => h('div', { class: 'hero' },
             button(t('watch_later'), 'schedule', () => api.watchLater(v, true).then(() => toast(t('saved_to_later'))).catch(() => toast(t('could_not_save'))), '', 'hero-later'))));
 
 export const renderShelves = async (root, scope) => {
-    const service = store.service;
+    const service = store.source('home');
     // Recommendations settled: { body } | { error }; null while pending.
     /** @type {any} */
     let recs = null;

@@ -21,6 +21,6 @@ register('recommended', {
     render: (root, params, scope) => listView(root, {
         before: [h('div', { class: 'head' }, h('h1', {}, t('recommended')))],
         empty: { art: 'search', title: t('nothing_yet'), text: t('nothing_yet_hint') },
-        fetch: picksFetch(store.service),
+        fetch: picksFetch(store.source('home')),
     }, scope),
 });

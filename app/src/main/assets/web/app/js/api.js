@@ -84,7 +84,7 @@ export const api = /** @type {Api} */ ({
     // Accept held feed; drops the memoized first page.
     applyRecommendations: (service) => { memo.delete(`rec:${service}`); return write('/api/v1/recommendations/apply', { serviceId: service }); },
     home: (service) => remembered(`home:${service}`, 120000, () => getJson('/api/v1/home', { serviceId: service })),
-    feed: (service, group) => remembered(`feed:${service}:${group || ''}`, 300000, () => getJson('/api/v1/feed', { serviceId: service, group })),
+    feed: (group) => remembered(`feed:${group || ''}`, 300000, () => getJson('/api/v1/feed', { group })),
     groups: () => getJson('/api/v1/groups'),
     // count: unread only; listing marks read; clear.
     notifications: (options) => (options?.clear ? write : getJson)('/api/v1/notifications', options),
@@ -93,7 +93,7 @@ export const api = /** @type {Api} */ ({
     resume: (id, view, since, take) => getJson('/api/v1/resume', { id, view, since: since || undefined, take: take ? 1 : undefined }),
     // Phone Home shelf.
     continueWatching: () => getJson('/api/v1/continue'),
-    library: (service) => getJson('/api/v1/library', { serviceId: service }),
+    library: () => getJson('/api/v1/library'),
     downloads: () => getJson('/api/v1/downloads'),
     search: (service, q, nextPage) => getJson('/api/v1/search', { serviceId: service, q, nextPage }),
     searchHistory: () => getJson('/search-history'),

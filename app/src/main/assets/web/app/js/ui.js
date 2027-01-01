@@ -3,7 +3,7 @@ import { ghost, pending } from './ghost.js';
 import { aiList } from './ailist.js';
 import { away } from './offline.js';
 import { dearrow } from './dearrow.js';
-import { store } from './store.js';
+import { services, store } from './store.js';
 import { loader } from './loader.js';
 import { $$, enc, cardThumb, duration, t, tn, date, views, serviceOfUrl, h, icon, count } from './util.js';
 
@@ -12,10 +12,19 @@ export const link = {
     // `local`: finished download from phone file.
     watch: (video) => `#/watch?s=${video.serviceId ?? serviceOfUrl(video.url)}&u=${enc(video.url)}${video.local ? '&local=1' : ''}`,
     channel: (url, service) => `#/channel?s=${service ?? serviceOfUrl(url)}&u=${enc(url)}`,
-    playlist: (item) => item.isLocal ? `#/mylist?u=${enc(item.id)}` : `#/playlist?s=${item.serviceId ?? store.service}&u=${enc(item.id)}`,
+    playlist: (item) => item.isLocal ? `#/mylist?u=${enc(item.id)}` : `#/playlist?s=${item.serviceId ?? services[0].id}&u=${enc(item.id)}`,
 };
 
 export const meta = (v) => [v.channelName, views(v.viewCount), date(v.uploadDate)].filter(Boolean).join(' · ');
+
+// Platform mark; CSS shows it on own-list screens.
+const platform = (service) => (services.length > 1
+    ? h('span', { class: 'platform', data: { service: String(service ?? services[0].id) } }, store.serviceName(service ?? services[0].id)) : null);
+
+const metaLine = (v) => {
+    const facts = meta({ ...v, channelName: '' });
+    return h('div', { class: 'card-meta' }, v.channelName || '', platform(v.serviceId), v.channelName && facts ? ' · ' : '', facts);
+};
 
 const thumb = (v, badge) => {
     const box = h('div', { class: 'thumb' }, v.thumbnailUrl ? h('img', { src: cardThumb(v.thumbnailUrl), alt: '', loading: 'lazy', decoding: 'async' }) : null);
@@ -29,7 +38,7 @@ const thumb = (v, badge) => {
 // Video card.
 export const videoCard = (v, key) => {
     const el = h('a', { class: 'card', href: link.watch(v), tabindex: '-1', data: { f: '', key: key || v.url } },
-        thumb(v), h('div', { class: 'card-title' }, v.title), h('div', { class: 'card-meta' }, meta(v)));
+        thumb(v), h('div', { class: 'card-title' }, v.title), metaLine(v));
     el.item = v;
     el.kind = 'video';
     if (v.ghost) return ghost.card(el);
@@ -41,7 +50,7 @@ export const videoCard = (v, key) => {
 // Video list row; `onSelect(item)`.
 export const videoRow = (v, key) => {
     const el = h('a', { class: 'row-item', href: link.watch(v), tabindex: '-1', data: { f: '', key: key || v.url } },
-        thumb(v, false), h('div', { class: 'row-text' }, h('div', { class: 'card-title' }, v.title), h('div', { class: 'card-meta' }, meta(v))));
+        thumb(v, false), h('div', { class: 'row-text' }, h('div', { class: 'card-title' }, v.title), metaLine(v)));
     el.item = v;
     el.kind = 'video';
     if (v.ghost) return ghost.card(el);

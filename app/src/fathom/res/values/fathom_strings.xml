@@ -229,4 +229,16 @@
     <string name="app_lock_screen_title">Fathom is locked</string>
 
     <!-- Stream client choice -->
+
+    <!-- Bilibili switch -->
+    <string name="settings_use_bilibili">Use Bilibili</string>
+    <string name="settings_use_bilibili_summary">Adds Bilibili to Home, search and Explore, here and on the web page</string>
+    <string name="onboarding_services_title">What do you want to watch?</string>
+    <string name="onboarding_services_subtitle">You can change this later in %1$s › %2$s</string>
+    <string name="onboarding_services_youtube">Always on</string>
+    <string name="onboarding_services_bilibili">Video site from China</string>
+    <string name="bilibili_offer">Add Bilibili to Home and search too?</string>
+    <string name="bilibili_offer_add">Add</string>
+    <string name="bilibili_added">Bilibili added</string>
+    <string name="search_open_bilibili">Search on Bilibili</string>
 </resources>

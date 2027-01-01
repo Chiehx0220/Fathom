@@ -43,7 +43,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **96** (582 changed lines). New files: **389**.
+- Modified upstream files: **105** (596 changed lines). New files: **393**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
@@ -57,7 +57,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | player/EnhancedPlayerManager.kt | 15 | 1 |
 | ui/screens/home/HomeViewModel.kt | 13 | 3 |
 | data/innertube/RssSubscriptionService.kt | 12 | 2 |
-| ui/FlowNavigation.kt | 7 | 7 |
+| ui/FlowNavigation.kt | 5 | 8 |
 | ui/screens/home/HomeFeedSources.kt | 10 | 3 |
 | ui/screens/channel/ChannelContent.kt | 7 | 4 |
 | ui/screens/search/SearchViewModel.kt | 9 | 2 |
@@ -72,7 +72,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | ui/screens/player/content/RelatedVideosList.kt | 6 | 3 |
 | data/local/LocalDataManager.kt | 4 | 4 |
 | player/stream/PlaybackLoadResolver.kt | 8 | 0 |
-| ui/FlowApp.kt | 1 | 7 |
+| ui/FlowApp.kt | 2 | 6 |
 | ui/PlayerNavigation.kt | 5 | 3 |
 | ui/screens/player/content/PlayerErrorPanel.kt | 4 | 4 |
 | data/local/BackupRepository.kt | 4 | 3 |
@@ -83,7 +83,6 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | data/local/SubscriptionRecordCodec.kt | 4 | 2 |
 | ui/components/shared/card/VideoCardStacked.kt | 4 | 2 |
 | ui/screens/home/HomeFeedCache.kt | 5 | 1 |
-| ui/screens/subscriptions/SubscriptionsFeedContent.kt | 4 | 2 |
 | data/local/WatchHistoryJson.kt | 3 | 2 |
 | player/datasource/YouTubeHttpDataSource.kt | 3 | 2 |
 | player/error/VideoErrorMapper.kt | 5 | 0 |
@@ -95,19 +94,20 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | ui/screens/channel/ChannelCommunityController.kt | 3 | 1 |
 | ui/screens/player/dialogs/PlayerSettingsSheetHost.kt | 4 | 0 |
 | ui/screens/search/SearchScreen.kt | 3 | 1 |
+| ui/screens/subscriptions/SubscriptionsScreen.kt | 2 | 2 |
 | data/model/CollaborationSignals.kt | 2 | 1 |
 | data/repository/LiveChatRepository.kt | 3 | 0 |
 | data/repository/WatchRelatedPages.kt | 2 | 1 |
 | player/stream/PlaybackPrefetcher.kt | 2 | 1 |
 | player/stream/ResolvedStreamData.kt | 3 | 0 |
+| ui/components/home/ContinueWatchingShelf.kt | 2 | 1 |
+| ui/components/search/SearchFilterBar.kt | 1 | 2 |
 | ui/components/shared/FlowFilterChip.kt | 3 | 0 |
 | ui/components/shared/SubscriptionBell.kt | 2 | 1 |
 | ui/screens/home/HomeFeedSession.kt | 3 | 0 |
 | ui/screens/home/HomeLoadMorePages.kt | 2 | 1 |
 | ui/screens/home/chips/HomeChipPolicies.kt | 3 | 0 |
-| ui/screens/player/PlayerCollaborators.kt | 2 | 1 |
-| ui/screens/player/VideoPlayerSessionEffects.kt | 2 | 1 |
-| ... 36 more, each small | | |
+| ... 45 more, each small | | |
 
 ## FlowNeuro (Chinese text handling)
 
@@ -120,7 +120,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Bilibili (native client, mappers, player/paging glue)
 
-- Modified upstream files: **0** (0 changed lines). New files: **158**.
+- Modified upstream files: **0** (0 changed lines). New files: **170**.
 
 ## Local server (fork-only feature)
 
@@ -141,12 +141,13 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Tests
 
-- Modified upstream files: **15** (137 changed lines). New files: **98**.
+- Modified upstream files: **16** (153 changed lines). New files: **101**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
 | app/src/test/java/io/github/aedev/flow/data/update/GitHubReleaseTest.kt | 27 | 27 |
 | app/src/test/java/io/github/aedev/flow/platform/LauncherAliasManifestTest.kt | 14 | 3 |
+| app/src/test/java/io/github/aedev/flow/ui/components/search/SearchComponentsTest.kt | 16 | 0 |
 | app/src/test/java/io/github/aedev/flow/utils/ShareVideoTest.kt | 12 | 3 |
 | app/src/test/java/io/github/aedev/flow/data/repository/ChannelMetadataNeedTest.kt | 7 | 1 |
 | app/src/test/java/io/github/aedev/flow/ui/NavigationDestinationsTest.kt | 8 | 0 |

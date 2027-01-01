@@ -7,6 +7,7 @@ import io.github.aedev.flow.ui.screens.equalizer.EqualizerIndex
 internal object SettingsIndex {
     val all: List<SettingEntry> by lazy {
         HomeIndex.all +
+            UseBilibiliEntry +
             TasteIndex.all +
             DestinationIndex.all +
             AppearanceIndex.all +

@@ -24,7 +24,9 @@ test('the top bar marks the current tab and the source', async () => {
   const { document } = page.window;
   assert.deepStrictEqual(text(document.querySelectorAll('#top a.tab span:last-child')), ['Home', 'Shorts', 'Subscriptions', 'Library', 'Settings']);
   assert.strictEqual(document.querySelector('#top .tab.on').dataset.key, 'tab-home');
-  assert.strictEqual(document.querySelector('#top [data-key="source"]').textContent.replace('expand_more', ''), 'YouTube');
+  assert.strictEqual(document.querySelector('#top [data-key="source"] span').textContent, 'Mix');
+  await leave(page, '#/settings');
+  assert.strictEqual(document.querySelector('#top [data-key="source"]'), null, 'nothing to pick here');
 });
 
 test('home with nothing to show says so instead of rendering a blank page', async () => {
@@ -116,25 +118,28 @@ test('an unknown route shows home', async () => {
   assert.strictEqual(page.window.document.querySelectorAll('#screen .card').length, 3);
 });
 
-test('picking another source reloads home for that service', async () => {
+const asksHome = (page, id) => page.requests.some((r) => r.path === '/api/v1/recommendations' && r.params.serviceId === id);
+
+test('home starts mixed; picking a source in the top bar reloads it and is remembered', async () => {
   const page = await open({ routes: home });
-  const { document } = page.window;
+  const { document, localStorage } = page.window;
+  assert.ok(asksHome(page, '-1'));
   document.querySelector('#top [data-key="source"]').click();
-  assert.strictEqual(page.app.menu.isOpen(), true);
-  assert.deepStrictEqual(text(document.querySelectorAll('#menu .menu-item')), ['radio_button_checkedYouTube', 'radio_button_uncheckedBilibili']);
-  [...document.querySelectorAll('#menu .menu-item')][1].click();
+  assert.deepStrictEqual(text(document.querySelectorAll('#menu .menu-item')), ['radio_button_checkedMix', 'radio_button_uncheckedYouTube', 'radio_button_uncheckedBilibili']);
+  [...document.querySelectorAll('#menu .menu-item')][2].click();
   const leaving = document.querySelector('.menu-root.leaving');
   assert.ok(leaving.inert && !leaving.id && !leaving.querySelector('[data-f]'), 'the closing copy takes no input or focus');
   await page.settle();
   assert.strictEqual(page.app.menu.isOpen(), false);
-  assert.strictEqual(page.app.store.service, 5);
-  assert.ok(page.requests.some((r) => r.path === '/api/v1/recommendations' && r.params.serviceId === '5'));
-  assert.strictEqual(document.querySelector('#toast').textContent, 'Source: Bilibili');
+  assert.ok(asksHome(page, '5'));
+  assert.strictEqual(document.querySelector('#top [data-key="source"] span').textContent, 'Bilibili');
+  assert.strictEqual(localStorage.getItem('fathom-home-source'), '5');
 });
 
 test('the stored source is the one home asks for', async () => {
-  const page = await open({ routes: home, stored: { 'fathom-service': '5' } });
-  assert.ok(page.requests.some((r) => r.path === '/api/v1/recommendations' && r.params.serviceId === '5'));
+  const page = await open({ routes: home, stored: { 'fathom-home-source': '5' } });
+  assert.ok(asksHome(page, '5'));
+  assert.ok(!asksHome(page, '-1'));
 });
 
 test('arrow keys move the selection and Enter opens it', async () => {
@@ -387,7 +392,7 @@ test('switching source forgets the kept home', async () => {
   const page = await open({ routes: away });
   const { document } = page.window;
   await leave(page, '#/settings');
-  page.app.setService(5);
+  page.app.setSource('home', 5);
   await leave(page, '#/home');
   assert.ok(page.requests.some((r) => r.path === '/api/v1/recommendations' && r.params.serviceId === '5'));
   assert.strictEqual(document.querySelectorAll('#screen .card').length, 3);

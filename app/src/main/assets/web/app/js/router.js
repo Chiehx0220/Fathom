@@ -8,9 +8,10 @@ import { focus } from './focus.js';
 import { loading, failure } from './ui.js';
 import { away } from './offline.js';
 import { snapshot } from './handover.js';
-import { store } from './store.js';
+import { phone } from './phone.js';
+import { searchHash, store } from './store.js';
 import { NAV_MS, TABS, ownerTab } from './tabbar.js';
-import { $, t, toast } from './util.js';
+import { $ } from './util.js';
 import { renderTop } from './topbar.js';
 import { takeThumb } from './card-source.js';
 // Per-key offset; manual restoration: browser's precedes `hashchange`.
@@ -241,16 +242,24 @@ export const onSelect = (el) => {
     if (screenSelect) screenSelect(el);
 };
 
-export const setService = (id) => {
-    if (id === store.service) return;
-    store.setService(id);
+// Source pick of a page: search by address (results per source kept), home redrawn.
+export const setSource = (page, id) => {
+    const changed = store.pick(page, id);
+    if (page === 'search' && route.params.q) {
+        location.hash = searchHash(route.params.q, id);
+        return;
+    }
+    if (!changed) return;
+    [...kept.keys()].filter((key) => /^(home|recommended)\?/.test(key)).forEach(dropKept);
+    if (route.name === page) refresh();
+};
+
+// Phone-side Bilibili switch: pickers redrawn, playback and the switch itself untouched.
+const followOffered = () => {
+    if (!store.offer(phone.get('offered'))) return;
     forgetScreens();
-    toast(t('source_changed', { name: store.serviceName(id) }));
-    const name = route.name;
-    // Source switch: channel/playlist exit, source-bound restart, others top-bar redraw.
-    if (name === 'channel' || name === 'playlist') location.hash = '#/home';
-    else if (['home', 'subscriptions', 'library', 'search'].includes(name)) reload();
-    else renderTop();
+    if (['watch', 'settings'].includes(route.name)) renderTop();
+    else reload();
 };
 
 // Back: menu, fullscreen, history.
@@ -266,5 +275,6 @@ export const start = () => {
     if (!location.hash) history.replaceState(null, '', '#/home');
     addEventListener('hashchange', show);
     away.bind({ retry: () => { forgetScreens(); reload(); }, focus: (button) => focus.select(button), outgoing });
+    phone.onChange(followOffered);
     show();
 };

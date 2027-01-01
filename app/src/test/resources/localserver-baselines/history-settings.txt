@@ -133,6 +133,7 @@ GET /api/v1/settings
   "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
+  "bilibili": false,
   "breakEnabled": false,
   "breakMinutes": "30",
   "continueWatching": true,
@@ -144,6 +145,9 @@ GET /api/v1/settings
   "hideWatched": false,
   "hideWatchedSubscriptions": false,
   "hideWatchedSuggestions": false,
+  "offered": [
+    0
+  ],
   "pauseHistory": false,
   "profileInTopBar": true,
   "queueAutoplay": true,
@@ -166,6 +170,7 @@ GET /api/v1/settings?hideWatched=true&hideShorts=true
   "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
+  "bilibili": false,
   "breakEnabled": false,
   "breakMinutes": "30",
   "continueWatching": true,
@@ -177,6 +182,9 @@ GET /api/v1/settings?hideWatched=true&hideShorts=true
   "hideWatched": true,
   "hideWatchedSubscriptions": false,
   "hideWatchedSuggestions": false,
+  "offered": [
+    0
+  ],
   "pauseHistory": false,
   "profileInTopBar": true,
   "queueAutoplay": true,
@@ -199,6 +207,7 @@ GET /api/v1/settings?hideWatched=false&hideShorts=false
   "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
+  "bilibili": false,
   "breakEnabled": false,
   "breakMinutes": "30",
   "continueWatching": true,
@@ -210,6 +219,9 @@ GET /api/v1/settings?hideWatched=false&hideShorts=false
   "hideWatched": false,
   "hideWatchedSubscriptions": false,
   "hideWatchedSuggestions": false,
+  "offered": [
+    0
+  ],
   "pauseHistory": false,
   "profileInTopBar": true,
   "queueAutoplay": true,
@@ -232,6 +244,7 @@ GET /api/v1/settings?hideMembersOnly=true
   "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
+  "bilibili": false,
   "breakEnabled": false,
   "breakMinutes": "30",
   "continueWatching": true,
@@ -243,6 +256,9 @@ GET /api/v1/settings?hideMembersOnly=true
   "hideWatched": false,
   "hideWatchedSubscriptions": false,
   "hideWatchedSuggestions": false,
+  "offered": [
+    0
+  ],
   "pauseHistory": false,
   "profileInTopBar": true,
   "queueAutoplay": true,
@@ -265,6 +281,7 @@ GET /api/v1/settings?hideMembersOnly=false
   "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
+  "bilibili": false,
   "breakEnabled": false,
   "breakMinutes": "30",
   "continueWatching": true,
@@ -276,6 +293,9 @@ GET /api/v1/settings?hideMembersOnly=false
   "hideWatched": false,
   "hideWatchedSubscriptions": false,
   "hideWatchedSuggestions": false,
+  "offered": [
+    0
+  ],
   "pauseHistory": false,
   "profileInTopBar": true,
   "queueAutoplay": true,
@@ -298,6 +318,7 @@ GET /api/v1/settings?continueWatching=false&pauseHistory=true&watchedThreshold=P
   "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
+  "bilibili": false,
   "breakEnabled": false,
   "breakMinutes": "30",
   "continueWatching": false,
@@ -309,6 +330,9 @@ GET /api/v1/settings?continueWatching=false&pauseHistory=true&watchedThreshold=P
   "hideWatched": false,
   "hideWatchedSubscriptions": false,
   "hideWatchedSuggestions": false,
+  "offered": [
+    0
+  ],
   "pauseHistory": true,
   "profileInTopBar": true,
   "queueAutoplay": true,
@@ -331,6 +355,7 @@ GET /api/v1/settings?watchedThreshold=HALF
   "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
+  "bilibili": false,
   "breakEnabled": false,
   "breakMinutes": "30",
   "continueWatching": false,
@@ -342,6 +367,9 @@ GET /api/v1/settings?watchedThreshold=HALF
   "hideWatched": false,
   "hideWatchedSubscriptions": false,
   "hideWatchedSuggestions": false,
+  "offered": [
+    0
+  ],
   "pauseHistory": true,
   "profileInTopBar": true,
   "queueAutoplay": true,
@@ -364,6 +392,7 @@ GET /api/v1/settings?autoplay=false&autoplayDelay=5
   "appIcon": "",
   "autoplay": false,
   "autoplayDelay": "5",
+  "bilibili": false,
   "breakEnabled": false,
   "breakMinutes": "30",
   "continueWatching": false,
@@ -375,6 +404,9 @@ GET /api/v1/settings?autoplay=false&autoplayDelay=5
   "hideWatched": false,
   "hideWatchedSubscriptions": false,
   "hideWatchedSuggestions": false,
+  "offered": [
+    0
+  ],
   "pauseHistory": true,
   "profileInTopBar": true,
   "queueAutoplay": true,
@@ -397,6 +429,7 @@ GET /api/v1/settings?autoplayDelay=7
   "appIcon": "",
   "autoplay": false,
   "autoplayDelay": "5",
+  "bilibili": false,
   "breakEnabled": false,
   "breakMinutes": "30",
   "continueWatching": false,
@@ -408,6 +441,9 @@ GET /api/v1/settings?autoplayDelay=7
   "hideWatched": false,
   "hideWatchedSubscriptions": false,
   "hideWatchedSuggestions": false,
+  "offered": [
+    0
+  ],
   "pauseHistory": true,
   "profileInTopBar": true,
   "queueAutoplay": true,
@@ -430,6 +466,7 @@ GET /api/v1/settings?autoplay=true&autoplayDelay=0
   "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
+  "bilibili": false,
   "breakEnabled": false,
   "breakMinutes": "30",
   "continueWatching": false,
@@ -441,6 +478,9 @@ GET /api/v1/settings?autoplay=true&autoplayDelay=0
   "hideWatched": false,
   "hideWatchedSubscriptions": false,
   "hideWatchedSuggestions": false,
+  "offered": [
+    0
+  ],
   "pauseHistory": true,
   "profileInTopBar": true,
   "queueAutoplay": true,
@@ -463,6 +503,7 @@ GET /api/v1/settings?sponsorBlock=true&sb_intro=IGNORE&sb_outro=MUTE
   "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
+  "bilibili": false,
   "breakEnabled": false,
   "breakMinutes": "30",
   "continueWatching": false,
@@ -474,6 +515,9 @@ GET /api/v1/settings?sponsorBlock=true&sb_intro=IGNORE&sb_outro=MUTE
   "hideWatched": false,
   "hideWatchedSubscriptions": false,
   "hideWatchedSuggestions": false,
+  "offered": [
+    0
+  ],
   "pauseHistory": true,
   "profileInTopBar": true,
   "queueAutoplay": true,
@@ -496,6 +540,7 @@ GET /api/v1/settings?sponsorBlock=false&sb_intro=SKIP
   "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
+  "bilibili": false,
   "breakEnabled": false,
   "breakMinutes": "30",
   "continueWatching": false,
@@ -507,6 +552,9 @@ GET /api/v1/settings?sponsorBlock=false&sb_intro=SKIP
   "hideWatched": false,
   "hideWatchedSubscriptions": false,
   "hideWatchedSuggestions": false,
+  "offered": [
+    0
+  ],
   "pauseHistory": true,
   "profileInTopBar": true,
   "queueAutoplay": true,
@@ -529,6 +577,7 @@ GET /api/v1/settings?breakEnabled=true&breakMinutes=60
   "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
+  "bilibili": false,
   "breakEnabled": true,
   "breakMinutes": "60",
   "continueWatching": false,
@@ -540,6 +589,9 @@ GET /api/v1/settings?breakEnabled=true&breakMinutes=60
   "hideWatched": false,
   "hideWatchedSubscriptions": false,
   "hideWatchedSuggestions": false,
+  "offered": [
+    0
+  ],
   "pauseHistory": true,
   "profileInTopBar": true,
   "queueAutoplay": true,
@@ -562,6 +614,7 @@ GET /api/v1/settings?breakEnabled=false&breakMinutes=7
   "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
+  "bilibili": false,
   "breakEnabled": false,
   "breakMinutes": "60",
   "continueWatching": false,
@@ -573,6 +626,9 @@ GET /api/v1/settings?breakEnabled=false&breakMinutes=7
   "hideWatched": false,
   "hideWatchedSubscriptions": false,
   "hideWatchedSuggestions": false,
+  "offered": [
+    0
+  ],
   "pauseHistory": true,
   "profileInTopBar": true,
   "queueAutoplay": true,
@@ -595,6 +651,7 @@ GET /api/v1/settings?aiBlock=false&aiWarn=false
   "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
+  "bilibili": false,
   "breakEnabled": false,
   "breakMinutes": "60",
   "continueWatching": false,
@@ -606,6 +663,9 @@ GET /api/v1/settings?aiBlock=false&aiWarn=false
   "hideWatched": false,
   "hideWatchedSubscriptions": false,
   "hideWatchedSuggestions": false,
+  "offered": [
+    0
+  ],
   "pauseHistory": true,
   "profileInTopBar": true,
   "queueAutoplay": true,
@@ -628,6 +688,7 @@ GET /api/v1/settings?continueWatching=true&pauseHistory=false&watchedThreshold=A
   "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
+  "bilibili": false,
   "breakEnabled": false,
   "breakMinutes": "60",
   "continueWatching": true,
@@ -639,6 +700,9 @@ GET /api/v1/settings?continueWatching=true&pauseHistory=false&watchedThreshold=A
   "hideWatched": false,
   "hideWatchedSubscriptions": false,
   "hideWatchedSuggestions": false,
+  "offered": [
+    0
+  ],
   "pauseHistory": false,
   "profileInTopBar": true,
   "queueAutoplay": true,
@@ -661,6 +725,7 @@ GET /api/v1/settings?profileInTopBar=false
   "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
+  "bilibili": false,
   "breakEnabled": false,
   "breakMinutes": "60",
   "continueWatching": true,
@@ -672,6 +737,9 @@ GET /api/v1/settings?profileInTopBar=false
   "hideWatched": false,
   "hideWatchedSubscriptions": false,
   "hideWatchedSuggestions": false,
+  "offered": [
+    0
+  ],
   "pauseHistory": false,
   "profileInTopBar": false,
   "queueAutoplay": true,
@@ -694,6 +762,7 @@ GET /api/v1/settings?profileInTopBar=true
   "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
+  "bilibili": false,
   "breakEnabled": false,
   "breakMinutes": "60",
   "continueWatching": true,
@@ -705,6 +774,9 @@ GET /api/v1/settings?profileInTopBar=true
   "hideWatched": false,
   "hideWatchedSubscriptions": false,
   "hideWatchedSuggestions": false,
+  "offered": [
+    0
+  ],
   "pauseHistory": false,
   "profileInTopBar": true,
   "queueAutoplay": true,

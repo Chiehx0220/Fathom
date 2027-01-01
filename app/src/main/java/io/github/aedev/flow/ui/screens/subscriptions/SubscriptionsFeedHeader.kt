@@ -85,6 +85,7 @@ internal fun SubscriptionsFeedHeader(
                 horizontalArrangement = Arrangement.spacedBy(GroupChipSpacing),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (!postsSelected) SubscriptionSourceChip(state.subscribedChannels)
                 if (onPostsClick != null) {
                     FlowFilterChip(
                         label = stringResource(R.string.tab_posts),

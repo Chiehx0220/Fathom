@@ -14,12 +14,13 @@ const strings = () =>
     .map((name) => `"${name.replace(/\.json$/, '')}":${read('app/strings/' + name).trim()}`).join(',') +
   '}';
 
-const shell = (services) =>
+const shell = (services, offered) =>
   read('app/index.html')
     .replace(/\{\{version\}\}/g, 'test')
     .replace(/\{\{appName\}\}/g, 'Fathom')
     .replace('{{deviceColors}}', '')
     .replace('{{services}}', JSON.stringify(services))
+    .replace('{{offered}}', JSON.stringify(offered))
     .replace('{{strings}}', strings());
 
 const bundle = () => bundleOf(['main.js']);
@@ -56,13 +57,14 @@ const open = async ({
   routes = {},
   hash = '#/home',
   services = [[0, 'YouTube'], [5, 'Bilibili']],
+  offered = services.map(([id]) => id),
   stored = {},
   languages = ['en'],
   pointer = false,
 } = {}) => {
   const requests = [];
   const sockets = [];
-  const dom = new JSDOM(shell(services), {
+  const dom = new JSDOM(shell(services, offered), {
     url: 'http://localhost/' + hash,
     runScripts: 'dangerously',
     pretendToBeVisual: true,

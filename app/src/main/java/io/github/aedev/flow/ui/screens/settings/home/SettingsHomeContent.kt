@@ -49,7 +49,7 @@ internal fun SettingsListScope.homeContent(
     state: SettingsHomeState,
     actions: SettingsHomeActions,
 ) {
-    item("home.localserver") { LocalServerSettingsSection() }
+    item("home.fathom") { LocalServerSettingsSection() }
     item(HomeIndex.persona.key) {
         PersonaEntryCard(
             persona = state.persona,
@@ -120,6 +120,7 @@ internal fun SettingsListScope.homeContent(
         page(SettingsDestination.PLAYBACK)
         page(SettingsDestination.QUALITY)
         page(SettingsDestination.CONTENT)
+        bilibiliSwitch()
         page(SettingsDestination.INTEGRATIONS)
     }
     group(key = "home.data", header = R.string.settings_group_data) {

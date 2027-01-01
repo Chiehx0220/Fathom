@@ -37,7 +37,6 @@ import io.github.aedev.flow.ui.screens.home.HomeViewModel
 import io.github.aedev.flow.ui.screens.library.LibraryScreen
 import io.github.aedev.flow.ui.screens.music.sharedMusicPlayerViewModel
 import io.github.aedev.flow.ui.screens.notifications.NotificationScreen
-import io.github.aedev.flow.ui.screens.onboarding.OnboardingScreen
 import io.github.aedev.flow.ui.screens.player.VideoPlayerViewModel
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
 import io.github.aedev.flow.ui.screens.playlists.PlaylistDetailScreen
@@ -51,14 +50,12 @@ import io.github.aedev.flow.ui.screens.search.SEARCH_DEPTH_ARG
 import io.github.aedev.flow.ui.screens.search.SEARCH_FILTERS_ARG
 import io.github.aedev.flow.ui.screens.search.SEARCH_QUERY_ARG
 import io.github.aedev.flow.ui.screens.search.SEARCH_ROUTE_PATTERN
-import io.github.aedev.flow.ui.screens.search.SingleServiceSearchScreen
 import io.github.aedev.flow.ui.screens.search.searchRoute
 import io.github.aedev.flow.ui.screens.settings.SettingsHost
 import io.github.aedev.flow.ui.screens.settings.rememberNewSettings
 import io.github.aedev.flow.ui.screens.settings.wellbeing.TIMES_UP_ROUTE
 import io.github.aedev.flow.ui.screens.settings.wellbeing.TimesUpScreen
 import io.github.aedev.flow.ui.screens.shorts.ShortsScreen
-import io.github.aedev.flow.ui.screens.subscriptions.SubscriptionsScreen
 import io.github.aedev.flow.ui.screens.update.UPDATE_ROUTE
 import io.github.aedev.flow.ui.screens.update.UpdateScreen
 import kotlinx.coroutines.flow.first
@@ -298,7 +295,7 @@ fun NavGraphBuilder.flowAppGraph(
     ) { entry ->
         val depth = entry.arguments?.getInt(SEARCH_DEPTH_ARG) ?: 1
         // Search owns the whole screen, the way YouTube's does.
-        SingleServiceSearchScreen(
+        SearchScreen(
             onNewSearch = { query, filters ->
                 navController.navigate(searchRoute(query, filters, minOf(depth + 1, MAX_SEARCH_DEPTH))) {
                     if (depth >= MAX_SEARCH_DEPTH) popUpTo(entry.destination.id) { inclusive = true }

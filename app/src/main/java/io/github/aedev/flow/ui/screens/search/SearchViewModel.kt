@@ -99,7 +99,7 @@ class SearchViewModel
             val serviceId: Int = 0,
         )
 
-        internal val service = SearchServiceState()
+        internal val service = SearchServiceState(preferences, viewModelScope)
 
         private val _searchKey = MutableStateFlow<SearchKey?>(null)
 

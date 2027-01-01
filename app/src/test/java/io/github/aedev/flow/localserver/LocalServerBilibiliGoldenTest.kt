@@ -53,6 +53,7 @@ class LocalServerBilibiliGoldenTest {
             .serve(FakeBilibili.RELATED, "related.json")
             .serve(FakeBilibili.POPULAR, "popular.json")
             .serve(FakeBilibili.SEARCH, "search_video.json")
+            .serve(FakeBilibili.SEARCH + "#bili_user", "search_user.json")
             .serve(FakeBilibili.CARD, "card.json")
             .serve(FakeBilibili.VIDEOS_WEB, "videos_web.json")
             .serve(FakeBilibili.SEASONS_SERIES, "seasons_series.json")

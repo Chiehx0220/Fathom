@@ -105,7 +105,7 @@ internal fun LibraryShelfVideoCard(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = video.channelName,
+                text = platformByline(video.id, video.channelName),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

@@ -2,6 +2,8 @@ package io.github.aedev.flow.localserver.api
 
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.Page
+import io.github.aedev.flow.data.local.HomeContentSourceFilter
+import io.github.aedev.flow.data.source.bilibiliQuery
 import io.github.aedev.flow.localserver.http.BadRequestException
 import io.github.aedev.flow.localserver.http.Query
 import io.github.aedev.flow.localserver.http.RequestContext
@@ -37,7 +39,8 @@ internal suspend fun RequestContext.handleApiSearch(params: Query): SearchResult
         phone.activity.recordSearch(query)
     }
     val page = source.search(serviceId, query, nextPage)
-    return phone.filters.searchVisible(page.items).toSearchResult(page.next)
+    val elsewhere = if (nextPage == null && serviceId == LocalServerMedia.SERVICE_YOUTUBE) bilibiliQuery(query) else null
+    return phone.filters.searchVisible(page.items).toSearchResult(page.next, bilibiliQuery = elsewhere)
 }
 
 internal suspend fun RequestContext.handleApiHome(params: Query): SearchResult {
@@ -59,18 +62,18 @@ internal suspend fun RequestContext.handleApiHome(params: Query): SearchResult {
 
 // Headless HomeViewModel feed; empty first page: source list.
 internal suspend fun RequestContext.handleApiRecommendations(params: Query): SearchResult {
-    val serviceId = getServiceId(params)
-    return servedRecommendations(serviceId, phone.home.phoneHome(serviceId, params.flag("more")), params.flag("more"))
+    val source = homeSource(params)
+    return servedRecommendations(source, phone.home.phoneHome(source, params.flag("more")), params.flag("more"))
 }
 
 /** The viewer accepted the held feed. */
 internal suspend fun RequestContext.handleApiRecommendationsApply(params: Query): SearchResult {
-    val serviceId = getServiceId(params)
-    return servedRecommendations(serviceId, phone.home.applyPhoneHome(serviceId), false)
+    val source = homeSource(params)
+    return servedRecommendations(source, phone.home.applyPhoneHome(source), false)
 }
 
 private suspend fun RequestContext.servedRecommendations(
-    serviceId: Int,
+    homeSource: HomeContentSourceFilter,
     home: PhoneHome,
     loadMore: Boolean,
 ): SearchResult {
@@ -78,6 +81,7 @@ private suspend fun RequestContext.servedRecommendations(
     val feed = phone.filters.homeVisible(home.items)
     if (feed.isNotEmpty() || loadMore) return feed.toSearchResult(null, feed.isNotEmpty(), rev = home.rev, pending = home.pending)
     // Engine settled empty: marked fallback list.
+    val serviceId = homeSource.serviceId ?: LocalServerMedia.SERVICE_YOUTUBE
     val youtube = serviceId == LocalServerMedia.SERVICE_YOUTUBE
     val fallback = if (youtube) source.trending(serviceId) else source.home(serviceId, null).items
     return phone.filters.homeVisible(fallback).toSearchResult(null, false, kind = if (youtube) KIND_TRENDING else null)
@@ -165,7 +169,7 @@ internal suspend fun RequestContext.handleApiImpressions(params: Query): Status 
             .split(',')
             .filter(String::isNotBlank)
             .take(MAX_IMPRESSION_IDS)
-    phone.home.recordHomeImpressions(params.int("serviceId") ?: 0, ids)
+    phone.home.recordHomeImpressions(homeSource(params), ids)
     return Status("ok")
 }
 

@@ -588,5 +588,7 @@ fun FlowApp(
             collapseExpandedPlayers()
             navController.navigate(TIMES_UP_ROUTE) { launchSingleTop = true }
         }
+
+        BilibiliOfferHost(needsOnboarding == false && !isInPipMode, preferences, snackbarHostState)
     }
 }

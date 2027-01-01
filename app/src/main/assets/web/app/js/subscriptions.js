@@ -6,7 +6,7 @@ import { ghost, ghostBody } from './ghost.js';
 import { focus } from './focus.js';
 import { register } from './screens.js';
 import { channelCard, empty, pill, tabRow as pillRow } from './ui.js';
-import { store, services } from './store.js';
+import { services, offered } from './store.js';
 import { local, enc, h, t } from './util.js';
 
 const SUBSCRIPTIONS_TABS = [['feed', t('tab_feed')], ['channels', t('channels')]];
@@ -16,7 +16,7 @@ const GROUP_KEY = 'fathom-subs-group';
 // 'all' | service id; `used`: services with subscriptions.
 const subsSource = (params, used) => {
     const raw = params.src ?? local.get(SOURCE_KEY);
-    return used.some((s) => String(s.id) === raw) ? raw : 'all';
+    return offered().length > 1 && used.some((s) => String(s.id) === raw) ? raw : 'all';
 };
 
 // Phone group key; '' = all.
@@ -36,7 +36,7 @@ const subsPills = (tab, src, used, grp, groups, scoped, serviceOf) => {
     // Source pill: label, group-scoped count.
     const source = (id, name, count) => pill([name, h('small', {}, String(count))], null, src === id, go(tab, id), 'src-' + id);
     const sets = [
-        used.length > 1 && [source('all', t('source_mix'), scoped.length),
+        offered().length > 1 && used.length > 1 && [source('all', t('source_mix'), scoped.length),
             ...used.map((s) => source(String(s.id), s.name, scoped.filter((c) => serviceOf(c) === s.id).length))],
         groups.length > 0 && [pill(t('groups_all'), null, !grp, go(tab, src, ''), 'grp-all'),
             ...groups.map((g) => pill(g.label ?? g.name, null, g.name === grp, go(tab, src, g.name), 'grp:' + g.name))],
@@ -56,7 +56,7 @@ register('subscriptions', {
     keepFor: (params) => (params.tab === 'channels' ? 0 : 5 * 60 * 1000),
     async render(root, params, scope) {
         const tab = SUBSCRIPTIONS_TABS.some((t) => t[0] === params.tab) ? params.tab : 'feed';
-        const [lib, groupList] = await Promise.all([api.library(store.service), api.groups().catch(() => ({ groups: [] }))]);
+        const [lib, groupList] = await Promise.all([api.library(), api.groups().catch(() => ({ groups: [] }))]);
         if (!scope.live()) return;
         const groups = groupList.groups || [];
         const grp = subsGroup(params, groups);
@@ -73,7 +73,7 @@ register('subscriptions', {
             await listView(root, {
                 before: [head, pills],
                 empty: { art: 'harbor', title: t('no_recent_uploads'), text: t('no_recent_uploads_hint') },
-                fetch: async () => ({ items: ((await api.feed(store.service, grp)).videos || []).filter(wanted), next: null }),
+                fetch: async () => ({ items: ((await api.feed(grp)).videos || []).filter(wanted), next: null }),
             }, scope);
             return;
         }

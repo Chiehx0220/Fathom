@@ -18,7 +18,10 @@ const place = (panel, anchor) => {
     let left = r.right + 14;
     if (left + w > innerWidth - 12) left = Math.max(12, r.left - w - 14);
     if (left + w > innerWidth - 12) left = Math.max(12, Math.min(r.left, innerWidth - w - 12));
-    const top = Math.max(12, Math.min(r.top, innerHeight - height - 12));
+    // Top bar: dropdown under the button, within the tools' right edge.
+    const below = anchor?.closest('#top .tools');
+    if (below) left = Math.max(12, Math.min(r.left, below.getBoundingClientRect().right - w));
+    const top = Math.max(12, Math.min(below ? r.bottom + 14 : r.top, innerHeight - height - 12));
     panel.style.left = left + 'px';
     panel.style.top = top + 'px';
 };

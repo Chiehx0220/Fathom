@@ -87,6 +87,7 @@ internal fun List<InfoItem>.toSearchResult(
     kind: String? = null,
     rev: Long? = null,
     pending: Boolean? = null,
+    bilibiliQuery: String? = null,
 ): SearchResult =
     SearchResult(
         videos = filter { it !is ChannelInfoItem && it !is PlaylistInfoItem }.map { it.toVideoCard() },
@@ -97,6 +98,7 @@ internal fun List<InfoItem>.toSearchResult(
         kind = kind,
         rev = rev,
         pending = pending,
+        bilibiliQuery = bilibiliQuery,
     )
 
 internal fun ChannelHeader.toDto(

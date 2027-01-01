@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -49,8 +50,6 @@ import io.github.aedev.flow.ui.components.shared.LocalDpadNavigation
 import io.github.aedev.flow.ui.components.shared.MediaShortsShelf
 import io.github.aedev.flow.ui.components.shared.card.MediaVideoCard
 import io.github.aedev.flow.ui.components.shared.dpadFocusGroup
-import io.github.aedev.flow.ui.components.shared.itemsIndexedWithPlatformBadge
-import io.github.aedev.flow.ui.components.shared.mixesServices
 import io.github.aedev.flow.ui.components.shared.rememberFeedGridPlan
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -207,8 +206,7 @@ internal fun SubscriptionsFeedContent(
                     }
                 }
 
-                itemsIndexedWithPlatformBadge(
-                    show = videos.mixesServices(),
+                itemsIndexed(
                     items = videos,
                     key = { _, video -> video.id },
                     contentType = { index, _ -> if (plan.isListCard(index)) "video_row" else "video_stacked" },

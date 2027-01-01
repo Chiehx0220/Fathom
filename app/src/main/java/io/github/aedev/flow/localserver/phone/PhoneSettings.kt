@@ -6,11 +6,16 @@ import io.github.aedev.flow.data.local.LocalDataManager
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SponsorBlockAction
 import io.github.aedev.flow.data.local.WatchedThreshold
+import io.github.aedev.flow.data.local.bilibiliEnabled
+import io.github.aedev.flow.data.local.setBilibiliEnabled
+import io.github.aedev.flow.data.model.isBilibiliServiceId
 import io.github.aedev.flow.localserver.localServerEntryPoint
+import io.github.aedev.flow.localserver.media.LocalServerMedia
 import io.github.aedev.flow.ui.screens.settings.playback.AutoplayCountdownOptions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -39,7 +44,13 @@ internal class PhoneSettings(
         on: Boolean,
     ) = toggle.write(phoneStores(), on)
 
-    /** `/api/v1/settings` body: toggles, choices, Deep Flow, launcher icon (read-only). */
+    /** Service ids the web page offers as source. */
+    suspend fun offeredServices(): List<Int> {
+        val bilibili = phoneStores().player.bilibiliEnabled.first()
+        return LocalServerMedia.SUPPORTED_SERVICE_IDS.filter { bilibili || !it.isBilibiliServiceId }
+    }
+
+    /** `/api/v1/settings` body: toggles, choices; read-only: Deep Flow, offered services, launcher icon. */
     suspend fun settingsJson(): JsonObject {
         val deepFlow = phone.prefs.deepFlow()
         val stores = phoneStores()
@@ -49,6 +60,7 @@ internal class PhoneSettings(
                 mapOf(
                     "deepFlow" to JsonPrimitive(deepFlow.active),
                     "deepFlowEndsAt" to JsonPrimitive(deepFlow.endsAt),
+                    "offered" to JsonArray(offeredServices().map(::JsonPrimitive)),
                     "appIcon" to
                         JsonPrimitive(
                             stores.player.selectedAppIcon
@@ -88,6 +100,7 @@ internal enum class PhoneToggle(
     RETURN_YOUTUBE_DISLIKE("returnYouTubeDislike", { player.rytdEnabled }, { on -> player.setRytdEnabled(on) }),
     CONTINUE_WATCHING("continueWatching", { player.continueWatchingEnabled }, { on -> player.setContinueWatchingEnabled(on) }),
     PAUSE_HISTORY("pauseHistory", { player.watchHistoryPaused }, { on -> player.setWatchHistoryPaused(on) }),
+    BILIBILI("bilibili", { player.bilibiliEnabled }, { on -> player.setBilibiliEnabled(on) }),
     AUTOPLAY("autoplay", { player.autoplayEnabled }, { on -> player.setAutoplayEnabled(on) }),
     QUEUE_AUTOPLAY("queueAutoplay", { player.queueAutoplayEnabled }, { on -> player.setQueueAutoplayEnabled(on) }),
     PROFILE_IN_TOP_BAR("profileInTopBar", { player.showProfileInTopBar }, { on -> player.setShowProfileInTopBar(on) }),

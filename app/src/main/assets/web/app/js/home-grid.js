@@ -42,7 +42,7 @@ const sourcePills = (tabs, active, onPick) => h('div', { class: 'pills filters h
 }));
 
 export const renderGrid = async (root, scope) => {
-    const service = store.service;
+    const service = store.source('home');
     const { seen, later } = await localShelves(service);
     if (!scope.live()) return;
     /** @type {any[]} */

@@ -39,6 +39,7 @@ import io.github.aedev.flow.data.model.distinctByNonBlankKey
 import io.github.aedev.flow.data.model.hasLikelyCollaborationByline
 import io.github.aedev.flow.data.model.toVideo
 import io.github.aedev.flow.data.repository.VideoCollaboratorResolver
+import io.github.aedev.flow.ui.components.library.platformByline
 import io.github.aedev.flow.ui.components.shared.MediaTextBadge
 import io.github.aedev.flow.ui.components.shared.VideoThumbnailImage
 import io.github.aedev.flow.ui.components.shared.WatchProgressBar
@@ -147,7 +148,7 @@ private fun ContinueWatchingCard(
         videoId = entry.videoId,
         thumbnailUrl = entry.thumbnailUrl,
         title = rememberCardTitle(entry.videoId, entry.title),
-        channelName = displayChannelName,
+        channelName = platformByline(entry.videoId, displayChannelName),
         durationText =
             entry.duration.takeIf { it > 0 }?.let { duration ->
                 formatContinueWatchingTime((duration - entry.position).coerceAtLeast(0L))

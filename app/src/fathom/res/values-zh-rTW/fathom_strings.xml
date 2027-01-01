@@ -226,4 +226,14 @@
     <string name="app_lock_after_description">Fathom 離開畫面多久後會再次要求解鎖</string>
     <string name="app_lock_prompt_title">解鎖 Fathom</string>
     <string name="app_lock_screen_title">Fathom 已鎖定</string>
+    <string name="settings_use_bilibili">使用 Bilibili</string>
+    <string name="settings_use_bilibili_summary">在首頁、搜尋和探索加入 Bilibili，網頁版也會跟著變</string>
+    <string name="onboarding_services_title">你想看哪些內容？</string>
+    <string name="onboarding_services_subtitle">之後可以到「%1$s › %2$s」更改</string>
+    <string name="onboarding_services_youtube">固定開啟</string>
+    <string name="onboarding_services_bilibili">中國的影片網站</string>
+    <string name="bilibili_offer">要在首頁和搜尋也加入 Bilibili 嗎？</string>
+    <string name="bilibili_offer_add">加入</string>
+    <string name="bilibili_added">已加入 Bilibili</string>
+    <string name="search_open_bilibili">開啟 Bilibili 搜尋</string>
 </resources>

@@ -84,8 +84,8 @@ internal fun RequestContext.handleAppFont(
 }
 
 // SPA shell, CSS, ES modules: ?v= cache busting ([WebAssets.appVersion]), immutable max-age.
-internal fun RequestContext.handleAppShell(reply: Reply) {
-    reply.send(200, WebShell.appPage(), "text/html; charset=UTF-8")
+internal suspend fun RequestContext.handleAppShell(reply: Reply) {
+    reply.send(200, WebShell.appPage(phone.settings.offeredServices()), "text/html; charset=UTF-8")
 }
 
 internal fun RequestContext.handleAppCss(reply: Reply) {

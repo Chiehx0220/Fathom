@@ -3,16 +3,23 @@ import { profiles } from './profiles.js';
 import { deepFlow } from './deepflow.js';
 import { inbox } from './inbox.js';
 import { menu } from './menu.js';
-import { services, store } from './store.js';
+import { offered, store } from './store.js';
 import { phone } from './phone.js';
 import { tabs, light } from './tabbar.js';
 import { $, appName, brandMark, refreshBrandMark, t, h, icon } from './util.js';
-import { route, setService } from './router.js';
+import { route, setSource } from './router.js';
 
-const chooseService = (anchor) => {
-    menu.open(services.map((s) => ({
-        icon: s.id === store.service ? 'radio_button_checked' : 'radio_button_unchecked', label: s.name, run: () => setService(s.id),
+// Source picker of the current page; none without a choice.
+const sourceChip = () => {
+    const page = route.name;
+    const choices = store.choices(page);
+    if (!choices.length) return null;
+    const active = store.source(page, route.params);
+    const open = (/** @type {Element} */ anchor) => menu.open(choices.map(({ id, name }) => ({
+        icon: id === active ? 'radio_button_checked' : 'radio_button_unchecked', label: name, run: () => setSource(page, id),
     })), { title: t('source'), anchor });
+    return h('button', { type: 'button', class: 'chip', 'aria-haspopup': 'menu', data: { f: '', key: 'source' }, onclick: (e) => open(e.currentTarget) },
+        h('span', {}, choices.find((s) => s.id === active)?.name), icon('expand_more'));
 };
 
 // Header mark follows the launcher icon.
@@ -29,10 +36,10 @@ let brand = null;
 let tools = null;
 // Brand, tools rebuilt; tab strip persistent.
 export const renderTop = () => {
+    document.documentElement.dataset.sources = offered().length > 1 ? 'many' : 'one';
     const nextBrand = h('a', { class: 'brand', href: '#/home', 'aria-label': t('brand_home') }, brandMark(), h('span', {}, appName()));
     const nextTools = h('div', { class: 'tools' },
-        h('button', { type: 'button', class: 'chip', data: { f: '', key: 'source' }, onclick: (e) => chooseService(e.currentTarget) },
-            h('span', {}, store.serviceName(store.service)), icon('expand_more')),
+        sourceChip(),
         deepFlow.active ? h('a', { class: 'dfbadge', href: '#/settings', title: deepFlow.status(), 'aria-label': t('deep_flow_badge_label'), data: { f: '', key: 'deepflow' } },
             deepFlow.icon(), h('span', {}, t('deep_flow_badge'))) : null,
         inbox.button(route.name === 'notifications'),

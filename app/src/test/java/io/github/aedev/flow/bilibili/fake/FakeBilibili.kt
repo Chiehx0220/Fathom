@@ -54,7 +54,7 @@ internal class FakeBilibili : Interceptor {
         if (key != DANMAKU_VIEW) log += logLine(request)
         val name =
             queue[key]?.removeFirstOrNull()
-                ?: if (key == TICKET) ticketBody else routes[key] ?: error("Unrouted request: $key")
+                ?: if (key == TICKET) ticketBody else routes[key + searchType(request)] ?: routes[key] ?: error("Unrouted request: $key")
         val body = if (name.startsWith("=")) name.drop(1) else fixture(name)
         val type = if (name.endsWith(".html")) "text/html" else "application/json"
         return Response
@@ -67,6 +67,13 @@ internal class FakeBilibili : Interceptor {
             .body(body.toResponseBody(type.toMediaType()))
             .build()
     }
+
+    /** Search kinds share a path: `SEARCH#bili_user` route first. */
+    private fun searchType(request: okhttp3.Request) =
+        request.url
+            .queryParameter("search_type")
+            ?.let { "#$it" }
+            .orEmpty()
 
     /** Request shapes; params sorted, volatile values masked. */
     fun requestLog(): String = log.joinToString("\n", postfix = "\n")

@@ -96,6 +96,8 @@ internal class SearchResult(
     val rev: Long? = null,
     /** Recommendations: a newer feed is held until accepted. */
     val pending: Boolean? = null,
+    /** YouTube search naming Bilibili: the query to run there. */
+    val bilibiliQuery: String? = null,
 )
 
 internal const val KIND_TRENDING = "trending"

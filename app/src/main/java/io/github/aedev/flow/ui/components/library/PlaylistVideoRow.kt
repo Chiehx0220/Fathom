@@ -155,7 +155,7 @@ private fun PlaylistVideoRowContent(
         modifier = modifier,
         titleStyle = MaterialTheme.typography.cardTitle,
         titlePending = video.title.isEmpty() && !titleUnavailable,
-        subtitle = if (titleUnavailable) video.id else video.channelName,
+        subtitle = if (titleUnavailable) video.id else platformByline(video.id, video.channelName),
         supporting = video.playlistMetadataLine(showAddedDate, isLikes).takeUnless { titleUnavailable && !showAddedDate },
         supportingColor =
             if (video.viewCount < 0L && !showAddedDate) {

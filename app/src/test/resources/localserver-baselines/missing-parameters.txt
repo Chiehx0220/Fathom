@@ -130,6 +130,7 @@ GET /api/v1/settings
   "appIcon": "",
   "autoplay": true,
   "autoplayDelay": "0",
+  "bilibili": false,
   "breakEnabled": false,
   "breakMinutes": "60",
   "continueWatching": true,
@@ -141,6 +142,9 @@ GET /api/v1/settings
   "hideWatched": false,
   "hideWatchedSubscriptions": false,
   "hideWatchedSuggestions": false,
+  "offered": [
+    0
+  ],
   "pauseHistory": false,
   "profileInTopBar": true,
   "queueAutoplay": true,

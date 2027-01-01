@@ -213,6 +213,11 @@ const appearanceSections = (values) => {
 
 // ---- Content, focus, device ----
 
+const sourcesSection = (values) => {
+    const rows = { bilibili: settingRow(values, 'bilibili', t('use_bilibili'), t('use_bilibili_hint'), 'use-bilibili') };
+    return mirrorSettings(settingsCard({ title: t('settings_sources'), scope: 'phone' }, rows.bilibili), rows);
+};
+
 const filtersSection = (values) => {
     const rows = {
         hideWatched: settingRow(values, 'hideWatched', t('filter_hide_watched'), t('filter_hide_watched_hint'), 'hide-watched'),
@@ -347,7 +352,7 @@ register('settings', {
         const deep = values && deepFlowSection(values);
         const panels = [
             ['appearance', appearanceSections(values)],
-            ['content', [values && filtersSection(values), values && historySection(values), values && playbackSection(values), extra.blocked]],
+            ['content', [values && sourcesSection(values), values && filtersSection(values), values && historySection(values), values && playbackSection(values), extra.blocked]],
             ['services', [extra.sponsorBlock, extra.community, extra.aiList]],
             ['focus', [deep, extra.wellbeing]],
             ['device', deviceSections()],

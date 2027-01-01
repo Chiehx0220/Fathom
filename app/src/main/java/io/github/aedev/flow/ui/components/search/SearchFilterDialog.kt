@@ -69,7 +69,7 @@ fun SearchFilterDialog(
                 FilterRow(
                     label = stringResource(R.string.search_filter_group_type),
                     value = stringResource(draft.contentType.labelRes()),
-                    options = CHIP_TYPES.filterNot { it == ContentType.SHORTS && !shortsEnabled },
+                    options = rememberServedTypes(shortsEnabled) { CHIP_TYPES.filterNot { it == ContentType.SHORTS && !shortsEnabled } },
                     optionLabel = { stringResource(it.labelRes()) },
                     onSelect = { draft = draft.copy(contentType = it) },
                 )

@@ -60,7 +60,7 @@ internal fun LibraryMediaListRow(
         MediaRow(
             title = state.title.ifBlank { title },
             modifier = modifier,
-            subtitle = subtitle,
+            subtitle = platformByline(video.id, subtitle.orEmpty()),
             onClick = onVideoClick,
             onLongClick = if (isLocal) null else ({ showMenu = true }),
             trailing = { action() },

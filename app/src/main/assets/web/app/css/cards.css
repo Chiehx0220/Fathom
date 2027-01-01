@@ -22,6 +22,14 @@ body[data-input="keys"] .card.sel .thumb, body[data-input="keys"] .row-item.sel 
 body[data-input="keys"] .card.sel .opt { display: flex; }
 .card-title { margin-top: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: clamp(15px, 0.3vw + 12px, 18px); font-weight: 500; }
 .card-meta { margin-top: 3px; overflow: hidden; color: var(--mute); font-size: clamp(13px, 0.2vw + 10.5px, 15px); text-overflow: ellipsis; white-space: nowrap; }
+/* Platform mark: own lists holding Bilibili items, mixed home; YouTube marked only when both are offered. */
+.platform { display: none; margin-left: 8px; }
+.platform::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: #FF0033; }
+.platform[data-service="5"]::before { background: #FB7299; }
+body:is([data-route="library"], [data-route="history"], [data-route="subscriptions"]) .platform[data-service="5"],
+[data-sources="one"] body[data-route="home"] .platform[data-service="5"],
+[data-sources="many"] body:is([data-route="library"], [data-route="history"], [data-route="subscriptions"]):has(.platform[data-service="5"]) .platform,
+[data-sources="many"] body:is([data-route="home"], [data-route="recommended"]):has(.platform[data-service="5"]):has(.platform[data-service="0"]) .platform { display: inline; }
 .ai-tag { margin-right: 6px; padding: 1px 7px; border-radius: 6px; background: var(--s2); color: var(--fg); font-size: 12px; font-weight: 500; }
 .card.channel { text-align: center; }
 .card.channel .thumb { aspect-ratio: 1; border-radius: 50%; }

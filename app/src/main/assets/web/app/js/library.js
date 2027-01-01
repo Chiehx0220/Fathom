@@ -8,15 +8,13 @@ import { focus } from './focus.js';
 import { reload } from './router.js';
 import { register } from './screens.js';
 import { playlistCard, button, tabRow, empty, pill } from './ui.js';
-import { store } from './store.js';
 import { h, t } from './util.js';
 
 // `continuing`: unfinished only (Home shelf).
 const historyList = (root, { before, continuing }, scope) => {
-    const service = store.service;
     const load = async () => {
         if (!continuing) return (await scope.api.history()).videos || [];
-        return ((await scope.api.continueWatching()).videos || []).filter((v) => v.serviceId === service);
+        return (await scope.api.continueWatching()).videos || [];
     };
     const orderOf = (items) => items.map((v) => v.url).join();
     let order = '';
@@ -50,7 +48,6 @@ register('history', {
 
 // Selecting re-renders with ?tab=.
 const tabPills = (route, tabs, active) => tabRow(tabs.map(([id, label]) => pill(label, null, id === active, () => { location.hash = `#/${route}?tab=${id}`; }, 'pill-' + id)));
-const ofService = (service) => (item) => item.serviceId === undefined || item.serviceId === service;
 
 const LIBRARY_TABS = [['history', t('tab_history')], ['later', t('watch_later')], ['liked', t('liked_videos')], ['playlists', t('playlists')], ['downloads', t('tab_downloads')], ['notes', t('notes')]];
 
@@ -58,7 +55,7 @@ const LIBRARY_TABS = [['history', t('tab_history')], ['later', t('watch_later')]
 const LIBRARY_LISTS = {
     later: {
         empty: { art: 'boat', title: t('nothing_saved'), text: t('nothing_saved_hint') },
-        load: async (service) => (await api.library(service)).watchLater,
+        load: async () => (await api.library()).watchLater,
         decorate: (row) => { row.inWatchLater = true; },
     },
     liked: {
@@ -82,11 +79,9 @@ register('library', {
     },
     async render(root, params, scope) {
         const tab = LIBRARY_TABS.some((t) => t[0] === params.tab) ? params.tab : 'history';
-        const service = store.service;
         const pills = tabPills('library', LIBRARY_TABS, tab);
         const head = h('div', { class: 'head' }, h('h1', {}, t('tab_library')), h('span', { class: 'grow' }),
             button(t('recap'), 'history', () => { location.hash = '#/recap'; }, '', 'recap'));
-        const sameService = ofService(service);
         const before = [head, pills];
 
         if (tab === 'notes') {
@@ -106,14 +101,14 @@ register('library', {
                 queue: true,
                 empty: source.empty,
                 decorate: source.decorate,
-                fetch: async () => ({ items: (await source.load(service)).filter(sameService), next: null }),
+                fetch: async () => ({ items: await source.load(), next: null }),
             }, scope);
             return;
         }
 
-        const lib = await scope.api.library(service);
+        const lib = await scope.api.library();
         if (!scope.live()) return;
-        const cards = [...(lib.mine || []), ...(lib.playlists || []).filter(sameService)].map((item) => {
+        const cards = [...(lib.mine || []), ...(lib.playlists || [])].map((item) => {
             const card = playlistCard(item);
             card.onRemoved = () => focus.remove(card);
             return card;

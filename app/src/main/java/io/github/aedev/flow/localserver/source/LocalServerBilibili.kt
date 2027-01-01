@@ -6,6 +6,7 @@ import io.github.aedev.flow.bilibili.BilibiliChannelPageKey
 import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.bilibili.BilibiliSearchItem
 import io.github.aedev.flow.bilibili.BilibiliSearchType
+import io.github.aedev.flow.content.ChannelInfoItem
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.Page
 import io.github.aedev.flow.content.PlaylistInfoItem
@@ -13,6 +14,9 @@ import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.localserver.phone.ref
 import io.github.aedev.flow.localserver.phone.thumbnailUrl
 import io.github.aedev.flow.utils.optional
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 /** Bilibili lists as content-model items/pages; continuation [Page] url: page number or "<page>:<lastAid>". */
 internal object LocalServerBilibili {
@@ -49,34 +53,40 @@ internal object LocalServerBilibili {
     ): ListPage {
         val page = nextPage?.url?.toIntOrNull() ?: 1
         val api = bilibiliApi(context)
-        val result = api.search(query, BilibiliSearchType.VIDEO, page)
-        val lives =
-            if (page == 1) {
-                optional("Bilibili live search") { api.search(query, BilibiliSearchType.LIVE, 1) }
-                    ?.items
-                    ?.filterIsInstance<BilibiliSearchItem.Live>()
-                    ?.take(SEARCH_LIVES)
-                    ?.map { bilibiliLiveItem(it.room) }
-                    .orEmpty()
-            } else {
-                emptyList()
-            }
-        val items =
-            lives +
-                result.items.filterIsInstance<BilibiliSearchItem.Video>().map {
-                    bilibiliVideoItem(
-                        "${it.bvid}?p=1",
-                        it.title,
-                        it.thumbnailUrl,
-                        it.durationSec,
-                        it.viewCount,
-                        it.uploader.name,
-                        it.uploader.mid,
-                        it.uploader.avatarUrl,
-                    )
+        return coroutineScope {
+            // First page only: live rooms, uploaders.
+            val extras =
+                listOf(BilibiliSearchType.LIVE, BilibiliSearchType.USER).takeIf { page == 1 }.orEmpty().map { type ->
+                    async { optional("Bilibili ${type.apiValue} search") { api.search(query, type, 1) }?.items.orEmpty() }
                 }
-        return ListPage(items, Page((page + 1).toString()).takeIf { result.hasMore })
+            val result = api.search(query, BilibiliSearchType.VIDEO, page)
+            val found = extras.awaitAll().flatten()
+            val items =
+                found.filterIsInstance<BilibiliSearchItem.Live>().take(SEARCH_LIVES).map { bilibiliLiveItem(it.room) } +
+                    found.filterIsInstance<BilibiliSearchItem.User>().map { it.toChannelItem() } +
+                    result.items.filterIsInstance<BilibiliSearchItem.Video>().map {
+                        bilibiliVideoItem(
+                            "${it.bvid}?p=1",
+                            it.title,
+                            it.thumbnailUrl,
+                            it.durationSec,
+                            it.viewCount,
+                            it.uploader.name,
+                            it.uploader.mid,
+                            it.uploader.avatarUrl,
+                        )
+                    }
+            ListPage(items, Page((page + 1).toString()).takeIf { result.hasMore })
+        }
     }
+
+    private fun BilibiliSearchItem.User.toChannelItem() =
+        ChannelInfoItem(serviceId, channelUrl(mid.toString()), name).also {
+            it.thumbnailUrl = avatarUrl
+            it.subscriberCount = followerCount
+            it.streamCount = videoCount.toLong()
+            it.description = description
+        }
 
     suspend fun channel(
         context: Context,

@@ -79,7 +79,7 @@ fun SubscriptionsScreen(
     accountRefresh: AccountRefreshViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val uiState = viewModel.pickedUiState()
     val preferences = remember(context) { PlayerPreferences(context) }
     val columnPreference by preferences.homeFeedColumns.collectAsStateWithLifecycle(HomeFeedColumns.AUTO)
     val topBarHideOnScroll by preferences.topBarHideOnScroll.collectAsStateWithLifecycle(initialValue = true)
@@ -131,7 +131,7 @@ fun SubscriptionsScreen(
     val topChannels = channels.quickAccess
     val videos = uiState.recentVideos
     val olderVideos = viewModel.groupBacklog.videos.collectAsLazyPagingItems()
-    val servesOlderVideos = !uiState.isLoading && viewModel.groupBacklog.servesSelection(uiState)
+    val servesOlderVideos = !uiState.isLoading && viewModel.servesOlderVideos(uiState)
     SubscriptionsFeedEffects(
         viewModel = viewModel,
         feedGridState = feedGridState,

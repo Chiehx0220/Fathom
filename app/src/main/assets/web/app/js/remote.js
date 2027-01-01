@@ -3,12 +3,12 @@ import { P } from './player-state.js';
 import { api } from './api.js';
 import { player } from './player.js';
 import { command, input } from './focus.js';
-import { setService, route, reload, forgetScreens } from './router.js';
+import { setSource, route, reload, forgetScreens } from './router.js';
 import { layout } from './layout.js';
 import { menu } from './menu.js';
 import { link } from './ui.js';
-import { services, store, onPhone, remote } from './store.js';
-import { $, h, icon, enc, serviceOfUrl, toast, t, local, session } from './util.js';
+import { searchHash, store, onPhone, remote } from './store.js';
+import { $, h, icon, serviceOfUrl, toast, t, local, session } from './util.js';
 import { events } from './events.js';
 const KEY = 'server_play_release_code';
 // Explicit disconnect; suppresses auto-pair until a manual connect.
@@ -139,9 +139,9 @@ const handle = (cmd) => {
         player.skip();
     } else if (cmd.startsWith('search:')) {
         const query = cmd.slice('search:'.length).trim();
-        if (query) location.hash = '#/search?q=' + enc(query);
+        if (query) location.hash = searchHash(query);
     } else if (cmd.startsWith('service:')) {
-        setService(parseInt(cmd.slice('service:'.length), 10));
+        setSource(route.name, parseInt(cmd.slice('service:'.length), 10));
     } else if (cmd.startsWith('goto:')) {
         // Whitelisted routes only.
         const target = PAGES[cmd.slice('goto:'.length)];
@@ -177,7 +177,7 @@ const remoteFields = (lock) => {
     // Mini-player video controllable.
     const q = /** @type {any} */ (new URLSearchParams(/** @type {any} */ ({
         release_code: lock, watching: watching ? 1 : 0, mini: snap.open && !watching ? 1 : 0, fs: snap.fs ? 1 : 0,
-        svc: store.service, svcs: services.map((s) => s.id + ':' + s.name).join(','),
+        svc: store.source(route.name, route.params), svcs: store.choices(route.name).map((s) => s.id + ':' + s.name).join(','),
     })));
     if (snap.open) {
         q.set('title', snap.title);

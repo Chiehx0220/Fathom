@@ -25,11 +25,12 @@ import androidx.compose.ui.semantics.semantics
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.HomeContentSourceFilter
 import io.github.aedev.flow.ui.components.shared.FlowDropdownFilterChip
+import io.github.aedev.flow.ui.components.shared.rememberBilibiliEnabled
 import io.github.aedev.flow.ui.components.shared.serviceDisplayName
 
 private fun HomeContentSourceFilter.label(mixLabel: String): String = serviceId?.let(::serviceDisplayName) ?: mixLabel
 
-/** Feed service dropdown chip ([HomeContentSourceFilter]). */
+/** Feed service dropdown chip ([HomeContentSourceFilter]); empty while Bilibili is off. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomeContentSourceFilterChip(
@@ -38,6 +39,7 @@ fun HomeContentSourceFilterChip(
     modifier: Modifier = Modifier,
     options: List<HomeContentSourceFilter> = HomeContentSourceFilter.entries,
 ) {
+    if (!rememberBilibiliEnabled()) return
     var expanded by remember { mutableStateOf(false) }
     val mixLabel = stringResource(R.string.home_content_filter_mix)
     val description = stringResource(R.string.home_content_filter_description) + ", " + selected.label(mixLabel)

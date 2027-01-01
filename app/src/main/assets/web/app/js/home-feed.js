@@ -3,6 +3,7 @@ import { api } from './api.js';
 import { events } from './events.js';
 import { focus } from './focus.js';
 import { refresh } from './router.js';
+import { MIX, store } from './store.js';
 import { button } from './ui.js';
 import { t, local } from './util.js';
 
@@ -19,20 +20,22 @@ export const LATER_KEY = 'fathom.home.later';
 export const remember = (key, present) => local.set(key, present ? '1' : '0');
 export const recall = (key) => local.get(key) === '1';
 
-const ofService = (service) => (v) => v.serviceId === service;
+const ofSource = (source) => (v) => source === MIX || v.serviceId === source;
+// Own lists: everything while there is no source to pick.
+const ownOf = (source) => (store.choices('home').length ? ofSource(source) : () => true);
 
 // Local blocks: continue-watching and watch-later of the source.
 export const localShelves = async (service) => {
     const [shelf, lib] = await Promise.all([
         api.continueWatching().catch(() => ({ videos: [] })),
-        api.library(service).catch(() => ({})),
+        api.library().catch(() => ({})),
     ]);
-    const later = (lib.watchLater || []).filter(ofService(service));
+    const later = (lib.watchLater || []).filter(ownOf(service));
     remember(LATER_KEY, later.length);
-    return { seen: (shelf.videos || []).filter(ofService(service)), later };
+    return { seen: (shelf.videos || []).filter(ownOf(service)), later };
 };
 
-export const feedItems = (service) => api.feed(service).then((body) => (body.videos || []).filter(ofService(service)));
+export const feedItems = (service) => api.feed().then((body) => (body.videos || []).filter(ofSource(service)));
 
 // First page: waits for the first snapshot (`recs` push, else poll); trending fallback fails.
 export const firstPicks = async (service) => {
@@ -76,7 +79,7 @@ export const trackResume = (scope, service, initial, holds, paint) => {
     };
     const sync = () => api.continueWatching().then((fresh) => {
         if (!scope.live()) return;
-        items = (fresh.videos || []).filter(ofService(service));
+        items = (fresh.videos || []).filter(ownOf(service));
         show(false);
     }).catch(() => {});
     scope.subscribe(() => api.onContinueChange(sync));
