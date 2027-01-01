@@ -149,5 +149,9 @@
     <string name="auth_feed_signed_out">YouTube ev səhifənizi görmək üçün profilinizdən YouTube ilə daxil olun. Əvəzində Fathom lent göstərilir.</string>
     <string name="auth_feed_expired">YouTube sizi hesabdan çıxardı. Profilinizdən yenidən daxil olun. Əvəzində Fathom lenti göstərilir.</string>
     <string name="auth_feed_failed">YouTube ev səhifəniz yüklənə bilmədi. Əvəzində Fathom lent göstərilir.</string>
+    <plurals name="post_images_saved">
+        <item quantity="one">Şəkil Pictures/Fathom/Posts qovluğunda saxlanıldı</item>
+        <item quantity="other">%d şəkil Pictures/Fathom/Posts qovluğunda saxlanıldı</item>
+    </plurals>
     <string name="video_instance_dialog_body">İdarə etdiyiniz və ya etibar etdiyiniz serveri daxil edin. İctimai serverlərin çoxu tətbiqləri bloklayır, ona görə Fathom əvvəlcə bir videonu yoxlayır.</string>
 </resources>

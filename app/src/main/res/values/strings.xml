@@ -2229,6 +2229,7 @@
     <!-- Shorts Screen -->
     <string name="loading_shorts">Loading shorts…</string>
     <string name="error_short_load">An error occurred</string>
+    <string name="shorts_playback_failed">This Short can\'t be played right now</string>
     <string name="speed_2x">2x Speed</string>
     <string name="cd_liked">Liked</string>
     <string name="cd_pause">Pause</string>
@@ -4948,6 +4949,7 @@
     <string name="download_failed_unreadable">The downloaded file could not be read</string>
     <string name="download_failed_save">Could not save to the download folder</string>
     <string name="download_failed_merge">Could not finish the file. Try again.</string>
+    <string name="download_failed_too_long">This download is too long to put together on this phone. Try H264 or a lower quality.</string>
     <string name="downloads_collections_title">Playlists and albums</string>
     <string name="download_collection_progress">%1$d of %2$d downloaded</string>
     <string name="download_collection_remove_title">Remove %1$s?</string>
@@ -6259,6 +6261,8 @@
     <string name="auth_risk_storage">Your sign-in stays on this device, encrypted, and is never backed up or synced.</string>
     <string name="auth_risk_continue">Continue</string>
     <string name="auth_login_failed">Sign-in didn\'t finish. Try again.</string>
+    <string name="auth_login_load_failed">The sign-in page didn\'t load. Check your connection and try again.</string>
+    <string name="auth_login_no_webview">Signing in needs Android System WebView, which is missing or turned off on this device.</string>
     <string name="auth_login_not_supported">This account can\'t be used here.</string>
     <string name="auth_sync_header">Sync with YouTube</string>
     <string name="auth_mirror_title">Sync likes and subscriptions</string>

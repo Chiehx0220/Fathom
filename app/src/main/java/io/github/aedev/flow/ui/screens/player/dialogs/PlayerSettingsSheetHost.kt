@@ -134,6 +134,7 @@ internal fun PlayerSettingsSheetHost(
                 channelId = uiState.cachedVideo?.channelId,
             )
         },
+        onPitchChange = { playerManager.setPlaybackPitch(it) },
         selectedSubtitleUrl = playerState.selectedSubtitleUrl,
         onSubtitleSelected = { index ->
             SubtitleSelection.applyAt(

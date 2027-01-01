@@ -17,8 +17,11 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +45,7 @@ import io.github.aedev.flow.ui.components.shared.FlowLoadMoreFailed
 import io.github.aedev.flow.ui.components.shared.FlowLoadingIndicator
 import io.github.aedev.flow.ui.components.shared.FlowNewItemsButton
 import io.github.aedev.flow.ui.components.shared.FlowPullToRefreshBox
+import io.github.aedev.flow.ui.components.shared.LocalDpadNavigation
 import io.github.aedev.flow.ui.components.shared.MediaShortsShelf
 import io.github.aedev.flow.ui.components.shared.card.MediaVideoCard
 import io.github.aedev.flow.ui.components.shared.dpadFocusGroup
@@ -93,8 +97,13 @@ internal fun SubscriptionsFeedContent(
     val pullRefreshState = rememberPullToRefreshState()
     val scope = rememberCoroutineScope()
 
+    // A pull is ignored while the box shows a refresh, so one Flow started itself leaves it to the status line below:
+    // a pull then still reads the account's subscriptions.
+    val dpad = LocalDpadNavigation.current
+    var pulled by remember { mutableStateOf(false) }
     LaunchedEffect(state.isLoading) {
         if (!state.isLoading) {
+            pulled = false
             pullRefreshState.animateToHidden()
         }
     }
@@ -112,8 +121,11 @@ internal fun SubscriptionsFeedContent(
     }
 
     FlowPullToRefreshBox(
-        isRefreshing = state.isLoading,
-        onRefresh = onRefresh,
+        isRefreshing = state.isLoading && (pulled || dpad),
+        onRefresh = {
+            pulled = true
+            onRefresh()
+        },
         state = pullRefreshState,
         indicatorTopPadding = topPadding,
         modifier = modifier.fillMaxSize(),
@@ -173,6 +185,7 @@ internal fun SubscriptionsFeedContent(
                             lastRefreshText = state.lastRefreshText,
                             lastRefreshVideoCount = state.lastRefreshVideoCount,
                             showLastRefreshVideoCount = state.showLastRefreshVideoCount,
+                            onRefresh = onRefresh,
                         )
                     }
                 }

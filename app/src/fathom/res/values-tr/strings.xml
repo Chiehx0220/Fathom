@@ -147,5 +147,9 @@
     <string name="auth_feed_signed_out">YouTube ana sayfanızı görmek için profilinizden YouTube ile oturum açın. Bunun yerine Fathom\'unki gösteriliyor.</string>
     <string name="auth_feed_expired">YouTube oturumunuzu kapattı. Profilinizden tekrar oturum açın. Bunun yerine Fathom\'un akışı gösteriliyor.</string>
     <string name="auth_feed_failed">YouTube ana sayfanız yüklenemedi. Bunun yerine Fathom\'unki gösteriliyor.</string>
+    <plurals name="post_images_saved">
+        <item quantity="one">Görsel, Pictures/Fathom/Posts klasörüne kaydedildi</item>
+        <item quantity="other">%d görsel Pictures/Fathom/Posts klasörüne kaydedildi</item>
+    </plurals>
     <string name="video_instance_dialog_body">Kendi çalıştırdığınız veya güvendiğiniz bir sunucu girin. Birçok herkese açık sunucu uygulamaları engeller; bu yüzden Fathom önce bir videoyu dener.</string>
 </resources>
