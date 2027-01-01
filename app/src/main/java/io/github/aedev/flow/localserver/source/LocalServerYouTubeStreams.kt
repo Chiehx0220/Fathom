@@ -51,7 +51,7 @@ internal object LocalServerYouTubeStreams {
         var finished = false
         val result =
             withTimeoutOrNull(EXTRACTION_TIMEOUT_MS) {
-                walledToTizen(InnerTubeVideoStreamExtractor.extract(videoId), videoId).also { finished = true }
+                walledToTizen(directStreams(videoId), videoId).also { finished = true }
             }
         val elapsedMs = System.currentTimeMillis() - startedMs
         if (elapsedMs >= SLOW_EXTRACTION_WARNING_MS) {
@@ -66,6 +66,10 @@ internal object LocalServerYouTubeStreams {
         extractionCache.entries.removeIf { it.value.expiresAtMs < System.currentTimeMillis() }
         return result
     }
+
+    /** Direct URLs only: browsers open no SABR session. */
+    private suspend fun directStreams(videoId: String): InnerTubeVideoStreamExtractor.VideoExtractionResult? =
+        InnerTubeVideoStreamExtractor.extract(videoId, sabrPlayable = false)
 
     // MWEB/WEB URLs wall at ~60 s (SABR unsupported); TV_TIZEN exempt.
     val WEB_CLIENTS = setOf("MWEB", "WEB")
@@ -89,7 +93,7 @@ internal object LocalServerYouTubeStreams {
     ): List<PlayerResponse.StreamingData.Format>? {
         val result =
             when (kind) {
-                StreamDenialKind.URL_EXPIRED -> InnerTubeVideoStreamExtractor.extract(videoId)
+                StreamDenialKind.URL_EXPIRED -> directStreams(videoId)
                 else -> TizenStreamResolver.resolve(videoId)
             } ?: return null
         return result.videoFormats + result.audioFormats

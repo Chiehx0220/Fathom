@@ -295,7 +295,7 @@ GET /subscribe
 
 GET /subtitles
 => 400 text/plain
-Bad Request: Missing 'id' parameter
+Bad Request: Missing 'track' parameter
 
 GET /thumbnails
 => 400 text/plain

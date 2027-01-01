@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.Log
 import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.bilibili.BilibiliVideoInfo
-import io.github.aedev.flow.data.local.ViewHistory
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.innertube.models.response.VideoChapter
@@ -20,7 +19,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -34,7 +32,7 @@ internal class BilibiliPlaybackApplier(
     private val playbackPreparer: PlaybackPreparer,
     private val streamPreparer: PlaybackStreamPreparer,
     private val secondaryMetadata: PlayerSecondaryMetadataLoader,
-    private val viewHistory: ViewHistory,
+    private val resumeFrom: suspend (videoId: String) -> Long,
     private val playerManager: EnhancedPlayerManager,
     private val scope: CoroutineScope,
     private val networkDispatcher: CoroutineDispatcher,
@@ -72,7 +70,7 @@ internal class BilibiliPlaybackApplier(
         val streams = streamPreparer.assembleLive(videoId, uiState.value.cachedVideo, step)
         val identity = streams.identity
         GlobalPlayerState.setCurrentVideo(identity.enrichedVideo)
-        recordWatchClick(identity.enrichedVideo)
+        if (load.viewerChose) recordWatchClick(identity.enrichedVideo)
         playbackPreparer.beginSession(videoId, identity.title, identity.channel, identity.thumbnail)
 
         uiState.update { it.applyLiveStreams(emptyList(), streams.hlsUrl).copy(cachedVideo = identity.enrichedVideo) }
@@ -111,14 +109,14 @@ internal class BilibiliPlaybackApplier(
         val identity = streams.identity
 
         GlobalPlayerState.setCurrentVideo(identity.enrichedVideo)
-        recordWatchClick(identity.enrichedVideo)
+        if (load.viewerChose) recordWatchClick(identity.enrichedVideo)
         playbackPreparer.beginSession(videoId, identity.title, identity.channel, identity.thumbnail)
         val autoplay = playbackPreparer.applyAutoplayCandidates(videoId = videoId, videos = step.relatedVideos)
 
         val savedPositionMs =
             step.resumePositionOverrideMs
                 ?.takeIf { it > 0L }
-                ?: viewHistory.getPlaybackPosition(videoId).first()
+                ?: resumeFrom(videoId)
 
         Log.w(
             TAG,
@@ -156,6 +154,7 @@ internal class BilibiliPlaybackApplier(
             streams = streams,
             step = step,
             savedPositionMs = savedPositionMs,
+            speedContext = uiState.value.speedContextFor(videoId = videoId, channelId = identity.channelId),
             isCurrent = { isLoadCurrent(load.token) },
         )
 

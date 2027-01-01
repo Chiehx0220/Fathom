@@ -258,6 +258,7 @@
   "segment_self_promotion": "self-promotion",
   "segment_non_music_part": "non-music part",
   "subtitle_auto": "{name} (auto)",
+  "subtitle_translated": "{name} (translated)",
   "download_not_playable": "This download cannot be played here, streaming it instead",
   "hud_seconds": "{value} s",
   "mini_close": "Close mini player",

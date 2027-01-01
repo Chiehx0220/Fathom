@@ -9,7 +9,7 @@
 //
 // web      string keys, ESLint, DOM tests, types
 // strings  locale parity, rebranded overlay current, no undecided "Flow"
-// fork     upstream-edit budget, FORK-DIFF.md current, `@mirrors` sources reviewed
+// fork     upstream-edit budget, FORK-DIFF.md current, `@mirrors` sources reviewed, native entry points
 // kotlin   formatting, compile, unit tests (one Gradle run)
 // device   phone web server smoke check over adb (named only, never default)
 // Steps in a group: parallel locally, serial under CI; output only for a failing step.
@@ -48,6 +48,7 @@ const GROUPS = {
     ['fork diff budget', node('scripts/fork-diff.js', '--check')],
     ['fork diff doc', node('scripts/fork-diff.js', '--check-doc')],
     ['mirrored upstream code', node('scripts/check-mirrors.js')],
+    ['native entry points', node('scripts/check-native-entry.js')],
   ],
   device: () => [['device smoke check', node('scripts/device-check.js')]],
   kotlin: () => [['ktlint, compile, unit tests', ['./gradlew', 'ktlintCheck', ':app:compileFossDebugKotlin', ':app:testGithubDebugUnitTest']]],

@@ -1,5 +1,6 @@
 package io.github.aedev.flow.localserver.media
 
+import io.github.aedev.flow.network.AppProxyManager
 import java.util.concurrent.TimeUnit
 
 /** Process-wide proxy caches and fetch client. */
@@ -10,11 +11,12 @@ internal object LocalServerCaches {
     internal val streamUaCache = TtlCache<String>(maxItems = 60)
 
     internal val httpClient: okhttp3.OkHttpClient =
-        okhttp3.OkHttpClient
-            .Builder()
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .build()
+        AppProxyManager.buildLive(
+            okhttp3.OkHttpClient
+                .Builder()
+                .connectTimeout(30, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS),
+        )
 }
 
 /** Synchronized LRU with per-entry TTL. */

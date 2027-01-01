@@ -53,6 +53,7 @@ import io.github.aedev.flow.data.video.downloader.work.DownloadController
 import io.github.aedev.flow.platform.memory.DeviceTier
 import io.github.aedev.flow.platform.memory.MemoryGauges
 import io.github.aedev.flow.player.WatchedSuggestions
+import io.github.aedev.flow.player.datasource.CaptionTextFetcher
 import io.github.aedev.flow.ui.screens.home.HomeFeedSources
 import io.github.aedev.flow.ui.screens.home.HomeLaneYieldRecorder
 import io.github.aedev.flow.ui.screens.home.HomeSnapshotRecorder
@@ -73,6 +74,8 @@ internal interface LocalServerEntryPoint {
     fun subscriptionWatchedVideos(): SubscriptionWatchedVideos
 
     fun videoDownloadManager(): VideoDownloadManager
+
+    fun captionTextFetcher(): CaptionTextFetcher
 
     fun downloadController(): DownloadController
 

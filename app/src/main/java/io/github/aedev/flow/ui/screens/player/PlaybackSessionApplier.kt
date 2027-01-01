@@ -95,7 +95,7 @@ internal class PlaybackSessionApplier(
             playbackPreparer,
             streamPreparer,
             secondaryMetadata,
-            viewHistory,
+            resumeFrom,
             playerManager,
             scope,
             networkDispatcher,

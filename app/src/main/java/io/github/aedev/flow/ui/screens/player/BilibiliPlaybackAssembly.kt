@@ -73,6 +73,7 @@ internal suspend fun PlaybackPreparer.prepareBilibiliVodStreams(
     streams: PlaybackStreamPreparer.VodStreams,
     step: VodFromBilibili,
     savedPositionMs: Long,
+    speedContext: PlaybackSpeedContext,
     isCurrent: () -> Boolean,
 ) = prepareVodStreams(
     videoId = videoId,
@@ -90,5 +91,6 @@ internal suspend fun PlaybackPreparer.prepareBilibiliVodStreams(
     itAudioFormats = emptyList(),
     preferredVideoCodec = step.preferences.codecKey,
     preferredLiveQualityHeight = step.preferences.quality.height,
+    speedContext = speedContext,
     isCurrent = isCurrent,
 )

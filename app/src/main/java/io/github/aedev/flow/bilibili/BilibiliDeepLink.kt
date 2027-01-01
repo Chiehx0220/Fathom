@@ -1,5 +1,6 @@
 package io.github.aedev.flow.bilibili
 
+import io.github.aedev.flow.network.AppProxyManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -13,12 +14,13 @@ object BilibiliDeepLink {
     private const val MAX_REDIRECTS = 4
 
     private val client by lazy {
-        OkHttpClient
-            .Builder()
-            .followRedirects(false)
-            .connectTimeout(8, TimeUnit.SECONDS)
-            .readTimeout(8, TimeUnit.SECONDS)
-            .build()
+        AppProxyManager.buildLive(
+            OkHttpClient
+                .Builder()
+                .followRedirects(false)
+                .connectTimeout(8, TimeUnit.SECONDS)
+                .readTimeout(8, TimeUnit.SECONDS),
+        )
     }
 
     /** Video, live room or uploader; null otherwise, incl. short link ([resolve]). */

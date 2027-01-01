@@ -256,6 +256,7 @@
   "segment_self_promotion": "自我宣傳",
   "segment_non_music_part": "非音樂片段",
   "subtitle_auto": "{name}（自動產生）",
+  "subtitle_translated": "{name}（翻譯）",
   "download_not_playable": "無法在這裡播放這個下載檔，改用串流播放",
   "hud_seconds": "{value}秒",
   "mini_close": "關閉小播放器",
