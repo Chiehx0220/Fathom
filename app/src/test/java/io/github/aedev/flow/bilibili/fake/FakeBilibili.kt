@@ -22,6 +22,7 @@ internal class FakeBilibili : Interceptor {
 
     init {
         routes[SPI] = "=" + """{"code":0,"data":{"b_3":"B3","b_4":"B4"}}"""
+        routes[DANMAKU_VIEW] = "=" + """{"code":0,"data":{}}"""
         routes[NAV] =
             "=" +
             """{"data":{"wbi_img":{"img_url":"https://i0.hdslb.com/bfs/wbi/7cd084941338484aae1ad9425b84077c.png","sub_url":"https://i0.hdslb.com/bfs/wbi/4932caff0ff746eab6f01bf08b70ac45.png"}}}"""
@@ -49,7 +50,8 @@ internal class FakeBilibili : Interceptor {
         val request = chain.request()
         val key = request.url.host + request.url.encodedPath
         requests += key + (request.url.encodedQuery?.let { "?$it" } ?: "")
-        log += logLine(request)
+        // Parallel to playurl: order and, on failure, presence vary.
+        if (key != DANMAKU_VIEW) log += logLine(request)
         val name =
             queue[key]?.removeFirstOrNull()
                 ?: if (key == TICKET) ticketBody else routes[key] ?: error("Unrouted request: $key")
@@ -104,6 +106,7 @@ internal class FakeBilibili : Interceptor {
         const val VIEW = "api.bilibili.com/x/web-interface/wbi/view"
         const val PLAYURL = "api.bilibili.com/x/player/wbi/playurl"
         const val PLAYER_V2 = "api.bilibili.com/x/player/wbi/v2"
+        const val DANMAKU_VIEW = "api.bilibili.com/x/v2/dm/view"
         const val DANMAKU = "api.bilibili.com/x/v1/dm/list.so"
         const val RELATED = "api.bilibili.com/x/web-interface/archive/related"
         const val POPULAR = "api.bilibili.com/x/web-interface/popular"

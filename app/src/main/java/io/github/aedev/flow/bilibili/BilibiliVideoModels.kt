@@ -59,6 +59,18 @@ data class BilibiliPlayback(
     val audioFormats: List<BilibiliStreamFormat>,
     /** CDN requires bilibili.com Referer. */
     val requestHeaders: Map<String, String>,
+    val subtitles: List<BilibiliSubtitle> = emptyList(),
+)
+
+/** Subtitle track; [url]: Bilibili JSON, WebVTT through [BilibiliSubtitleText]. */
+data class BilibiliSubtitle(
+    val id: String,
+    /** BCP 47. */
+    val languageTag: String,
+    val name: String,
+    val url: String,
+    val isGenerated: Boolean,
+    val isTranslated: Boolean,
 )
 
 data class BilibiliChapter(

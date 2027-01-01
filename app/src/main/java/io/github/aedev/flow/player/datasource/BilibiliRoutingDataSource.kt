@@ -6,12 +6,15 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import io.github.aedev.flow.bilibili.BilibiliSubtitleText
 
-/** Per-[open] routing: Bilibili CDN to [BilibiliHttpDataSource], else [youTube]. */
+/** Per-[open] routing: Bilibili CDN to [BilibiliHttpDataSource], its subtitles through [BilibiliSubtitleText], else [youTube]. */
 @UnstableApi
 internal class BilibiliRoutingDataSource(
     private val youTube: HttpDataSource,
     private val newBilibiliSource: () -> HttpDataSource,
+    private val newSubtitleSource: () -> HttpDataSource,
 ) : BaseDataSource(true),
     HttpDataSource {
     private var active: HttpDataSource? = null
@@ -19,10 +22,10 @@ internal class BilibiliRoutingDataSource(
     @UnstableApi
     override fun open(dataSpec: DataSpec): Long {
         val source =
-            if (BilibiliHttpSupport.isBilibiliCdnUri(dataSpec.uri)) {
-                newBilibiliSource()
-            } else {
-                youTube
+            when {
+                BilibiliHttpSupport.isBilibiliCdnUri(dataSpec.uri) -> newBilibiliSource()
+                BilibiliSubtitleText.handles(dataSpec.uri.toString()) -> newSubtitleSource()
+                else -> youTube
             }
         active = source
         return source.open(dataSpec)
@@ -59,6 +62,17 @@ internal class BilibiliRoutingDataSource(
         fun around(
             youTube: HttpDataSource,
             requestProperties: Map<String, String>,
-        ): HttpDataSource = BilibiliRoutingDataSource(youTube) { BilibiliHttpDataSource(requestProperties) }
+        ): HttpDataSource = BilibiliRoutingDataSource(youTube, { BilibiliHttpDataSource(requestProperties) }, ::subtitleSource)
+
+        private fun subtitleSource(): HttpDataSource =
+            OkHttpDataSource
+                .Factory(
+                    YouTubeHttpDataSource
+                        .sharedClient()
+                        .newBuilder()
+                        .addInterceptor(BilibiliSubtitleText)
+                        .build(),
+                ).setUserAgent(BilibiliHttpSupport.USER_AGENT)
+                .createDataSource()
     }
 }

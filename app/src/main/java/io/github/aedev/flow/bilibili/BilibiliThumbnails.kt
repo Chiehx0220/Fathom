@@ -5,6 +5,11 @@ import io.github.aedev.flow.data.localmedia.LocalMediaIds
 
 // hdslb.com on-demand resize ("<cover>@320w.webp"): thumbnail quality tiers.
 
+internal fun resizedImage(
+    url: String,
+    width: Int,
+): String = "$url@${width}w.webp"
+
 /** No `i.ytimg.com` thumbnail: device file or Bilibili video. */
 fun hasNoYoutubeThumbnail(id: String): Boolean = LocalMediaIds.isLocal(id) || BilibiliRef.isVideoId(id)
 
@@ -24,7 +29,7 @@ fun bilibiliThumbnailCandidates(
             ThumbnailQuality.LOW -> if (portrait) PORTRAIT_LOW_WIDTH else LOW_WIDTH
             ThumbnailQuality.OFF -> return null
         }
-    return listOf("$url@${width}w.webp", url)
+    return listOf(resizedImage(url, width), url)
 }
 
 private const val MEDIUM_WIDTH = 672

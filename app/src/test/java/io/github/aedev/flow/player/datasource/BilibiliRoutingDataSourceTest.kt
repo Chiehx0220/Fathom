@@ -38,16 +38,22 @@ class BilibiliRoutingDataSourceTest {
     private class Routed(
         val youTube: HttpDataSource,
         val bilibili: HttpDataSource,
+        val subtitle: HttpDataSource,
         var bilibiliOpened: Int = 0,
     ) {
         val router =
-            BilibiliRoutingDataSource(youTube) {
-                bilibiliOpened++
-                bilibili
-            }
+            BilibiliRoutingDataSource(
+                youTube,
+                newBilibiliSource = {
+                    bilibiliOpened++
+                    bilibili
+                },
+                newSubtitleSource = { subtitle },
+            )
     }
 
-    private fun routed() = Routed(source(100, "https://youtube.test/"), source(200, "https://bilibili.test/"))
+    private fun routed() =
+        Routed(source(100, "https://youtube.test/"), source(200, "https://bilibili.test/"), source(300, "https://subtitle.test/"))
 
     @Test
     fun `a YouTube url goes to the YouTube source and never builds a Bilibili one`() {
@@ -66,6 +72,16 @@ class BilibiliRoutingDataSourceTest {
         assertThat(r.router.open(DataSpec(Uri.parse(bilibiliUrl)))).isEqualTo(200)
 
         verify(exactly = 1) { r.bilibili.open(any()) }
+        verify(exactly = 0) { r.youTube.open(any()) }
+    }
+
+    @Test
+    fun `a Bilibili subtitle goes to the converting source`() {
+        val r = routed()
+
+        assertThat(r.router.open(DataSpec(Uri.parse("https://aisubtitle.hdslb.com/bfs/ai_subtitle/prod/1?auth_key=1")))).isEqualTo(300)
+
+        assertThat(r.bilibiliOpened).isEqualTo(0)
         verify(exactly = 0) { r.youTube.open(any()) }
     }
 

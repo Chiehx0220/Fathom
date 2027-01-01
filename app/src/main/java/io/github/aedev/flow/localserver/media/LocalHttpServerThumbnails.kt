@@ -27,9 +27,9 @@ internal fun Frameset.toWebVtt(): String {
         val x = (slot % framesPerPageX) * frameWidth
         val y = (slot / framesPerPageX) * frameHeight
         vtt
-            .append(vttTime(frame.toLong() * durationPerFrame))
+            .append(vttTime(startMs(frame)))
             .append(" --> ")
-            .append(vttTime((frame + 1L) * durationPerFrame))
+            .append(vttTime(if (frame + 1 < totalCount) startMs(frame + 1) else startMs(frame) + durationPerFrame))
             .append('\n')
             .append(
                 IMAGE_ROUTE,

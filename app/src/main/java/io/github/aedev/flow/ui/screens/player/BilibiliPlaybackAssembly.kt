@@ -8,6 +8,7 @@ import io.github.aedev.flow.player.stream.LiveFromBilibili
 import io.github.aedev.flow.player.stream.VideoQualityOptions
 import io.github.aedev.flow.player.stream.VodFromBilibili
 import io.github.aedev.flow.player.stream.buildStreams
+import io.github.aedev.flow.player.stream.captions
 
 // Bilibili extensions of PlaybackStreamPreparer / PlaybackPreparer (merge isolation).
 
@@ -39,7 +40,7 @@ internal fun PlaybackStreamPreparer.assembleVod(
         availableQualities = VideoQualityOptions.availableQualities(videoStreams),
         videoStream = streams.selectedVideo,
         audioStream = streams.selectedAudio,
-        subtitles = emptyList(),
+        subtitles = step.playback.captions(),
         isAdaptiveMode = step.preferences.quality == VideoQuality.AUTO,
         streamSizes = emptyMap(),
         ratingsAllowed = true,

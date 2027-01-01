@@ -35,4 +35,23 @@ class BilibiliPreviewVttTest {
     fun `sheet urls go through the image proxy`() {
         assertTrue("/image-proxy?u=" in frames.toWebVtt())
     }
+
+    @Test
+    fun `uneven frames keep their own times`() {
+        val uneven = Frameset(listOf(sheet), 160, 90, 3, 5000, 10, 10, listOf(0L, 7_000L, 10_000L))
+        val cues =
+            uneven
+                .toWebVtt()
+                .split("\n\n")
+                .filter { "-->" in it }
+                .map { it.substringBefore('\n') }
+        assertEquals(
+            listOf(
+                "00:00:00.000 --> 00:00:07.000",
+                "00:00:07.000 --> 00:00:10.000",
+                "00:00:10.000 --> 00:00:15.000",
+            ),
+            cues,
+        )
+    }
 }

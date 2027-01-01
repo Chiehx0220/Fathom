@@ -9,6 +9,7 @@ import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.innertube.models.response.PlayerResponse
 import io.github.aedev.flow.innertube.models.response.PlayerResponse.StreamingData.Format
 import io.github.aedev.flow.player.stream.InnerTubeVideoStreamExtractor
+import io.github.aedev.flow.player.stream.captions
 import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -37,7 +38,9 @@ class BilibiliDownloadResolver
                     return ResolveOutcome.Unavailable
                 }
             val (video, audio) = playback.toDownloadFormats()
-            return DownloadStreamResolver.select(request, extractionOf(video, audio), avoidItags, defaults())
+            val outcome = DownloadStreamResolver.select(request, extractionOf(video, audio), avoidItags, defaults())
+            if (outcome !is ResolveOutcome.Resolved || request.wantsAudioOnly) return outcome
+            return ResolveOutcome.Resolved(outcome.streams.copy(captions = playback.captions()))
         }
 
         /** Direct formats only; blank InnerTube envelope (duration: format field). */

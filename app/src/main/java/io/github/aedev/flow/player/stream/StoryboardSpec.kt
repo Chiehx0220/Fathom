@@ -52,6 +52,7 @@ data class StoryboardLevel(
     private val nameTemplate: String,
     private val signature: String,
     private val liveSegments: LiveSegmentLocator? = null,
+    private val listedFrames: ListedFrames? = null,
 ) {
     private val framesPerSheet = columns * rows
 
@@ -60,6 +61,7 @@ data class StoryboardLevel(
 
     /** The frame covering [positionMs], or null when the level describes nothing usable. */
     fun tileAt(positionMs: Long): StoryboardTile? {
+        listedFrames?.let { return it.tileAt(positionMs) }
         liveSegments?.let { locator -> return locator.at(positionMs)?.let(::liveTile) }
         if (framesPerSheet <= 0 || frameCount <= 0 || intervalMs <= 0L) return null
         val frame = (positionMs.coerceAtLeast(0L) / intervalMs).toInt().coerceIn(0, frameCount - 1)

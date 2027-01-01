@@ -13,7 +13,9 @@ import io.github.aedev.flow.player.error.VideoErrorMapper
 import io.github.aedev.flow.player.stream.BilibiliStep
 import io.github.aedev.flow.player.stream.LiveFromBilibili
 import io.github.aedev.flow.player.stream.VodFromBilibili
+import io.github.aedev.flow.player.stream.toStoryboard
 import io.github.aedev.flow.ui.screens.player.state.*
+import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -142,6 +144,7 @@ internal class BilibiliPlaybackApplier(
         }
 
         loadChapters(load, playback.info)
+        loadStoryboard(load, playback.info)
         secondaryMetadata.loadRelatedVideos(videoId, step.relatedVideos, load.token)
         secondaryMetadata.loadChannelMetadata(
             videoId = videoId,
@@ -161,26 +164,40 @@ internal class BilibiliPlaybackApplier(
         playerManager.danmaku.load(bilibiliApi(context), playback.info)
     }
 
-    /** Off playback path: first frame unblocked. */
     private fun loadChapters(
         load: LoadContext,
         info: BilibiliVideoInfo,
+    ) = loadExtra(load, "chapters", { bilibiliApi(context).chapters(info) }) { state, chapters ->
+        state.applyChapters(chapters.map { VideoChapter(it.title, it.startSeconds, it.imageUrl) })
+    }
+
+    private fun loadStoryboard(
+        load: LoadContext,
+        info: BilibiliVideoInfo,
+    ) = loadExtra(load, "storyboard", { bilibiliApi(context).videoshot(info).toStoryboard() }) { state, storyboard ->
+        state.copy(storyboard = storyboard)
+    }
+
+    /** Off playback path: first frame unblocked. */
+    private fun <T> loadExtra(
+        load: LoadContext,
+        what: String,
+        read: suspend () -> List<T>,
+        apply: (VideoPlayerUiState, List<T>) -> VideoPlayerUiState,
     ) {
         scope.launch(networkDispatcher) {
-            val chapters =
+            val items =
                 try {
-                    withTimeoutOrNull(8_000L) { bilibiliApi(context).chapters(info) }.orEmpty()
+                    withTimeoutOrNull(8_000L) { read() }.orEmpty()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.w(TAG, "Bilibili chapters failed for ${load.videoId}: ${e.message}")
+                    Log.w(TAG, "Bilibili $what failed for ${load.videoId}: ${e.message}")
                     emptyList()
                 }
-            Log.w(TAG, "Bilibili chapters for ${load.videoId}: ${chapters.size}")
-            if (chapters.isEmpty() || !isLoadCurrent(load.token)) return@launch
-            uiState.update { state ->
-                state.applyChapters(chapters.map { VideoChapter(it.title, it.startSeconds, it.imageUrl) })
-            }
+            Log.w(TAG, "Bilibili $what for ${load.videoId}: ${items.size}")
+            if (items.isEmpty() || !isLoadCurrent(load.token)) return@launch
+            uiState.update { apply(it, items) }
         }
     }
 

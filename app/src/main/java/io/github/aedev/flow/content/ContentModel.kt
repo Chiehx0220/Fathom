@@ -116,7 +116,7 @@ class StreamSegment(
     var previewUrl: String? = null
 }
 
-/** Storyboard sheets for seek previews. */
+/** Storyboard sheets for seek previews; [frameStartsMs]: uneven frames, [durationPerFrame] their mean. */
 class Frameset(
     val urls: List<String>,
     val frameWidth: Int,
@@ -125,7 +125,16 @@ class Frameset(
     val durationPerFrame: Int,
     val framesPerPageX: Int,
     val framesPerPageY: Int,
-)
+    private val frameStartsMs: List<Long>? = null,
+) {
+    fun startMs(frame: Int): Long = frameStartsMs?.getOrNull(frame) ?: (frame.toLong() * durationPerFrame)
+
+    /** Last frame starting at or before [positionMs]. */
+    fun frameAt(positionMs: Long): Int {
+        val found = frameStartsMs?.binarySearch(positionMs) ?: (positionMs / durationPerFrame).toInt()
+        return (if (found < 0) -found - 2 else found).coerceIn(0, totalCount - 1)
+    }
+}
 
 /** Full video details: watch page, downloads, subtitles. */
 class StreamInfo(

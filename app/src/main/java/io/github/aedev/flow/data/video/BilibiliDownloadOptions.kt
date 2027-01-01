@@ -3,6 +3,8 @@ package io.github.aedev.flow.data.video
 import io.github.aedev.flow.bilibili.BilibiliApi
 import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.model.Video
+import io.github.aedev.flow.player.stream.StreamProcessor
+import io.github.aedev.flow.player.stream.captions
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -30,6 +32,7 @@ class BilibiliDownloadOptions
                 videoFormats = videoFormats,
                 audioFormats = audioFormats,
                 streamSizes = emptyMap(),
+                subtitles = StreamProcessor.toSubtitleOptions(playback.captions()),
             )
         }
 

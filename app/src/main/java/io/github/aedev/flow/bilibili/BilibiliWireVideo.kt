@@ -144,16 +144,32 @@ internal data class VideoshotResponse(
         @SerialName("img_y_size") val frameHeight: Int = 0,
     )
 
-    /** Null on error code or frameless sheet grid. */
-    fun toFrameset(): Frameset? {
-        val shot = data?.takeIf { code == 0 } ?: return null
+    /** One per width, small to large; empty on error code or frameless sheet grid. */
+    fun toFramesets(): List<Frameset> {
+        val shot = data?.takeIf { code == 0 } ?: return emptyList()
         val perSheet = shot.columns * shot.rows
         val times = shot.index.drop(1).take(shot.image.size * perSheet)
-        if (shot.image.isEmpty() || perSheet <= 0 || shot.frameWidth <= 0 || shot.frameHeight <= 0 || times.size < 2) return null
+        if (shot.image.isEmpty() || perSheet <= 0 || shot.frameWidth <= 0 || shot.frameHeight <= 0 || times.size < 2) return emptyList()
         val intervalMs = ((times.last() - times.first()) * 1000.0 / (times.size - 1)).roundToInt()
-        if (intervalMs <= 0) return null
+        if (intervalMs <= 0) return emptyList()
         val sheets = shot.image.map { if (it.startsWith("//")) "https:$it" else it }
-        return Frameset(sheets, shot.frameWidth, shot.frameHeight, times.size, intervalMs, shot.columns, shot.rows)
+        val startsMs = times.map { it * 1000L }
+        return previewSizes(shot.frameWidth, shot.frameHeight).map { (width, height) ->
+            val urls = if (width == shot.frameWidth) sheets else sheets.map { resizedImage(it, width * shot.columns) }
+            Frameset(urls, width, height, times.size, intervalMs, shot.columns, shot.rows, startsMs)
+        }
+    }
+
+    /** Long side within [PREVIEW_SIZES]: a 480 px grid decodes to over 50 MB per sheet. */
+    private fun previewSizes(
+        width: Int,
+        height: Int,
+    ): List<Pair<Int, Int>> {
+        val longSide = maxOf(width, height)
+        return PREVIEW_SIZES
+            .map { minOf(it, longSide) }
+            .distinct()
+            .map { (width * it / longSide).coerceAtLeast(1) to (height * it / longSide).coerceAtLeast(1) }
     }
 }
 
@@ -186,3 +202,5 @@ internal data class PopularResponse(
         val list: List<RelatedResponse.Item>? = null,
     )
 }
+
+private val PREVIEW_SIZES = listOf(160, 320)

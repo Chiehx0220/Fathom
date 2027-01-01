@@ -67,7 +67,7 @@ internal object BilibiliPreloadResolver {
             audioStream = streams.selectedAudio,
             videoStreams = streams.videoStreams,
             audioStreams = streams.audioStreams,
-            subtitles = emptyList(),
+            subtitles = step.playback.captions(),
             durationSeconds =
                 step.playback.info.durationSec
                     .toLong(),

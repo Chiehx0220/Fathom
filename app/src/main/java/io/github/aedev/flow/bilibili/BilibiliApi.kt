@@ -45,8 +45,8 @@ class BilibiliApi(
     /** Part chapter marks; empty if none. */
     suspend fun chapters(info: BilibiliVideoInfo): List<BilibiliChapter> = videos.chapters(info)
 
-    /** Part seek-bar previews; null if none. */
-    suspend fun videoshot(info: BilibiliVideoInfo): Frameset? = videos.videoshot(info)
+    /** Part seek-bar previews; empty if none. */
+    suspend fun videoshot(info: BilibiliVideoInfo): List<Frameset> = videos.videoshot(info)
 
     /** Danmaku of one part; live chat: [liveMessages]. */
     suspend fun danmaku(info: BilibiliVideoInfo): List<BilibiliDanmaku> = videos.danmaku(info)

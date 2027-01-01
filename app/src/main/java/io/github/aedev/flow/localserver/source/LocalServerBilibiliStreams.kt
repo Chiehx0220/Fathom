@@ -16,6 +16,7 @@ import io.github.aedev.flow.localserver.phone.ref
 import io.github.aedev.flow.localserver.phone.thumbnailUrl
 import io.github.aedev.flow.localserver.serverLog
 import io.github.aedev.flow.player.stream.BilibiliStreamBridge
+import io.github.aedev.flow.player.stream.captions
 import io.github.aedev.flow.player.stream.model.StreamType
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -100,7 +101,7 @@ internal object LocalServerBilibiliStreams {
         key: String,
         playback: BilibiliPlayback,
         related: List<BilibiliRelated>,
-        previews: Frameset?,
+        previews: List<Frameset>,
     ): StreamInfo {
         val video = playback.info
         val info =
@@ -123,7 +124,8 @@ internal object LocalServerBilibiliStreams {
         info.uploaderAvatars = listOf(Image(video.uploader.avatarUrl))
         info.videoOnlyStreams = BilibiliStreamBridge.convertVideoFormats(video.bvid, playback.videoFormats)
         info.audioStreams = BilibiliStreamBridge.convertAudioFormats(video.bvid, playback.audioFormats)
-        info.previewFrames = listOfNotNull(previews)
+        info.previewFrames = previews
+        info.subtitles = playback.captions()
         info.relatedItems =
             related.map { it.toVideoItem() }
         return info
@@ -132,10 +134,10 @@ internal object LocalServerBilibiliStreams {
     private suspend fun fetchPreviews(
         api: BilibiliApi,
         video: BilibiliVideoInfo,
-    ): Frameset? =
+    ): List<Frameset> =
         runCatching { api.videoshot(video) }
             .onFailure { serverLog("Bilibili previews for ${video.bvid} failed: ${it.message}") }
-            .getOrNull()
+            .getOrDefault(emptyList())
 
     private suspend fun retryPreviews(
         context: Context,
@@ -144,6 +146,6 @@ internal object LocalServerBilibiliStreams {
         val now = System.currentTimeMillis()
         if (!previewRetryDue(cached.info.previewFrames.isNotEmpty(), now, cached.nextPreviewTryMs, cached.createdAtMs)) return
         cached.nextPreviewTryMs = now + PREVIEW_RETRY_MS
-        fetchPreviews(bilibiliApi(context), cached.video)?.let { cached.info.previewFrames = listOf(it) }
+        cached.info.previewFrames = fetchPreviews(bilibiliApi(context), cached.video)
     }
 }

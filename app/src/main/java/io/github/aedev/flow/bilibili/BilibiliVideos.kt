@@ -6,7 +6,12 @@
  */
 package io.github.aedev.flow.bilibili
 
+import android.util.Log
 import io.github.aedev.flow.content.Frameset
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 
 /** Video endpoints: metadata, playback, chapters, danmaku, related, popular. */
@@ -49,8 +54,15 @@ internal class BilibiliVideos(
     suspend fun playback(
         bvid: String,
         page: Int = 1,
-    ): BilibiliPlayback {
-        val info = videoInfo(bvid, page)
+    ): BilibiliPlayback =
+        coroutineScope {
+            val info = videoInfo(bvid, page)
+            val subtitles = async { subtitlesOrNone(info) }
+            streams(info).copy(subtitles = subtitles.await())
+        }
+
+    private suspend fun streams(info: BilibiliVideoInfo): BilibiliPlayback {
+        val bvid = info.bvid
         val account = loggedInCookie()
         // Risk control: code 0, captcha voucher, no stream.
         val response =
@@ -83,6 +95,22 @@ internal class BilibiliVideos(
         return playback
     }
 
+    /** Optional to playback: empty on failure or after [SUBTITLES_TIMEOUT_MS]. */
+    private suspend fun subtitlesOrNone(info: BilibiliVideoInfo): List<BilibiliSubtitle> =
+        try {
+            withTimeoutOrNull(SUBTITLES_TIMEOUT_MS) { subtitles(info) }.orEmpty()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("BilibiliVideos", "Subtitles of ${info.bvid} failed: ${e.message}")
+            emptyList()
+        }
+
+    private suspend fun subtitles(info: BilibiliVideoInfo): List<BilibiliSubtitle> =
+        session
+            .getJson<DanmakuViewResponse>(json, videoUrl(info.bvid)) { "$DANMAKU_VIEW_URL?aid=${info.aid}&oid=${info.cid}&type=1" }
+            .toSubtitles()
+
     /** Part chapter marks; empty if none. */
     suspend fun chapters(info: BilibiliVideoInfo): List<BilibiliChapter> {
         val response =
@@ -96,13 +124,13 @@ internal class BilibiliVideos(
             .map { BilibiliChapter(it.content, it.from.toInt(), it.imgUrl.takeIf { url -> url.isNotBlank() }) }
     }
 
-    /** Part seek-bar previews; null if absent. */
-    suspend fun videoshot(info: BilibiliVideoInfo): Frameset? {
+    /** Part seek-bar previews; empty if absent. */
+    suspend fun videoshot(info: BilibiliVideoInfo): List<Frameset> {
         val response =
             session.getJson<VideoshotResponse>(json, videoUrl(info.bvid)) {
                 "$VIDEOSHOT_URL?bvid=${info.bvid}&cid=${info.cid}&index=1"
             }
-        return response.toFrameset()
+        return response.toFramesets()
     }
 
     /** Danmaku of one part; live chat: [liveMessages]. */
@@ -195,6 +223,8 @@ internal class BilibiliVideos(
         const val VIEW_URL = "https://api.bilibili.com/x/web-interface/wbi/view"
         const val PLAYURL_URL = "https://api.bilibili.com/x/player/wbi/playurl"
         const val PLAYER_V2_URL = "https://api.bilibili.com/x/player/wbi/v2"
+        const val SUBTITLES_TIMEOUT_MS = 3_000L
+        const val DANMAKU_VIEW_URL = "https://api.bilibili.com/x/v2/dm/view"
         const val VIDEOSHOT_URL = "https://api.bilibili.com/x/player/videoshot"
         const val DANMAKU_URL = "https://api.bilibili.com/x/v1/dm/list.so?oid="
         const val RELATED_URL = "https://api.bilibili.com/x/web-interface/archive/related?bvid="

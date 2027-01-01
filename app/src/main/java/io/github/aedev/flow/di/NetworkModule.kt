@@ -7,6 +7,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.aedev.flow.BuildConfig
+import io.github.aedev.flow.bilibili.BilibiliSubtitleText
 import io.github.aedev.flow.network.AppProxyManager
 import io.github.aedev.flow.network.ImageRequestLog
 import io.github.aedev.flow.network.SharedConnectionPool
@@ -78,6 +79,7 @@ object NetworkModule {
                 .callTimeout(CALL_TIMEOUT, TimeUnit.SECONDS)
                 // Retry on connection failure
                 .retryOnConnectionFailure(true)
+                .addInterceptor(BilibiliSubtitleText)
                 // Follow redirects
                 .followRedirects(true)
                 .followSslRedirects(true),
