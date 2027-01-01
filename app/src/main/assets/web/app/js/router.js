@@ -242,7 +242,7 @@ export const onSelect = (el) => {
     if (screenSelect) screenSelect(el);
 };
 
-// Source pick of a page: search by address (results per source kept), home redrawn.
+// Page source pick; search: by address (per-source results kept), home: redraw.
 export const setSource = (page, id) => {
     const changed = store.pick(page, id);
     if (page === 'search' && route.params.q) {
@@ -254,7 +254,7 @@ export const setSource = (page, id) => {
     if (route.name === page) refresh();
 };
 
-// Phone-side Bilibili switch: pickers redrawn, playback and the switch itself untouched.
+// Phone-side Bilibili switch; watch, settings: top bar redraw only.
 const followOffered = () => {
     if (!store.offer(phone.get('offered'))) return;
     forgetScreens();

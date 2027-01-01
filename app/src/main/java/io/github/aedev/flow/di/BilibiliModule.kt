@@ -9,6 +9,8 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import io.github.aedev.flow.bilibili.BilibiliApi
 import io.github.aedev.flow.bilibili.BilibiliSession
+import io.github.aedev.flow.data.source.BilibiliSwitch
+import io.github.aedev.flow.data.source.BilibiliUsage
 import okhttp3.OkHttpClient
 import javax.inject.Singleton
 
@@ -25,16 +27,21 @@ object BilibiliModule {
     fun provideBilibiliApi(session: BilibiliSession): BilibiliApi = BilibiliApi(session)
 }
 
-/** Non-injected [BilibiliApi] access. */
+/** Non-injected access. */
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface BilibiliEntryPoint {
     fun bilibiliApi(): BilibiliApi
+
+    fun bilibiliSwitch(): BilibiliSwitch
+
+    fun bilibiliUsage(): BilibiliUsage
 }
 
+internal fun bilibiliEntryPoint(context: Context): BilibiliEntryPoint =
+    EntryPointAccessors.fromApplication(context.applicationContext, BilibiliEntryPoint::class.java)
+
 /** Client source of [bilibiliApi]; test hook. */
-internal var bilibiliApiProvider: (Context) -> BilibiliApi = { context ->
-    EntryPointAccessors.fromApplication(context.applicationContext, BilibiliEntryPoint::class.java).bilibiliApi()
-}
+internal var bilibiliApiProvider: (Context) -> BilibiliApi = { bilibiliEntryPoint(it).bilibiliApi() }
 
 fun bilibiliApi(context: Context): BilibiliApi = bilibiliApiProvider(context)

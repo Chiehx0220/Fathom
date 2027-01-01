@@ -43,7 +43,7 @@ class BilibiliSubscriptionFeed
             return bilibiliApi.latestVideos(mid, limit, saved?.channelName.orEmpty(), saved?.channelThumbnail.orEmpty())
         }
 
-        /** Newest first, [perChannel] each; uploads read within [timeoutMs], the rest left out. */
+        /** Newest first, [perChannel] each; [timeoutMs] read budget, late uploaders omitted. */
         internal suspend fun latestWithin(
             timeoutMs: Long,
             channelIds: List<String>,

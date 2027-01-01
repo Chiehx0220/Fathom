@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Search service of one page: last used at opening, own pick after; YouTube while Bilibili is off. Change re-keys the results pager. */
+/** Per-page search service: last used, then own pick; Bilibili off: YouTube. Change: results pager re-key. */
 internal class SearchServiceState(
     private val preferences: PlayerPreferences,
     private val scope: CoroutineScope,

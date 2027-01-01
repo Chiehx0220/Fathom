@@ -16,7 +16,7 @@ import io.github.aedev.flow.ui.components.shared.rememberBilibiliEnabled
 import io.github.aedev.flow.ui.screens.home.HomeContentSourceFilterChip
 import kotlinx.coroutines.launch
 
-/** Picked list source; null: no choice (Bilibili off, or one service subscribed). */
+/** Picked list source; null: Bilibili off or single subscribed service. */
 @Composable
 private fun rememberSubscriptionSource(channels: List<Channel>): HomeContentSourceFilter? {
     val context = LocalContext.current
@@ -29,7 +29,7 @@ private fun rememberSubscriptionSource(channels: List<Channel>): HomeContentSour
 internal fun SubscriptionsUiState.ofSource(source: HomeContentSourceFilter): SubscriptionsUiState =
     if (source.isMix) this else copy(recentVideos = recentVideos.filter(source::allows), shorts = shorts.filter(source::allows))
 
-/** Screen state with the picked source's videos and Shorts; channels kept. */
+/** Screen state, picked-source videos and Shorts; all channels. */
 @Composable
 internal fun SubscriptionsViewModel.pickedUiState(): SubscriptionsUiState {
     val state by uiState.collectAsStateWithLifecycle()
@@ -37,7 +37,7 @@ internal fun SubscriptionsViewModel.pickedUiState(): SubscriptionsUiState {
     return remember(state, source) { state.ofSource(source) }
 }
 
-/** Group backlog, YouTube uploads only: not under a Bilibili pick. */
+/** Group backlog (YouTube only), none under a Bilibili pick. */
 @Composable
 internal fun SubscriptionsViewModel.servesOlderVideos(state: SubscriptionsUiState): Boolean =
     rememberSubscriptionSource(state.subscribedChannels) != HomeContentSourceFilter.BILIBILI && groupBacklog.servesSelection(state)

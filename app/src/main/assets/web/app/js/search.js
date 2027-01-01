@@ -31,7 +31,7 @@ const suggestions = (history, onChange) => {
     }));
 };
 
-// YouTube query naming Bilibili: Bilibili on, search there.
+// Bilibili-naming YouTube query: enable + search chip.
 const bilibiliHint = (q) => {
     if (q === undefined || q === null) return [];
     const open = async () => {

@@ -5,10 +5,10 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import io.github.aedev.flow.data.local.ContentType
 
-/** Result kinds the searched service has; default: all. */
+/** Result kinds of the searched service; default: all. */
 internal val LocalServedContentTypes = compositionLocalOf<List<ContentType>> { ContentType.entries }
 
-/** [types] of the filter bar and dialog, without the kinds the service lacks. */
+/** Filter bar and dialog [types] within [LocalServedContentTypes]. */
 @Composable
 internal fun rememberServedTypes(
     shortsEnabled: Boolean,

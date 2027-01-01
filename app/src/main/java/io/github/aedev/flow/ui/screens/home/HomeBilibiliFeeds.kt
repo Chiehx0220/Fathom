@@ -65,7 +65,7 @@ private fun CoroutineScope.launchBilibiliWave1Feeds(
                     .filter { it.serviceId == BILIBILI_SERVICE_ID }
             }.orEmpty()
 
-        // Shuffled: no uploader is always the one the timeout cuts.
+        // Shuffle: timeout cut spread across uploaders.
         val deferredSubs =
             async {
                 BilibiliSubscriptionFeed(bilibili, subscriptionRepository)

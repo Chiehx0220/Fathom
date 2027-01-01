@@ -23,7 +23,7 @@ import io.github.aedev.flow.ui.screens.subscriptions.sharedSubscriptionsViewMode
 import io.github.aedev.flow.ui.screens.search.SearchScreen as UpstreamSearchScreen
 import io.github.aedev.flow.ui.screens.subscriptions.SubscriptionsScreen as UpstreamSubscriptionsScreen
 
-// Upstream screen names resolved here by [flowAppGraph]: same package, no import.
+// Upstream screen names, same-package shadowing in [flowAppGraph].
 
 /** Badge-free search (single-service query), result kinds of the picked service. */
 @Composable
@@ -46,11 +46,11 @@ fun SearchScreen(
     }
 }
 
-/** Setup with the service question. */
+/** Setup incl. service step. */
 @Composable
 fun OnboardingScreen(onComplete: () -> Unit) = FathomOnboardingScreen(onComplete)
 
-/** Platform marks only while the shown uploads mix services. */
+/** Platform marks: mixed-service uploads only. */
 @Composable
 fun SubscriptionsScreen(
     openMusicSubscriptions: Boolean,

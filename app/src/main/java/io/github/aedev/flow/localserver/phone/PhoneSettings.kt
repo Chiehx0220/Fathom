@@ -44,7 +44,7 @@ internal class PhoneSettings(
         on: Boolean,
     ) = toggle.write(phoneStores(), on)
 
-    /** Service ids the web page offers as source. */
+    /** Web-selectable service ids. */
     suspend fun offeredServices(): List<Int> {
         val bilibili = phoneStores().player.bilibiliEnabled.first()
         return LocalServerMedia.SUPPORTED_SERVICE_IDS.filter { bilibili || !it.isBilibiliServiceId }

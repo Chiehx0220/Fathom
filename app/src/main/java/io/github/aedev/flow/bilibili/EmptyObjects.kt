@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
-/** Bilibili's PHP services write an empty object as `[]`: members [shape] declares as objects dropped, model default applies. */
+/** PHP empty object `[]`: object members of [shape] dropped, model default. */
 @OptIn(ExperimentalSerializationApi::class)
 internal fun JsonElement.withoutEmptyObjects(shape: SerialDescriptor): JsonElement =
     when {

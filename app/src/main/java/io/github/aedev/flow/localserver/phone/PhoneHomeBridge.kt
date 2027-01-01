@@ -325,7 +325,7 @@ internal fun releaseLocalServerHomes() =
 internal class PhoneHomeBridge(
     private val phone: PhoneData,
 ) {
-    /** Host for [source]: phone source when it covers it, else isolated. */
+    /** [source] host: covering phone source, else isolated. */
     private suspend fun homeFor(source: HomeContentSourceFilter): LocalServerHome {
         val onPhone =
             phone.graph

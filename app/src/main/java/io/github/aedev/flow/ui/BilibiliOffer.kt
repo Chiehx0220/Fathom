@@ -12,7 +12,7 @@ import io.github.aedev.flow.data.local.setBilibiliEnabled
 import io.github.aedev.flow.data.local.takeBilibiliOffer
 import kotlinx.coroutines.channels.Channel
 
-/** Opened Bilibili link: pending question whether to add Bilibili. */
+/** Opened Bilibili link: pending enable prompt. */
 internal object BilibiliOffer {
     private val opened = Channel<Unit>(Channel.CONFLATED)
 
@@ -23,7 +23,7 @@ internal object BilibiliOffer {
     suspend fun awaitLink() = opened.receive()
 }
 
-/** One-time question with Undo, [enabled] once the shell is up. */
+/** One-shot enable prompt, Undo; [enabled]: shell ready. */
 @Composable
 internal fun BilibiliOfferHost(
     enabled: Boolean,

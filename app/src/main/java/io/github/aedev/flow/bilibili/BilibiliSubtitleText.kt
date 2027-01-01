@@ -12,7 +12,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import java.io.IOException
 import java.util.Locale
 
-/** Subtitle addresses answer WebVTT instead of Bilibili's JSON; other requests untouched. */
+/** Bilibili JSON subtitles to WebVTT; other requests: pass-through. */
 object BilibiliSubtitleText : Interceptor {
     private val json = Json { ignoreUnknownKeys = true }
     private val vtt = "text/vtt; charset=utf-8".toMediaType()

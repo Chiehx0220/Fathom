@@ -73,7 +73,7 @@ internal fun rememberBilibiliLinkSubmitter(
     }
 }
 
-/** Search bar YouTube/Bilibili switch, hidden while Bilibili is off; YouTube query naming Bilibili: [BilibiliSearchHint]. */
+/** Search bar service switch, Bilibili on only; [bilibiliQuery] on YouTube: [BilibiliSearchHint]. */
 @Composable
 internal fun SearchServiceRow(
     viewModel: SearchViewModel,
@@ -93,7 +93,7 @@ internal fun SearchServiceRow(
     if (query != null && serviceId != BILIBILI_SERVICE_ID) BilibiliSearchHint(viewModel, state, query)
 }
 
-/** Kind the service lacks: back to all results. */
+/** Unserved result kind: fallback to all. */
 internal fun SearchViewModel.searchOn(serviceId: Int) {
     service.set(serviceId)
     val filters = uiState.value.filters
@@ -103,7 +103,7 @@ internal fun SearchViewModel.searchOn(serviceId: Int) {
 internal fun servedContentTypes(serviceId: Int): List<ContentType> =
     if (serviceId == BILIBILI_SERVICE_ID) BilibiliNativeSearch.CONTENT_TYPES else ContentType.entries
 
-/** Turns Bilibili on and searches [query] there. */
+/** Bilibili enable + [query] search. */
 @Composable
 private fun BilibiliSearchHint(
     viewModel: SearchViewModel,

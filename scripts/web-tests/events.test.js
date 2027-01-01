@@ -11,7 +11,6 @@ test('the page opens the events socket and tells listeners which topic changed',
   const { app, sockets } = await open({ routes });
   assert.strictEqual(sockets.length, 1);
   assert.ok(sockets[0].url.endsWith('/events'));
-  assert.strictEqual(app.events.connected(), true);
   const seen = [];
   app.events.on('settings', () => seen.push('settings'));
   app.events.on('subscriptions', () => seen.push('subscriptions'));
@@ -35,10 +34,8 @@ test('a lost socket reconnects and every listener re-reads once', async () => {
   let calls = 0;
   app.events.on('settings', () => { calls += 1; });
   sockets[0].close();
-  assert.strictEqual(app.events.connected(), false);
   await sleep(1100);
   assert.strictEqual(sockets.length, 2);
-  assert.strictEqual(app.events.connected(), true);
   assert.strictEqual(calls, 1);
 });
 

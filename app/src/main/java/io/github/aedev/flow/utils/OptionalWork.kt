@@ -7,7 +7,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Work its caller can do without: null after [timeoutMs] or on failure, logged as [what]; cancellation propagates. */
+/** Dispensable work: null on [timeoutMs] or failure, logged as [what]; cancellation propagates. */
 internal suspend fun <T> optional(
     what: String,
     timeoutMs: Long = Long.MAX_VALUE,
@@ -16,7 +16,7 @@ internal suspend fun <T> optional(
     try {
         withTimeoutOrNull(timeoutMs) { block() }
     } catch (e: TimeoutCancellationException) {
-        // Timeout inside [block], unless an enclosing one.
+        // Inner timeout; enclosing one: cancellation.
         currentCoroutineContext().ensureActive()
         logFailure(what, e)
     } catch (e: CancellationException) {

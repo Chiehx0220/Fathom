@@ -1,10 +1,6 @@
 package io.github.aedev.flow.data.source
 
 import android.content.Context
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.components.SingletonComponent
 import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.data.local.AppDatabase
 import io.github.aedev.flow.data.local.LikedVideosRepository
@@ -13,6 +9,7 @@ import io.github.aedev.flow.data.local.serviceId
 import io.github.aedev.flow.data.model.isBilibiliServiceId
 import io.github.aedev.flow.di.DeviceDb
 import io.github.aedev.flow.di.ProfileDb
+import io.github.aedev.flow.di.bilibiliEntryPoint
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -42,14 +39,7 @@ class BilibiliUsage
                 generateSequence { if (rows.moveToNext()) rows.getString(0) else null }.any(BilibiliRef::isVideoId)
             }
 
-        @EntryPoint
-        @InstallIn(SingletonComponent::class)
-        internal interface Access {
-            fun bilibiliUsage(): BilibiliUsage
-        }
-
         companion object {
-            internal fun of(context: Context): BilibiliUsage =
-                EntryPointAccessors.fromApplication(context.applicationContext, Access::class.java).bilibiliUsage()
+            internal fun of(context: Context): BilibiliUsage = bilibiliEntryPoint(context).bilibiliUsage()
         }
     }

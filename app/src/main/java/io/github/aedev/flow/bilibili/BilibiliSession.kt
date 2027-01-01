@@ -81,7 +81,7 @@ class BilibiliSession(
             fetchDefaultCookies().also { cookies = it }
         }
 
-    /** New device, cookies and key after a refusal of identity [refused]; no-op if already renewed. */
+    /** Device, cookie, key renewal; no-op past identity [refused]. */
     internal suspend fun renewIdentity(refused: Int) =
         renewLock.withLock {
             if (identity != refused) return@withLock

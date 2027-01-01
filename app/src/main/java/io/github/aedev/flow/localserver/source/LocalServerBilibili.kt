@@ -38,12 +38,11 @@ internal object LocalServerBilibili {
         context: Context,
         nextPage: Page?,
     ): ListPage {
-        val page = nextPage?.url?.toIntOrNull() ?: 1
+        val page = nextPage.number
         val videos = bilibiliApi(context).popular(page)
-        val items =
-            videos.map { it.toVideoItem() }
+        val items = videos.map { it.toVideoItem() }
         val lives = if (page == 1) LocalServerBilibiliLive.recommended(context) else emptyList()
-        return ListPage(lives + items, Page((page + 1).toString()).takeIf { videos.isNotEmpty() && page < POPULAR_PAGES })
+        return ListPage(lives + items, pageAfter(page).takeIf { videos.isNotEmpty() && page < POPULAR_PAGES })
     }
 
     suspend fun search(
@@ -51,7 +50,7 @@ internal object LocalServerBilibili {
         query: String,
         nextPage: Page?,
     ): ListPage {
-        val page = nextPage?.url?.toIntOrNull() ?: 1
+        val page = nextPage.number
         val api = bilibiliApi(context)
         return coroutineScope {
             // First page only: live rooms, uploaders.
@@ -76,7 +75,7 @@ internal object LocalServerBilibili {
                             it.uploader.avatarUrl,
                         )
                     }
-            ListPage(items, Page((page + 1).toString()).takeIf { result.hasMore })
+            ListPage(items, pageAfter(page).takeIf { result.hasMore })
         }
     }
 
@@ -101,7 +100,7 @@ internal object LocalServerBilibili {
         val header = ChannelHeader(info.name, url, info.avatarUrl, info.bannerUrl, info.followerCount, info.description)
 
         if (tab == "playlists") {
-            val page = nextPage?.url?.toIntOrNull() ?: 1
+            val page = nextPage.number
             val lists = api.channelPlaylists(mid, page)
             val items =
                 lists.items.map { ref ->
@@ -111,7 +110,7 @@ internal object LocalServerBilibili {
                         streamCount = ref.videoCount.toLong()
                     }
                 }
-            return ChannelPage(header, items, Page((page + 1).toString()).takeIf { lists.hasMore })
+            return ChannelPage(header, items, pageAfter(page).takeIf { lists.hasMore })
         }
 
         val key =
@@ -131,16 +130,20 @@ internal object LocalServerBilibili {
     ): PlaylistPage {
         val parsed = BilibiliRef.Series.ofId(playlistUrl) ?: throw IllegalArgumentException("Not a Bilibili playlist: $playlistUrl")
         val api = bilibiliApi(context)
-        val page = nextPage?.url?.toIntOrNull() ?: 1
+        val page = nextPage.number
         val result = api.playlistVideos(parsed.kind, parsed.mid, parsed.seriesId, page)
         val owner = optional("Uploader ${parsed.mid}") { api.channelInfo(parsed.mid) }
         val ownerUrl = channelUrl(parsed.mid.toString())
         val items = result.videos.map { it.toStreamItem(owner?.name.orEmpty(), owner?.avatarUrl.orEmpty(), ownerUrl) }
         val header = PlaylistHeader(parsed.name, playlistUrl, owner?.name.orEmpty(), result.total.toLong())
-        return PlaylistPage(header, items, Page((page + 1).toString()).takeIf { page * PLAYLIST_PAGE_SIZE < result.total })
+        return PlaylistPage(header, items, pageAfter(page).takeIf { page * PLAYLIST_PAGE_SIZE < result.total })
     }
 
     // endregion
+
+    private val Page?.number: Int get() = this?.url?.toIntOrNull() ?: 1
+
+    private fun pageAfter(page: Int) = Page((page + 1).toString())
 
     private const val PLAYLIST_PAGE_SIZE = 30
 }

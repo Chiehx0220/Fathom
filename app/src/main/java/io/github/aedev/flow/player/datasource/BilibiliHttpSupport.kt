@@ -19,7 +19,7 @@ object BilibiliHttpSupport {
     private val hedgeExecutor: ExecutorService =
         Executors.newCachedThreadPool { runnable -> Thread(runnable, "bili-hedge").apply { isDaemon = true } }
 
-    // Desktop UA matching localserver CDN proxy (Akamai UA check unconfirmed).
+    // Desktop UA, shared with the web relay (Akamai UA check unconfirmed).
     const val USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -31,7 +31,7 @@ object BilibiliHttpSupport {
     // No Cookie header: 403 with cookie; proxy parity (User-Agent/Referer/Origin).
     fun headers(): Map<String, String> = BilibiliCdn.headers()
 
-    /** First mirror of [url] to answer; player and web relay. [open] throws on refusal. */
+    /** Hedged mirror race of [url], player and web relay; refusal: [open] throws. */
     internal fun <T> openFastest(
         url: String,
         open: (String) -> T,

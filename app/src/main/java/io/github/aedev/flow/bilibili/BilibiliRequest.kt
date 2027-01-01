@@ -6,12 +6,12 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 
-/** API answer codes of a risk control refusal. */
+/** Risk control answer codes. */
 internal val RISK_CONTROL_CODES = setOf(-352, -412)
 
 internal const val RISK_CONTROL_STATUS = 412
 
-/** Two attempts; refusal: identity renewed in between, once per identity ([BilibiliSession.renewIdentity]). */
+/** Two attempts; refusal: single [BilibiliSession.renewIdentity] per identity. */
 internal suspend fun <T> BilibiliSession.guarded(attempt: suspend () -> T): T {
     val used = identity
     return try {
@@ -27,8 +27,8 @@ internal suspend fun <T> BilibiliSession.guarded(attempt: suspend () -> T): T {
  *
  * @param referer claimed origin page.
  * @param account account cookie replacing the visitor cookies.
- * @param url built per attempt: signature and device belong to the current identity.
- * @param read answer to result; [BilibiliBlockedException] inside counts as a refusal.
+ * @param url per-attempt build: identity-bound signature, device.
+ * @param read answer parser; [BilibiliBlockedException]: refusal.
  */
 internal suspend fun <T> BilibiliSession.ask(
     json: Json,
@@ -52,7 +52,7 @@ internal suspend fun <T> BilibiliSession.ask(
         read(answer.body)
     }
 
-/** [ask] decoded as [T]; error codes left to the caller. */
+/** [ask] decoded as [T]; error codes: caller. */
 internal suspend inline fun <reified T> BilibiliSession.getJson(
     json: Json,
     referer: String,
@@ -76,7 +76,7 @@ internal suspend inline fun <reified T> BilibiliSession.getOk(
         json.decodeBilibili<T>(body)
     }
 
-/** Risk control refusal of a request answered with [body]. */
+/** Risk control refusal, [body] excerpt. */
 internal fun blockedRequest(body: String) = BilibiliBlockedException("Bilibili blocked the request: ${body.excerpt()}")
 
 internal fun refusedRequest(body: String) = BilibiliContentNotAvailableException("Bilibili refused the request: ${body.excerpt()}")

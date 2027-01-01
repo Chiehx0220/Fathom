@@ -3,13 +3,13 @@ import { profiles } from './profiles.js';
 import { deepFlow } from './deepflow.js';
 import { inbox } from './inbox.js';
 import { menu } from './menu.js';
-import { offered, store } from './store.js';
+import { mixed, store } from './store.js';
 import { phone } from './phone.js';
 import { tabs, light } from './tabbar.js';
 import { $, appName, brandMark, refreshBrandMark, t, h, icon } from './util.js';
 import { route, setSource } from './router.js';
 
-// Source picker of the current page; none without a choice.
+// Source picker of the current page.
 const sourceChip = () => {
     const page = route.name;
     const choices = store.choices(page);
@@ -36,7 +36,7 @@ let brand = null;
 let tools = null;
 // Brand, tools rebuilt; tab strip persistent.
 export const renderTop = () => {
-    document.documentElement.dataset.sources = offered().length > 1 ? 'many' : 'one';
+    document.documentElement.dataset.sources = mixed() ? 'many' : 'one';
     const nextBrand = h('a', { class: 'brand', href: '#/home', 'aria-label': t('brand_home') }, brandMark(), h('span', {}, appName()));
     const nextTools = h('div', { class: 'tools' },
         sourceChip(),

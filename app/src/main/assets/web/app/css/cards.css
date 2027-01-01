@@ -22,7 +22,7 @@ body[data-input="keys"] .card.sel .thumb, body[data-input="keys"] .row-item.sel 
 body[data-input="keys"] .card.sel .opt { display: flex; }
 .card-title { margin-top: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: clamp(15px, 0.3vw + 12px, 18px); font-weight: 500; }
 .card-meta { margin-top: 3px; overflow: hidden; color: var(--mute); font-size: clamp(13px, 0.2vw + 10.5px, 15px); text-overflow: ellipsis; white-space: nowrap; }
-/* Platform mark: own lists holding Bilibili items, mixed home; YouTube marked only when both are offered. */
+/* Platform mark: own lists, mixed home; YouTube: both sources offered only. */
 .platform { display: none; margin-left: 8px; }
 .platform::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: #FF0033; }
 .platform[data-service="5"]::before { background: #FB7299; }
@@ -92,7 +92,6 @@ body:not([data-input="keys"]) .row-wrap.can-left.can-right .row { -webkit-mask-i
 
 /* List rows (search, history, library); selection mirrored in detail pane. */
 .split { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 48px); padding: 8px var(--pad-x); }
-.split.single { grid-template-columns: minmax(0, 1fr); }
 .list { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .row-item { position: relative; display: flex; align-items: center; gap: 16px; padding: 10px; border-radius: 20px; color: inherit; outline: none; transition: background 0.15s; }
 .row-item .thumb { width: min(240px, 38%); flex: none; border-radius: 12px; }

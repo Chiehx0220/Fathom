@@ -9,7 +9,7 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import io.github.aedev.flow.bilibili.BilibiliSubtitleText
 
-/** Per-[open] routing: Bilibili CDN to [BilibiliHttpDataSource], its subtitles through [BilibiliSubtitleText], else [youTube]. */
+/** Per-[open] routing: Bilibili CDN to [BilibiliHttpDataSource], subtitles to [BilibiliSubtitleText], else [youTube]. */
 @UnstableApi
 internal class BilibiliRoutingDataSource(
     private val youTube: HttpDataSource,

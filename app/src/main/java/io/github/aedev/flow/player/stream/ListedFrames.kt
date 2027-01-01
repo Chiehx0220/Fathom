@@ -2,7 +2,7 @@ package io.github.aedev.flow.player.stream
 
 import io.github.aedev.flow.content.Frameset
 
-/** Storyboard by listed sheet addresses and frame times; every sheet is a full grid, blank cells included. */
+/** Storyboard of listed sheets and frame times; full grid per sheet, blank cells included. */
 class ListedFrames(
     private val frames: Frameset,
 ) {

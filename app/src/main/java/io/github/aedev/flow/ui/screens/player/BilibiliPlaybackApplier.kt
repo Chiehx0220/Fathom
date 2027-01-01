@@ -177,7 +177,7 @@ internal class BilibiliPlaybackApplier(
         state.copy(storyboard = storyboard)
     }
 
-    /** Off playback path: first frame unblocked. */
+    /** Off playback path, first frame unblocked. */
     private fun <T> loadExtra(
         load: LoadContext,
         what: String,

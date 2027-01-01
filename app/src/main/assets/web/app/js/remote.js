@@ -95,78 +95,61 @@ const clickPointer = () => {
 
 // Phone commands
 
-const KEYS = { up: 'up', down: 'down', left: 'left', right: 'right', ok: 'ok', menu: 'menu' };
+const KEYS = new Set(['up', 'down', 'left', 'right', 'ok', 'menu']);
+// Route whitelist.
 const PAGES = { home: '#/home', subscriptions: '#/subscriptions', library: '#/library', history: '#/library?tab=history' };
+
+const open = (url) => { location.hash = link.watch({ url, serviceId: serviceOfUrl(url) }); };
+
+// Command name → action; argument: text after the first colon.
+const COMMANDS = {
+    // <seconds>:<url>; empty seconds (live): NaN, no seek.
+    play_video_at: (arg) => {
+        const split = arg.indexOf(':');
+        const url = arg.slice(split + 1);
+        if (!player.takeSent(url, parseFloat(arg.slice(0, split)))) open(url);
+    },
+    play_video: open,
+    pointer_move: (arg) => {
+        const [dx, dy] = arg.split(',').map((n) => parseFloat(n) || 0);
+        input('pointer');
+        movePointer(dx, dy);
+    },
+    pointer_click: () => { showPointer(); clickPointer(); },
+    pointer_scroll: (arg) => scrollBy({ top: parseFloat(arg) || 0, behavior: 'instant' }),
+    back: () => command('back'),
+    play_pause: () => player.toggle(),
+    forward: () => player.seek(10),
+    rewind: () => player.seek(-10),
+    key: (arg) => { if (KEYS.has(arg)) command(arg); },
+    // next | prev | jump:<index>
+    chapter: (arg) => {
+        const index = parseInt(arg.replace('jump:', ''), 10);
+        if (!isNaN(index)) player.jumpChapter(index);
+        else player.stepChapter(arg === 'next' ? 1 : -1);
+    },
+    skip: () => player.skip(),
+    search: (arg) => { if (arg.trim()) location.hash = searchHash(arg.trim()); },
+    service: (arg) => setSource(route.name, parseInt(arg, 10)),
+    goto: (arg) => { if (PAGES[arg]) location.hash = PAGES[arg]; },
+    seek_to: (arg) => player.seekTo(parseFloat(arg)),
+    volume: (arg) => player.volume(parseFloat(arg) || 0),
+    quality: (arg) => player.setQuality(arg),
+    rate: (arg) => player.setRate(arg),
+    danmaku: (arg) => player.setDanmaku(arg === '1'),
+    like: () => P.rating?.toggle('like'),
+    dislike: () => P.rating?.toggle('dislike'),
+    mute: () => player.mute(),
+    fullscreen: () => player.fullscreen(),
+    expand: () => player.expand(),
+};
 
 const handle = (cmd) => {
     wake();
-    if (cmd.startsWith('play_video_at:')) {
-        // play_video_at:<seconds>:<url>
-        const rest = cmd.slice('play_video_at:'.length);
-        const split = rest.indexOf(':');
-        const url = rest.slice(split + 1);
-        // Empty seconds (live): NaN, no seek.
-        if (!player.takeSent(url, parseFloat(rest.slice(0, split)))) location.hash = link.watch({ url, serviceId: serviceOfUrl(url) });
-    } else if (cmd.startsWith('play_video:')) {
-        const url = cmd.slice('play_video:'.length);
-        location.hash = link.watch({ url, serviceId: serviceOfUrl(url) });
-    } else if (cmd.startsWith('pointer_move:')) {
-        const [dx, dy] = cmd.slice('pointer_move:'.length).split(',').map((n) => parseFloat(n) || 0);
-        input('pointer');
-        movePointer(dx, dy);
-    } else if (cmd === 'pointer_click') {
-        showPointer();
-        clickPointer();
-    } else if (cmd.startsWith('pointer_scroll:')) {
-        scrollBy({ top: parseFloat(cmd.slice('pointer_scroll:'.length)) || 0, behavior: 'instant' });
-    } else if (cmd === 'back') {
-        command('back');
-    } else if (cmd === 'play_pause') {
-        player.toggle();
-    } else if (cmd === 'forward') {
-        player.seek(10);
-    } else if (cmd === 'rewind') {
-        player.seek(-10);
-    } else if (cmd.startsWith('key:')) {
-        const name = KEYS[cmd.slice('key:'.length)];
-        if (name) command(name);
-    } else if (cmd === 'chapter:next' || cmd === 'chapter:prev') {
-        player.stepChapter(cmd === 'chapter:next' ? 1 : -1);
-    } else if (cmd.startsWith('chapter:jump:')) {
-        const index = parseInt(cmd.slice('chapter:jump:'.length), 10);
-        if (!isNaN(index)) player.jumpChapter(index);
-    } else if (cmd === 'skip') {
-        player.skip();
-    } else if (cmd.startsWith('search:')) {
-        const query = cmd.slice('search:'.length).trim();
-        if (query) location.hash = searchHash(query);
-    } else if (cmd.startsWith('service:')) {
-        setSource(route.name, parseInt(cmd.slice('service:'.length), 10));
-    } else if (cmd.startsWith('goto:')) {
-        // Whitelisted routes only.
-        const target = PAGES[cmd.slice('goto:'.length)];
-        if (target) location.hash = target;
-    } else if (cmd.startsWith('seek_to:')) {
-        player.seekTo(parseFloat(cmd.slice('seek_to:'.length)));
-    } else if (cmd.startsWith('volume:')) {
-        player.volume(parseFloat(cmd.slice('volume:'.length)) || 0);
-    } else if (cmd.startsWith('quality:')) {
-        player.setQuality(cmd.slice('quality:'.length));
-    } else if (cmd.startsWith('rate:')) {
-        player.setRate(cmd.slice('rate:'.length));
-    } else if (cmd.startsWith('danmaku:')) {
-        player.setDanmaku(cmd.endsWith(':1'));
-    } else if (cmd === 'like' || cmd === 'dislike') {
-        if (P.rating) P.rating.toggle(cmd);
-    } else if (cmd === 'mute') {
-        player.mute();
-    } else if (cmd === 'fullscreen') {
-        player.fullscreen();
-    } else if (cmd === 'expand') {
-        player.expand();
-    }
+    const [name] = cmd.split(':', 1);
+    if (Object.hasOwn(COMMANDS, name)) COMMANDS[name](cmd.slice(name.length + 1));
     // Immediate report.
-    if (!cmd.startsWith('pointer_')) setTimeout(report, 100);
+    if (!name.startsWith('pointer_')) setTimeout(report, 100);
 };
 
 // Phone reporting

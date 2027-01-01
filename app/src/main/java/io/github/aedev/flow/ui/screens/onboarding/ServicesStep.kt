@@ -48,7 +48,7 @@ private val StepPadding = 24.dp
 /** Bar variant: Back and Continue. */
 private val BarState = OnboardingUiState(step = OnboardingStep.CHANNELS)
 
-/** [OnboardingScreen] with the service question between Welcome and Interests. */
+/** [OnboardingScreen] + service step between Welcome and Interests. */
 @Composable
 fun FathomOnboardingScreen(
     onComplete: () -> Unit,

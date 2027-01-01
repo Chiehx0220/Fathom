@@ -75,14 +75,13 @@ internal fun serviceDisplayName(serviceId: Int): String =
         else -> "YouTube"
     }
 
-/** Neutral pill with brand-color dot (theme-independent contrast); Bilibili off: YouTube unmarked. */
+/** Neutral pill with brand-color dot (theme-independent contrast). */
 @Composable
 fun PlatformBadge(
     serviceId: Int,
     modifier: Modifier = Modifier,
 ) {
-    if (!LocalShowPlatformBadge.current) return
-    if (serviceId != BILIBILI_SERVICE_ID && !rememberBilibiliEnabled()) return
+    if (!LocalShowPlatformBadge.current || !isPlatformMarked(serviceId)) return
     Surface(
         modifier = modifier,
         shape = CircleShape,

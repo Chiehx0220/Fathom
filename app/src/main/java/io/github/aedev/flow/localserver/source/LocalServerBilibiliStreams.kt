@@ -74,7 +74,7 @@ internal object LocalServerBilibiliStreams {
         return info
     }
 
-    /** Drops addresses still holding [refusedUrl]; already re-read ones stay. */
+    /** Entry drop while holding [refusedUrl]; re-read entries kept. */
     fun invalidate(
         mediaUrl: String,
         refusedUrl: String,

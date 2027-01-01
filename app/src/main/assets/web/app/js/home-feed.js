@@ -21,7 +21,7 @@ export const remember = (key, present) => local.set(key, present ? '1' : '0');
 export const recall = (key) => local.get(key) === '1';
 
 const ofSource = (source) => (v) => source === MIX || v.serviceId === source;
-// Own lists: everything while there is no source to pick.
+// Own lists: unfiltered without a picker.
 const ownOf = (source) => (store.choices('home').length ? ofSource(source) : () => true);
 
 // Local blocks: continue-watching and watch-later of the source.

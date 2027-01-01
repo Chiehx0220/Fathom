@@ -24,7 +24,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
-/** Bilibili load: click signal, resume position and speed context as on a YouTube load. */
+/** Bilibili load, YouTube parity: click signal, resume position, speed context. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class BilibiliPlaybackApplierTest {
     private val testDispatcher = StandardTestDispatcher()

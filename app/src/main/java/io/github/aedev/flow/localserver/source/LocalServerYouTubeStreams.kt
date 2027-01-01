@@ -67,7 +67,7 @@ internal object LocalServerYouTubeStreams {
         return result
     }
 
-    /** Direct URLs only: browsers open no SABR session. */
+    /** Direct URLs only, no browser SABR. */
     private suspend fun directStreams(videoId: String): InnerTubeVideoStreamExtractor.VideoExtractionResult? =
         InnerTubeVideoStreamExtractor.extract(videoId, sabrPlayable = false)
 

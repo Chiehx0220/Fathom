@@ -6,7 +6,7 @@ import { ghost, ghostBody } from './ghost.js';
 import { focus } from './focus.js';
 import { register } from './screens.js';
 import { channelCard, empty, pill, tabRow as pillRow } from './ui.js';
-import { services, offered } from './store.js';
+import { mixed, services } from './store.js';
 import { local, enc, h, t } from './util.js';
 
 const SUBSCRIPTIONS_TABS = [['feed', t('tab_feed')], ['channels', t('channels')]];
@@ -16,7 +16,7 @@ const GROUP_KEY = 'fathom-subs-group';
 // 'all' | service id; `used`: services with subscriptions.
 const subsSource = (params, used) => {
     const raw = params.src ?? local.get(SOURCE_KEY);
-    return offered().length > 1 && used.some((s) => String(s.id) === raw) ? raw : 'all';
+    return mixed() && used.some((s) => String(s.id) === raw) ? raw : 'all';
 };
 
 // Phone group key; '' = all.
@@ -36,7 +36,7 @@ const subsPills = (tab, src, used, grp, groups, scoped, serviceOf) => {
     // Source pill: label, group-scoped count.
     const source = (id, name, count) => pill([name, h('small', {}, String(count))], null, src === id, go(tab, id), 'src-' + id);
     const sets = [
-        offered().length > 1 && used.length > 1 && [source('all', t('source_mix'), scoped.length),
+        mixed() && used.length > 1 && [source('all', t('source_mix'), scoped.length),
             ...used.map((s) => source(String(s.id), s.name, scoped.filter((c) => serviceOf(c) === s.id).length))],
         groups.length > 0 && [pill(t('groups_all'), null, !grp, go(tab, src, ''), 'grp-all'),
             ...groups.map((g) => pill(g.label ?? g.name, null, g.name === grp, go(tab, src, g.name), 'grp:' + g.name))],

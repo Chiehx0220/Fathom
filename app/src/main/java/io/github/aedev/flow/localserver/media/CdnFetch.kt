@@ -19,8 +19,6 @@ import okio.ForwardingSource
 import okio.buffer
 import java.io.IOException
 
-private const val DEFAULT_USER_AGENT =
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 private const val GOOGLE_VIDEO = "googlevideo.com"
 
 internal fun repCacheKey(
@@ -29,7 +27,7 @@ internal fun repCacheKey(
     repId: String,
 ) = "${serviceId}_${mediaUrl}_rep_$repId"
 
-/** Stream bytes; Bilibili: first mirror to answer, as in the player. */
+/** Stream bytes; Bilibili: hedged mirrors, player parity. */
 internal fun fetchFromCdn(
     directUrl: String,
     cacheKey: String,
@@ -55,7 +53,7 @@ internal fun fetchFromCdn(
     }
 }
 
-/** Every mirror refused: status of the first. */
+/** All mirrors refused: first status. */
 private class RefusedByMirror(
     val response: Response,
 ) : IOException("HTTP ${response.code}")
@@ -105,7 +103,7 @@ private fun fetchOne(
     return client.newCall(request.build()).execute()
 }
 
-/** Refusal that fresh addresses may cure; an unsatisfiable range is an answer. */
+/** Re-extraction candidate; 416: valid answer. */
 internal fun isCdnDenial(
     directUrl: String,
     status: Int,
@@ -137,7 +135,7 @@ private fun cdnUserAgent(
     directUrl: String,
     cacheKey: String,
 ): String {
-    if (GOOGLE_VIDEO !in directUrl) return DEFAULT_USER_AGENT
+    if (GOOGLE_VIDEO !in directUrl) return BilibiliHttpSupport.USER_AGENT
     return GoogleVideoRequestPolicy.userAgent(
         StreamDenialClassifier.clientOf(directUrl),
         cachedOrGuessedUserAgent(directUrl, cacheKey),
@@ -157,6 +155,6 @@ private fun cachedOrGuessedUserAgent(
             else -> YouTubeClient.ANDROID.userAgent
         }
     } catch (e: Exception) {
-        DEFAULT_USER_AGENT
+        BilibiliHttpSupport.USER_AGENT
     }
 }

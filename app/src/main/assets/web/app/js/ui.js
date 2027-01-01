@@ -17,7 +17,7 @@ export const link = {
 
 export const meta = (v) => [v.channelName, views(v.viewCount), date(v.uploadDate)].filter(Boolean).join(' · ');
 
-// Platform mark; CSS shows it on own-list screens.
+// Platform mark; own-list visibility: CSS.
 const platform = (service) => (services.length > 1
     ? h('span', { class: 'platform', data: { service: String(service ?? services[0].id) } }, store.serviceName(service ?? services[0].id)) : null);
 
@@ -35,10 +35,8 @@ const thumb = (v, badge) => {
     return box;
 };
 
-// Video card.
-export const videoCard = (v, key) => {
-    const el = h('a', { class: 'card', href: link.watch(v), tabindex: '-1', data: { f: '', key: key || v.url } },
-        thumb(v), h('div', { class: 'card-title' }, v.title), metaLine(v));
+const videoLink = (v, key, cls, ...body) => {
+    const el = h('a', { class: cls, href: link.watch(v), tabindex: '-1', data: { f: '', key: key || v.url } }, ...body);
     el.item = v;
     el.kind = 'video';
     if (v.ghost) return ghost.card(el);
@@ -47,17 +45,12 @@ export const videoCard = (v, key) => {
     return el;
 };
 
+// Video card.
+export const videoCard = (v, key) => videoLink(v, key, 'card', thumb(v), h('div', { class: 'card-title' }, v.title), metaLine(v));
+
 // Video list row; `onSelect(item)`.
-export const videoRow = (v, key) => {
-    const el = h('a', { class: 'row-item', href: link.watch(v), tabindex: '-1', data: { f: '', key: key || v.url } },
-        thumb(v, false), h('div', { class: 'row-text' }, h('div', { class: 'card-title' }, v.title), metaLine(v)));
-    el.item = v;
-    el.kind = 'video';
-    if (v.ghost) return ghost.card(el);
-    dearrow.card(el);
-    aiList.card(el);
-    return el;
-};
+export const videoRow = (v, key) => videoLink(v, key, 'row-item',
+    thumb(v, false), h('div', { class: 'row-text' }, h('div', { class: 'card-title' }, v.title), metaLine(v)));
 
 export const channelCard = (c) => {
     const box = h('div', { class: 'thumb' }, c.thumbnailUrl ? h('img', { src: c.thumbnailUrl, alt: '', loading: 'lazy', decoding: 'async' }) : null);
