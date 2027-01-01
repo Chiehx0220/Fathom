@@ -1,5 +1,7 @@
 package io.github.aedev.flow.bilibili
 
+import java.io.IOException
+
 // Failure kinds; mapped by type.
 
 /** Failures with a dedicated player panel (`bilibiliError`). */
@@ -27,6 +29,12 @@ class BilibiliBlockedException(
     message: String,
 ) : BilibiliException(message),
     BilibiliExplained
+
+/** Server answered without API content. */
+class BilibiliHttpException(
+    status: Int,
+    referer: String,
+) : IOException("HTTP $status for a request from $referer")
 
 /** Room cannot be played live. */
 sealed class BilibiliLiveException(

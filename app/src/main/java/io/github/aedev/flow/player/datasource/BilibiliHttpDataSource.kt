@@ -27,17 +27,12 @@ internal class BilibiliHttpDataSource(
         val length: Long,
     )
 
-    // Active transfer: URL, bytes ([BilibiliMirrors.recordSpeed]).
-    private var speedUrl: String? = null
-    private var readBytes = 0L
-    private var readNanos = 0L
+    private var transfer: BilibiliMirrors.Transfer? = null
 
     @UnstableApi
     override fun open(dataSpec: DataSpec): Long {
         currentUri = dataSpec.uri
-        speedUrl = null
-        readBytes = 0L
-        readNanos = 0L
+        transfer = null
 
         val factory =
             OkHttpDataSource
@@ -50,50 +45,35 @@ internal class BilibiliHttpDataSource(
         factory.setDefaultRequestProperties(requestHeaders)
 
         val startedMs = SystemClock.elapsedRealtime()
-        val mirrors = BilibiliMirrors.groupFor(dataSpec.uri.toString())
-        if (mirrors == null) BilibiliHttpSupport.warnIfNoMirrors(dataSpec.uri.host)
         return try {
-            val length: Long
-            var openedUri = dataSpec.uri
-            var hedged = false
-            if (mirrors != null) {
-                val winner =
-                    HedgedOpen.race(
-                        urls = mirrors.order(),
-                        hedgeDelayMs = BilibiliHttpSupport.HEDGE_DELAY_MS,
-                        executor = BilibiliHttpSupport.hedgeExecutor,
-                        open = { url ->
-                            val source = factory.createDataSource()
-                            try {
-                                OpenedSource(source, source.open(dataSpec.withUri(Uri.parse(url))))
-                            } catch (e: Throwable) {
-                                runCatching { source.close() }
-                                throw e
-                            }
-                        },
-                        close = { runCatching { it.source.close() } },
-                    )
-                mirrors.markWinner(winner.url)
-                dataSource = winner.value.source
-                length = winner.value.length
-                openedUri = Uri.parse(winner.url)
-                hedged = winner.hedged
-            } else {
-                dataSource = factory.createDataSource()
-                length = dataSource!!.open(dataSpec)
-            }
+            val winner =
+                BilibiliHttpSupport.openFastest(
+                    url = dataSpec.uri.toString(),
+                    open = { url ->
+                        val source = factory.createDataSource()
+                        try {
+                            OpenedSource(source, source.open(dataSpec.withUri(Uri.parse(url))))
+                        } catch (e: Throwable) {
+                            runCatching { source.close() }
+                            throw e
+                        }
+                    },
+                    close = { runCatching { it.source.close() } },
+                )
+            dataSource = winner.value.source
+            val openedUri = Uri.parse(winner.url)
             currentUri = openedUri
-            speedUrl = openedUri.toString()
+            transfer = BilibiliMirrors.Transfer(winner.url)
             // Log filter: hedged or slow opens.
             val answeredMs = SystemClock.elapsedRealtime() - startedMs
-            if (hedged || answeredMs >= BilibiliHttpSupport.SLOW_OPEN_LOG_MS) {
+            if (winner.hedged || answeredMs >= BilibiliHttpSupport.SLOW_OPEN_LOG_MS) {
                 Log.w(
                     "BiliCdn",
                     "open host=${openedUri.host} pos=${dataSpec.position} reqLen=${dataSpec.length} " +
-                        "answeredInMs=$answeredMs mirrored=${mirrors != null} hedged=$hedged",
+                        "answeredInMs=$answeredMs hedged=${winner.hedged}",
                 )
             }
-            length
+            winner.value.length
         } catch (e: HttpDataSource.InvalidResponseCodeException) {
             if (e.responseCode == 403) logForbidden(dataSpec)
             throw e
@@ -134,17 +114,13 @@ internal class BilibiliHttpDataSource(
         length: Int,
     ): Int {
         val source = dataSource ?: return C.RESULT_END_OF_INPUT
-        if (speedUrl == null) return source.read(buffer, offset, length)
-        val startedNanos = System.nanoTime()
-        val count = source.read(buffer, offset, length)
-        readNanos += System.nanoTime() - startedNanos
-        if (count > 0) readBytes += count
-        return count
+        val measured = transfer ?: return source.read(buffer, offset, length)
+        return measured.read { source.read(buffer, offset, length).toLong() }.toInt()
     }
 
     override fun close() {
-        speedUrl?.let { BilibiliMirrors.recordSpeed(it, readBytes, readNanos) }
-        speedUrl = null
+        transfer?.finish()
+        transfer = null
         dataSource?.close()
         dataSource = null
     }

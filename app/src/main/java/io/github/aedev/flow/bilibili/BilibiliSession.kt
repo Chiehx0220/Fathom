@@ -38,6 +38,12 @@ class BilibiliSession(
     private val http: OkHttpClient,
     private val json: Json = Json { ignoreUnknownKeys = true },
 ) {
+    /** Serial of the current device, cookies and key. */
+    @Volatile
+    internal var identity = 0
+        private set
+    private val renewLock = Mutex()
+
     private val cookieLock = Mutex()
     private var cookies: LinkedHashMap<String, String>? = null
 
@@ -75,15 +81,18 @@ class BilibiliSession(
             fetchDefaultCookies().also { cookies = it }
         }
 
-    /** Cookie, key and device invalidation (risk-control recovery). */
-    suspend fun reset() {
-        cookieLock.withLock { cookies = null }
-        keyLock.withLock {
-            mixinKey = null
-            mixinKeyDate = null
+    /** New device, cookies and key after a refusal of identity [refused]; no-op if already renewed. */
+    internal suspend fun renewIdentity(refused: Int) =
+        renewLock.withLock {
+            if (identity != refused) return@withLock
+            cookieLock.withLock { cookies = null }
+            keyLock.withLock {
+                mixinKey = null
+                mixinKeyDate = null
+            }
+            DeviceForger.regenerateRandomDevice()
+            identity++
         }
-        DeviceForger.regenerateRandomDevice()
-    }
 
     /** WBI-signs [params]; returns full URL. */
     suspend fun signedUrl(
@@ -91,7 +100,7 @@ class BilibiliSession(
         params: LinkedHashMap<String, String>,
     ): String {
         val key = wbiMixinKey()
-        val query = BilibiliSigning.signWbi(params, key, Math.round(System.currentTimeMillis() / 1000f).toLong())
+        val query = BilibiliSigning.signWbi(params, key, Instant.now().epochSecond)
         return "$baseUrl?$query"
     }
 
@@ -212,7 +221,7 @@ class BilibiliSession(
 
     private suspend fun execute(request: Request): Result = execute(request) { Result(it.body.string(), it.header("date")) }
 
-    internal suspend fun get(
+    private suspend fun get(
         url: String,
         headers: Map<String, String>,
     ): String = execute(request(url, headers)).body
@@ -223,13 +232,18 @@ class BilibiliSession(
         headers: Map<String, String>,
     ): ByteArray = execute(request(url, headers)) { it.body.bytes() }
 
+    internal class Answer(
+        val status: Int,
+        val body: String,
+    )
+
     /** Body regardless of HTTP status (risk control: 412 + page). */
-    internal suspend fun getLenient(
+    internal suspend fun getAnyStatus(
         url: String,
         headers: Map<String, String>,
-    ): String =
+    ): Answer =
         withContext(Dispatchers.IO) {
-            http.newCall(request(url, headers)).execute().use { it.body.string() }
+            http.newCall(request(url, headers)).execute().use { Answer(it.code, it.body.string()) }
         }
 
     internal fun openWebSocket(
@@ -252,8 +266,6 @@ class BilibiliSession(
     private fun ByteArray.toHexUpper(): String = joinToString("") { "%02X".format(it) }
 
     companion object {
-        private const val RISK_CONTROL_STATUS = 412
-
         const val WWW_REFERER = "https://www.bilibili.com/"
         const val SPACE_REFERER = "https://space.bilibili.com/"
         const val LIVE_REFERER = "https://live.bilibili.com/"

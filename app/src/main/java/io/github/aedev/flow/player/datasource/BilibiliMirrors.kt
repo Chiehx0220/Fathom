@@ -60,6 +60,28 @@ object BilibiliMirrors {
         }
     }
 
+    /** One transfer from [url]: bytes over read wait, reported on [finish]. */
+    class Transfer(
+        private val url: String,
+    ) {
+        private var bytes = 0L
+        private var nanos = 0L
+
+        fun read(source: () -> Long): Long {
+            val startedNanos = System.nanoTime()
+            val count = source()
+            nanos += System.nanoTime() - startedNanos
+            if (count > 0) bytes += count
+            return count
+        }
+
+        fun finish() {
+            recordSpeed(url, bytes, nanos)
+            bytes = 0L
+            nanos = 0L
+        }
+    }
+
     /** Bytes/s last measured on [url] host; null if no fresh measurement. */
     fun speedOf(
         url: String,

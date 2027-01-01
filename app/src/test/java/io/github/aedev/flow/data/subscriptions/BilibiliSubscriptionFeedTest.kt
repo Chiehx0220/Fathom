@@ -10,7 +10,9 @@ import io.github.aedev.flow.testing.DefaultLocaleRule
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -76,6 +78,18 @@ class BilibiliSubscriptionFeedTest {
             assertThat(chunk.videos.map { it.id }).containsExactly("BV1?p=1")
             assertThat(chunk.failureReasons.keys).containsExactly("2")
             assertThat(chunk.failureReasons.getValue("2")).isEqualTo("IOException: risk control")
+        }
+
+    @Test
+    fun `uploads read before the timeout are kept`() =
+        runBlocking {
+            coEvery { api.channelVideos(any(), any()) } returns page("BV1" to 20L, "BV2" to 30L)
+            coEvery { api.channelVideos(3L, any()) } returns page("BV3" to 10L)
+            coEvery { api.channelVideos(4L, any()) } coAnswers { awaitCancellation() }
+
+            val videos = feed.latestWithin(timeoutMs = 1_500L, channelIds = listOf("1", "2", "3", "4"), perChannel = 1)
+
+            assertThat(videos.map { it.id }).containsExactly("BV3?p=1", "BV1?p=1", "BV1?p=1").inOrder()
         }
 
     @Test

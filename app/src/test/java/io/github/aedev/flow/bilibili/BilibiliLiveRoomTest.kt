@@ -1,23 +1,21 @@
 package io.github.aedev.flow.bilibili
 
 import com.google.common.truth.Truth.assertThat
-import io.mockk.coEvery
-import io.mockk.mockk
+import io.github.aedev.flow.bilibili.fake.FakeBilibili
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Test
 
 class BilibiliLiveRoomTest {
-    private val session: BilibiliSession = mockk()
-    private val live = BilibiliLive(session, Json { ignoreUnknownKeys = true })
+    private val fake = FakeBilibili()
+    private val live = BilibiliLive(fake.session(), Json { ignoreUnknownKeys = true })
 
     private fun answer(vararg rooms: Pair<String, Long>) {
         val body =
             rooms.joinToString(",") { (key, roomId) ->
                 """"$key":{"room_id":$roomId,"uid":9,"uname":"up","title":"t","cover":"http://c","live_status":1,"live_time":"0000-00-00 00:00:00"}"""
             }
-        coEvery { session.headers(any()) } returns LinkedHashMap()
-        coEvery { session.get(any(), any()) } returns """{"code":0,"message":"OK","data":{"by_room_ids":{$body}}}"""
+        fake.serve(FakeBilibili.LIVE_BASE, """={"code":0,"message":"OK","data":{"by_room_ids":{$body}}}""")
     }
 
     @Test
@@ -42,8 +40,7 @@ class BilibiliLiveRoomTest {
     @Test
     fun `an answer with no room is not available`() =
         runTest {
-            coEvery { session.headers(any()) } returns LinkedHashMap()
-            coEvery { session.get(any(), any()) } returns """{"code":0,"message":"OK","data":{"by_room_ids":{}}}"""
+            answer()
 
             val failure = runCatching { live.room(7777L) }.exceptionOrNull()
 

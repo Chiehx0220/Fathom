@@ -20,12 +20,14 @@ import io.github.aedev.flow.localserver.api.toDto
 import io.github.aedev.flow.localserver.api.token
 import io.github.aedev.flow.localserver.phone.thumbnailUrl
 import io.github.aedev.flow.localserver.phone.uploaderAvatarUrl
+import io.github.aedev.flow.localserver.source.LocalServerBilibiliStreams
 import io.github.aedev.flow.localserver.source.backendFor
 import io.github.aedev.flow.localserver.source.related
 import io.github.aedev.flow.localserver.source.streamInfo
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.encodeToString
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -112,6 +114,26 @@ class LocalServerBilibiliGoldenTest {
             "audio:\n" + audioStreams.joinToString("\n") { "${it.id} ${it.content} ${it.codec} ${it.averageBitrate}" },
             "related:\n" + relatedItems.lines(),
         ).joinToString("\n")
+
+    @Test
+    fun `refused addresses are read again once`() =
+        runBlocking<Unit> {
+            val url = "https://www.bilibili.com/video/BV1GJ411x7h7?p=2"
+            val refused =
+                backend
+                    .streamInfo(context, url)
+                    .videoOnlyStreams
+                    .first()
+                    .content
+
+            LocalServerBilibiliStreams.invalidate(url, "https://other.bilivideo.com/stale.m4s")
+            backend.streamInfo(context, url)
+            val asked = fake.count(FakeBilibili.PLAYURL)
+            LocalServerBilibiliStreams.invalidate(url, refused)
+            backend.streamInfo(context, url)
+
+            assertEquals(asked + 1, fake.count(FakeBilibili.PLAYURL))
+        }
 
     @Test
     fun home() =

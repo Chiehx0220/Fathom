@@ -120,11 +120,11 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Bilibili (native client, mappers, player/paging glue)
 
-- Modified upstream files: **0** (0 changed lines). New files: **153**.
+- Modified upstream files: **0** (0 changed lines). New files: **154**.
 
 ## Local server (fork-only feature)
 
-- Modified upstream files: **0** (0 changed lines). New files: **198**.
+- Modified upstream files: **0** (0 changed lines). New files: **199**.
 
 ## Build
 

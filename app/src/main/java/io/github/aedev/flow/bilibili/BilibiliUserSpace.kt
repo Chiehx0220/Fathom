@@ -18,8 +18,8 @@ internal class BilibiliUserSpace(
     private val videoApiMode = AtomicInteger(MODE_WEB)
 
     suspend fun info(mid: Long): BilibiliChannelInfo {
-        val body = request(mid, "$CARD_URL$mid")
-        val data = decode<CardResponse>(body).data ?: throw BilibiliContentNotAvailableException("Channel $mid not found")
+        val data =
+            request<CardResponse>(mid) { "$CARD_URL$mid" }.data ?: throw BilibiliContentNotAvailableException("Channel $mid not found")
         return BilibiliChannelInfo(
             mid = mid,
             name = data.card.name,
@@ -38,16 +38,17 @@ internal class BilibiliUserSpace(
         mid: Long,
         key: BilibiliChannelPageKey,
     ): BilibiliChannelVideosPage {
-        var failure: BilibiliException? = null
+        var failure: Exception? = null
         repeat(VIDEO_API_MODES) {
             val mode = videoApiMode.get()
             try {
                 return when (apiFor(mode, key.sort)) {
-                    MODE_WEB -> videosFrom(mid, webUrl(mid, key.page, key.sort.order)) { it.data?.list?.vlist }
-                    MODE_SEARCH -> videosFrom(mid, searchUrl(mid, key.page, key.sort.order)) { it.data?.archives }
-                    else -> videosFrom(mid, appUrl(mid, key.lastAid, key.sort.order)) { it.data?.item }
+                    MODE_WEB -> videosFrom(mid, { webUrl(mid, key.page, key.sort.order) }) { it.data?.list?.vlist }
+                    MODE_SEARCH -> videosFrom(mid, { searchUrl(mid, key.page, key.sort.order) }) { it.data?.archives }
+                    else -> videosFrom(mid, { appUrl(mid, key.lastAid, key.sort.order) }) { it.data?.item }
                 }
-            } catch (e: BilibiliException) {
+            } catch (e: Exception) {
+                if (e !is BilibiliException && e !is BilibiliHttpException) throw e
                 failure = e
                 Log.w(TAG, "Video list API $mode blocked: ${e.message?.take(80)}")
                 videoApiMode.compareAndSet(mode, (mode + 1) % VIDEO_API_MODES)
@@ -61,8 +62,7 @@ internal class BilibiliUserSpace(
         page: Int,
     ): BilibiliPlaylistPage {
         val url = "$SEASONS_SERIES_URL?mid=$mid&page_num=$page&page_size=10"
-        val body = request(mid, url)
-        val lists = decode<PlaylistListResponse>(body).data?.itemsLists ?: PlaylistListResponse.Lists()
+        val lists = request<PlaylistListResponse>(mid) { url }.data?.itemsLists ?: PlaylistListResponse.Lists()
         val refs =
             lists.seasons.orEmpty().map { toRef(BilibiliPlaylistKind.SEASON, it.meta) } +
                 lists.series.orEmpty().map { toRef(BilibiliPlaylistKind.SERIES, it.meta) }
@@ -85,8 +85,7 @@ internal class BilibiliUserSpace(
                     "$SERIES_ARCHIVES_URL?mid=$mid&series_id=$id&only_normal=true&sort=desc&pn=$page&ps=30"
                 }
             }
-        val body = request(mid, url)
-        val data = decode<PlaylistArchivesResponse>(body).data ?: return BilibiliPlaylistVideos(emptyList(), 0)
+        val data = request<PlaylistArchivesResponse>(mid) { url }.data ?: return BilibiliPlaylistVideos(emptyList(), 0)
         return BilibiliPlaylistVideos(
             videos = toVideos(data.archives.orEmpty()),
             total = data.page.total.takeIf { it > 0 } ?: data.meta.total,
@@ -95,11 +94,10 @@ internal class BilibiliUserSpace(
 
     private suspend fun videosFrom(
         mid: Long,
-        url: String,
+        url: suspend () -> String,
         items: (UserVideosResponse) -> List<UserVideosResponse.Item>?,
     ): BilibiliChannelVideosPage {
-        val body = request(mid, url)
-        val videos = toVideos(items(decode<UserVideosResponse>(body)).orEmpty())
+        val videos = toVideos(items(request(mid, url)).orEmpty())
         return BilibiliChannelVideosPage(videos, hasMore = videos.isNotEmpty(), lastAid = videos.lastOrNull()?.aid ?: 0L)
     }
 
@@ -178,12 +176,10 @@ internal class BilibiliUserSpace(
         return "$APP_VIDEOS_URL?${BilibiliSigning.signApp(params)}"
     }
 
-    private suspend fun request(
+    private suspend inline fun <reified T> request(
         mid: Long,
-        url: String,
-    ): String = session.guardedGet(json, "https://space.bilibili.com/$mid") { url }
-
-    private inline fun <reified T> decode(body: String): T = json.decodeBilibili<T>(body)
+        noinline url: suspend () -> String,
+    ): T = session.getOk(json, "https://space.bilibili.com/$mid", url = url)
 
     internal companion object {
         private const val TAG = "BilibiliUserSpace"

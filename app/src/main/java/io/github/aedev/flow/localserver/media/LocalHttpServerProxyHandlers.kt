@@ -75,14 +75,14 @@ internal suspend fun RequestContext.handleStreamProxy(
 
     var directUrl = LocalServerYouTubeStreams.swapped(firstUrl)
     var response = fetchFromCdn(directUrl, cacheKey, rangeHeader)
-    if (response.code !in 200..299 && "googlevideo.com" in directUrl) {
+    if (isCdnDenial(directUrl, response.code)) {
         serverLog("CDN status=${response.code} on first attempt, retrying once")
         response.close()
         directUrl =
             if (LocalServerYouTubeStreams.swapRefused(directUrl)) {
                 LocalServerYouTubeStreams.swapped(directUrl)
             } else {
-                dropAfterDenial(directUrl, cacheKey, videoId)
+                dropAfterDenial(directUrl, cacheKey, resolvedMediaUrl, videoId)
                 // Fresh URL, else original; live response.
                 resolve(useCache = false) ?: directUrl
             }

@@ -12,6 +12,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -42,17 +43,29 @@ class BilibiliSubscriptionFeed
             return bilibiliApi.latestVideos(mid, limit, saved?.channelName.orEmpty(), saved?.channelThumbnail.orEmpty())
         }
 
+        /** Newest first, [perChannel] each; uploads read within [timeoutMs], the rest left out. */
+        internal suspend fun latestWithin(
+            timeoutMs: Long,
+            channelIds: List<String>,
+            perChannel: Int,
+        ): List<Video> {
+            val videos = ArrayList<Video>()
+            withTimeoutOrNull(timeoutMs) { readInChunks(channelIds, minimumDateMillis = 0L, perChannel) { videos += it.videos } }
+            return videos.sortedByDescending { it.timestamp }
+        }
+
         /** Chunked read of [channelIds], per-chunk [onChunk]; cutoff [minimumDateMillis]. */
         internal suspend fun readInChunks(
             channelIds: List<String>,
             minimumDateMillis: Long,
+            perChannel: Int = MAX_VIDEOS_PER_CHANNEL,
             onChunk: suspend (BilibiliFeedChunk) -> Unit,
         ) {
             for (chunk in channelIds.chunked(CHUNK_SIZE)) {
                 val results =
                     coroutineScope {
                         chunk
-                            .map { channelId -> async(Dispatchers.IO) { channelId to read(channelId, minimumDateMillis) } }
+                            .map { channelId -> async(Dispatchers.IO) { channelId to read(channelId, minimumDateMillis, perChannel) } }
                             .awaitAll()
                     }
                 val failures = HashMap<String, String>()
@@ -67,9 +80,10 @@ class BilibiliSubscriptionFeed
         private suspend fun read(
             channelId: String,
             minimumDateMillis: Long,
+            perChannel: Int,
         ): Result<List<Video>> =
             try {
-                Result.success(latestVideos(channelId, MAX_VIDEOS_PER_CHANNEL).filter { it.timestamp > minimumDateMillis })
+                Result.success(latestVideos(channelId, perChannel).filter { it.timestamp > minimumDateMillis })
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

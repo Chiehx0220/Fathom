@@ -17,9 +17,8 @@ internal class BilibiliLive(
     private val json: Json,
 ) {
     suspend fun room(roomId: Long): BilibiliLiveRoom {
-        val headers = session.headers(liveReferer(roomId))
         val url = "$ROOM_BASE_INFO_URL$roomId&req_biz=web_room_componet"
-        val response = session.getJson<RoomBaseInfoResponse>(json, url, headers)
+        val response = session.getJson<RoomBaseInfoResponse>(json, liveReferer(roomId)) { url }
         // Single-room response keyed by long room id.
         val rooms = response.data?.byRoomIds.orEmpty()
         val room = rooms[roomId.toString()] ?: rooms.values.singleOrNull()
@@ -51,9 +50,8 @@ internal class BilibiliLive(
 
     /** fmp4 HLS master (all qualities) + FLV (~1 in 50 rooms); [roomId] from [room]. */
     suspend fun streams(roomId: Long): BilibiliLiveStreams {
-        val headers = session.headers(liveReferer(roomId))
         val url = "$ROOM_PLAY_INFO_URL?room_id=$roomId&protocol=0,1&format=0,1,2&codec=0,1&qn=10000&platform=web&dm_disabled=1"
-        val response = session.getJson<RoomPlayInfoResponse>(json, url, headers)
+        val response = session.getJson<RoomPlayInfoResponse>(json, liveReferer(roomId)) { url }
         if (response.code != 0) throw BilibiliContentNotAvailableException(response.message.ifBlank { "Bilibili code ${response.code}" })
         var hls: String? = null
         var flv: String? = null
@@ -78,8 +76,7 @@ internal class BilibiliLive(
     }
 
     suspend fun recommended(): List<BilibiliLiveItem> {
-        val headers = session.headers(BilibiliSession.LIVE_REFERER)
-        val response = session.getJson<RecommendedLivesResponse>(json, RECOMMENDED_URL, headers)
+        val response = session.getJson<RecommendedLivesResponse>(json, BilibiliSession.LIVE_REFERER) { RECOMMENDED_URL }
         if (response.code != 0) return emptyList()
         return response.data.orEmpty().filter { it.roomid > 0 }.map {
             BilibiliLiveItem(
@@ -95,8 +92,7 @@ internal class BilibiliLive(
 
     /** Current live room of [mid]; rebroadcast excluded. */
     suspend fun roomOf(mid: Long): BilibiliLiveItem? {
-        val headers = session.headers(BilibiliSession.LIVE_REFERER)
-        val response = session.getJson<LiveStatusByUidsResponse>(json, "$STATUS_BY_UIDS_URL$mid", headers)
+        val response = session.getJson<LiveStatusByUidsResponse>(json, BilibiliSession.LIVE_REFERER) { "$STATUS_BY_UIDS_URL$mid" }
         val room = response.data?.get(mid.toString())
         if (response.code != 0 || room == null || room.liveStatus != 1 || room.roomId <= 0) return null
         return BilibiliLiveItem(
@@ -110,9 +106,10 @@ internal class BilibiliLive(
     }
 
     suspend fun chatAccess(roomId: Long): BilibiliLiveChatAccess {
-        val headers = session.headers(liveReferer(roomId))
-        val params = linkedMapOf("id" to roomId.toString(), "type" to "0")
-        val response = session.getJson<DanmuInfoResponse>(json, session.signedUrl(DANMU_INFO_URL, params), headers)
+        val response =
+            session.getJson<DanmuInfoResponse>(json, liveReferer(roomId)) {
+                session.signedUrl(DANMU_INFO_URL, linkedMapOf("id" to roomId.toString(), "type" to "0"))
+            }
         val data = response.data
         if (response.code != 0 || data == null || data.token.isEmpty()) {
             throw BilibiliContentNotAvailableException("Could not get the live chat token")

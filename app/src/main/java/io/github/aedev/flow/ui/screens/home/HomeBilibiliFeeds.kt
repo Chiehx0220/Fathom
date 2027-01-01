@@ -11,13 +11,12 @@ import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.isBilibili
 import io.github.aedev.flow.data.model.serviceId
 import io.github.aedev.flow.data.source.boundedOrEmpty
-import io.github.aedev.flow.data.subscriptions.latestVideos
+import io.github.aedev.flow.data.subscriptions.BilibiliSubscriptionFeed
 import io.github.aedev.flow.di.bilibiliApi
 import io.github.aedev.flow.player.stream.BilibiliVideoMapper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 
 // Home feed Bilibili lane.
@@ -66,23 +65,12 @@ private fun CoroutineScope.launchBilibiliWave1Feeds(
                     .filter { it.serviceId == BILIBILI_SERVICE_ID }
             }.getOrElse { emptyList() }
 
-        // Uncursored: rotation cursor YouTube-tuned.
+        // Shuffled: no uploader is always the one the timeout cuts.
         val deferredSubs =
             async {
-                boundedOrEmpty(WAVE1_TIMEOUT_MS) {
-                    bilibiliSubs
-                        .mapNotNull { sub -> sub.channelId.toLongOrNull()?.let { mid -> sub to mid } }
-                        .map { (sub, mid) ->
-                            async {
-                                runCatching {
-                                    bilibili.latestVideos(mid, BILIBILI_VIDEOS_PER_CHANNEL, sub.channelName, sub.channelThumbnail)
-                                }.getOrDefault(emptyList())
-                            }
-                        }.awaitAll()
-                        .flatten()
-                        .sortedByDescending { it.timestamp }
-                        .take(BILIBILI_SUBS_TOTAL_LIMIT)
-                }
+                BilibiliSubscriptionFeed(bilibili, subscriptionRepository)
+                    .latestWithin(WAVE1_TIMEOUT_MS, bilibiliSubs.map { it.channelId }.shuffled(), BILIBILI_VIDEOS_PER_CHANNEL)
+                    .take(BILIBILI_SUBS_TOTAL_LIMIT)
             }
 
         val deferredViral =

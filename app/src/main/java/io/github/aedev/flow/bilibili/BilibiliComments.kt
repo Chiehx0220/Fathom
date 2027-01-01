@@ -20,8 +20,8 @@ internal class BilibiliComments(
         sort: BilibiliCommentSort,
     ): BilibiliCommentsPage {
         val aid = BilibiliSigning.bv2av(bvid)
-        val body =
-            session.guardedGet(json, videoUrl(bvid), COMMENTS_CLOSED_CODES) {
+        val response =
+            session.getOk<CommentsResponse>(json, videoUrl(bvid), COMMENTS_CLOSED_CODES) {
                 val params = LinkedHashMap<String, String>()
                 params["oid"] = aid.toString()
                 params["type"] = "1"
@@ -31,7 +31,7 @@ internal class BilibiliComments(
                 params["web_location"] = "1315875"
                 session.signedUrl(COMMENTS_URL, params)
             }
-        val data = decode(body).data ?: return BilibiliCommentsPage(emptyList(), null)
+        val data = response.data ?: return BilibiliCommentsPage(emptyList(), null)
         val pinned = data.topReplies.orEmpty().map { it.toComment(isPinned = true) }
         val comments = pinned + data.replies.orEmpty().map { it.toComment(isPinned = false) }
         val next = data.cursor.paginationReply.nextOffset
@@ -47,9 +47,9 @@ internal class BilibiliComments(
         val aid = BilibiliSigning.bv2av(bvid)
         // pn must be last.
         val url = "$REPLIES_URL$aid&root=$rpid&pn=$page"
-        val body = session.guardedGet(json, videoUrl(bvid), COMMENTS_CLOSED_CODES) { url }
         val replies =
-            decode(body)
+            session
+                .getOk<CommentsResponse>(json, videoUrl(bvid), COMMENTS_CLOSED_CODES) { url }
                 .data
                 ?.replies
                 .orEmpty()
@@ -70,8 +70,6 @@ internal class BilibiliComments(
             isPinned = isPinned,
             isLikedByUploader = upAction.like,
         )
-
-    private fun decode(body: String): CommentsResponse = json.decodeBilibili(body, "comments")
 
     private fun videoUrl(bvid: String) = BilibiliRef.Video(bvid).url
 

@@ -48,10 +48,9 @@ internal object LocalServerBilibiliStreams {
         mediaUrl: String,
     ): StreamInfo {
         LocalServerBilibiliLive.roomIdOf(mediaUrl)?.let { return LocalServerBilibiliLive.streamInfo(context, it) }
-        val id = LocalServerBilibili.videoIdOf(mediaUrl)
-        val ref = BilibiliRef.Video.parse(id)
+        val ref = refOf(mediaUrl)
         val (bvid, part) = ref.bvid to ref.part
-        val key = BilibiliRef.Video.of(bvid, part).id
+        val key = cacheKey(mediaUrl)
         infoCache[key]?.takeIf { it.expiresAtMs > System.currentTimeMillis() }?.let {
             retryPreviews(context, it)
             return it.info
@@ -73,6 +72,21 @@ internal object LocalServerBilibiliStreams {
         infoCache.entries.removeIf { it.value.expiresAtMs < now }
         return info
     }
+
+    /** Drops addresses still holding [refusedUrl]; already re-read ones stay. */
+    fun invalidate(
+        mediaUrl: String,
+        refusedUrl: String,
+    ) {
+        infoCache.computeIfPresent(cacheKey(mediaUrl)) { _, cached ->
+            val urls = cached.info.videoOnlyStreams.map { it.content } + cached.info.audioStreams.map { it.content }
+            cached.takeUnless { refusedUrl in urls }
+        }
+    }
+
+    private fun refOf(mediaUrl: String) = BilibiliRef.Video.parse(LocalServerBilibili.videoIdOf(mediaUrl))
+
+    private fun cacheKey(mediaUrl: String) = refOf(mediaUrl).let { BilibiliRef.Video.of(it.bvid, it.part).id }
 
     /** Preview retry due: missing, spacing elapsed, within window. */
     internal fun previewRetryDue(
