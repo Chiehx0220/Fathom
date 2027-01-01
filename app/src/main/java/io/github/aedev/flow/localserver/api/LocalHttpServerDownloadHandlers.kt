@@ -10,7 +10,6 @@ import io.github.aedev.flow.localserver.media.LocalServerMedia
 import io.github.aedev.flow.localserver.phone.PhoneData
 import io.github.aedev.flow.localserver.phone.thumbnailUrl
 import io.github.aedev.flow.localserver.serverLog
-import io.github.aedev.flow.localserver.source.streamInfo
 import kotlinx.coroutines.flow.first
 import io.github.aedev.flow.data.model.Video as FlowVideo
 
@@ -62,7 +61,7 @@ private suspend fun RequestContext.startNativeDownload(
     videoId: String,
     choice: DownloadChoice,
 ): String? {
-    val info = source.streamInfo(serviceId, mediaUrl)
+    val info = source.of(serviceId).streamInfo(mediaUrl)
     val prefs = phone.graph.playerPreferences()
     val targetHeight = choice.height ?: prefs.defaultDownloadQuality.first().height
 

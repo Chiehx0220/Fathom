@@ -3,10 +3,9 @@ package io.github.aedev.flow.localserver.media
 import io.github.aedev.flow.localserver.http.Query
 import io.github.aedev.flow.localserver.http.Reply
 import io.github.aedev.flow.localserver.http.RequestContext
-import io.github.aedev.flow.localserver.source.LocalServerSource
 import io.github.aedev.flow.localserver.source.LocalServerYouTubeStreams
-import io.github.aedev.flow.localserver.source.streams
 import io.github.aedev.flow.utils.youtubeVideoIdFromUrl
+import kotlinx.coroutines.delay
 import java.net.URLEncoder
 
 // VOD HLS: master playlist plus per-file media playlist.
@@ -19,7 +18,7 @@ internal suspend fun RequestContext.handleHlsVod(
 ) {
     val serviceId = getServiceId(params)
     val mediaUrl = params.required("id")
-    val extractor = LocalServerSource.streams(phone.appContext, serviceId, mediaUrl, fresh = false)
+    val extractor = source.of(serviceId).streams(mediaUrl, fresh = false)
     val repId = params["rep"]
 
     if (repId == null) {
@@ -77,14 +76,14 @@ private class IndexFetch(
 )
 
 /** Range fetch; retry for transient 403 on fresh web-client URL (~1-2 s). */
-private fun fetchIndex(
+private suspend fun fetchIndex(
     url: String,
     key: String,
     range: String,
 ): IndexFetch {
     var code = 0
     for (attempt in 0..INDEX_RETRIES) {
-        if (attempt > 0) Thread.sleep(INDEX_RETRY_DELAY_MS)
+        if (attempt > 0) delay(INDEX_RETRY_DELAY_MS)
         val result =
             fetchFromCdn(url, key, range).use { r ->
                 code = r.code

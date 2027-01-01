@@ -2,6 +2,7 @@ package io.github.aedev.flow.localserver.api
 
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.Page
+import io.github.aedev.flow.content.ServiceIds
 import io.github.aedev.flow.data.local.HomeContentSourceFilter
 import io.github.aedev.flow.data.source.bilibiliQuery
 import io.github.aedev.flow.localserver.http.BadRequestException
@@ -24,7 +25,6 @@ import io.github.aedev.flow.localserver.phone.watchInfoOrBlocked
 import io.github.aedev.flow.localserver.phone.watchRelay
 import io.github.aedev.flow.localserver.phone.webAction
 import io.github.aedev.flow.localserver.serverLog
-import io.github.aedev.flow.localserver.source.related
 import io.github.aedev.flow.localserver.web.WebFormat
 import kotlinx.serialization.json.JsonObject
 
@@ -38,26 +38,9 @@ internal suspend fun RequestContext.handleApiSearch(params: Query): SearchResult
         phone.prefs.addSearchQuery(query)
         phone.activity.recordSearch(query)
     }
-    val page = source.search(serviceId, query, nextPage)
-    val elsewhere = if (nextPage == null && serviceId == LocalServerMedia.SERVICE_YOUTUBE) bilibiliQuery(query) else null
+    val page = source.of(serviceId).search(query, nextPage)
+    val elsewhere = if (nextPage == null && serviceId == ServiceIds.YOUTUBE) bilibiliQuery(query) else null
     return phone.filters.searchVisible(page.items).toSearchResult(page.next, bilibiliQuery = elsewhere)
-}
-
-internal suspend fun RequestContext.handleApiHome(params: Query): SearchResult {
-    val serviceId = getServiceId(params)
-    val nextPage = params.page("nextPage")
-    val items: List<InfoItem>
-    val next: Page?
-    if (serviceId != LocalServerMedia.SERVICE_YOUTUBE) {
-        val page = source.home(serviceId, nextPage)
-        items = page.items
-        next = page.next
-    } else {
-        // fetchTrendingItems(): unpaginated.
-        items = source.trending(serviceId)
-        next = null
-    }
-    return phone.filters.homeVisible(items).toSearchResult(next)
 }
 
 // Headless HomeViewModel feed; empty first page: source list.
@@ -80,21 +63,16 @@ private suspend fun RequestContext.servedRecommendations(
     if (home.phase == HomePhase.LOADING) return emptyList<InfoItem>().toSearchResult(null, false, kind = KIND_LOADING)
     val feed = phone.filters.homeVisible(home.items)
     if (feed.isNotEmpty() || loadMore) return feed.toSearchResult(null, feed.isNotEmpty(), rev = home.rev, pending = home.pending)
-    // Engine settled empty: marked fallback list.
-    val serviceId = homeSource.serviceId ?: LocalServerMedia.SERVICE_YOUTUBE
-    val youtube = serviceId == LocalServerMedia.SERVICE_YOUTUBE
-    val fallback = if (youtube) source.trending(serviceId) else source.home(serviceId, null).items
-    return phone.filters.homeVisible(fallback).toSearchResult(null, false, kind = if (youtube) KIND_TRENDING else null)
+    // Engine settled empty: platform list, if any.
+    val fallback = phone.filters.homeVisible(homeSource.serviceId?.let { source.of(it).home() }.orEmpty())
+    return fallback.toSearchResult(null, false, kind = if (fallback.isEmpty()) KIND_UNAVAILABLE else null)
 }
 
 internal suspend fun RequestContext.handleApiChannel(params: Query): ChannelPageDto {
     val serviceId = getServiceId(params)
     val channelUrl = params.required("id")
-    val tab = params["tab"] ?: "videos"
-    // YoutubeChannelTabLinkHandlerFactory SORT_* literals; YouTube videos tab only.
-    val sort = params["sort"]?.takeIf { it.isNotBlank() }
     val nextPage = params.page("nextPage")
-    val channel = source.channel(serviceId, channelUrl, tab, sort, nextPage)
+    val channel = source.of(serviceId).channel(channelUrl, nextPage)
     val isSubscribed = phone.subscriptions.isSubscribed(channel.header.url)
     val header = channel.header.toDto(isSubscribed, isSubscribed && phone.subscriptions.isNotifying(channel.header.url))
     return ChannelPageDto(header, phone.filters.channelVisible(channel.items).toCards(), channel.next.token())
@@ -103,8 +81,9 @@ internal suspend fun RequestContext.handleApiChannel(params: Query): ChannelPage
 internal suspend fun RequestContext.handleApiVideo(params: Query): VideoDetail {
     val serviceId = getServiceId(params)
     val videoUrl = params.required("id")
-    if (params.bool("retry") == true) source.forgetFailedPlayback(serviceId, videoUrl)
-    val info = source.watchInfoOrBlocked(serviceId, videoUrl)
+    val service = source.of(serviceId)
+    if (params.bool("retry") == true) service.forgetFailedPlayback(videoUrl)
+    val info = service.watchInfoOrBlocked(videoUrl)
     val thumbUrl =
         info.thumbnails
             .lastOrNull()
@@ -123,7 +102,7 @@ internal suspend fun RequestContext.handleApiRelated(params: Query): RelatedDto 
     val serviceId = getServiceId(params)
     val videoUrl = params.required("id")
     val nextPage = params.page("nextPage") ?: throw BadRequestException("Missing or invalid 'nextPage' parameter")
-    val page = source.related(serviceId, videoUrl, nextPage)
+    val page = source.of(serviceId).related(videoUrl, nextPage)
     return RelatedDto(phone.filters.suggestionVisible(page.items).toRelatedCards(), page.next.token())
 }
 
@@ -204,7 +183,7 @@ internal suspend fun RequestContext.handleApiPlaylist(params: Query): PlaylistPa
     val serviceId = getServiceId(params)
     val playlistUrl = params.required("id")
     val nextPage = params.page("nextPage")
-    val playlist = source.playlist(serviceId, playlistUrl, nextPage)
+    val playlist = source.of(serviceId).playlist(playlistUrl, nextPage)
     // -1: count absent.
     val header =
         PlaylistHeaderDto(
@@ -236,7 +215,7 @@ internal suspend fun RequestContext.handleApiSponsor(params: Query): SponsorSegm
     val serviceId = getServiceId(params)
     val videoUrl = params["id"].orEmpty()
     val segments = mutableListOf<SponsorSegment>()
-    if (serviceId == LocalServerMedia.SERVICE_YOUTUBE && videoUrl.isNotEmpty()) {
+    if (serviceId == ServiceIds.YOUTUBE && videoUrl.isNotEmpty()) {
         try {
             val actions = sponsorActions()
             for (segment in source.sponsorSegments(LocalServerMedia.getVideoId(videoUrl))) {

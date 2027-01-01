@@ -37,7 +37,7 @@ internal fun rewriteHlsPlaylist(
 }
 
 /** Live HLS relay endpoint. */
-internal fun RequestContext.handleHlsProxy(
+internal suspend fun RequestContext.handleHlsProxy(
     reply: Reply,
     params: Query,
 ) {
@@ -45,7 +45,7 @@ internal fun RequestContext.handleHlsProxy(
 }
 
 /** [url] relay; playlist addresses rewritten. */
-internal fun relayHls(
+internal suspend fun relayHls(
     reply: Reply,
     url: String,
 ) {

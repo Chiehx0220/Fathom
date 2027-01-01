@@ -3,7 +3,6 @@ package io.github.aedev.flow.localserver
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
-import io.github.aedev.flow.localserver.source.related
 import org.json.JSONObject
 import org.junit.Rule
 import org.junit.Test
@@ -31,9 +30,7 @@ class NetworkRouteBaselineTest {
                 val first = JSONObject(get("/api/v1/search?q=zoo&serviceId=0")).getString("nextPage")
                 get("/api/v1/search?q=zoo&serviceId=0&nextPage=$first")
                 get("/api/v1/search?q=zoo&serviceId=5")
-                get("/api/v1/home?serviceId=0")
-                get("/api/v1/home?serviceId=5")
-                val chan = JSONObject(get("/api/v1/channel?id=$CHANNEL&tab=playlists&sort=popular")).getString("nextPage")
+                val chan = JSONObject(get("/api/v1/channel?id=$CHANNEL")).getString("nextPage")
                 get("/api/v1/channel?id=$CHANNEL&nextPage=$chan")
                 val list =
                     JSONObject(

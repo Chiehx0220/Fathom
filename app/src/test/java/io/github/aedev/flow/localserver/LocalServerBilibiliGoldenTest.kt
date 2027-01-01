@@ -20,10 +20,8 @@ import io.github.aedev.flow.localserver.api.toDto
 import io.github.aedev.flow.localserver.api.token
 import io.github.aedev.flow.localserver.phone.thumbnailUrl
 import io.github.aedev.flow.localserver.phone.uploaderAvatarUrl
+import io.github.aedev.flow.localserver.source.BilibiliSource
 import io.github.aedev.flow.localserver.source.LocalServerBilibiliStreams
-import io.github.aedev.flow.localserver.source.backendFor
-import io.github.aedev.flow.localserver.source.related
-import io.github.aedev.flow.localserver.source.streamInfo
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.encodeToString
 import org.junit.After
@@ -42,7 +40,7 @@ import org.robolectric.annotation.ConscryptMode
 @Config(application = Application::class)
 class LocalServerBilibiliGoldenTest {
     private val context get() = ApplicationProvider.getApplicationContext<Application>()
-    private val backend = backendFor(5)
+    private val backend = BilibiliSource(context)
 
     private val saved = bilibiliApiProvider
 
@@ -109,7 +107,7 @@ class LocalServerBilibiliGoldenTest {
             "name=$name url=$url id=$id type=$streamType duration=$duration views=$viewCount likes=$likeCount",
             "description=${description?.content}",
             "uploader=$uploaderName url=$uploaderUrl avatars=${uploaderAvatars.map { it.url }}",
-            "date=${uploadDate?.offsetDateTime()} thumbs=${thumbnails.map { it.url }}",
+            "date=${uploadDate?.instant} thumbs=${thumbnails.map { it.url }}",
             "hls=$hlsUrl",
             "videoOnly:\n" + videoOnlyStreams.joinToString("\n") { "${it.id} ${it.resolution} ${it.content} ${it.codec}" },
             "audio:\n" + audioStreams.joinToString("\n") { "${it.id} ${it.content} ${it.codec} ${it.averageBitrate}" },
@@ -122,36 +120,28 @@ class LocalServerBilibiliGoldenTest {
             val url = "https://www.bilibili.com/video/BV1GJ411x7h7?p=2"
             val refused =
                 backend
-                    .streamInfo(context, url)
+                    .streamInfo(url)
                     .videoOnlyStreams
                     .first()
                     .content
 
             LocalServerBilibiliStreams.invalidate(url, "https://other.bilivideo.com/stale.m4s")
-            backend.streamInfo(context, url)
+            backend.streamInfo(url)
             val asked = fake.count(FakeBilibili.PLAYURL)
             LocalServerBilibiliStreams.invalidate(url, refused)
-            backend.streamInfo(context, url)
+            backend.streamInfo(url)
 
             assertEquals(asked + 1, fake.count(FakeBilibili.PLAYURL))
         }
 
     @Test
-    fun home() =
-        runBlocking<Unit> {
-            val first = backend.home(context, null)
-            val second = backend.home(context, Page("2"))
-            verifyGolden(
-                "server-home",
-                "page1 next=${first.next.token()}\n${first.items.lines()}\npage2 next=${second.next.token()}\n${second.items.lines()}",
-            )
-        }
+    fun home() = runBlocking<Unit> { verifyGolden("server-home", backend.home().lines()) }
 
     @Test
     fun search() =
         runBlocking<Unit> {
-            val first = backend.search(context, "cat dog", null)
-            val second = backend.search(context, "cat dog", Page("2"))
+            val first = backend.search("cat dog", null)
+            val second = backend.search("cat dog", Page("2"))
             verifyGolden(
                 "server-search",
                 "page1 next=${first.next.token()}\n${first.items.lines()}\npage2 next=${second.next.token()}\n${second.items.lines()}",
@@ -161,19 +151,12 @@ class LocalServerBilibiliGoldenTest {
     @Test
     fun channelVideos() =
         runBlocking<Unit> {
-            val page = backend.channel(context, "https://space.bilibili.com/546195", "videos", null, null)
+            val page = backend.channel("https://space.bilibili.com/546195", null)
             val header = page.header
             verifyGolden(
                 "server-channel",
                 "${header.name} ${header.url} ${header.avatarUrl} ${header.bannerUrl} ${header.subscriberCount} ${header.description}\nnext=${page.next.token()}\n${page.items.lines()}",
             )
-        }
-
-    @Test
-    fun channelPlaylists() =
-        runBlocking<Unit> {
-            val page = backend.channel(context, "546195", "playlists", null, null)
-            verifyGolden("server-channel-playlists", "next=${page.next.token()}\n${page.items.lines()}")
         }
 
     @Test
@@ -187,7 +170,7 @@ class LocalServerBilibiliGoldenTest {
                         81,
                         "My series",
                     ).id
-            val page = backend.playlist(context, id, null)
+            val page = backend.playlist(id, null)
             val header = page.header
             verifyGolden(
                 "server-playlist",
@@ -217,19 +200,19 @@ class LocalServerBilibiliGoldenTest {
     @Test
     fun danmaku() =
         runBlocking<Unit> {
-            val bullets = backend.danmaku(context, "https://www.bilibili.com/video/BV1GJ411x7h7?p=1")
+            val bullets = backend.danmaku("https://www.bilibili.com/video/BV1GJ411x7h7?p=1")
             verifyGolden("server-danmaku", bullets.joinToString("\n") { "${it.text} ${it.color} ${it.position} ${it.time} ${it.size}" })
         }
 
     @Test
     fun streamInfoVod() =
         runBlocking<Unit> {
-            verifyGolden("server-stream-vod", backend.streamInfo(context, "https://www.bilibili.com/video/BV1GJ411x7h7?p=2").render())
+            verifyGolden("server-stream-vod", backend.streamInfo("https://www.bilibili.com/video/BV1GJ411x7h7?p=2").render())
         }
 
     @Test
     fun streamInfoLive() =
         runBlocking<Unit> {
-            verifyGolden("server-stream-live", backend.streamInfo(context, "https://live.bilibili.com/545068").render())
+            verifyGolden("server-stream-live", backend.streamInfo("https://live.bilibili.com/545068").render())
         }
 }

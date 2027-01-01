@@ -13,8 +13,6 @@ import io.github.aedev.flow.localserver.http.BadRequestException
 import io.github.aedev.flow.localserver.http.Query
 import io.github.aedev.flow.localserver.http.RequestContext
 import io.github.aedev.flow.localserver.localServerEntryPoint
-import io.github.aedev.flow.localserver.source.streamInfo
-import io.github.aedev.flow.localserver.source.streams
 import io.github.aedev.flow.localserver.source.toFlowVideo
 import io.github.aedev.flow.localserver.videoIdToUrl
 import io.github.aedev.flow.localserver.web.WebFormat
@@ -179,7 +177,7 @@ internal suspend fun RequestContext.handleApiShorts(params: Query): ReelsDto {
 /** Playback plan; no history or click on open (phone parity). */
 internal suspend fun RequestContext.handleApiShortsPlay(params: Query): VideoDetail {
     val id = params.required("id")
-    val info = source.streamInfo(ServiceIds.YOUTUBE, videoIdToUrl(id))
+    val info = source.of(ServiceIds.YOUTUBE).streamInfo(videoIdToUrl(id))
     val detail = info.toDetail(ServiceIds.YOUTUBE, emptyList())
     PhoneShorts.played[id] =
         info.toFlowVideo().let {

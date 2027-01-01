@@ -6,9 +6,7 @@ import io.github.aedev.flow.localserver.http.Query
 import io.github.aedev.flow.localserver.http.Reply
 import io.github.aedev.flow.localserver.http.RequestContext
 import io.github.aedev.flow.localserver.serverLog
-import io.github.aedev.flow.localserver.source.LocalServerSource
 import io.github.aedev.flow.localserver.source.LocalServerYouTubeStreams
-import io.github.aedev.flow.localserver.source.streams
 import io.github.aedev.flow.utils.youtubeVideoIdFromUrl
 import okhttp3.Response
 import java.io.IOException
@@ -48,7 +46,7 @@ internal suspend fun RequestContext.handleStreamProxy(
     // Fresh extraction (bypasses manifest/watch cache).
     suspend fun resolve(useCache: Boolean): String? {
         if (useCache) LocalServerCaches.streamUrlCache.get(cacheKey)?.let { return it }
-        val lists = LocalServerSource.streams(phone.appContext, serviceId, resolvedMediaUrl, fresh = true)
+        val lists = source.of(serviceId).streams(resolvedMediaUrl, fresh = true)
         val url =
             (
                 if (repId != null) {
@@ -93,7 +91,7 @@ internal suspend fun RequestContext.handleStreamProxy(
     response.use { relay(reply, it, itag, mediaType, rangeHeader) }
 }
 
-private fun relay(
+private suspend fun relay(
     reply: Reply,
     cdn: Response,
     itag: Int,

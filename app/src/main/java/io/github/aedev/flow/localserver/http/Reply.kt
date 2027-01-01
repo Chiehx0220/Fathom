@@ -5,7 +5,7 @@ import java.io.OutputStream
 /** Request response. */
 internal interface Reply {
     /** Text body. */
-    fun send(
+    suspend fun send(
         code: Int,
         body: String,
         type: String,
@@ -14,7 +14,7 @@ internal interface Reply {
     )
 
     /** Fixed-length binary body. */
-    fun sendBytes(
+    suspend fun sendBytes(
         code: Int,
         body: ByteArray,
         type: String,
@@ -22,7 +22,7 @@ internal interface Reply {
     )
 
     /** Streamed body; null [length]: unknown; [write] IOException: client gone. */
-    fun stream(
+    suspend fun stream(
         code: Int,
         type: String,
         length: Long?,

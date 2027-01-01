@@ -8,7 +8,6 @@ import io.github.aedev.flow.localserver.api.handleApiContinue
 import io.github.aedev.flow.localserver.api.handleApiDownload
 import io.github.aedev.flow.localserver.api.handleApiFeed
 import io.github.aedev.flow.localserver.api.handleApiHistory
-import io.github.aedev.flow.localserver.api.handleApiHome
 import io.github.aedev.flow.localserver.api.handleApiImpressions
 import io.github.aedev.flow.localserver.api.handleApiLibrary
 import io.github.aedev.flow.localserver.api.handleApiLiked
@@ -66,7 +65,6 @@ import io.github.aedev.flow.localserver.phone.handleApiShorts
 import io.github.aedev.flow.localserver.phone.handleApiShortsEvent
 import io.github.aedev.flow.localserver.phone.handleApiShortsPlay
 import io.github.aedev.flow.localserver.phone.handleDownloadFile
-import io.github.aedev.flow.localserver.source.related
 import io.github.aedev.flow.localserver.web.ARTWORK_PATHS
 import io.github.aedev.flow.localserver.web.handleAppCss
 import io.github.aedev.flow.localserver.web.handleAppFont
@@ -115,7 +113,6 @@ internal val LOCAL_ROUTES: List<RouteSpec> =
         api("/rate_video") { handleRateVideoAction(it) }
 
         api("/api/v1/search") { handleApiSearch(it) }
-        api("/api/v1/home") { handleApiHome(it) }
         api("/api/v1/channel") { handleApiChannel(it) }
         api("/api/v1/video") { handleApiVideo(it) }
         api("/api/v1/session/reset") { handleApiSessionReset() }

@@ -29,10 +29,8 @@ internal class PhoneData(
     val playback = PhonePlayback(this)
     val playlists = PhonePlaylists(this)
     val prefs = PhonePrefs(this)
-    val ranking = PhoneRanking(this)
     val settings = PhoneSettings(this)
     val subscriptions = PhoneSubscriptions(this)
-    val trending = PhoneTrending(this)
 
     fun playerPreferences() = graph.playerPreferences()
 

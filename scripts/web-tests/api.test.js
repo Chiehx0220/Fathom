@@ -60,13 +60,13 @@ test('a failing response throws the server message, else the status', async () =
 test('slow lists are remembered, forgotten on request, and not kept after a failure', async () => {
   let fail = false;
   const { app, urls } = api(() => (fail ? { ok: false, status: 500, body: {} } : { ok: true, status: 200, body: { items: [] } }));
-  await app.api.home(0);
-  await app.api.home(0);
+  await app.api.recommendations(0);
+  await app.api.recommendations(0);
   assert.strictEqual(urls.length, 1);
-  await app.api.home(5);
+  await app.api.recommendations(5);
   assert.strictEqual(urls.length, 2);
   app.api.forget();
-  await app.api.home(0);
+  await app.api.recommendations(0);
   assert.strictEqual(urls.length, 3);
 
   fail = true;

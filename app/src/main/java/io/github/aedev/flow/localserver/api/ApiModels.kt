@@ -26,7 +26,7 @@ internal inline fun <reified T> fail(
     body: T,
 ): Nothing = throw ApiFailure(code, ApiJson.encodeToString(body))
 
-internal inline fun <reified T> Reply.sendJson(body: T) = send(200, ApiJson.encodeToString(body), "application/json")
+internal suspend inline fun <reified T> Reply.sendJson(body: T) = send(200, ApiJson.encodeToString(body), "application/json")
 
 @Serializable
 internal class VideoCard(
@@ -90,7 +90,7 @@ internal class SearchResult(
     val playlists: List<PlaylistCard>,
     val nextPage: String?,
     val hasMore: Boolean? = null,
-    /** Recommendations: [KIND_TRENDING] marks a fallback list. */
+    /** Recommendations: [KIND_LOADING], [KIND_UNAVAILABLE]. */
     val kind: String? = null,
     /** Recommendations: revision of the applied snapshot. */
     val rev: Long? = null,
@@ -100,7 +100,7 @@ internal class SearchResult(
     val bilibiliQuery: String? = null,
 )
 
-internal const val KIND_TRENDING = "trending"
+internal const val KIND_UNAVAILABLE = "unavailable"
 
 /** Recommendations: no snapshot yet, the first is still being built. */
 internal const val KIND_LOADING = "loading"

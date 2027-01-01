@@ -14,65 +14,24 @@ import io.github.aedev.flow.localserver.source.ContentSource
 import io.github.aedev.flow.localserver.source.ListPage
 import io.github.aedev.flow.localserver.source.PlaylistHeader
 import io.github.aedev.flow.localserver.source.PlaylistPage
-import io.github.aedev.flow.localserver.source.related
-import io.github.aedev.flow.localserver.source.streamInfo
-import io.github.aedev.flow.localserver.source.watchInfo
+import io.github.aedev.flow.localserver.source.ServiceSource
+import java.lang.reflect.Proxy
 
 /** Default test source; any call fails. */
 internal object NoNetwork : ContentSource {
     private fun refuse(): Nothing = error("network source used")
 
-    override suspend fun home(
-        serviceId: Int,
-        nextPage: Page?,
-    ) = refuse()
+    private val refusing =
+        Proxy.newProxyInstance(
+            ServiceSource::class.java.classLoader,
+            arrayOf(ServiceSource::class.java),
+        ) { _, _, _ -> refuse() } as ServiceSource
 
-    override suspend fun trending(serviceId: Int) = refuse()
-
-    override suspend fun search(
-        serviceId: Int,
-        query: String,
-        nextPage: Page?,
-    ) = refuse()
-
-    override suspend fun channel(
-        serviceId: Int,
-        channelUrl: String,
-        tab: String,
-        sort: String?,
-        nextPage: Page?,
-    ) = refuse()
-
-    override suspend fun playlist(
-        serviceId: Int,
-        playlistUrl: String,
-        nextPage: Page?,
-    ) = refuse()
+    override fun of(serviceId: Int) = refusing
 
     override suspend fun comments(
         videoUrl: String,
         cursor: CommentCursor,
-    ) = refuse()
-
-    override suspend fun streamInfo(
-        serviceId: Int,
-        mediaUrl: String,
-    ) = refuse()
-
-    override suspend fun watchInfo(
-        serviceId: Int,
-        mediaUrl: String,
-    ) = refuse()
-
-    override suspend fun related(
-        serviceId: Int,
-        videoUrl: String,
-        nextPage: Page,
-    ) = refuse()
-
-    override suspend fun danmaku(
-        serviceId: Int,
-        mediaUrl: String,
     ) = refuse()
 
     override suspend fun liveChat(
@@ -81,65 +40,17 @@ internal object NoNetwork : ContentSource {
     ) = refuse()
 
     override suspend fun sponsorSegments(videoId: String) = refuse()
+
+    override suspend fun resetPlaybackSession() = refuse()
 }
 
 /** Fixed results; [calls] shows what the routes asked for. */
 internal class FakeSource : ContentSource {
     val calls = mutableListOf<String>()
 
-    private val more = Page("more:2", "cursor")
+    override fun of(serviceId: Int) = FakeService(serviceId, calls)
 
-    private fun items(): List<InfoItem> = listOf(stream("aaaaaaaaaaa"), channel(), playlist())
-
-    override suspend fun home(
-        serviceId: Int,
-        nextPage: Page?,
-    ): ListPage {
-        calls += "home service=$serviceId next=${nextPage?.url}"
-        return ListPage(items(), more.takeIf { nextPage == null })
-    }
-
-    override suspend fun trending(serviceId: Int): List<InfoItem> {
-        calls += "trending service=$serviceId"
-        return listOf(stream("ttttttttttt"), stream("uuuuuuuuuuu", duration = 60))
-    }
-
-    override suspend fun search(
-        serviceId: Int,
-        query: String,
-        nextPage: Page?,
-    ): ListPage {
-        calls += "search service=$serviceId q=$query next=${nextPage?.url}"
-        return if (nextPage == null) ListPage(items(), more) else ListPage(listOf(stream("ddddddddddd")), null)
-    }
-
-    override suspend fun channel(
-        serviceId: Int,
-        channelUrl: String,
-        tab: String,
-        sort: String?,
-        nextPage: Page?,
-    ): ChannelPage {
-        calls += "channel service=$serviceId url=$channelUrl tab=$tab sort=$sort next=${nextPage?.url}"
-        val header = ChannelHeader("Channel", channelUrl, "https://yt3.example/chan.jpg", null, 4200, "About")
-        return ChannelPage(header, listOf(stream("ccccccccccc")), more.takeIf { nextPage == null })
-    }
-
-    override suspend fun playlist(
-        serviceId: Int,
-        playlistUrl: String,
-        nextPage: Page?,
-    ): PlaylistPage {
-        calls += "playlist service=$serviceId url=$playlistUrl next=${nextPage?.url}"
-        return PlaylistPage(
-            PlaylistHeader("Playlist", playlistUrl, "Uploader", 12),
-            listOf(stream("ppppppppppp")),
-            more.takeIf {
-                nextPage ==
-                    null
-            },
-        )
-    }
+    override suspend fun resetPlaybackSession() = Unit
 
     override suspend fun comments(
         videoUrl: String,
@@ -154,45 +65,6 @@ internal class FakeSource : ContentSource {
             continuation = "page-2",
             sortOptions = listOf(VideoCommentSort("Top", "top", selected = true), VideoCommentSort("", "new", selected = false)),
         )
-    }
-
-    override suspend fun streamInfo(
-        serviceId: Int,
-        mediaUrl: String,
-    ): StreamInfo {
-        calls += "streamInfo service=$serviceId url=$mediaUrl"
-        return zooInfo()
-    }
-
-    override suspend fun watchInfo(
-        serviceId: Int,
-        mediaUrl: String,
-    ): StreamInfo {
-        calls += "watchInfo service=$serviceId url=$mediaUrl"
-        return zooInfo().apply { relatedNextPage = Page("related-2") }
-    }
-
-    override suspend fun related(
-        serviceId: Int,
-        videoUrl: String,
-        nextPage: Page,
-    ): ListPage {
-        calls += "related service=$serviceId url=$videoUrl next=${nextPage.url}"
-        return ListPage(zooInfo().relatedItems, null)
-    }
-
-    override suspend fun danmaku(
-        serviceId: Int,
-        mediaUrl: String,
-    ): List<Bullet> {
-        calls += "danmaku service=$serviceId url=$mediaUrl"
-        return if (serviceId ==
-            5
-        ) {
-            listOf(Bullet("hi", "#FFFFFF", "scroll", 2.5, 0.6f), Bullet("top", "#FF0000", "top", 3.0, 1.0f))
-        } else {
-            emptyList()
-        }
     }
 
     override suspend fun liveChat(
@@ -212,4 +84,77 @@ internal class FakeSource : ContentSource {
             SponsorBlockClient.Segment(40_000, 50_000, "music_offtopic"),
         )
     }
+}
+
+internal class FakeService(
+    private val serviceId: Int,
+    private val calls: MutableList<String>,
+) : ServiceSource {
+    private val more = Page("more:2", "cursor")
+
+    private fun items(): List<InfoItem> = listOf(stream("aaaaaaaaaaa"), channel(), playlist())
+
+    override suspend fun search(
+        query: String,
+        nextPage: Page?,
+    ): ListPage {
+        calls += "search service=$serviceId q=$query next=${nextPage?.url}"
+        return if (nextPage == null) ListPage(items(), more) else ListPage(listOf(stream("ddddddddddd")), null)
+    }
+
+    override suspend fun channel(
+        channelUrl: String,
+        nextPage: Page?,
+    ): ChannelPage {
+        calls += "channel service=$serviceId url=$channelUrl next=${nextPage?.url}"
+        val header = ChannelHeader("Channel", channelUrl, "https://yt3.example/chan.jpg", null, 4200, "About")
+        return ChannelPage(header, listOf(stream("ccccccccccc")), more.takeIf { nextPage == null })
+    }
+
+    override suspend fun playlist(
+        playlistUrl: String,
+        nextPage: Page?,
+    ): PlaylistPage {
+        calls += "playlist service=$serviceId url=$playlistUrl next=${nextPage?.url}"
+        return PlaylistPage(
+            PlaylistHeader("Playlist", playlistUrl, "Uploader", 12),
+            listOf(stream("ppppppppppp")),
+            more.takeIf {
+                nextPage ==
+                    null
+            },
+        )
+    }
+
+    override suspend fun streamInfo(mediaUrl: String): StreamInfo {
+        calls += "streamInfo service=$serviceId url=$mediaUrl"
+        return zooInfo()
+    }
+
+    override suspend fun watchInfo(mediaUrl: String): StreamInfo {
+        calls += "watchInfo service=$serviceId url=$mediaUrl"
+        return zooInfo().apply { relatedNextPage = Page("related-2") }
+    }
+
+    override suspend fun related(
+        videoUrl: String,
+        nextPage: Page,
+    ): ListPage {
+        calls += "related service=$serviceId url=$videoUrl next=${nextPage.url}"
+        return ListPage(zooInfo().relatedItems, null)
+    }
+
+    override suspend fun danmaku(mediaUrl: String): List<Bullet> {
+        calls += "danmaku service=$serviceId url=$mediaUrl"
+        return if (serviceId == 5) {
+            listOf(Bullet("hi", "#FFFFFF", "scroll", 2.5, 0.6f), Bullet("top", "#FF0000", "top", 3.0, 1.0f))
+        } else {
+            emptyList()
+        }
+    }
+
+    override fun playbackBlock(
+        mediaUrl: String,
+        failure: Throwable?,
+    ) = null
 }

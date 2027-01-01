@@ -24,7 +24,7 @@ internal fun gateFor(
     }
 
 /** False: answered here (pairing page or refusal). */
-internal fun RequestContext.admits(
+internal suspend fun RequestContext.admits(
     reply: Reply,
     path: String,
     headers: Map<String, String>,
@@ -46,7 +46,7 @@ internal fun RequestContext.admits(
     }
 
 /** `/pair?code=`: session cookie on valid code. */
-internal fun RequestContext.handlePair(
+internal suspend fun RequestContext.handlePair(
     reply: Reply,
     params: Query,
 ) {

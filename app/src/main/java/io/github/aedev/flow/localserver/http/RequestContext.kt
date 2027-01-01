@@ -1,5 +1,6 @@
 package io.github.aedev.flow.localserver.http
 
+import io.github.aedev.flow.content.ServiceIds
 import io.github.aedev.flow.data.local.HomeContentSourceFilter
 import io.github.aedev.flow.localserver.Pairing
 import io.github.aedev.flow.localserver.media.LocalServerMedia
@@ -20,7 +21,7 @@ internal class RequestContext(
     internal val remoteIsLoopback: Boolean get() = peer.isLoopbackAddress
 
     internal fun getServiceId(params: Query): Int =
-        params["serviceId"]?.trim()?.toIntOrNull()?.takeIf(LocalServerMedia::isSupportedService) ?: LocalServerMedia.SERVICE_YOUTUBE
+        params["serviceId"]?.trim()?.toIntOrNull()?.takeIf(LocalServerMedia::isSupportedService) ?: ServiceIds.YOUTUBE
 
     /** Home source of `serviceId`; [MIX_SOURCE_ID]: both. */
     internal fun homeSource(params: Query): HomeContentSourceFilter =

@@ -10,16 +10,16 @@ import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
 import io.ktor.utils.io.ByteWriteChannel
 import io.ktor.utils.io.jvm.javaio.toOutputStream
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import java.io.OutputStream
 
-/** Ktor [Reply]; handler thread blocking. */
+/** Ktor [Reply]. */
 internal class KtorReply(
     private val call: ApplicationCall,
 ) : Reply {
-    override fun send(
+    override suspend fun send(
         code: Int,
         body: String,
         type: String,
@@ -35,17 +35,17 @@ internal class KtorReply(
         },
     )
 
-    override fun sendBytes(
+    override suspend fun sendBytes(
         code: Int,
         body: ByteArray,
         type: String,
         headers: Map<String, String>,
     ) {
         headers.forEach { (name, value) -> call.response.headers.append(name, value) }
-        runBlocking { call.respondBytes(body, ContentType.parse(type), HttpStatusCode.fromValue(code)) }
+        call.respondBytes(body, ContentType.parse(type), HttpStatusCode.fromValue(code))
     }
 
-    override fun stream(
+    override suspend fun stream(
         code: Int,
         type: String,
         length: Long?,
@@ -55,7 +55,9 @@ internal class KtorReply(
         val content = StreamContent(HttpStatusCode.fromValue(code), ContentType.parse(type), length, write)
         headers.forEach { (name, value) -> call.response.headers.append(name, value) }
         try {
-            runBlocking { call.respond(content) }
+            call.respond(content)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             // Head sent: client abort mid-body.
             if (!call.response.isCommitted) throw e

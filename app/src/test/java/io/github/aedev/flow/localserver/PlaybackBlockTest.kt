@@ -11,7 +11,7 @@ import io.github.aedev.flow.localserver.phone.BlockDto
 import io.github.aedev.flow.localserver.phone.bilibiliBlockOf
 import io.github.aedev.flow.localserver.phone.blockDtoOf
 import io.github.aedev.flow.localserver.source.ContentSource
-import io.github.aedev.flow.localserver.source.watchInfo
+import io.github.aedev.flow.localserver.source.ServiceSource
 import io.github.aedev.flow.localserver.web.ARTWORK_PATHS
 import io.github.aedev.flow.player.stream.PlaybackBlock
 import io.github.aedev.flow.player.stream.RefusalKind
@@ -33,23 +33,19 @@ private class WalledSource : ContentSource by NoNetwork {
     var retries = 0
     var resets = 0
 
-    override suspend fun watchInfo(
-        serviceId: Int,
-        mediaUrl: String,
-    ): StreamInfo = error("YouTube video unavailable")
+    override fun of(serviceId: Int): ServiceSource =
+        object : ServiceSource by FakeService(serviceId, mutableListOf()) {
+            override suspend fun watchInfo(mediaUrl: String): StreamInfo = error("YouTube video unavailable")
 
-    override suspend fun playbackBlock(
-        serviceId: Int,
-        mediaUrl: String,
-        failure: Throwable?,
-    ) = BlockDto("network_wall", reset = true, retry = true, net = "wifi")
+            override fun playbackBlock(
+                mediaUrl: String,
+                failure: Throwable?,
+            ) = BlockDto("network_wall", reset = true, retry = true, net = "wifi")
 
-    override suspend fun forgetFailedPlayback(
-        serviceId: Int,
-        mediaUrl: String,
-    ) {
-        retries++
-    }
+            override fun forgetFailedPlayback(mediaUrl: String) {
+                retries++
+            }
+        }
 
     override suspend fun resetPlaybackSession() {
         resets++

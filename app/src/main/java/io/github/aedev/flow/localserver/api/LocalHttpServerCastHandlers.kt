@@ -2,9 +2,9 @@ package io.github.aedev.flow.localserver.api
 
 import io.github.aedev.flow.localserver.http.Query
 import io.github.aedev.flow.localserver.http.RequestContext
-import io.github.aedev.flow.localserver.source.streamInfo
 import io.github.aedev.flow.player.dlna.DlnaCastManager
 import io.github.aedev.flow.player.dlna.DlnaDevice
+import kotlinx.coroutines.delay
 
 private const val CAST_START_TIMEOUT_MS = 15_000L
 private const val CAST_POLL_MS = 250L
@@ -30,7 +30,7 @@ internal suspend fun RequestContext.handleCastStart(params: Query): Status {
     val url = params["id"].orEmpty().trim()
     val device = DlnaCastManager.devices.value.firstOrNull { it.usn == params["usn"] }
     if (device == null || url.isEmpty()) fail(404, Status("no_device"))
-    val info = source.streamInfo(getServiceId(params), url)
+    val info = source.of(getServiceId(params)).streamInfo(url)
     DlnaCastManager.castStreamInfo(
         device = device,
         title = params["title"].orEmpty().ifEmpty { info.name },
@@ -43,7 +43,7 @@ internal suspend fun RequestContext.handleCastStart(params: Query): Status {
     if (!awaitCasting(device)) fail(502, Status("failed"))
     val position = params.double("t")?.toLong() ?: 0L
     if (position >= MIN_SEEK_SECONDS) {
-        Thread.sleep(SEEK_SETTLE_MS)
+        delay(SEEK_SETTLE_MS)
         DlnaCastManager.seekTo(device, position)
     }
     return SUCCESS
@@ -54,11 +54,11 @@ internal fun RequestContext.handleCastStop(): Status {
     return SUCCESS
 }
 
-private fun awaitCasting(device: DlnaDevice): Boolean {
+private suspend fun awaitCasting(device: DlnaDevice): Boolean {
     var waited = 0L
     while (waited < CAST_START_TIMEOUT_MS) {
         if (DlnaCastManager.currentDevice.value?.usn == device.usn) return true
-        Thread.sleep(CAST_POLL_MS)
+        delay(CAST_POLL_MS)
         waited += CAST_POLL_MS
     }
     return false

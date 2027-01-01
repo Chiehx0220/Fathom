@@ -43,8 +43,8 @@ test('home shows a failure with retry when recommendations fail, not another lis
   assert.ok(!page.requests.some((r) => r.path === '/api/v1/home'));
 });
 
-test('a trending fallback is a failure, never shown as picks', async () => {
-  const page = await open({ routes: { '/api/v1/recommendations': { videos: [video(7)], hasMore: false, kind: 'trending' }, '/api/v1/history': { videos: [] } } });
+test('an unavailable feed is a failure, never an empty page', async () => {
+  const page = await open({ routes: { '/api/v1/recommendations': { videos: [], hasMore: false, kind: 'unavailable' }, '/api/v1/history': { videos: [] } } });
   const { document } = page.window;
   assert.strictEqual(document.querySelector('#screen .empty p').textContent, page.app.t('recs_unavailable'));
   assert.deepStrictEqual(text(document.querySelectorAll('#screen .card .card-title')), []);

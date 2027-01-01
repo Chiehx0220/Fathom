@@ -99,7 +99,8 @@ private suspend fun RequestContext.wholePlaylist(
     serviceId: Int,
     playlistUrl: String,
 ): List<FlowVideo> {
-    var page = source.playlist(serviceId, playlistUrl, null)
+    val service = source.of(serviceId)
+    var page = service.playlist(playlistUrl, null)
     val items = page.items.toMutableList()
     val seen = HashSet<String>()
     var pages = 1
@@ -108,7 +109,7 @@ private suspend fun RequestContext.wholePlaylist(
         if (!seen.add(next.url.orEmpty() + next.id.orEmpty())) break
         page =
             try {
-                source.playlist(serviceId, playlistUrl, next)
+                service.playlist(playlistUrl, next)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

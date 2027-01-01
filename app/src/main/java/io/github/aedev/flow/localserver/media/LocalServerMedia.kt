@@ -4,6 +4,7 @@ import io.github.aedev.flow.bilibili.BILIBILI_SERVICE_ID
 import io.github.aedev.flow.bilibili.BilibiliRef
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.Page
+import io.github.aedev.flow.content.ServiceIds
 import io.github.aedev.flow.content.StreamInfoItem
 import io.github.aedev.flow.player.stream.model.AudioStream
 import io.github.aedev.flow.player.stream.model.AudioTrackType
@@ -11,22 +12,13 @@ import java.util.Locale
 
 /** Shared media id helpers. */
 object LocalServerMedia {
+    /** Id marker, id terminator. */
+    private val VIDEO_ID_MARKS = listOf("v=" to '&', "/shorts/" to '?', "youtu.be/" to '?')
+
     fun getVideoId(url: String?): String {
         if (url == null) return ""
-        if (url.contains("v=")) {
-            val start = url.indexOf("v=") + 2
-            val end = url.indexOf("&", start)
-            return if (end == -1) url.substring(start) else url.substring(start, end)
-        }
-        if (url.contains("/shorts/")) {
-            val start = url.indexOf("/shorts/") + 8
-            val end = url.indexOf("?", start)
-            return if (end == -1) url.substring(start) else url.substring(start, end)
-        }
-        if (url.contains("youtu.be/")) {
-            val start = url.indexOf("youtu.be/") + 9
-            val end = url.indexOf("?", start)
-            return if (end == -1) url.substring(start) else url.substring(start, end)
+        VIDEO_ID_MARKS.firstOrNull { (mark, _) -> mark in url }?.let { (mark, end) ->
+            return url.substringAfter(mark).substringBefore(end)
         }
         // History id form "BV1xx?p=1" / "live:123" (whole link duplicates rows).
         return BilibiliRef.Video
@@ -39,46 +31,22 @@ object LocalServerMedia {
     }
 
     /** Owning service of [url]; default YouTube. */
-    internal fun serviceIdOfUrl(url: String): Int = if (BilibiliRef.isBilibiliUrl(url)) BILIBILI_SERVICE_ID else SERVICE_YOUTUBE
+    internal fun serviceIdOfUrl(url: String): Int = if (BilibiliRef.isBilibiliUrl(url)) BILIBILI_SERVICE_ID else ServiceIds.YOUTUBE
 
     // Uploader link backfill from channelUrl (empty link: 404).
     internal fun backfillUploaderUrl(
         items: List<InfoItem>,
         channelUrl: String,
     ) {
-        for (item in items) {
-            if (item is StreamInfoItem) {
-                val currentUploaderUrl = item.uploaderUrl
-                if (currentUploaderUrl == null || currentUploaderUrl.trim().isEmpty()) {
-                    item.uploaderUrl = channelUrl
-                }
-            }
-        }
+        items.filterIsInstance<StreamInfoItem>().filter { it.uploaderUrl.isNullOrBlank() }.forEach { it.uploaderUrl = channelUrl }
     }
 
-    const val SERVICE_YOUTUBE = 0
-    val SUPPORTED_SERVICE_IDS = intArrayOf(SERVICE_YOUTUBE, BILIBILI_SERVICE_ID)
+    val SUPPORTED_SERVICE_IDS = listOf(ServiceIds.YOUTUBE, BILIBILI_SERVICE_ID)
 
-    fun isSupportedService(serviceId: Int): Boolean {
-        for (id in SUPPORTED_SERVICE_IDS) {
-            if (id == serviceId) {
-                return true
-            }
-        }
-        return false
-    }
+    fun isSupportedService(serviceId: Int): Boolean = serviceId in SUPPORTED_SERVICE_IDS
 
     /** DASH audio codec: bare `"mp4a"` (invalid RFC 6381) to `mp4a.40.2`. */
-    fun normalizeAudioCodec(codec: String?): String {
-        if (codec == null || codec.trim().isEmpty()) {
-            return "mp4a.40.2"
-        }
-        val trimmed = codec.trim()
-        if (trimmed == "mp4a") {
-            return "mp4a.40.2"
-        }
-        return trimmed
-    }
+    fun normalizeAudioCodec(codec: String?): String = codec?.trim()?.takeUnless { it.isEmpty() || it == "mp4a" } ?: "mp4a.40.2"
 
     fun isOriginalAudioTrack(stream: AudioStream): Boolean = stream.audioTrackType == AudioTrackType.ORIGINAL
 

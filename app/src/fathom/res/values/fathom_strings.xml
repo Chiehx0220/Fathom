@@ -17,9 +17,6 @@
     <string name="notif_master_toggle_subtitle">Let Fathom check for new videos in the background</string>
     <string name="notif_background_restricted_subtitle">Android blocks checks while Fathom is closed. Tap to allow background activity.</string>
     <string name="notif_check_interval_dialog_body">How often Fathom checks your subscriptions for new videos.</string>
-    <string name="settings_local_server_status_online">SERVER ONLINE</string>
-    <string name="settings_local_server_status_offline">OFFLINE</string>
-    <string name="settings_local_server_open_browser">Open in Browser</string>
     <string name="settings_local_server_open_remote">Remote Control</string>
     <string name="remote_title">Remote Control</string>
     <string name="remote_connected_to">Connected to %1$s</string>
@@ -90,9 +87,6 @@
     <string name="remote_volume_hint_body">They change the screen\'s volume, not this phone\'s.</string>
     <string name="remote_hint_dismiss">Got it</string>
     <string name="settings_item_local_server">Local Web Server</string>
-    <string name="settings_item_local_server_subtitle">Browse and watch over the local network from any browser</string>
-    <string name="settings_item_open_local_server">Open Local Server</string>
-    <string name="settings_item_open_local_server_subtitle">Opens in your browser</string>
     <string name="settings_item_about_flow">About Fathom</string>
     <string name="settings_item_support_subtitle">Help support the development of Fathom</string>
     <string name="appearance_subtitle">Personalize your Fathom experience</string>
@@ -123,7 +117,6 @@
     <string name="donation_prompt_title">Enjoying Fathom?</string>
     <string name="donation_prompt_message">Fathom is free, open source and ad-free. If it earned a spot on your phone, a little support keeps it going.</string>
     <string name="about_based_on">Based on</string>
-    <string name="about_section_fathom">Fathom</string>
     <string name="support_fathom_title">Support Fathom</string>
     <string name="support_fathom_desc">Fathom is a fork of Flow, built and maintained independently. If you find it useful, you can help keep it going.</string>
     <string name="support_upstream_title">Support Flow too</string>
@@ -136,7 +129,6 @@
     <string name="about_contact_flow_reddit">Flow on Reddit</string>
     <string name="about_fathom_maintained_by">Maintained by</string>
     <string name="about_fathom_maintainer_role">Maintainer of Fathom</string>
-    <string name="about_upstream_title">Upstream Flow</string>
     <string name="about_credit_pipepipe">Origin of the Bilibili client</string>
     <string name="about_credit_localtube">Inspiration for the local web server</string>
     <string name="about_credit_videojs">Web player of the local server</string>

@@ -16,9 +16,6 @@
     <string name="notif_master_toggle_subtitle">允許 Fathom 在背景檢查新影片</string>
     <string name="notif_background_restricted_subtitle">Android 會在 Fathom 關閉時阻止檢查。點選以允許背景活動。</string>
     <string name="notif_check_interval_dialog_body">Fathom 檢查你的訂閱內容是否有新影片的頻率。</string>
-    <string name="settings_local_server_status_online">伺服器已上線</string>
-    <string name="settings_local_server_status_offline">離線</string>
-    <string name="settings_local_server_open_browser">在瀏覽器中開啟</string>
     <string name="settings_local_server_open_remote">遙控器</string>
     <string name="remote_title">遙控器</string>
     <string name="remote_connected_to">已連線到 %1$s</string>
@@ -89,9 +86,6 @@
     <string name="remote_volume_hint_body">音量鍵調整的是螢幕的音量，不是這支手機的。</string>
     <string name="remote_hint_dismiss">知道了</string>
     <string name="settings_item_local_server">本機網頁伺服器</string>
-    <string name="settings_item_local_server_subtitle">在區域網路內，用任何瀏覽器瀏覽並觀看</string>
-    <string name="settings_item_open_local_server">開啟本機伺服器</string>
-    <string name="settings_item_open_local_server_subtitle">在瀏覽器中開啟</string>
     <string name="settings_item_about_flow">關於 Fathom</string>
     <string name="settings_item_support_subtitle">協助支持 Fathom 的開發</string>
     <string name="appearance_subtitle">個人化您的 Fathom 體驗</string>
@@ -122,7 +116,6 @@
     <string name="donation_prompt_title">喜歡 Fathom 嗎？</string>
     <string name="donation_prompt_message">Fathom 免費、開放原始碼，而且沒有廣告。如果它在你的手機裡佔有一席之地，一點小小的支持就能讓它持續走下去。</string>
     <string name="about_based_on">基於</string>
-    <string name="about_section_fathom">Fathom</string>
     <string name="support_fathom_title">支持 Fathom</string>
     <string name="support_fathom_desc">Fathom 是 Flow 的 fork，由獨立維護。如果你覺得它有用，可以幫助它持續下去。</string>
     <string name="support_upstream_title">也請支持 Flow</string>
@@ -135,7 +128,6 @@
     <string name="about_contact_flow_reddit">Reddit 上的 Flow</string>
     <string name="about_fathom_maintained_by">維護者</string>
     <string name="about_fathom_maintainer_role">Fathom 的維護者</string>
-    <string name="about_upstream_title">上游 Flow</string>
     <string name="about_credit_pipepipe">Bilibili 客戶端的來源</string>
     <string name="about_credit_localtube">本機網頁伺服器的靈感來源</string>
     <string name="about_credit_videojs">本機伺服器的網頁播放器</string>

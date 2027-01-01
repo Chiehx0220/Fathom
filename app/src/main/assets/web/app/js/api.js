@@ -83,7 +83,6 @@ export const api = /** @type {Api} */ ({
         : remembered(`rec:${service}`, 120000, () => getJson('/api/v1/recommendations', { serviceId: service })),
     // Accept held feed; drops the memoized first page.
     applyRecommendations: (service) => { memo.delete(`rec:${service}`); return write('/api/v1/recommendations/apply', { serviceId: service }); },
-    home: (service) => remembered(`home:${service}`, 120000, () => getJson('/api/v1/home', { serviceId: service })),
     feed: (group) => remembered(`feed:${group || ''}`, 300000, () => getJson('/api/v1/feed', { group })),
     groups: () => getJson('/api/v1/groups'),
     // count: unread only; listing marks read; clear.

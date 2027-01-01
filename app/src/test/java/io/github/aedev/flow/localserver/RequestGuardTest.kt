@@ -68,7 +68,7 @@ class RequestGuardTest {
         val crossSite = headers("sec-fetch-site" to "cross-site")
         val closed = LOCAL_ROUTES.filter { it.json && it.access != Access.CROSS_ORIGIN }
 
-        assertThat(closed.map { it.path }).containsAtLeast("/subscribe", "/api/v1/home", "/api/v1/search", "/api/v1/resume")
+        assertThat(closed.map { it.path }).containsAtLeast("/subscribe", "/api/v1/feed", "/api/v1/search", "/api/v1/resume")
         closed.forEach {
             assertThat(refusalFor("GET", it.path, crossSite)).isNotNull()
             assertThat(refusalFor("GET", it.path, headers("sec-fetch-site" to "same-origin"))).isNull()
@@ -91,7 +91,7 @@ class RequestGuardTest {
     fun `a request for a rebinding host is refused on every route`() {
         val rebound = mapOf("host" to "evil.example:8080", "sec-fetch-site" to "same-origin")
 
-        assertThat(refusalFor("GET", "/api/v1/home", rebound)).isNotNull()
+        assertThat(refusalFor("GET", "/api/v1/feed", rebound)).isNotNull()
         assertThat(refusalFor("GET", "/", rebound)).isNotNull()
     }
 
@@ -100,7 +100,7 @@ class RequestGuardTest {
         assertThat(refusalFor("OPTIONS", "/stream", headers())).isNull()
         assertThat(refusalFor("OPTIONS", "/hls", headers())).isNull()
         assertThat(refusalFor("OPTIONS", "/history_action", headers())).isNotNull()
-        assertThat(refusalFor("OPTIONS", "/api/v1/home", headers())).isNotNull()
+        assertThat(refusalFor("OPTIONS", "/api/v1/feed", headers())).isNotNull()
     }
 
     @Test

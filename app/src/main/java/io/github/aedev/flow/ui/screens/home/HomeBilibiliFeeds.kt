@@ -10,9 +10,9 @@ import io.github.aedev.flow.data.local.serviceId
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.model.isBilibili
 import io.github.aedev.flow.data.model.serviceId
+import io.github.aedev.flow.data.source.BilibiliVideoSource
 import io.github.aedev.flow.data.subscriptions.BilibiliSubscriptionFeed
 import io.github.aedev.flow.di.bilibiliApi
-import io.github.aedev.flow.player.stream.BilibiliVideoMapper
 import io.github.aedev.flow.utils.optional
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -73,26 +73,13 @@ private fun CoroutineScope.launchBilibiliWave1Feeds(
                     .take(BILIBILI_SUBS_TOTAL_LIMIT)
             }
 
-        val deferredViral =
-            async {
-                val popular =
-                    async {
-                        optional("Popular videos", WAVE1_TIMEOUT_MS) {
-                            bilibili.popular().map(BilibiliVideoMapper::videoFromRelated)
-                        }.orEmpty()
-                    }
-                val lives =
-                    async {
-                        optional("Recommended lives", WAVE1_TIMEOUT_MS) {
-                            bilibili.recommendedLives().take(BILIBILI_LIVES_LIMIT).map(BilibiliVideoMapper::videoFromLiveItem)
-                        }.orEmpty()
-                    }
-                popular.await() + lives.await()
-            }
+        val source = BilibiliVideoSource(bilibili)
+        val popular = async { source.popular(pages = 1) }
+        val lives = async { source.lives().take(BILIBILI_LIVES_LIMIT) }
 
         BilibiliWave1Feeds(
             subs = deferredSubs.await(),
-            viral = deferredViral.await(),
+            viral = popular.await() + lives.await(),
         )
     }
 

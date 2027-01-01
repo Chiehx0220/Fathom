@@ -11,18 +11,19 @@ import io.github.aedev.flow.content.StreamSegment
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.innertube.models.response.PlayerResponse
 import io.github.aedev.flow.localserver.localServerEntryPoint
-import io.github.aedev.flow.localserver.media.LocalServerMedia
 import io.github.aedev.flow.localserver.phone.thumbnailUrl
 import io.github.aedev.flow.player.stream.CaptionFormat
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.player.stream.InnerTubeStreamBridge
+import io.github.aedev.flow.player.stream.InnerTubeVideoStreamExtractor
 import io.github.aedev.flow.player.stream.ResolvedCaption
 import io.github.aedev.flow.player.stream.StoryboardSpec
 import io.github.aedev.flow.player.stream.StreamProcessor
 import io.github.aedev.flow.player.stream.model.StreamType
 import io.github.aedev.flow.player.subtitle.AudioCaptions
 import io.github.aedev.flow.utils.optional
-import io.github.aedev.flow.utils.youtubeVideoIdFromUrl
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import java.time.Instant
 
@@ -30,13 +31,30 @@ import java.time.Instant
 internal object LocalServerYouTubeInfo {
     suspend fun streamInfo(
         context: Context,
-        mediaUrl: String,
+        videoId: String,
+    ): StreamInfo =
+        coroutineScope {
+            require(videoId.isNotBlank()) { "Not a YouTube video" }
+            val repo = localServerEntryPoint(context).youTubeRepository()
+            val details = async { repo.getVideo(videoId) }
+            // One watch response: description, chapters.
+            val description = async { optional("Description of $videoId") { repo.getVideoDescription(videoId) }?.description?.text }
+            val chapters = async { optional("Chapters of $videoId") { repo.videoChapters(videoId) }.orEmpty() }
+            val info = infoOf(context, videoId, LocalServerYouTubeStreams.extractionFor(videoId), details.await())
+            description.await()?.takeIf { it.isNotBlank() }?.let { info.description = Description(it, Description.PLAIN_TEXT) }
+            info.streamSegments =
+                chapters.await().map { chapter ->
+                    StreamSegment(chapter.title, chapter.startTimeSeconds).also { it.previewUrl = chapter.thumbnailUrl }
+                }
+            info
+        }
+
+    private suspend fun infoOf(
+        context: Context,
+        videoId: String,
+        extraction: InnerTubeVideoStreamExtractor.VideoExtractionResult?,
+        video: Video?,
     ): StreamInfo {
-        val videoId = youtubeVideoIdFromUrl(mediaUrl) ?: LocalServerMedia.getVideoId(mediaUrl)
-        require(videoId.isNotBlank()) { "Not a YouTube video: $mediaUrl" }
-        val repo = localServerEntryPoint(context).youTubeRepository()
-        val video = repo.getVideo(videoId)
-        val extraction = LocalServerYouTubeStreams.extractionFor(videoId)
         val player = extraction?.playerResponse
         if (video == null && player == null) throw IllegalStateException("YouTube video $videoId unavailable")
 
@@ -64,14 +82,6 @@ internal object LocalServerYouTubeInfo {
             info.subtitles = captionsOf(context, it)
             info.previewFrames = framesOf(it, info.duration)
         }
-        // Description from watch response; empty on miss.
-        optional("Description of $videoId") { repo.getVideoDescription(videoId) }?.description?.text?.takeIf { it.isNotBlank() }?.let {
-            info.description = Description(it, Description.PLAIN_TEXT)
-        }
-        info.streamSegments =
-            optional("Chapters of $videoId") { repo.videoChapters(videoId) }
-                .orEmpty()
-                .map { chapter -> StreamSegment(chapter.title, chapter.startTimeSeconds).also { it.previewUrl = chapter.thumbnailUrl } }
         return info
     }
 

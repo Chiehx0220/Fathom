@@ -8,7 +8,6 @@ import dagger.hilt.android.testing.HiltTestApplication
 import io.github.aedev.flow.data.local.entity.SubscriptionGroupEntity
 import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.recommendation.InteractionType
-import io.github.aedev.flow.localserver.source.streamInfo
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.mockk.every

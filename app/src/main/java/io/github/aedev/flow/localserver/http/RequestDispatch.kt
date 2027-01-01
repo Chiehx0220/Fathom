@@ -100,7 +100,7 @@ private fun ApplicationCall.query(form: Map<String, String>) =
     Query(request.queryParameters.entries().associate { (name, values) -> name to values.last() } + form)
 
 /** True: route; false: answered. */
-private fun admit(
+private suspend fun admit(
     call: ApplicationCall,
     context: RequestContext,
 ): Boolean {
@@ -220,7 +220,7 @@ private suspend fun runHandler(
     }
 }
 
-private fun failure(
+private suspend fun failure(
     call: ApplicationCall,
     reply: Reply,
     json: Boolean,

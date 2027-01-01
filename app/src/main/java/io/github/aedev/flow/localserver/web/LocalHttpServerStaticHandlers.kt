@@ -32,7 +32,7 @@ internal fun vendorContentType(path: String): String? =
 internal val ARTWORK_PATHS =
     listOf("shipwreck", "lighthouse", "empty-search", "empty-harbor", "empty-boat", "empty-calm").map { "/$it.svg" }
 
-private fun Reply.notFound() = send(404, "Page Not Found", "text/plain; charset=UTF-8")
+private suspend fun Reply.notFound() = send(404, "Page Not Found", "text/plain; charset=UTF-8")
 
 private fun RequestContext.assetBytes(asset: String): ByteArray? =
     try {
@@ -44,7 +44,7 @@ private fun RequestContext.assetBytes(asset: String): ByteArray? =
     }
 
 /** Vendor text file: hashed chunk names, versioned entries; immutable cache. */
-internal fun RequestContext.handleVendorAsset(
+internal suspend fun RequestContext.handleVendorAsset(
     reply: Reply,
     path: String,
 ) {
@@ -59,7 +59,7 @@ internal fun RequestContext.handleVendorAsset(
 }
 
 /** State illustration (self-animating SVG); [path]: file under `app/img`. */
-internal fun RequestContext.handleArtwork(
+internal suspend fun RequestContext.handleArtwork(
     reply: Reply,
     path: String,
 ) {
@@ -71,7 +71,7 @@ internal fun RequestContext.handleArtwork(
 internal fun fontAssetPath(path: String): String? = if (FONT_PATH.matches(path) && !path.contains("..")) "web/app$path" else null
 
 /** Content-hashed font: immutable cache across app updates. */
-internal fun RequestContext.handleAppFont(
+internal suspend fun RequestContext.handleAppFont(
     reply: Reply,
     path: String,
 ) {
@@ -88,14 +88,14 @@ internal suspend fun RequestContext.handleAppShell(reply: Reply) {
     reply.send(200, WebShell.appPage(phone.settings.offeredServices()), "text/html; charset=UTF-8")
 }
 
-internal fun RequestContext.handleAppCss(reply: Reply) {
+internal suspend fun RequestContext.handleAppCss(reply: Reply) {
     reply.send(200, WebAssets.appCss, "text/css; charset=UTF-8", IMMUTABLE)
 }
 
 private val MODULE_NAME = Regex("""/js/([A-Za-z0-9._-]+\.js)""")
 
 /** ES module [path] (`/js/<name>.js`); imports carry the same `?v=`. */
-internal fun RequestContext.handleAppModule(
+internal suspend fun RequestContext.handleAppModule(
     reply: Reply,
     path: String,
 ) {

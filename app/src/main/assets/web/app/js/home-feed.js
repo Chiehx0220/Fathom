@@ -11,7 +11,7 @@ import { t, local } from './util.js';
 const LOADING_POLL_MS = 5000;
 const LOADING_TRIES = 36;
 // Recommendation recheck after this much time away.
-export const STALE_MS = 5 * 60 * 1000;
+const STALE_MS = 5 * 60 * 1000;
 const IMPRESSION_FLUSH_MS = 4000;
 
 // Optional blocks of the last visit (skeleton layout).
@@ -37,11 +37,11 @@ export const localShelves = async (service) => {
 
 export const feedItems = (service) => api.feed().then((body) => (body.videos || []).filter(ofSource(service)));
 
-// First page: waits for the first snapshot (`recs` push, else poll); trending fallback fails.
+// First page: waits for the first snapshot (`recs` push, else poll); no list: failure.
 export const firstPicks = async (service) => {
     for (let attempt = 0; attempt < LOADING_TRIES; attempt++) {
         const body = await api.recommendations(service);
-        if (body.kind === 'trending') break;
+        if (body.kind === 'unavailable') break;
         if (body.kind !== 'loading') return body;
         await events.next('recs', LOADING_POLL_MS);
         api.forget();
@@ -93,7 +93,7 @@ export const trackResume = (scope, service, initial, holds, paint) => {
 };
 
 // Held-feed button; reads the page's own memoized response.
-export const offerHeld = (scope, service, slot) => {
+const offerHeld = (scope, service, slot) => {
     api.recommendations(service).then((body) => {
         if (!scope.live() || !body.pending) return;
         const accept = () => api.applyRecommendations(service).catch(() => {}).then(() => refresh());
@@ -102,16 +102,16 @@ export const offerHeld = (scope, service, slot) => {
     }).catch(() => {});
 };
 
-// Held-feed button on load and on `recs`.
-export const trackHeld = (scope, service, slot) => {
-    offerHeld(scope, service, slot);
-    scope.subscribe(() => events.on('recs', () => offerFresh(scope, service, slot)));
-};
-
-// After time away: re-asked.
-export const offerFresh = (scope, service, slot) => {
-    api.forget();
-    offerHeld(scope, service, slot);
+// Held-feed button: load, `recs`, return after time away; resume sync on every return.
+export const trackHeld = (scope, service, slot, resume) => {
+    const offer = () => offerHeld(scope, service, slot);
+    const offerFresh = () => { api.forget(); offer(); };
+    offer();
+    scope.subscribe(() => events.on('recs', offerFresh));
+    scope.onResume((away) => {
+        resume.sync();
+        if (away >= STALE_MS) offerFresh();
+    });
 };
 
 // Impressions: half-visible cards, once each, batched.

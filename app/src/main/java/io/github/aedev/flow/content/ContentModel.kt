@@ -54,8 +54,6 @@ class DateWrapper(
     val isApproximation: Boolean = false,
 ) {
     constructor(date: OffsetDateTime, isApproximation: Boolean = false) : this(date.toInstant(), isApproximation)
-
-    fun offsetDateTime(): OffsetDateTime = OffsetDateTime.ofInstant(instant, java.time.ZoneOffset.UTC)
 }
 
 sealed class InfoItem(

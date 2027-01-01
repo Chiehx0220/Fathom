@@ -24,7 +24,7 @@ internal fun savedCover(
     name: String?,
 ): File? = name?.takeIf(COVER_NAME_ONLY::matches)?.let { File(File(storage, COVER_DIRECTORY), it) }?.takeIf { it.isFile }
 
-internal fun RequestContext.handleDownloadCover(
+internal suspend fun RequestContext.handleDownloadCover(
     reply: Reply,
     params: Query,
 ) {

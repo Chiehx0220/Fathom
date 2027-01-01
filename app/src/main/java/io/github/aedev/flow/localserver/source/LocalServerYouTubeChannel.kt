@@ -2,61 +2,40 @@ package io.github.aedev.flow.localserver.source
 
 import io.github.aedev.flow.content.InfoItem
 import io.github.aedev.flow.content.Page
+import io.github.aedev.flow.content.ServiceIds
 import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.pages.channel.ChannelTabContent
 import io.github.aedev.flow.innertube.pages.channel.ChannelTabKind
 import io.github.aedev.flow.innertube.pages.renderer.FeedItem
 import io.github.aedev.flow.innertube.pages.renderer.FeedItemOwner
-import io.github.aedev.flow.localserver.loggedOrElse
 import io.github.aedev.flow.localserver.media.LocalServerMedia
+import io.github.aedev.flow.localserver.pageOrEnd
 import io.github.aedev.flow.localserver.phone.currentFeedExclusions
 import io.github.aedev.flow.localserver.phone.withoutMembersOnly
 import io.github.aedev.flow.ui.youtubeChannelBrowseId
 import io.github.aedev.flow.ui.youtubeChannelUrl
 
-/** InnerTube Videos tab; continuation `yt:u:<token>` (owner in id/ids); unprefixed: extractor. */
+/** InnerTube Videos tab; continuation `yt:u:<token>`, owner in id/ids. */
 internal object LocalServerYouTubeChannel {
     private const val MORE = "yt:u:"
-    private const val YOUTUBE = 0
     private const val MAX_THIN_READS = 4
 
-    /** Own continuation (not forwarded to extractor). */
-    fun owns(page: Page?): Boolean = page?.url?.startsWith(MORE) == true
-
-    /** Videos page; null: extractor fallback. */
+    /** Read-on past pages emptied by filtering. */
     suspend fun videos(
         channelUrl: String,
-        tab: String,
-        sort: String?,
         nextPage: Page?,
-    ): ChannelPage? {
-        if (tab != "videos" || sort != null) return null
-        if (nextPage != null && !owns(nextPage)) return null
-        // Continuation failure: end; first-page failure: extractor.
-        return loggedOrElse(
-            "InnerTube channel",
-            { nextPage?.takeIf { owns(it) }?.let { ChannelPage(header(ownerOf(it), channelUrl), emptyList(), null) } },
-        ) { loadNonEmpty(channelUrl, nextPage) }
-    }
-
-    /** Read-on past pages emptied by filtering. */
-    private suspend fun loadNonEmpty(
-        channelUrl: String,
-        nextPage: Page?,
-    ): ChannelPage? {
-        var page = load(channelUrl, nextPage)
-        var reads = 1
-        while (page != null && page.items.isEmpty() && page.next != null && reads < MAX_THIN_READS) {
-            page = load(channelUrl, page.next) ?: return page
-            reads++
+    ): ChannelPage =
+        pageOrEnd("InnerTube channel", nextPage, { ChannelPage(header(ownerOf(it), channelUrl), emptyList(), null) }) {
+            var page = load(channelUrl, nextPage)
+            var reads = 1
+            while (page.items.isEmpty() && page.next != null && reads++ < MAX_THIN_READS) page = load(channelUrl, page.next)
+            page
         }
-        return page
-    }
 
     private suspend fun load(
         channelUrl: String,
         nextPage: Page?,
-    ): ChannelPage? {
+    ): ChannelPage {
         if (nextPage != null) {
             val owner = ownerOf(nextPage)
             val content =
@@ -75,7 +54,10 @@ internal object LocalServerYouTubeChannel {
 
         val browseId =
             youtubeChannelBrowseId(channelUrl)
-                ?: YouTube.resolveChannelId(youtubeChannelUrl(channelUrl) ?: return null).getOrThrow()
+                ?: YouTube
+                    .resolveChannelId(
+                        requireNotNull(youtubeChannelUrl(channelUrl)) { "Not a YouTube channel: $channelUrl" },
+                    ).getOrThrow()
         val landing = YouTube.channel(browseId).getOrThrow()
         val owner =
             FeedItemOwner(
@@ -83,14 +65,6 @@ internal object LocalServerYouTubeChannel {
                 name = landing.header.title,
                 avatarUrl = landing.header.avatarUrl,
             )
-        val content =
-            landing.initialTab?.takeIf { it.kind == ChannelTabKind.Videos }
-                ?: landing.tabs.firstOrNull { it.kind == ChannelTabKind.Videos }?.let { tab ->
-                    val params = tab.params ?: ChannelTabKind.Videos.defaultParams ?: return null
-                    YouTube.channelTab(browseId, params, owner, ChannelTabKind.Videos).getOrThrow()
-                }
-                ?: return null
-
         val header =
             ChannelHeader(
                 name = landing.header.title,
@@ -100,6 +74,14 @@ internal object LocalServerYouTubeChannel {
                 subscriberCount = landing.header.subscriberCount ?: -1,
                 description = landing.header.description.orEmpty(),
             )
+        val content =
+            landing.initialTab?.takeIf { it.kind == ChannelTabKind.Videos }
+                ?: landing.tabs.firstOrNull { it.kind == ChannelTabKind.Videos }?.let { tab ->
+                    val params = tab.params ?: ChannelTabKind.Videos.defaultParams.orEmpty()
+                    YouTube.channelTab(browseId, params, owner, ChannelTabKind.Videos).getOrThrow()
+                }
+                ?: return ChannelPage(header, emptyList(), null)
+
         return ChannelPage(header, itemsOf(content, channelUrl), nextOf(content, owner, header.subscriberCount))
     }
 
@@ -112,7 +94,7 @@ internal object LocalServerYouTubeChannel {
                 .filterIsInstance<FeedItem.VideoItem>()
                 .map { it.video }
                 .withoutMembersOnly(currentFeedExclusions())
-                .map { it.toStreamInfoItem(YOUTUBE) as InfoItem }
+                .map { it.toStreamInfoItem(ServiceIds.YOUTUBE) as InfoItem }
         LocalServerMedia.backfillUploaderUrl(items, channelUrl)
         return items
     }

@@ -2,6 +2,7 @@ package io.github.aedev.flow.localserver.phone
 
 import io.github.aedev.flow.bilibili.serviceIdOfVideo
 import io.github.aedev.flow.content.InfoItem
+import io.github.aedev.flow.content.ServiceIds
 import io.github.aedev.flow.data.local.serviceId
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.model.serviceId
@@ -89,7 +90,7 @@ internal class PhonePlaylists(
 internal fun PlaylistInfo.ref() = PlaylistRef(id, name, videoCount)
 
 /** Library card; `isLocal`: in-app playlist route. */
-internal fun PlaylistInfo.toCard() = PlaylistCard(id, LocalServerMedia.SERVICE_YOUTUBE, name, thumbnailUrl, videoCount, isLocal = true)
+internal fun PlaylistInfo.toCard() = PlaylistCard(id, ServiceIds.YOUTUBE, name, thumbnailUrl, videoCount, isLocal = true)
 
 /** Picker rows; `contains`: holds video. */
 internal fun playlistChoices(

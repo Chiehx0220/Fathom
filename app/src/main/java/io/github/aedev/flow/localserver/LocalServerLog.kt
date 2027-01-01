@@ -1,15 +1,17 @@
 package io.github.aedev.flow.localserver
 
+import io.github.aedev.flow.content.Page
 import kotlinx.coroutines.CancellationException
 
 internal fun serverLog(message: String) {
     android.util.Log.d("LocalServer", message)
 }
 
-/** Inline, suspending inside suspend callers; failure log "[what] failed" and [fallback]; cancellation propagates. */
-internal inline fun <T> loggedOrElse(
+/** First-page failure: throw; continuation failure: [end]. */
+internal inline fun <T> pageOrEnd(
     what: String,
-    fallback: (Exception) -> T,
+    nextPage: Page?,
+    end: (Page) -> T,
     block: () -> T,
 ): T =
     try {
@@ -18,5 +20,5 @@ internal inline fun <T> loggedOrElse(
         throw e
     } catch (e: Exception) {
         serverLog("$what failed: ${e.message}")
-        fallback(e)
+        end(nextPage ?: throw IllegalStateException("$what unavailable", e))
     }

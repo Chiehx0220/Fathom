@@ -4,7 +4,6 @@ import io.github.aedev.flow.content.Frameset
 import io.github.aedev.flow.localserver.http.Query
 import io.github.aedev.flow.localserver.http.Reply
 import io.github.aedev.flow.localserver.http.RequestContext
-import io.github.aedev.flow.localserver.source.streamInfo
 import java.net.URLEncoder
 import java.util.Locale
 
@@ -62,7 +61,12 @@ internal suspend fun RequestContext.handleThumbnailsProxy(
 ) {
     val serviceId = getServiceId(params)
     val mediaUrl = params.required("id")
-    val frameset = source.streamInfo(serviceId, mediaUrl).previewFrames.bestForSeekBar()
+    val frameset =
+        source
+            .of(serviceId)
+            .streamInfo(mediaUrl)
+            .previewFrames
+            .bestForSeekBar()
     if (frameset == null) {
         reply.send(404, "No preview thumbnails.", "text/plain; charset=UTF-8")
         return
@@ -70,7 +74,7 @@ internal suspend fun RequestContext.handleThumbnailsProxy(
     reply.send(200, frameset.toWebVtt(), "text/vtt; charset=UTF-8")
 }
 
-internal fun RequestContext.handleImageProxy(
+internal suspend fun RequestContext.handleImageProxy(
     reply: Reply,
     params: Query,
 ) {

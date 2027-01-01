@@ -5,7 +5,6 @@ import io.github.aedev.flow.localserver.http.Access
 import io.github.aedev.flow.localserver.http.Query
 import io.github.aedev.flow.localserver.http.Reply
 import io.github.aedev.flow.localserver.http.RequestContext
-import io.github.aedev.flow.localserver.source.streamInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -15,7 +14,12 @@ internal suspend fun RequestContext.handleSubtitlesProxy(
 ) {
     val serviceId = getServiceId(params)
     val track = params.required("track")
-    val target = source.streamInfo(serviceId, params.required("id")).subtitles.firstOrNull { it.webKey == track }
+    val target =
+        source
+            .of(serviceId)
+            .streamInfo(params.required("id"))
+            .subtitles
+            .firstOrNull { it.webKey == track }
     if (target == null) {
         reply.send(404, "Subtitles not found", "text/plain; charset=UTF-8")
         return

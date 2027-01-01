@@ -58,16 +58,13 @@ internal object LocalServerBilibiliStreams {
         }
 
         val api = bilibiliApi(context)
-        val playback = api.playback(bvid, part)
-        val video = playback.info
-        val (related, shot) =
+        val (video, info) =
             coroutineScope {
-                val relatedItems = async { optional("Related videos of $bvid") { api.related(bvid) }.orEmpty() }
-                val previews = async { fetchPreviews(api, video) }
-                relatedItems.await() to previews.await()
+                val related = async { optional("Related videos of $bvid") { api.related(bvid) }.orEmpty() }
+                val playback = api.playback(bvid, part)
+                val previews = fetchPreviews(api, playback.info)
+                playback.info to buildInfo(key, playback, related.await(), previews)
             }
-
-        val info = buildInfo(key, playback, related, shot)
         val now = System.currentTimeMillis()
         infoCache[key] = CachedInfo(info, video, now + INFO_TTL_MS, now)
         infoCache.entries.removeIf { it.value.expiresAtMs < now }
