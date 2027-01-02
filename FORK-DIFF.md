@@ -43,7 +43,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **104** (596 changed lines). New files: **397**.
+- Modified upstream files: **104** (596 changed lines). New files: **398**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
