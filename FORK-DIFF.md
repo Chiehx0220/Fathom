@@ -43,7 +43,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Hooks in upstream files (serviceId plumbing, Bilibili branches, misc fork fixes)
 
-- Modified upstream files: **104** (596 changed lines). New files: **393**.
+- Modified upstream files: **104** (596 changed lines). New files: **397**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
@@ -124,7 +124,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Local server (fork-only feature)
 
-- Modified upstream files: **0** (0 changed lines). New files: **198**.
+- Modified upstream files: **0** (0 changed lines). New files: **204**.
 
 ## Build
 
@@ -141,7 +141,7 @@ An upstream change to the symbol leaves this code compiling and silently differe
 
 ## Tests
 
-- Modified upstream files: **16** (153 changed lines). New files: **100**.
+- Modified upstream files: **16** (155 changed lines). New files: **100**.
 
 | Modified upstream file | + | - |
 |---|---:|---:|
@@ -151,12 +151,12 @@ An upstream change to the symbol leaves this code compiling and silently differe
 | app/src/test/java/io/github/aedev/flow/utils/ShareVideoTest.kt | 12 | 3 |
 | app/src/test/java/io/github/aedev/flow/data/repository/ChannelMetadataNeedTest.kt | 7 | 1 |
 | app/src/test/java/io/github/aedev/flow/ui/NavigationDestinationsTest.kt | 8 | 0 |
+| app/src/test/resources/profiles/store_inventory.tsv | 6 | 0 |
 | app/src/test/java/io/github/aedev/flow/data/shorts/ShortsStreamSelectionTest.kt | 5 | 0 |
 | app/src/test/java/io/github/aedev/flow/data/video/DownloadStreamPolicyTest.kt | 5 | 0 |
-| app/src/test/resources/profiles/store_inventory.tsv | 5 | 0 |
+| app/src/test/java/io/github/aedev/flow/data/backup/BackupRulesTest.kt | 4 | 0 |
 | app/src/test/java/io/github/aedev/flow/data/repository/ChatReplayPageTest.kt | 2 | 2 |
 | app/src/test/java/io/github/aedev/flow/ui/screens/crash/CrashSummaryTest.kt | 3 | 1 |
-| app/src/test/java/io/github/aedev/flow/data/backup/BackupRulesTest.kt | 3 | 0 |
 | app/src/test/java/io/github/aedev/flow/data/innertube/RssSubscriptionServiceTest.kt | 2 | 1 |
 | app/src/test/java/io/github/aedev/flow/player/stream/PlaybackLoadResolverTest.kt | 3 | 0 |
 | app/src/test/java/io/github/aedev/flow/ui/screens/player/VideoPlayerViewModelHarness.kt | 2 | 0 |

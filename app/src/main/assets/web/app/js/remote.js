@@ -5,6 +5,7 @@ import { player } from './player.js';
 import { command, input } from './focus.js';
 import { setSource, route, reload, forgetScreens } from './router.js';
 import { layout } from './layout.js';
+import { reselect } from './tabbar.js';
 import { menu } from './menu.js';
 import { link } from './ui.js';
 import { searchHash, store, onPhone, remote } from './store.js';
@@ -138,7 +139,11 @@ const COMMANDS = {
     next: () => player.next(),
     search: (arg) => { if (arg.trim()) location.hash = searchHash(arg.trim()); },
     service: (arg) => setSource(route.name, parseInt(arg, 10)),
-    goto: (arg) => { if (PAGES[arg]) location.hash = PAGES[arg]; },
+    goto: (arg) => {
+        const page = PAGES[arg];
+        if (page && page === location.hash) reselect();
+        else if (page) location.hash = page;
+    },
     seek_to: (arg) => player.seekTo(parseFloat(arg)),
     volume: (arg) => player.volume(parseFloat(arg) || 0),
     quality: (arg) => player.setQuality(arg),

@@ -1,11 +1,15 @@
 // Home shelf layout: hero, sideways shelves.
+import { aiList } from './ailist.js';
 import { api } from './api.js';
+import { dearrow } from './dearrow.js';
 import { ghost } from './ghost.js';
 import { reload } from './router.js';
-import { videoCard, scroller, shelfHead, button, failure, link, meta, empty } from './ui.js';
+import { videoCard, scroller, shelfHead, button, failure, link, meta, empty, progressBar } from './ui.js';
 import { store } from './store.js';
+import { toneFrom } from './tone.js';
 import { fullImage, duration, t, toast, h, $ } from './util.js';
-import { LATER_KEY, RESUME_KEY, recall, localShelves, feedItems, firstPicks, trackResume, trackHeld, trackImpressions } from './home-feed.js';
+import { LATER_KEY, RESUME_KEY, recall, localShelves, feedItems, trackResume, trackImpressions } from './home-feed.js';
+import { firstPicks, awaitPicks, trackHeld } from './home-picks.js';
 
 // Cards per chunk on sideways scroll.
 const SHELF_CHUNK = 14;
@@ -44,7 +48,6 @@ const shelfOf = (scope, title, sub, items, options = {}) => {
             row.append(card);
         }
     };
-    if (options.impressions && !items[0]?.ghost) trackImpressions(scope, row, store.source('home'));
     chunkStrip(scope, row, items, add);
     return h('section', { class: 'shelf' }, shelfHead(title, sub, options.expand), scroller(row));
 };
@@ -54,15 +57,29 @@ const laterShelf = (scope, items) => shelfOf(scope, t('watch_later'), t('saved_b
 const picksShelf = (scope, items) => shelfOf(scope, t('recommended'), t('for_you'), items, { expand: '#/recommended', impressions: true });
 const feedShelf = (scope, items) => shelfOf(scope, t('from_subscriptions'), t('newest_first'), items, { expand: '#/subscriptions?tab=feed' });
 
-const hero = (v, resuming) => h('div', { class: 'hero' },
-    v.thumbnailUrl ? fullImage(v.thumbnailUrl) : null,
-    h('div', { class: 'hero-cap' },
-        h('div', { class: 'hero-kicker' }, resuming ? t('continue_left', { percent: 100 - v.progress }) : t('featured')),
-        h('h1', {}, v.title),
-        h('div', { class: 'card-meta' }, [meta(v), v.duration > 0 ? duration(v.duration) : ''].filter(Boolean).join(' · ')),
-        h('div', { class: 'btns' },
-            button(t(resuming ? 'resume' : 'play'), 'play_arrow', () => { location.hash = link.watch(v); }, 'primary', 'hero-play'),
-            button(t('watch_later'), 'schedule', () => api.watchLater(v, true).then(() => toast(t('saved_to_later'))).catch(() => toast(t('could_not_save'))), '', 'hero-later'))));
+// Card role: options menu (play button), DeArrow, AI label; `onRemoved`: next lead.
+const hero = (v, resuming, onRemoved) => {
+    const play = button(t(resuming ? 'resume' : 'play'), 'play_arrow', () => { location.hash = link.watch(v); }, 'primary', 'hero-play');
+    Object.assign(play, { item: v, kind: 'video', onRemoved });
+    const el = h('div', { class: 'hero', data: resuming || !v.id ? {} : { vid: v.id } },
+        v.thumbnailUrl ? fullImage(v.thumbnailUrl) : null,
+        h('div', { class: 'hero-cap' },
+            h('div', { class: 'hero-kicker' }, resuming ? t('continue_left', { percent: 100 - v.progress }) : t('featured')),
+            h('h1', {}, v.title),
+            h('div', { class: 'card-meta' }, [meta(v), v.duration > 0 ? duration(v.duration) : ''].filter(Boolean).join(' · ')),
+            progressBar(v),
+            h('div', { class: 'btns' },
+                play,
+                button(t('watch_later'), 'schedule', () => api.watchLater(v, true).then(() => toast(t('saved_to_later'))).catch(() => toast(t('could_not_save'))), '', 'hero-later'))));
+    el.item = v;
+    aiList.card(el);
+    const toned = v.thumbnailUrl ? toneFrom(el, v.thumbnailUrl) : null;
+    dearrow.card(el).then(async (replaced) => {
+        await toned;
+        if (replaced) toneFrom(el, replaced);
+    });
+    return el;
+};
 
 export const renderShelves = async (root, scope) => {
     const service = store.source('home');
@@ -70,13 +87,22 @@ export const renderShelves = async (root, scope) => {
     /** @type {any} */
     let recs = null;
     const arriving = firstPicks(service)
-        .then((body) => { recs = { body }; }, (error) => { recs = { error }; });
+        .then((body) => { recs = { body }; }, (error) => { recs = { error }; awaitPicks(scope); });
     const { seen, later } = await localShelves(service);
     // Early paint with local blocks; hero source required.
     await (seen.length ? Promise.race([arriving, new Promise((done) => { setTimeout(done, PICKS_GRACE_MS); })]) : arriving);
     if (!scope.live()) return;
     if (recs?.error && !seen.length) throw recs.error;
+    /** @type {any[]} */
     let picks = [];
+    // Hero video: absent from the rows below.
+    /** @type {any} */
+    let lead = null;
+    /** @type {string | null} */
+    let listed = null;
+    // Video URLs, channel ids removed from the hero menu.
+    const dropped = new Set();
+    const kept = (v) => !dropped.has(v.url) && !dropped.has(v.channelId);
 
     // Ordered slots for late or repainted blocks.
     const slotNew = h('div', { class: 'newbar', hidden: true });
@@ -85,20 +111,32 @@ export const renderShelves = async (root, scope) => {
     const slotPicks = h('div', { style: 'display:contents' });
     const slotSubs = h('div', { hidden: true });
 
-    const resume = trackResume(scope, service, seen, (el) => slotHero.contains(el) || slotSeen.contains(el), (resuming) => {
-        const first = resuming[0] || picks[0];
-        slotHero.replaceChildren(...(first ? [hero(first, resuming[0] === first)] : []));
-        slotSeen.replaceChildren(...(resuming.length ? [resumeShelf(scope, resuming)] : []));
-    });
     const paintPicks = () => {
-        const { body, error } = recs;
-        if (error) { slotPicks.replaceChildren(failure(error, reload)); return; }
-        picks = (body.videos || []).filter((v) => !v.isShort);
-        slotPicks.replaceChildren(...(picks.length ? [picksShelf(scope, picks)] : []));
+        if (recs.error) { slotPicks.replaceChildren(failure(recs.error, reload)); return; }
+        const rest = picks.filter((v) => kept(v) && v.url !== lead?.url);
+        const stamp = rest.map((v) => v.url).join();
+        // Same list: scroll position kept.
+        if (stamp === listed) return;
+        listed = stamp;
+        slotPicks.replaceChildren(...(rest.length ? [picksShelf(scope, rest)] : []));
+    };
+    const resume = trackResume(scope, service, seen, (el) => [slotHero, slotSeen, slotPicks].some((slot) => slot.contains(el)), (items) => {
+        const resuming = items.filter(kept);
+        lead = resuming[0] || picks.find(kept) || null;
+        const leave = (channelId) => { [lead.url, channelId].filter(Boolean).forEach((key) => dropped.add(key)); resume.show(true); };
+        slotHero.replaceChildren(...(lead ? [hero(lead, lead === resuming[0], leave)] : []));
+        const rest = resuming.slice(1);
+        slotSeen.replaceChildren(...(rest.length ? [resumeShelf(scope, rest)] : []));
+        if (recs) paintPicks();
+        return rest.length;
+    });
+    const settle = () => {
+        picks = (recs.body?.videos || []).filter((v) => !v.isShort);
+        if (recs.body) trackImpressions(scope, [slotHero, slotPicks], service);
     };
     const pending = !recs;
     if (pending) slotPicks.replaceChildren(ghost.quiet(picksShelf(scope, ghost.items(SHELF_CHUNK))));
-    else paintPicks();
+    else settle();
     resume.show(true);
     if (recs?.body && !seen.length && !picks.length) {
         root.replaceChildren(empty('search', t('nothing_yet'), t('nothing_yet_hint')));
@@ -109,9 +147,10 @@ export const renderShelves = async (root, scope) => {
 
     if (pending) arriving.then(() => {
         if (!scope.live()) return;
-        paintPicks();
+        settle();
         // Hero fallback to the first recommendation.
-        if (!resume.items().length) resume.show(true);
+        if (!lead) resume.show(true);
+        paintPicks();
     });
     feedItems(service).then((items) => {
         if (!scope.live() || !items.length) return;

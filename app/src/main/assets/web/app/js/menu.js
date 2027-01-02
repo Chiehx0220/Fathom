@@ -1,9 +1,10 @@
-// Card options menu (Menu key, `m`, wheel long press, button); focus trap.
+// Card options menu (Menu key, `m`, remote OK long press, button); focus trap.
 import { api } from './api.js';
 import { setBlocked } from './subscribe.js';
 import { playlistPicker } from './playlists.js';
 import { focus } from './focus.js';
 import { motion } from './layout.js';
+import { PACE } from './pace.js';
 import { link, button } from './ui.js';
 import { $, $$, t, toast, h, icon } from './util.js';
 /** @type {HTMLElement | null} */
@@ -35,7 +36,7 @@ const fadeAway = (layer) => {
     copy.setAttribute('aria-hidden', 'true');
     copy.querySelectorAll('[data-f], [role]').forEach((el) => ['data-f', 'role'].forEach((name) => el.removeAttribute(name)));
     layer.after(copy);
-    setTimeout(() => copy.remove(), 150);
+    setTimeout(() => copy.remove(), PACE.fast);
 };
 
 // Scrim panel with focus trap; `position` post-insert.
@@ -72,8 +73,11 @@ const feedbackItems = (el, drop) => {
         items.push({
             icon: 'block', label: t('block_channel'), danger: true,
             run: () => setBlocked({ id: it.channelId, name: it.channelName || '' }, true).then(() => {
-                $$('.card, .row-item').filter((c) => c !== el && c.kind === 'video' && c.item.channelId === it.channelId).forEach((c) => c.remove());
-                drop(el);
+                const same = (c) => c !== el && c.kind === 'video' && c.item.channelId === it.channelId;
+                $$('.card, .row-item').filter(same).forEach((c) => c.remove());
+                drop(el, it.channelId);
+                // Hero last: its repaint replaces the rows.
+                $$('[data-key="hero-play"]').filter(same).forEach((c) => c.onRemoved(it.channelId));
             }).catch(() => toast(t('could_not_save'))),
         });
     }
@@ -129,7 +133,8 @@ export const menu = {
     },
 
     itemsFor(el) {
-        const drop = (card) => { if (card.onRemoved) card.onRemoved(); else focus.remove(card); };
+        // `channelId`: whole channel dropped.
+        const drop = (card, channelId) => { if (card.onRemoved) card.onRemoved(channelId); else focus.remove(card); };
         const removal = (icon, label, done, request) => ({
             icon, label, danger: true,
             run: () => request().then(() => { toast(done); el.onRemoved(); }).catch(() => toast(t('could_not_remove'))),

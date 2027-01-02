@@ -13,11 +13,11 @@ const base = (extra = {}) => ({
   ...extra,
 });
 
-test('cards of flagged channels carry a label, others do not; one request asks for all', async () => {
+test('videos of flagged channels carry a label, the featured one included, others do not; one request asks for all', async () => {
   const verdicts = { 'https://www.youtube.com/channel/UCai': 'warn' };
   const page = await open({ routes: base({ '/api/v1/settings': { aiBlock: false, aiWarn: true }, '/api/v1/ailist': { allowed: [], verdicts } }) });
   await gathered(page);
-  const tags = [...page.window.document.querySelectorAll('#screen .card')].map((card) => !!card.querySelector('.ai-tag'));
+  const tags = [...page.window.document.querySelectorAll('#screen :is(.hero, .card)')].map((card) => !!card.querySelector('.ai-tag'));
   assert.deepStrictEqual(tags, [true, false]);
   const asks = page.requests.filter((r) => r.path === '/api/v1/ailist' && r.params.channels);
   assert.strictEqual(asks.length, 1);

@@ -142,6 +142,7 @@ GET /api/v1/settings
   "hideWatched": false,
   "hideWatchedSubscriptions": false,
   "hideWatchedSuggestions": false,
+  "newVideosButton": true,
   "offered": [
     0
   ],

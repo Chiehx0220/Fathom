@@ -74,7 +74,7 @@ test('a pushed shelf change re-reads and repaints continue watching', async () =
   const page = await open({ routes: { ...routes, '/api/v1/recommendations': { videos: [video(1)], hasMore: false }, '/api/v1/continue': () => ({ videos: rows }) } });
   const shelves = () => [...page.window.document.querySelectorAll('#screen .shelf-head h2')].map((el) => el.textContent);
   assert.ok(!shelves().includes('Continue watching'));
-  rows = [video(2, { progress: 40 })];
+  rows = [video(3, { progress: 20 }), video(2, { progress: 40 })];
   page.sockets[0].message('continue');
   await page.settle();
   assert.ok(shelves().includes('Continue watching'));
@@ -83,7 +83,7 @@ test('a pushed shelf change re-reads and repaints continue watching', async () =
 test('a pushed progress card repaints without re-reading the shelf', async () => {
   const page = await open({ routes: { ...routes, '/api/v1/recommendations': { videos: [video(1)], hasMore: false }, '/api/v1/continue': { videos: [video(2, { progress: 40 })] } } });
   const asked = () => page.requests.filter((r) => r.path === '/api/v1/continue').length;
-  const bar = () => page.window.document.querySelector('#screen .shelf [style*="width"]').getAttribute('style');
+  const bar = () => page.window.document.querySelector('#screen .hero .prog i').getAttribute('style');
   const before = asked();
   assert.ok(before > 0);
   assert.match(bar(), /40%/);

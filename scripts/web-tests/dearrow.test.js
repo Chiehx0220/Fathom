@@ -11,18 +11,20 @@ const routes = (dearrow) => ({
   '/api/v1/history': { videos: [] },
   '/api/v1/dearrow': dearrow,
 });
+// Every shown video, the featured one first.
+const SHOWN = '#screen :is(.hero, .card)';
 // The phone is asked once the lookups of a render are gathered.
 const gathered = (page) => page.settle(40);
-const titles = (document) => [...document.querySelectorAll('#screen .card .card-title')].map((el) => el.textContent);
+const titles = (document) => [...document.querySelectorAll(`${SHOWN} :is(h1, .card-title)`)].map((el) => el.textContent);
 
-test('cards take DeArrow titles and thumbnails, asked for in one request', async () => {
+test('cards and the featured video take DeArrow titles and thumbnails, asked for in one request', async () => {
   const page = await open({
     routes: routes({ enabled: true, items: { [ID(2)]: { title: 'A plain title', thumbnailUrl: '/image-proxy?u=x' }, [ID(3)]: { thumbnailUrl: '/image-proxy?u=y' } } }),
   });
   await gathered(page);
   const { document } = page.window;
   assert.deepStrictEqual(titles(document), ['Video 1', 'A plain title', 'Video 3']);
-  const cards = [...document.querySelectorAll('#screen .card')];
+  const cards = [...document.querySelectorAll(SHOWN)];
   assert.strictEqual(cards[1].querySelector('.card-title').title, 'Video 2');
   assert.ok(cards[1].querySelector('img').getAttribute('src').endsWith('/image-proxy?u=x'));
   assert.ok(cards[2].querySelector('img').getAttribute('src').endsWith('/image-proxy?u=y'));
@@ -30,6 +32,14 @@ test('cards take DeArrow titles and thumbnails, asked for in one request', async
   const asks = page.requests.filter((r) => r.path === '/api/v1/dearrow' && r.params.ids);
   assert.strictEqual(asks.length, 1);
   assert.deepStrictEqual(asks[0].params.ids.split(',').slice(0, 3), [`${ID(1)}:60`, `${ID(2)}:120`, `${ID(3)}:180`]);
+});
+
+test('the featured video takes its DeArrow title and thumbnail', async () => {
+  const page = await open({ routes: routes({ enabled: true, items: { [ID(1)]: { title: 'A calm title', thumbnailUrl: '/image-proxy?u=z' } } }) });
+  await gathered(page);
+  const hero = page.window.document.querySelector('#screen .hero');
+  assert.strictEqual(hero.querySelector('h1').textContent, 'A calm title');
+  assert.ok(hero.querySelector('img').getAttribute('src').endsWith('/image-proxy?u=z'));
 });
 
 test('a card keeps its own title and picture when DeArrow has nothing', async () => {

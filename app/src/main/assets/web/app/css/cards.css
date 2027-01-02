@@ -86,7 +86,6 @@ body:not([data-input="keys"]) .row-wrap.can-left.can-right .row { -webkit-mask-i
 .resume-row .row-item { flex: none; width: var(--res-w); min-width: 0; }
 .resume .row-arrow { top: calc(26px + var(--res-w) * 0.38 * 9 / 32 - 20px); }
 .resume-left { color: var(--acc); font-weight: 500; }
-.home-tabs { padding-top: 18px; }
 /* Off-screen cards skip layout and paint; clip margin keeps the selection ring and zoom. */
 .grid > .card:not(.ghost) { content-visibility: auto; contain-intrinsic-size: auto 260px; overflow-clip-margin: 24px; }
 

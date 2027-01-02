@@ -1,27 +1,15 @@
-// Home, grid layout: continue strip, source pills, one infinite list.
+// Home, grid layout: continue strip, one infinite list.
 import { listView } from './list.js';
 import { ghost, ghostBody } from './ghost.js';
 import { reload } from './router.js';
-import { videoRow, scroller, shelfHead, failure, pill } from './ui.js';
+import { videoRow, scroller, shelfHead, failure } from './ui.js';
 import { store } from './store.js';
 import { t, h, $ } from './util.js';
-import { RESUME_KEY, recall, localShelves, feedItems, picksFetch, trackResume, trackHeld, trackImpressions } from './home-feed.js';
+import { RESUME_KEY, recall, resumeItems, trackResume, trackImpressions } from './home-feed.js';
+import { picksFetch, awaitPicks, trackHeld } from './home-picks.js';
 
 // Strip item cap.
 const RESUME_MAX = 12;
-const TAB_ALL = 'all';
-const TAB_SUBS = 'subs';
-const TAB_LATER = 'later';
-
-// Child scope for swappable content: own disposal, live until `end`.
-const branch = (scope) => {
-    const disposers = [];
-    let alive = true;
-    return {
-        scope: { ...scope, live: () => alive && scope.live(), dispose: (fn) => { disposers.push(fn); } },
-        end() { alive = false; disposers.splice(0).forEach((fn) => fn()); },
-    };
-};
 
 // Remaining share under the title.
 const resumeRow = (v) => {
@@ -33,87 +21,31 @@ const resumeStrip = (items) => h('section', { class: 'shelf resume' },
     shelfHead(t('continue_watching'), t('from_history'), '#/history?filter=continuing'),
     scroller(h('div', { class: 'row resume-row' }, items.slice(0, RESUME_MAX).map(resumeRow))));
 
-// tabs: [id, label, count?]
-const sourcePills = (tabs, active, onPick) => h('div', { class: 'pills filters home-tabs' }, tabs.map(([id, label, count]) => {
-    const el = pill(label, null, id === active, () => onPick(id), 'home-' + id);
-    el.dataset.tab = id;
-    if (count) el.append(h('small', {}, String(count)));
-    return el;
-}));
-
 export const renderGrid = async (root, scope) => {
     const service = store.source('home');
-    const { seen, later } = await localShelves(service);
+    const seen = await resumeItems(service).catch(() => []);
     if (!scope.live()) return;
-    /** @type {any[]} */
-    let feed = [];
-    let tab = TAB_ALL;
-    /** @type {any} */
-    let current = null;
-
     const slotNew = h('div', { class: 'newbar', hidden: true });
     const slotSeen = h('div', { style: 'display:contents' });
-    const slotTabs = h('div', { style: 'display:contents' });
     const box = h('div');
 
-    // Per source: listView options over a branch scope.
-    const sources = {
-        [TAB_ALL]: (inner) => {
-            const next = picksFetch(service);
-            trackImpressions(inner, box, service);
-            return {
-                fetch: next,
-                decorate: (card) => { if (card.item?.id) card.dataset.vid = card.item.id; },
-                empty: { art: 'search', title: t('nothing_yet'), text: t('nothing_yet_hint') },
-            };
-        },
-        [TAB_SUBS]: () => ({
-            fetch: async () => ({ items: feed, next: null }),
-            empty: { art: 'boat', title: t('no_subscriptions'), text: t('no_subscriptions_hint') },
-        }),
-        [TAB_LATER]: () => ({
-            fetch: async () => ({ items: later, next: null }),
-            decorate: (card) => { card.inWatchLater = true; },
-            empty: { art: 'boat', title: t('nothing_saved'), text: t('nothing_saved_hint') },
-        }),
-    };
-    const open = async (id) => {
-        tab = id;
-        slotTabs.querySelectorAll('.pill').forEach((el) => el.classList.toggle('on', /** @type {HTMLElement} */ (el).dataset.tab === id));
-        if (current) current.end();
-        const mine = branch(scope);
-        current = mine;
-        box.replaceChildren();
-        try {
-            await listView(box, sources[id](mine.scope), mine.scope);
-        } catch (error) {
-            if (mine.scope.live()) box.replaceChildren(failure(error, reload));
-        }
-    };
-    scope.dispose(() => current?.end());
-    const paintTabs = () => {
-        const tabs = [[TAB_ALL, t('filter_all')]];
-        if (feed.length) tabs.push([TAB_SUBS, t('tab_subscriptions')]);
-        if (later.length) tabs.push([TAB_LATER, t('watch_later'), later.length]);
-        slotTabs.replaceChildren(sourcePills(tabs, tab, (id) => { if (id !== tab) open(id); }));
-    };
-
     const resume = trackResume(scope, service, seen, (el) => slotSeen.contains(el),
-        (items) => slotSeen.replaceChildren(...(items.length ? [resumeStrip(items)] : [])));
+        (items) => { slotSeen.replaceChildren(...(items.length ? [resumeStrip(items)] : [])); return items.length; });
     resume.show(true);
-    paintTabs();
-    root.replaceChildren(slotNew, slotSeen, slotTabs, box);
+    root.replaceChildren(slotNew, slotSeen, box);
     trackHeld(scope, service, slotNew, resume);
-    // Subscriptions pill once the feed is known.
-    feedItems(service).then((items) => {
+    trackImpressions(scope, [box], service);
+    try {
+        await listView(box, {
+            fetch: picksFetch(service, scope),
+            decorate: (card) => { if (card.item?.id) card.dataset.vid = card.item.id; },
+            empty: { art: 'search', title: t('nothing_yet'), text: t('nothing_yet_hint') },
+        }, scope);
+    } catch (error) {
         if (!scope.live()) return;
-        feed = items;
-        if (feed.length) paintTabs();
-    }).catch(() => {});
-    await open(TAB_ALL);
+        box.replaceChildren(failure(error, reload));
+        awaitPicks(scope);
+    }
 };
 
-export const gridSkeleton = () => {
-    const tabs = h('div', { class: 'pills filters home-tabs' }, [pill(t('filter_all'), null, true, null)]);
-    return [recall(RESUME_KEY) ? ghost.quiet(resumeStrip(ghost.items(2))) : null, ghost.quiet(tabs), ghostBody(true)].filter(Boolean);
-};
+export const gridSkeleton = () => [recall(RESUME_KEY) ? ghost.quiet(resumeStrip(ghost.items(2))) : null, ghostBody(true)].filter(Boolean);

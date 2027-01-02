@@ -57,3 +57,4 @@ html[data-slide="prev"] { --dir: -1; }
 /* Switched on. */
 :is(.btn, .pill).on .i { animation: pop-in var(--t-nav) var(--ease); }
 @keyframes pop-in { from { scale: 0.6; } }
+@keyframes turn { to { rotate: 1turn; } }

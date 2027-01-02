@@ -96,6 +96,7 @@ internal enum class PhoneToggle(
     ),
     HIDE_SHORTS("hideShorts", { player.shortsContentEnabled.map { !it } }, { on -> player.setShortsContentEnabled(!on) }),
     HIDE_MEMBERS_ONLY("hideMembersOnly", { player.hideMembersOnly }, { on -> player.setHideMembersOnly(on) }),
+    NEW_VIDEOS_BUTTON("newVideosButton", { player.homeNewVideosButtonEnabled }, { on -> player.setHomeNewVideosButtonEnabled(on) }),
     DE_ARROW("deArrow", { player.deArrowEnabled }, { on -> player.setDeArrowEnabled(on) }),
     RETURN_YOUTUBE_DISLIKE("returnYouTubeDislike", { player.rytdEnabled }, { on -> player.setRytdEnabled(on) }),
     CONTINUE_WATCHING("continueWatching", { player.continueWatchingEnabled }, { on -> player.setContinueWatchingEnabled(on) }),

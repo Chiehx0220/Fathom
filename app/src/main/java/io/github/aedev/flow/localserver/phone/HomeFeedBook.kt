@@ -32,12 +32,13 @@ internal class HomeFeedBook<T>(
         return true
     }
 
-    /** Later page of the shown list: new keys only. */
+    /** Later page: new keys only; held list covered by it: dropped. */
     fun extend(page: List<T>) {
         val shown = snapshot ?: return
         val known = shown.items.mapTo(HashSet(), key)
         val added = page.filter { known.add(key(it)) }
         if (added.isNotEmpty()) snapshot = Snapshot(shown.rev, shown.items + added)
+        pending = pending?.takeUnless { held -> held.take(HEAD).all { key(it) in known } }
     }
 
     /** The viewer's accept: held candidate replaces the snapshot. Null without one. */

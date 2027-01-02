@@ -20,11 +20,13 @@ const TITLES = [0.74, 0.58, 0.82, 0.66, 0.7];
 const METAS = [0.46, 0.52, 0.4, 0.5, 0.44];
 const WATCHED = [40, 72, 18, 55, 33];
 
+const watched = (percent, height) => h('s', { class: 'pv-prog', style: `height:${u(height)}` }, h('s', { style: `width:${percent}%` }));
+
 // Video card: thumbnail (duration, optional progress), title, channel line.
 const video = (x, y, w, thumb, i, progress) => [
     box('pv-thumb pv-tone' + (i % 4), x, y, w, thumb, 16,
         h('b', { class: 'pv-dur', style: `right:${u(8)};bottom:${u(8)};${size(44, 21)}${radius(7)}` }),
-        progress ? h('s', { class: 'pv-prog', style: `height:${u(8)}` }, h('s', { style: `width:${progress}%` })) : null),
+        progress ? watched(progress, 8) : null),
     box('pv-ink', x, y + thumb + 14, Math.round(w * TITLES[i % 5]), 13),
     box('pv-soft', x, y + thumb + 39, Math.round(w * METAS[i % 5]), 10),
 ];
@@ -36,10 +38,10 @@ const grid = () => [[106, 80, 78], [411, 80, 54], [716, 40, 52]].map(([y, title,
 
 const tv = () => [
     box('pv-hero', 38, 86, 1188, 400, 26),
-    box('pv-cap', 58, 288, 284, 178, 22),
-    box('pv-soft', 80, 309, 106, 10),
-    box('pv-ink', 80, 333, 150, 26, 7),
-    box('pv-soft', 80, 372, 136, 10),
+    box('pv-soft pv-lit', 80, 287, 106, 10),
+    box('pv-ink pv-lit', 80, 311, 150, 26, 7),
+    box('pv-soft pv-lit', 80, 350, 136, 10),
+    box('pv-track', 80, 379, 280, 5, 3, watched(64, 5)),
     box('pv-primary', 80, 402, 100, 46, 23, h('b', { style: at(38, 17, 40, 12) + radius(6) })),
     box('pv-second', 190, 402, 130, 46, 23, h('b', { style: at(36, 17, 58, 12) + radius(6) })),
     [[506, 80, 78], [796, 80, 54]].map(([y, title, sub], shelf) => [

@@ -9,19 +9,24 @@ export const TABS = [
     { name: 'settings', label: t('tab_settings'), icon: 'settings', match: ['settings'] },
 ];
 
-// Lit-tab reselect: scroll top.
-const toTop = (/** @type {string} */ name) => (/** @type {Event} */ event) => {
+const AT_TOP_PX = 8;
+// Page reselect (lit tab, remote): scroll top; at the top: `fathom:reselect`.
+export const reselect = () => {
+    if (scrollY < AT_TOP_PX) dispatchEvent(new Event('fathom:reselect'));
+    scrollTo({ top: 0, behavior: document.documentElement.dataset.motion === 'off' ? 'instant' : 'smooth' });
+};
+const onTab = (/** @type {string} */ name) => (/** @type {Event} */ event) => {
     const here = location.hash === '#/' + name || (name === 'home' && (location.hash === '' || location.hash === '#/'));
     if (!here) return;
     event.preventDefault();
-    scrollTo({ top: 0, behavior: document.documentElement.dataset.motion === 'off' ? 'instant' : 'smooth' });
+    reselect();
 };
 
 const face = (tab, glyph) => [icon(tab.icon, glyph), h('span', {}, tab.label)];
 const faces = TABS.map((tab) => h('span', { class: 'tab' }, face(tab, 'fill')));
 // Mid-width label hiding: aria-label, title.
 const links = TABS.map((tab) => h('a', {
-    class: 'tab', href: '#/' + tab.name, title: tab.label, 'aria-label': tab.label, onclick: toTop(tab.name), data: { f: '', key: 'tab-' + tab.name },
+    class: 'tab', href: '#/' + tab.name, title: tab.label, 'aria-label': tab.label, onclick: onTab(tab.name), data: { f: '', key: 'tab-' + tab.name },
 }, face(tab, '')));
 // Press state mirrored to lit layer.
 links.forEach((link, i) => {

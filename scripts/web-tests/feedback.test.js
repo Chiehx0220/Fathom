@@ -5,8 +5,10 @@ const { open, closeAll, video } = require('./dom-harness');
 afterEach(closeAll);
 
 const picks = [video(1), video(2, { channelId: 'UC1' }), video(3), video(4)];
+// Featured above the row.
+const lead = video(9);
 const routes = (extra = {}) => ({
-  '/api/v1/recommendations': { videos: picks, hasMore: false },
+  '/api/v1/recommendations': { videos: [lead, ...picks], hasMore: false },
   '/api/v1/history': { videos: [] },
   '/video_feedback': {},
   '/block_channel': {},

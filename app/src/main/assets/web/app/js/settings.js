@@ -214,8 +214,11 @@ const appearanceSections = (values) => {
 // ---- Content, focus, device ----
 
 const sourcesSection = (values) => {
-    const rows = { bilibili: settingRow(values, 'bilibili', t('use_bilibili'), t('use_bilibili_hint'), 'use-bilibili') };
-    return mirrorSettings(settingsCard({ title: t('settings_sources'), scope: 'phone' }, rows.bilibili), rows);
+    const rows = {
+        bilibili: settingRow(values, 'bilibili', t('use_bilibili'), t('use_bilibili_hint'), 'use-bilibili'),
+        newVideosButton: settingRow(values, 'newVideosButton', t('new_videos_button'), t('new_videos_button_hint'), 'new-videos-button'),
+    };
+    return mirrorSettings(settingsCard({ title: t('settings_sources'), scope: 'phone' }, Object.values(rows)), rows);
 };
 
 const filtersSection = (values) => {

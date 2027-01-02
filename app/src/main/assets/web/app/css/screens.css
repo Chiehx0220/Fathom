@@ -1,21 +1,20 @@
 /* Screen-specific layout: home, search, library and channel; settings: settings.css. */
 
-/* Home: featured video, shelves; thumbnail tone-down and edge wash. */
-.hero { position: relative; display: flex; align-items: flex-end; min-height: clamp(260px, 32vw, 400px); margin: 6px var(--pad-x) 0; overflow: hidden; border-radius: 26px; background: var(--s2); }
-.hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.82) contrast(1.03); }
-.hero::before { content: ''; position: absolute; inset: 0; background:
-    linear-gradient(180deg, color-mix(in srgb, var(--bg) 22%, transparent) 0%, transparent 30%, color-mix(in srgb, var(--bg) 45%, transparent) 62%, color-mix(in srgb, var(--bg) 92%, transparent) 100%),
-    linear-gradient(100deg, color-mix(in srgb, var(--bg) 80%, transparent) 0%, color-mix(in srgb, var(--bg) 30%, transparent) 40%, transparent 62%); }
-/* Clear-glass caption over blurred poster; in flow: tall caption grows the hero. */
-.hero-cap { position: relative; z-index: 1; min-width: 0; max-width: min(620px, calc(100% - 40px)); margin: 20px; padding: 16px 22px 18px; border-radius: 22px;
-    background: color-mix(in srgb, var(--bg) 38%, transparent);
-    -webkit-backdrop-filter: blur(26px) saturate(1.6); backdrop-filter: blur(26px) saturate(1.6); }
-[data-glass="off"] .hero-cap { background: var(--s1); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.hero-kicker { color: var(--fg); font-size: 13px; font-weight: 500; letter-spacing: 0.4px; text-transform: uppercase; }
+/* Home hero: uncropped 16:9 poster, fade into `--edge` (tone.js), scheme-independent. */
+.hero { --edge: #101826; --fade: transparent 1%, rgb(0 0 0 / 0.1) 8%, rgb(0 0 0 / 0.28) 16%, rgb(0 0 0 / 0.54) 25%, rgb(0 0 0 / 0.78) 34%, rgb(0 0 0 / 0.93) 42%, #000 50%;
+    position: relative; display: flex; align-items: flex-end; min-height: clamp(300px, 26vw, 640px); margin: 6px var(--pad-x) 0; overflow: hidden; border-radius: 26px; background: var(--edge); color: #fff; }
+.hero img { position: absolute; top: 0; right: 0; width: auto; height: 100%; aspect-ratio: 16 / 9; object-fit: cover; mask-image: linear-gradient(var(--toward, 90deg), var(--fade)); }
+.hero.bright { color: #0F1D33; }
+.hero-cap { position: relative; min-width: 0; max-width: min(46%, 900px); padding: clamp(24px, 2.4vw, 56px); }
+.hero-kicker { font-size: 13px; font-weight: 500; letter-spacing: 0.4px; text-transform: uppercase; }
 .hero h1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: 6px 0 4px; font-size: clamp(22px, 2.4vw, 34px); font-weight: 500; line-height: 1.15; }
-.hero .card-meta { margin: 0 0 16px; color: var(--fg); }
-@media (max-width: 500px) {
-  .hero-cap { max-width: calc(100% - 20px); margin: 10px; padding: 14px 14px 16px; }
+.hero .card-meta { margin: 0 0 16px; color: inherit; opacity: 0.78; }
+.hero .prog { position: relative; max-width: 420px; margin-bottom: 18px; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, currentColor 26%, transparent); }
+/* Narrow: poster across the top, dissolving downwards. */
+@media (max-width: 700px) {
+  .hero { --toward: 0deg; min-height: 0; padding-top: 42vw; }
+  .hero img { left: 0; width: 100%; height: auto; }
+  .hero-cap { max-width: 100%; padding: 18px; }
 }
 
 /* Screen headings and tab rows */
@@ -71,10 +70,11 @@ body[data-input="keys"] .suggest-item.sel { background: var(--s2); box-shadow: 0
 .ai-note[hidden] { display: none; }
 .ai-note span:not(.i) { flex: 1; }
 
-/* Home: new-recommendations offer (no layout shift). */
-.newbar { position: sticky; top: calc(var(--bar-h) + 8px); z-index: 20; display: flex; justify-content: center; margin: 8px var(--pad-x) 0; pointer-events: none; }
-.newbar[hidden] { display: none; }
+/* Home: new-recommendations offer; zero height, no layout shift. */
+.newbar { position: sticky; top: calc(var(--bar-h) + 8px); z-index: 20; display: flex; justify-content: center; align-items: flex-start; height: 0; pointer-events: none; transition: opacity var(--t-fast), display var(--t-fast) allow-discrete; }
+.newbar[hidden] { display: none; opacity: 0; }
 .newbar .btn { pointer-events: auto; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); }
+.newbar .busy .i { animation: turn 0.9s linear infinite; }
 
 /* Illustrated state screen (refusal, offline): split; narrow: stacked. */
 #screen[hidden] { display: none; }

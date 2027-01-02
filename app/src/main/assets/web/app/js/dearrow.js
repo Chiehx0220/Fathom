@@ -20,18 +20,17 @@ const retitle = (el, title) => {
 };
 
 export const dearrow = {
-    card(el) {
-        if (!eligible(el.item)) return;
-        items.get(el.item.id, el.item.duration || 0).then((item) => {
-            if (!item) return;
-            retitle($('.card-title', el), item.title);
-            const img = $('.thumb img', el);
-            if (item.thumbnailUrl && img) {
-                const original = img.src;
-                img.addEventListener('error', () => { img.src = original; }, { once: true });
-                img.src = item.thumbnailUrl;
-            }
-        });
+    // Card or hero; resolves to the replacement thumbnail, if any.
+    async card(el) {
+        const item = eligible(el.item) ? await items.get(el.item.id, el.item.duration || 0) : null;
+        if (!item) return null;
+        retitle($('.card-title, h1', el), item.title);
+        const img = $('.thumb img, .hero > img', el);
+        if (!item.thumbnailUrl || !img) return null;
+        const original = img.src;
+        img.addEventListener('error', () => { img.src = original; }, { once: true });
+        img.src = item.thumbnailUrl;
+        return item.thumbnailUrl;
     },
     title(el, video) {
         if (eligible(video)) items.get(video.id, video.duration || 0).then((item) => item && retitle(el, item.title));

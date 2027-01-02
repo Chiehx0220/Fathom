@@ -14,7 +14,7 @@ test('home lists the recommendations without shorts and leads with the first vid
   const page = await open({ routes: home });
   const { document } = page.window;
   assert.strictEqual(document.body.dataset.route, 'home');
-  assert.deepStrictEqual(text(document.querySelectorAll('#screen .card .card-title')), ['Video 1', 'Video 2', 'Video 4']);
+  assert.deepStrictEqual(text(document.querySelectorAll('#screen .card .card-title')), ['Video 2', 'Video 4']);
   assert.strictEqual(document.querySelector('#screen .hero h1').textContent, 'Video 1');
   assert.strictEqual(page.app.focus.el.dataset.key, 'hero-play');
 });
@@ -80,7 +80,7 @@ test('changing the hash swaps the screen, the route and the highlighted tab', as
 test('home paints the local shelves while recommendations are still on the way', async () => {
   let arrive;
   const slow = new Promise((done) => { arrive = done; });
-  const page = await open({ routes: { ...home, '/api/v1/continue': { videos: [video(8, { progress: 40 })] }, '/api/v1/recommendations': () => slow } });
+  const page = await open({ routes: { ...home, '/api/v1/continue': { videos: [video(8, { progress: 40 }), video(9, { progress: 20 })] }, '/api/v1/recommendations': () => slow } });
   await new Promise((done) => setTimeout(done, 600));
   const { document } = page.window;
   const titles = () => [...document.querySelectorAll('#screen .shelf:not([aria-hidden]) h2')].map((el) => el.textContent);
@@ -115,7 +115,7 @@ test('a phone that answers a pairing request with an error says it could not con
 
 test('an unknown route shows home', async () => {
   const page = await open({ hash: '#/nowhere', routes: home });
-  assert.strictEqual(page.window.document.querySelectorAll('#screen .card').length, 3);
+  assert.strictEqual(page.window.document.querySelectorAll('#screen .card').length, 2);
 });
 
 const asksHome = (page, id) => page.requests.some((r) => r.path === '/api/v1/recommendations' && r.params.serviceId === id);
@@ -173,7 +173,7 @@ test('the options menu opens for the selected video and Escape closes it back to
   assert.strictEqual(page.app.menu.isOpen(), true);
   assert.deepStrictEqual(text(document.querySelectorAll('#menu .menu-item')).map((label) => label.replace(/^[a-z_]+(?=[A-Z])/, '')),
     ['Open', 'Save to Watch later', 'Add to playlist', 'Go to channel', 'Mark as watched', 'Not interested', 'Block channel']);
-  assert.strictEqual(document.querySelector('#menu .menu-title').textContent, 'Video 1');
+  assert.strictEqual(document.querySelector('#menu .menu-title').textContent, 'Video 2');
   key(window, 'Escape');
   assert.strictEqual(page.app.menu.isOpen(), false);
   assert.strictEqual(page.app.focus.el, card);
@@ -208,8 +208,8 @@ test('a failed save says so', async () => {
 });
 
 test('history that is partly watched becomes the continue shelf and the lead', async () => {
-  const seen = video(9, { progress: 40 });
-  const page = await open({ routes: { ...home, '/api/v1/continue': { videos: [seen] } } });
+  const seen = [video(9, { progress: 40 }), video(8, { progress: 20 })];
+  const page = await open({ routes: { ...home, '/api/v1/continue': { videos: seen } } });
   const { document } = page.window;
   assert.strictEqual(document.querySelector('#screen .hero h1').textContent, 'Video 9');
   assert.ok(text(document.querySelectorAll('#screen .shelf-head h2')).includes('Continue watching'));
@@ -241,7 +241,7 @@ test('cards load the smaller YouTube picture while the featured video keeps the 
   const { document } = page.window;
   assert.strictEqual(document.querySelector('#screen .hero img').getAttribute('src'), 'https://i.ytimg.com/vi/id1/hq720.jpg');
   assert.deepStrictEqual([...document.querySelectorAll('#screen .card img')].map((img) => img.getAttribute('src')),
-    ['https://i.ytimg.com/vi/id1/hqdefault.jpg', 'https://i.ytimg.com/vi/id2/hqdefault.jpg']);
+    ['https://i.ytimg.com/vi/id2/hqdefault.jpg']);
 });
 
 test('a featured video without the large YouTube picture falls back to the smaller one', async () => {
@@ -316,7 +316,7 @@ test('selecting from code leaves the page still; arrow keys bring the selection 
 });
 
 test('removing a selected card hands the selection to its neighbour', async () => {
-  const page = await open({ routes: home });
+  const page = await open({ routes: { ...home, '/api/v1/recommendations': { videos: [video(9), ...picks], hasMore: false } } });
   const { window, app } = page;
   const [first, second, third] = window.document.querySelectorAll('#screen .card');
   app.focus.select(second);
@@ -338,14 +338,14 @@ test('a home page kept for a long time offers new picks and swaps them in only w
   window.Date.now = () => now + 6 * 60 * 1000;
   held = true;
   await leave(page, '#/home');
-  assert.deepStrictEqual(text(document.querySelectorAll('#screen .card .card-title')), ['Video 1', 'Video 2', 'Video 4']);
+  assert.deepStrictEqual(text(document.querySelectorAll('#screen .card .card-title')), ['Video 2', 'Video 4']);
   const bar = document.querySelector('.newbar');
   assert.strictEqual(bar.hidden, false);
   assert.ok(!page.requests.some((r) => r.path === '/api/v1/recommendations/apply'));
   bar.querySelector('button').click();
   await page.settle();
   assert.ok(page.requests.some((r) => r.path === '/api/v1/recommendations/apply'));
-  assert.deepStrictEqual(text(document.querySelectorAll('#screen .card .card-title')), ['Video 9', 'Video 1', 'Video 2', 'Video 4']);
+  assert.deepStrictEqual(text(document.querySelectorAll('#screen .card .card-title')), ['Video 1', 'Video 2', 'Video 4']);
 });
 
 test('a home loaded while a newer feed is held offers it at once', async () => {
@@ -364,7 +364,7 @@ test('home waits while the first snapshot is built and shows it when the server 
   ready = true;
   page.sockets[0].message('recs');
   await page.settle();
-  assert.deepStrictEqual(text(document.querySelectorAll('#screen .card .card-title')), ['Video 1', 'Video 2', 'Video 4']);
+  assert.deepStrictEqual(text(document.querySelectorAll('#screen .card .card-title')), ['Video 2', 'Video 4']);
 });
 
 test('a held feed announced by the server shows the button without leaving the page', async () => {
@@ -376,6 +376,142 @@ test('a held feed announced by the server shows the button without leaving the p
   page.sockets[0].message('recs');
   await page.settle();
   assert.strictEqual(bar.hidden, false);
+});
+
+test('the new-picks button goes away once nothing is held', async () => {
+  let held = true;
+  const page = await open({ routes: { ...away, '/api/v1/recommendations': () => ({ videos: picks, hasMore: true, pending: held }) } });
+  const bar = page.window.document.querySelector('.newbar');
+  assert.strictEqual(bar.hidden, false);
+  held = false;
+  page.sockets[0].message('recs');
+  await page.settle();
+  assert.strictEqual(bar.hidden, true);
+});
+
+test('a failed swap says so and keeps the button for another try', async () => {
+  const routes = { ...away, '/api/v1/recommendations': { videos: picks, hasMore: true, pending: true }, '/api/v1/recommendations/apply': { status: 500, body: { error: 'down' } } };
+  const page = await open({ routes });
+  const { document } = page.window;
+  const press = document.querySelector('.newbar button');
+  press.click();
+  press.click();
+  assert.ok(press.classList.contains('busy'));
+  await page.settle();
+  assert.strictEqual(page.requests.filter((r) => r.path === '/api/v1/recommendations/apply').length, 1);
+  assert.match(document.querySelector('#toast').textContent, new RegExp(page.app.t('new_content_failed')));
+  assert.ok(press.isConnected && !press.classList.contains('busy'));
+});
+
+test('with the phone button off, a held feed is taken on load', async () => {
+  const fresh = { videos: [video(9), video(8)], hasMore: true, pending: false };
+  let taken = false;
+  const routes = {
+    ...away,
+    '/api/v1/settings': { newVideosButton: false },
+    '/api/v1/recommendations': () => (taken ? fresh : { videos: picks, hasMore: true, pending: true }),
+    '/api/v1/recommendations/apply': () => { taken = true; return fresh; },
+  };
+  const { window } = await open({ routes });
+  assert.strictEqual(window.document.querySelector('.newbar').hidden, true);
+  assert.strictEqual(window.document.querySelector('#screen .hero h1').textContent, 'Video 9');
+});
+
+for (const pointer of [true, false]) {
+  test(`failed recommendations are asked again by the retry and by the phone's push (${pointer ? 'grid' : 'shelves'})`, async () => {
+    let list = [];
+    const page = await open({ pointer, routes: { ...away, '/api/v1/recommendations': () => (list.length ? { videos: list, hasMore: false } : { videos: [], kind: 'unavailable' }) } });
+    const { document } = page.window;
+    const asked = () => page.requests.filter((r) => r.path === '/api/v1/recommendations').length;
+    const before = asked();
+    document.querySelector('#screen [data-key="' + page.app.t('try_again') + '"]').click();
+    await page.settle();
+    assert.ok(asked() > before);
+    list = picks;
+    page.sockets[0].message('recs');
+    await page.settle();
+    assert.strictEqual(document.querySelector('#screen .empty'), null);
+    assert.ok(document.querySelectorAll('#screen .card').length);
+  });
+}
+
+const renewable = (next) => {
+  const state = { body: { videos: picks, hasMore: true, rev: 1 } };
+  return { ...away, '/api/v1/recommendations': () => state.body, '/api/v1/recommendations/apply': (params) => { state.params = params; if (next) state.body = next; return state.body; } };
+};
+const applied = (page) => page.requests.filter((r) => r.path === '/api/v1/recommendations/apply');
+
+test('the lit home tab pressed again at the top swaps in a new batch', async () => {
+  const page = await open({ routes: renewable({ videos: [video(9), video(8)], hasMore: true, rev: 2 }) });
+  const { window } = page;
+  const { document } = window;
+  const tab = document.querySelector('[data-key="tab-home"]');
+  window.scrollY = 500;
+  tab.click();
+  await page.settle();
+  assert.strictEqual(applied(page).length, 0, 'scrolled down: top first');
+  window.scrollY = 0;
+  tab.click();
+  tab.click();
+  assert.strictEqual(document.querySelector('.newbar').hidden, false);
+  await page.settle();
+  assert.strictEqual(applied(page).length, 1);
+  assert.strictEqual(applied(page)[0].params.fresh, '1');
+  assert.strictEqual(document.querySelector('#screen .hero h1').textContent, 'Video 9');
+  assert.strictEqual(document.querySelector('.newbar').hidden, true);
+});
+
+test('a push during the renewal does not bring the old list back', async () => {
+  const next = { videos: [video(9), video(8)], hasMore: true, rev: 2 };
+  let finish;
+  let body = { videos: picks, hasMore: true, rev: 1 };
+  const page = await open({ routes: { ...away, '/api/v1/recommendations': () => body, '/api/v1/recommendations/apply': () => new Promise((done) => { finish = () => done(next); }) } });
+  const { document } = page.window;
+  document.querySelector('[data-key="tab-home"]').click();
+  await page.settle();
+  body = { ...body, pending: true };
+  page.sockets[0].message('recs');
+  await page.settle();
+  body = next;
+  finish();
+  await page.settle();
+  assert.strictEqual(document.querySelector('#screen .hero h1').textContent, 'Video 9');
+  assert.strictEqual(document.querySelector('.newbar').hidden, true);
+});
+
+test('the remote asks for a new batch like the tab, and opens other pages', async () => {
+  const routes = { ...renewable({ videos: [video(9), video(8)], hasMore: true, rev: 2 }), '/send-link': { status: 200, body: { status: 'success', release_code: 'r1' } } };
+  const page = await open({ routes });
+  await page.app.remote.pair({ silent: false });
+  const phone = page.sockets.find((socket) => socket.url.endsWith('/remote'));
+  phone.message('goto:home');
+  await page.settle();
+  assert.strictEqual(applied(page).length, 1);
+  phone.message('goto:settings');
+  await page.settle();
+  assert.strictEqual(page.window.location.hash, '#/settings');
+});
+
+test('a renewal without new picks says so and leaves the page', async () => {
+  const page = await open({ routes: renewable(null) });
+  const { document } = page.window;
+  const card = document.querySelector('#screen .card');
+  document.querySelector('[data-key="tab-home"]').click();
+  await page.settle();
+  assert.match(document.querySelector('#toast').textContent, new RegExp(page.app.t('no_new_content')));
+  assert.strictEqual(document.querySelector('.newbar').hidden, true);
+  assert.ok(card.isConnected);
+});
+
+test('leaving home during a renewal leaves the next page alone', async () => {
+  const page = await open({ routes: renewable({ videos: [video(9)], hasMore: true, rev: 2 }) });
+  const { window } = page;
+  window.document.querySelector('[data-key="tab-home"]').click();
+  await leave(page, '#/settings');
+  const drawn = window.document.querySelector('#screen').firstElementChild;
+  await page.settle();
+  assert.strictEqual(window.location.hash, '#/settings');
+  assert.strictEqual(window.document.querySelector('#screen').firstElementChild, drawn);
 });
 
 test('a long-kept home with the same picks stays quiet', async () => {
@@ -395,7 +531,7 @@ test('switching source forgets the kept home', async () => {
   page.app.setSource('home', 5);
   await leave(page, '#/home');
   assert.ok(page.requests.some((r) => r.path === '/api/v1/recommendations' && r.params.serviceId === '5'));
-  assert.strictEqual(document.querySelectorAll('#screen .card').length, 3);
+  assert.strictEqual(document.querySelectorAll('#screen .card').length, 2);
 });
 
 test('search results are restored after going back, and a list that depends on personal data is not', async () => {
@@ -442,6 +578,17 @@ test('a kept home screen keeps its grid cards while detached', async () => {
   sized.forEach((fn) => fn());
   assert.strictEqual(before, 9);
   assert.strictEqual(grids.reduce((n, grid) => n + grid.querySelectorAll(':scope > :not([hidden])').length, 0), before);
+});
+
+test('a browser without view transitions still slides the new screen in', async () => {
+  const { window, settle } = await open({ routes: away });
+  const { document } = window;
+  assert.ok(!('startViewTransition' in document));
+  const slides = [];
+  document.querySelector('#screen').animate = (frames) => slides.push(frames[0].translate);
+  window.location.hash = '#/settings';
+  await settle();
+  assert.deepStrictEqual(slides, ['72px 0px']);
 });
 
 test('a route change slides the new screen in and moves the one tab pill, leaving the bars live', async () => {

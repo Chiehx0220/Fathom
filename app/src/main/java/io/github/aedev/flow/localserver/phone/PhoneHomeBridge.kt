@@ -55,6 +55,10 @@ private const val PHONE_REFRESH_MARGIN_MS = 30_000L
 /** Retry window after an unused candidate. */
 private const val CANDIDATE_RETRY_MS = 5 * 60 * 1000L
 
+/** Renewal: later-page cap, batch size. */
+private const val RENEW_PAGES = 3
+private const val RENEW_MIN_ITEMS = 10
+
 internal enum class HomePhase { READY, LOADING, EMPTY }
 
 /** Served home feed: phase, revision of the applied snapshot, whether a newer one is held. */
@@ -104,6 +108,7 @@ private class LocalServerHome(
     private class Candidate(
         val host: HeadlessViewModel<HomeViewModel>,
         var ready: Boolean = false,
+        var building: Job? = null,
     )
 
     private val app = context.applicationContext
@@ -158,6 +163,17 @@ private class LocalServerHome(
 
     private fun HeadlessViewModel<HomeViewModel>.started(): HomeViewModel = get().also { it.initialize(app) }
 
+    private fun HomeViewModel.showHeld() {
+        if (uiState.value.pendingFeed != null) showNewVideos()
+    }
+
+    private suspend fun <T> locked(block: suspend () -> T): T = mutex.withLock { withContext(pin) { block() } }
+
+    private fun stampSnapshot() {
+        snapshotAt = System.currentTimeMillis()
+        seenStamp = HomeFeedCache.timestamp
+    }
+
     private suspend fun settle(home: HomeViewModel) {
         awaitLoaded(home)
         awaitSettled(home)
@@ -165,59 +181,98 @@ private class LocalServerHome(
 
     /** Served feed from the snapshot; [more]: one load-more page first. */
     suspend fun feed(more: Boolean): HomeFeed =
-        mutex.withLock {
-            withContext(pin) {
-                val home = (active ?: newHost().also { active = it }).started()
-                if (book.snapshot == null) {
-                    if (withTimeoutOrNull(FIRST_WAIT_MS) { settle(home) } != null) firstSettled = true
-                    offerActive(home)
-                    if (book.snapshot == null) watchFirst(home)
-                } else {
-                    offerActive(home)
-                }
-                if (more && book.snapshot != null) {
-                    val before = home.uiState.value.videos.size
-                    appendPage(home)
-                    val videos = home.uiState.value.videos
-                    book.extend(videos.drop(before))
-                    seenStamp = HomeFeedCache.timestamp
-                }
-                startCandidateIfDue(home)
-                served()
-            }
-        }
-
-    /** Accept: the candidate behind the held feed becomes active. */
-    suspend fun apply(): HomeFeed =
-        mutex.withLock {
-            withContext(pin) {
-                val next = candidate?.takeIf { it.ready && book.pending != null }
-                if (next != null) {
-                    val home = next.host.started()
-                    if (home.uiState.value.pendingFeed != null) home.showNewVideos()
-                    val previous = active
-                    active = next.host
-                    candidate = null
-                    previous?.release()
-                } else if (book.pending != null) {
-                    active?.current?.takeIf { it.uiState.value.pendingFeed != null }?.showNewVideos()
-                }
-                book.apply()
-                snapshotAt = System.currentTimeMillis()
+        locked {
+            val home = (active ?: newHost().also { active = it }).started()
+            if (book.snapshot == null) loadFirst(home) else offerActive(home)
+            if (more && book.snapshot != null) {
+                val before = home.uiState.value.videos.size
+                appendPage(home)
+                book.extend(
+                    home.uiState.value.videos
+                        .drop(before),
+                )
+                dropShownCandidate()
                 seenStamp = HomeFeedCache.timestamp
-                served()
             }
+            startCandidateIfDue(home)
+            served()
         }
 
-    /** Active ViewModel: first snapshot, then its cold-start held feed. */
+    /** First snapshot; settled empty: reload per request, late arrival announced. */
+    private suspend fun loadFirst(home: HomeViewModel) {
+        val again = firstSettled
+        if (again) home.retry()
+        firstSettled = withTimeoutOrNull(FIRST_WAIT_MS) { settle(home) } != null
+        offerActive(home)
+        when {
+            book.snapshot != null -> if (again) PushEvents.recs()
+            !firstSettled -> watchFirst(home)
+        }
+    }
+
+    /** Candidate already shown by paging. */
+    private fun dropShownCandidate() {
+        val shown = candidate?.takeIf { it.ready && book.pending == null } ?: return
+        candidate = null
+        shown.host.release()
+    }
+
+    /** Held-feed accept; its candidate: new active host. */
+    suspend fun apply(): HomeFeed = locked { swap() }
+
+    private fun swap(): HomeFeed {
+        if (book.pending != null) {
+            candidate?.takeIf { it.ready }?.let { next ->
+                active?.release()
+                active = next.host
+                candidate = null
+            }
+            active?.started()?.showHeld()
+        }
+        book.apply()
+        stampSnapshot()
+        return served()
+    }
+
+    /** Viewer's refresh: held or newly built feed, unseen videos only; none: unchanged snapshot. */
+    suspend fun renew(): HomeFeed {
+        val building =
+            locked {
+                if (book.snapshot != null && book.pending == null && candidate == null) startCandidate(fresh = true)
+                candidate?.building
+            }
+        building?.join()
+        val renewed =
+            locked {
+                holdUnseen()
+                if (book.pending != null) swap() else null
+            }
+        return renewed ?: feed(more = false)
+    }
+
+    /** Held batch without shown videos; short batch: later pages of the same host. */
+    private suspend fun holdUnseen() {
+        val shown =
+            book.snapshot
+                ?.items
+                ?.mapTo(HashSet()) { it.id } ?: return
+        val home = (candidate?.takeIf { it.ready }?.host ?: active)?.started() ?: return
+        home.showHeld()
+
+        fun unseen() =
+            home.uiState.value.videos
+                .distinctBy { it.id }
+                .filterNot { it.id in shown }
+        repeat(RENEW_PAGES) { if (unseen().size < RENEW_MIN_ITEMS) appendPage(home) }
+        book.offer(unseen())
+    }
+
+    /** Active host: first snapshot, then its cold-start held feed. */
     private fun offerActive(home: HomeViewModel) {
         val state = home.uiState.value
         if (book.snapshot == null) {
             book.offer(state.videos.distinctBy { it.id })
-            if (book.snapshot != null) {
-                snapshotAt = System.currentTimeMillis()
-                seenStamp = HomeFeedCache.timestamp
-            }
+            if (book.snapshot != null) stampSnapshot()
         }
         if (candidate == null) state.pendingFeed?.let { book.offer(it.videos.distinctBy { video -> video.id }) }
     }
@@ -245,23 +300,31 @@ private class LocalServerHome(
         val now = System.currentTimeMillis()
         val busy = candidate != null || home.uiState.value.pendingFeed != null
         val due = shouldBuildCandidate(now, snapshotAt, lastUnusedAt, HomeFeedCache.timestamp, seenStamp, pinned == null, busy)
-        if (book.snapshot == null || !due) return
-        val next = Candidate(newHost())
-        candidate = next
-        scope.launch { build(next) }
+        if (book.snapshot != null && due) startCandidate()
     }
 
+    /** [fresh]: viewer's refresh; cache bypass, no announcement. */
+    private fun startCandidate(fresh: Boolean = false): Candidate =
+        Candidate(newHost()).also {
+            candidate = it
+            it.building = scope.launch { build(it, fresh) }
+        }
+
     /** Background candidate; kept only when its feed differs from the snapshot. */
-    private suspend fun build(next: Candidate) {
+    private suspend fun build(
+        next: Candidate,
+        fresh: Boolean,
+    ) {
         val kept =
             try {
                 val home = next.host.started()
+                if (fresh) home.refreshFeed()
                 settle(home)
                 mutex.withLock {
                     val state = home.uiState.value
-                    val fresh = (state.pendingFeed?.videos ?: state.videos).distinctBy { it.id }
+                    val videos = (state.pendingFeed?.videos ?: state.videos).distinctBy { it.id }
                     seenStamp = HomeFeedCache.timestamp
-                    (candidate === next && book.offer(fresh)).also { next.ready = it }
+                    (candidate === next && book.offer(videos)).also { next.ready = it }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -269,7 +332,7 @@ private class LocalServerHome(
                 false
             }
         if (kept) {
-            PushEvents.recs()
+            if (!fresh) PushEvents.recs()
             return
         }
         mutex.withLock {
@@ -342,8 +405,11 @@ internal class PhoneHomeBridge(
         more: Boolean,
     ): PhoneHome = homeFor(source).feed(more).toPhoneHome(source)
 
-    /** Accepts the held feed of [source]. */
-    suspend fun applyPhoneHome(source: HomeContentSourceFilter): PhoneHome = homeFor(source).apply().toPhoneHome(source)
+    /** Held-feed accept of [source]; [fresh]: renewal. */
+    suspend fun applyPhoneHome(
+        source: HomeContentSourceFilter,
+        fresh: Boolean,
+    ): PhoneHome = homeFor(source).run { if (fresh) renew() else apply() }.toPhoneHome(source)
 
     /** Viewport impressions to the recommendation engine. */
     suspend fun recordHomeImpressions(

@@ -4,7 +4,7 @@ import { layout } from './layout.js';
 import { register, KEEP_MS } from './screens.js';
 import { store } from './store.js';
 import { t, h } from './util.js';
-import { picksFetch } from './home-feed.js';
+import { picksFetch } from './home-picks.js';
 import { renderGrid, gridSkeleton } from './home-grid.js';
 import { renderShelves, shelvesSkeleton } from './home-shelves.js';
 
@@ -21,6 +21,6 @@ register('recommended', {
     render: (root, params, scope) => listView(root, {
         before: [h('div', { class: 'head' }, h('h1', {}, t('recommended')))],
         empty: { art: 'search', title: t('nothing_yet'), text: t('nothing_yet_hint') },
-        fetch: picksFetch(store.source('home')),
+        fetch: picksFetch(store.source('home'), scope),
     }, scope),
 });

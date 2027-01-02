@@ -21,13 +21,13 @@ test('the first phone connection on a grid layout suggests the TV layout, once, 
   assert.match(panel.textContent, /TV layout/);
   assert.match(panel.textContent, /Settings › Layout/);
   assert.strictEqual(app.focus.el.dataset.key, 'confirm-ok', 'suggested choice preselected');
-  assert.ok(document.querySelector('#screen .home-tabs'), 'grid layout still in place before choosing');
+  assert.ok(document.querySelector('#screen .grid'), 'grid layout still in place before choosing');
 
   document.querySelector('[data-key="confirm-ok"]').click();
   await tick();
   assert.strictEqual(app.layout.mode(), 'tv');
   assert.ok(document.querySelector('#screen .hero'), 'home redrawn as shelves');
-  assert.strictEqual(document.querySelector('#screen .home-tabs'), null);
+  assert.strictEqual(document.querySelector('#screen .grid'), null);
 
   window.localStorage.setItem('fathom-layout', 'grid');
   await app.remote.release();
@@ -44,7 +44,7 @@ test('keeping the layout leaves it unchanged and still does not ask again', asyn
   document.querySelector('[data-key="confirm-cancel"]').click();
   await tick();
   assert.strictEqual(app.layout.mode(), 'auto');
-  assert.ok(document.querySelector('#screen .home-tabs'));
+  assert.ok(document.querySelector('#screen .grid'));
   assert.strictEqual(window.localStorage.getItem('fathom-remote-layout-asked'), '1');
 });
 
@@ -57,7 +57,7 @@ test('no suggestion when the layout is already TV', async () => {
 test('choosing a layout in settings redraws kept screens', async () => {
   const { window, app } = await open({ routes: { ...routes, '/send-link': { status: 200, body: { status: 'busy', message: 'x' } } }, pointer: true });
   const { document } = window;
-  assert.ok(document.querySelector('#screen .home-tabs'));
+  assert.ok(document.querySelector('#screen .grid'));
   window.location.hash = '#/settings';
   await tick();
   document.querySelector('[data-key="layout-tv"]').click();

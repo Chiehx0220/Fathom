@@ -26,14 +26,19 @@ const metaLine = (v) => {
     return h('div', { class: 'card-meta' }, v.channelName || '', platform(v.serviceId), v.channelName && facts ? ' · ' : '', facts);
 };
 
-const thumb = (v, badge) => {
-    const box = h('div', { class: 'thumb' }, v.thumbnailUrl ? h('img', { src: cardThumb(v.thumbnailUrl), alt: '', loading: 'lazy', decoding: 'async' }) : null);
-    if (v.isLive) box.append(h('span', { class: 'dur live' }, t('live')));
-    else if (v.duration > 0) box.append(h('span', { class: 'dur' }, duration(v.duration)));
-    if (v.progress > 0 && v.progress < 100) box.append(h('div', { class: 'prog' }, h('i', { style: `width:${v.progress}%` })));
-    if (badge !== false) box.append(h('span', { class: 'opt' }, icon('menu'), t('options')));
-    return box;
+// Watched share; unwatched, finished: none.
+export const progressBar = (v) => (v.progress > 0 && v.progress < 100 ? h('div', { class: 'prog' }, h('i', { style: `width:${v.progress}%` })) : null);
+
+const lengthBadge = (v) => {
+    if (v.isLive) return h('span', { class: 'dur live' }, t('live'));
+    return v.duration > 0 ? h('span', { class: 'dur' }, duration(v.duration)) : null;
 };
+
+const thumb = (v, badge = true) => h('div', { class: 'thumb' },
+    v.thumbnailUrl ? h('img', { src: cardThumb(v.thumbnailUrl), alt: '', loading: 'lazy', decoding: 'async' }) : null,
+    lengthBadge(v),
+    progressBar(v),
+    badge ? h('span', { class: 'opt' }, icon('menu'), t('options')) : null);
 
 const videoLink = (v, key, cls, ...body) => {
     const el = h('a', { class: cls, href: link.watch(v), tabindex: '-1', data: { f: '', key: key || v.url } }, ...body);

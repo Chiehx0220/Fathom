@@ -49,10 +49,10 @@ internal suspend fun RequestContext.handleApiRecommendations(params: Query): Sea
     return servedRecommendations(source, phone.home.phoneHome(source, params.flag("more")), params.flag("more"))
 }
 
-/** The viewer accepted the held feed. */
+/** Held-feed accept; `fresh`: new batch. */
 internal suspend fun RequestContext.handleApiRecommendationsApply(params: Query): SearchResult {
     val source = homeSource(params)
-    return servedRecommendations(source, phone.home.applyPhoneHome(source), false)
+    return servedRecommendations(source, phone.home.applyPhoneHome(source, params.flag("fresh")), false)
 }
 
 private suspend fun RequestContext.servedRecommendations(

@@ -106,4 +106,16 @@ class HomeFeedBookTest {
         assertThat(book.offer(ids("a", 10) + ids("z", 5))).isFalse()
         assertThat(book.pending).isNull()
     }
+
+    @Test
+    fun `paging through a held list drops it, other pages keep it`() {
+        val book = book()
+        book.offer(ids("a"))
+        book.offer(ids("b"))
+        book.extend(ids("c"))
+        assertThat(book.pending).isEqualTo(ids("b"))
+        book.extend(ids("b"))
+        assertThat(book.pending).isNull()
+        assertThat(book.snapshot?.items).isEqualTo(ids("a") + ids("c") + ids("b"))
+    }
 }
