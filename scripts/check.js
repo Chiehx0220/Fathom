@@ -60,6 +60,13 @@ const ensureWebDeps = () => {
   spawnSync('npm', ['ci', '--prefix', WEB_TESTS, '--no-audit', '--no-fund'], { cwd: ROOT, stdio: 'inherit' });
 };
 
+// Failing tests: all of them; other steps: last lines.
+const TAIL = 40;
+const FAILURES = '✖ failing tests:';
+const report = (output) => (output.includes(FAILURES)
+  ? output.slice(output.indexOf(FAILURES))
+  : output.split('\n').slice(-TAIL).join('\n'));
+
 const run = ([name, [cmd, ...argv]]) => new Promise((resolve) => {
   const started = Date.now();
   const child = spawn(cmd, argv, { cwd: ROOT });
@@ -70,7 +77,7 @@ const run = ([name, [cmd, ...argv]]) => new Promise((resolve) => {
   child.on('close', (code) => {
     const seconds = ((Date.now() - started) / 1000).toFixed(1);
     console.log(`${code === 0 ? 'OK  ' : 'FAIL'} ${name} (${seconds}s)`);
-    if (code !== 0) console.log(output.split('\n').slice(-40).join('\n'));
+    if (code !== 0) console.log(report(output));
     resolve(code === 0);
   });
 });
