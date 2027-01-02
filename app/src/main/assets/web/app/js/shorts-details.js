@@ -1,6 +1,7 @@
 // Shorts: reel text (channel, title, description) and action rail.
 import { api } from './api.js';
 import { motion } from './layout.js';
+import { PACE, ease } from './pace.js';
 import { menu } from './menu.js';
 import { link, button as makeButton } from './ui.js';
 import { t, count, date, views, toast, shareLink, avatar, h, description } from './util.js';
@@ -8,7 +9,7 @@ import { t, count, date, views, toast, shareLink, avatar, h, description } from 
 const rise = (nodes) => {
     if (motion.still()) return;
     nodes.forEach((node, i) => node.animate?.([{ opacity: 0, translate: '0 28px', scale: 0.85 }, {}],
-        { duration: 480, delay: i * 45, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'backwards' }));
+        { duration: PACE.nav, delay: i * 45, easing: ease(), fill: 'backwards' }));
 };
 
 // Rail entry: round button, caption.

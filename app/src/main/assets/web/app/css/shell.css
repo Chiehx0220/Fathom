@@ -19,14 +19,14 @@ button { cursor: pointer; }
     ::-webkit-scrollbar-thumb { min-height: 40px; border: 3px solid transparent; border-radius: 6px; background: var(--thumb) padding-box; }
     ::-webkit-scrollbar-thumb:hover { background-color: var(--thumb-hover); }
     .watch-aside { transition: --side-thumb 0.6s var(--ease); }
-    .watch-aside:hover { --side-thumb: var(--thumb); transition-duration: 0.2s; }
+    .watch-aside:hover { --side-thumb: var(--thumb); transition-duration: var(--t-mid); }
     .watch-aside::-webkit-scrollbar-thumb { background-color: var(--side-thumb); }
     .watch-aside::-webkit-scrollbar-thumb:hover { background-color: var(--thumb-hover); }
   }
   @supports not selector(::-webkit-scrollbar) {
     html, .watch-aside:hover { scrollbar-color: var(--thumb) transparent; }
     .watch-aside { scrollbar-width: thin; scrollbar-color: transparent transparent; transition: scrollbar-color 0.6s var(--ease); }
-    .watch-aside:hover { transition-duration: 0.2s; }
+    .watch-aside:hover { transition-duration: var(--t-mid); }
   }
 }
 #screen { min-height: calc(100vh - var(--bar-h)); outline: none; overflow-x: clip; padding-bottom: 96px; }
@@ -44,14 +44,14 @@ body[data-input="keys"] { cursor: none; }
 [data-scheme="dark"] #top { --isle: color-mix(in srgb, var(--s2) 70%, transparent); --isle-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
 .brand, .tabs, .tools { height: 56px; border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent); border-radius: 999px; background: var(--isle); box-shadow: var(--isle-shadow); -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7); pointer-events: auto; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .brand, .tabs, .tools { background: var(--s1); } }
-.brand { justify-self: start; display: flex; align-items: center; gap: 10px; padding: 0 18px 0 11px; font-size: 18px; font-weight: 500; color: var(--fg); transition: background 0.15s, scale 0.45s var(--ease); }
+.brand { justify-self: start; display: flex; align-items: center; gap: 10px; padding: 0 18px 0 11px; font-size: 18px; font-weight: 500; color: var(--fg); transition: background var(--t-fast), scale var(--t-nav) var(--ease); }
 .brand-mark { width: 32px; height: 32px; display: block; flex: none; }
 .tabs { position: relative; display: flex; align-items: center; gap: 4px; padding: 0 6px; isolation: isolate; }
-.tab { position: relative; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: var(--mute); font-weight: 500; white-space: nowrap; transition: background 0.15s, color 0.15s; }
+.tab { position: relative; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: var(--mute); font-weight: 500; white-space: nowrap; transition: background var(--t-fast), color var(--t-fast); }
 .tab:hover { background: var(--isle-hover); color: var(--fg); }
 /* Lit strip layer, clipped to moving pill window (`--x/y/w/h`, tabbar.js). */
 .tabs-lit { --x: 0px; --y: 0px; --w: 0px; --h: 0px; position: absolute; inset: 0; display: flex; align-items: center; gap: inherit; padding: inherit; background: var(--fg); pointer-events: none;
-  clip-path: inset(var(--y) calc(100% - var(--x) - var(--w)) calc(100% - var(--y) - var(--h)) var(--x) round 999px); transition: clip-path var(--nav-time) var(--ease), opacity 0.2s; }
+  clip-path: inset(var(--y) calc(100% - var(--x) - var(--w)) calc(100% - var(--y) - var(--h)) var(--x) round 999px); transition: clip-path var(--t-nav) var(--ease), opacity var(--t-mid); }
 .tabs-lit .tab { color: var(--bg); }
 .tools { justify-self: end; display: flex; align-items: center; gap: 6px; padding: 0 6px; }
 .chip { display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 8px 0 14px; border: 0; border-radius: 999px; background: none; font-weight: 500; white-space: nowrap; }
@@ -67,7 +67,7 @@ body[data-input="keys"] .tab.sel, body[data-input="keys"] .dfbadge.sel, body[dat
 body[data-input="keys"] .field.sel, body[data-input="keys"] .row-item.sel { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--acc2); }
 
 /* Buttons */
-.btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 20px 0 16px; border: 0; border-radius: 20px; background: var(--s2); color: var(--fg); font-weight: 500; white-space: nowrap; transition: background 0.15s; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 20px 0 16px; border: 0; border-radius: 20px; background: var(--s2); color: var(--fg); font-weight: 500; white-space: nowrap; transition: background var(--t-fast); }
 .btn:hover { background: var(--s3); }
 .btn.primary { background: var(--acc); color: var(--on-acc); }
 .btn.primary:hover { background: color-mix(in srgb, var(--acc) 88%, var(--fg)); }
@@ -108,14 +108,14 @@ body[data-input="keys"] .field.sel, body[data-input="keys"] .row-item.sel { box-
 [inert] .avatar { background: var(--s2); }
 @keyframes ghost-breathe { 50% { opacity: 0; } }
 /* Placeholder entry delay 200 ms. */
-.ghost:not(.sk-out, .sk-gone) { animation: fade-in 0.2s 0.2s backwards; }
+.ghost:not(.sk-out, .sk-gone) { animation: fade-in var(--t-mid) 0.2s backwards; }
 /* Placeholder exit: sk-out over item, sk-gone surplus. */
-.ghost.sk-gone, .ghost.sk-out { pointer-events: none; animation: fade-out 0.2s var(--ease) forwards; }
+.ghost.sk-gone, .ghost.sk-out { pointer-events: none; animation: fade-out var(--t-mid) var(--ease) forwards; }
 .ghost.sk-out { position: absolute; inset: 0; }
 @keyframes fade-out { to { opacity: 0; } }
-.loading { display: grid; place-items: center; padding: 14vh 0; animation: fade-in 0.2s 0.15s backwards; }
+.loading { display: grid; place-items: center; padding: 14vh 0; animation: fade-in var(--t-mid) 0.15s backwards; }
 /* Content fade-in; 150 ms loader delay. */
-#screen > :not(.loading) { animation: fade-in 0.2s var(--ease); }
+#screen > :not(.loading) { animation: fade-in var(--t-mid) var(--ease); }
 @keyframes fade-in { from { opacity: 0; } }
 
 /* Motion off (setting or system preference: motion in layout.js). */

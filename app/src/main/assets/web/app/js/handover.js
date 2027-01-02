@@ -15,7 +15,8 @@ export const snapshot = (/** @type {Element} */ el) => ({
     nodes: [...el.childNodes], box: el.getBoundingClientRect(), padding: getComputedStyle(el).padding,
 });
 
-const ghost = ({ nodes, box, padding }) => {
+// Inert lookalike at the captured place.
+export const stillCopy = ({ nodes, box, padding }) => {
     const copy = h('div', { class: 'handover', 'aria-hidden': 'true' }, nodes.map((node) => node.cloneNode(true)));
     Object.assign(copy.style, { top: `${box.top}px`, left: `${box.left}px`, width: `${box.width}px`, padding });
     copy.inert = true;
@@ -27,7 +28,7 @@ const ghost = ({ nodes, box, padding }) => {
 
 export const handOver = (/** @type {ReturnType<typeof snapshot>} */ before, /** @type {Element} */ next) => {
     if (motion.still()) return;
-    const copy = ghost(before);
+    const copy = stillCopy(before);
     document.body.append(copy);
     copy.animate([{ opacity: 1 }, { opacity: 0 }], OUT);
     setTimeout(() => copy.remove(), OUT_MS);

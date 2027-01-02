@@ -5,8 +5,8 @@ import { link } from './ui.js';
 import { $, $$, icon, t, frame } from './util.js';
 import { P } from './player-state.js';
 import { motion } from './layout.js';
+import { PACE, ease } from './pace.js';
 const MINI_CTRL = '.mini-ctrl';
-const GLIDE_MS = 300;
 // Own click handler: no drag, no expand.
 const SKIP = '.skip-btn';
 /** @type {{ x: number, y: number } | null} */
@@ -50,7 +50,7 @@ const glide = (stage, from, fromRadius) => {
     const run = gliding = stage.animate([
         { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${sx}, ${sy})`, borderRadius: `${fromRadius / sx}px / ${fromRadius / sy}px` },
         { transform: 'none', borderRadius: `${radiusOf(stage)}px` },
-    ], { duration: GLIDE_MS, easing: getComputedStyle(document.documentElement).getPropertyValue('--ease').trim() });
+    ], { duration: PACE.nav, easing: ease() });
     // Late cancel event of a replaced glide must not clear the current one.
     run.onfinish = run.oncancel = () => {
         if (gliding !== run) return;

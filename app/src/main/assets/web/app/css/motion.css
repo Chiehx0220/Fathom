@@ -13,8 +13,8 @@ html[data-slide="prev"] { --dir: -1; }
 /* Card to stage: steady corner radius on the group clip. */
 ::view-transition-group(morph) { overflow: clip; border-radius: var(--radius); animation-name: -ua-view-transition-group-anim-morph, morph-corners; }
 @keyframes morph-corners { to { border-radius: var(--stage-radius, 18px); } }
-::view-transition-old(root) { animation: 0.18s var(--ease) both page-out; }
-::view-transition-new(root) { animation: 0.4s var(--ease) both page-in; }
+::view-transition-old(root) { animation: var(--t-fast) var(--ease) both page-out; }
+::view-transition-new(root) { animation: var(--t-nav) var(--ease) both page-in; }
 @keyframes page-out { to { opacity: 0; translate: calc(var(--dir, 0) * -56px) 0; scale: 0.98; } }
 /* Tab step: sideways; else lift. */
 @keyframes page-in { from { opacity: 0; translate: calc(var(--dir, 0) * 72px) calc((1 - max(var(--dir, 0), -1 * var(--dir, 0))) * 16px); } }
@@ -41,8 +41,11 @@ html[data-slide="prev"] { --dir: -1; }
 
 /* Press depth: controls, large surfaces; `scale` preserves transforms. */
 :is(.btn, .tab, .chip, .rbtn, .pill, .row-item, .menu-item) { transition: background var(--t-fast), color var(--t-fast), scale var(--t-mid) var(--ease); }
-:is(.btn, .tab, .chip, .rbtn, .pill, .mini-ctrl):active, .tab.press { scale: 0.95; transition-duration: 0.08s; }
-:is(.card, .row-item, .menu-item, .brand):active { scale: 0.98; transition-duration: 0.08s; }
+:is(.btn, .tab, .chip, .rbtn, .pill, .mini-ctrl):is(:active, .press) { scale: 0.95; transition-duration: var(--t-press); }
+:is(.card, .row-item, .menu-item, .brand):is(:active, .press) { scale: 0.98; transition-duration: var(--t-press); }
+
+/* Remote press: deeper, distance view. */
+:is(.card, .row-item).press { scale: 0.95; }
 
 /* Mouse hover: component colour, artwork motion. */
 :is(.card, .row-item) .thumb img { transition: opacity var(--t-mid), scale var(--t-nav) var(--ease); }

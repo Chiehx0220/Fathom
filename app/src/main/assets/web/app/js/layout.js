@@ -19,11 +19,17 @@ export const layout = {
     setMode(id) {
         if (!layouts.some(([mode]) => mode === id)) return;
         local.set(KEY, id);
+        paintLayout();
     },
 };
 
-// Top bar shape and glass: <html> `data-nav` / `data-glass`, per browser.
+// <html> `data-layout`: couch-distance type scale (tv.css).
 const root = document.documentElement;
+const paintLayout = () => { root.dataset.layout = layout.current(); };
+pointer.addEventListener?.('change', paintLayout);
+paintLayout();
+
+// Top bar shape and glass: <html> `data-nav` / `data-glass`, per browser.
 
 export const topBar = {
     shapes: [['island', t('nav_island')], ['bar', t('nav_bar')]],

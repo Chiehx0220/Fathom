@@ -18,6 +18,7 @@ object WebAssets {
             "app/css/watch.css",
             "app/css/overlay.css",
             "app/css/motion.css",
+            "app/css/tv.css",
         )
     private const val JS_DIR = "app/js"
 

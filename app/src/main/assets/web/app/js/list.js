@@ -32,7 +32,7 @@ export const listView = async (root, options, scope) => {
     const wide = layout.current() === 'grid';
     const itemSelector = wide ? '.card' : '.row-item';
     const list = h('div', { class: wide ? 'grid' : 'list' });
-    const pane = h('aside', { class: 'pane' });
+    const pane = h('aside', { class: 'pane', data: { zone: 'pane' } });
     const loaded = [];
     /** @type {any} */
     let pager = null;
@@ -74,7 +74,7 @@ export const listView = async (root, options, scope) => {
     }
     append(first.items);
     pager.start(first.next);
-    const body = wide ? h('div', {}, list, more) : h('div', { class: 'split' }, h('div', {}, list, more), pane);
+    const body = wide ? h('div', {}, list, more) : h('div', { class: 'split' }, h('div', { data: { zone: 'list' } }, list, more), pane);
     const start = options.queue && first.items.length ? queue.buttons(() => loaded.filter((v) => v.kind !== 'channel')) : null;
     root.replaceChildren(...[...(options.before || []), ...(first.extra || []), start, first.items.length ? body : null].filter(Boolean));
     const firstRow = $(itemSelector, list);

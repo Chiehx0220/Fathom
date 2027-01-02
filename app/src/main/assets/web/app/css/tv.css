@@ -1,0 +1,16 @@
+/* TV layout type scale (couch distance); wide screens only: touch phones share the layout. */
+@media (min-width: 1200px) {
+  html[data-layout="tv"] {
+    --card-w: clamp(260px, 20vw, 440px);
+    .card-title, .row-item .card-title { font-size: clamp(18px, 1.15vw, 28px); line-height: 1.35; }
+    .card-meta, .hero-kicker { font-size: clamp(15px, 0.95vw, 22px); }
+    .dur, .opt { font-size: clamp(14px, 0.85vw, 20px); }
+    .shelf-head h2 { font-size: clamp(22px, 1.4vw, 34px); }
+    .shelf-head span, a.shelf-head.expand .shelf-all { font-size: clamp(15px, 0.95vw, 22px); }
+    .pane h2 { font-size: clamp(24px, 1.5vw, 36px); }
+    .pane p, .btn, .pill, .pills.subtabs .pill, .menu-item { font-size: clamp(16px, 1vw, 24px); }
+    .keyhints { font-size: clamp(17px, 1.05vw, 24px); }
+    .keyhints .k { min-width: 34px; height: 34px; font-size: clamp(15px, 0.95vw, 22px); }
+    .keyhints .k .i { font-size: 22px; }
+  }
+}

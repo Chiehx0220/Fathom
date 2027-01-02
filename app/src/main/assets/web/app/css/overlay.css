@@ -1,6 +1,6 @@
 /* Floating layers: toast, options menu, remote pointer, connection banner, key hints. */
 #layer { position: relative; z-index: 3000; }
-.toast { position: fixed; left: 50%; bottom: 90px; z-index: var(--z-toast); width: max-content; max-width: 88vw; padding: 12px 22px; border-radius: 22px; background: var(--s3); color: var(--fg); font-weight: 500; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); opacity: 0; pointer-events: none; transform: translate(-50%, 48px); transition: opacity 0.2s, transform 0.5s var(--ease); }
+.toast { position: fixed; left: 50%; bottom: 90px; z-index: var(--z-toast); width: max-content; max-width: 88vw; padding: 12px 22px; border-radius: 22px; background: var(--s3); color: var(--fg); font-weight: 500; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); opacity: 0; pointer-events: none; transform: translate(-50%, 48px); transition: opacity var(--t-mid), transform var(--t-nav) var(--ease); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.actionable.show { pointer-events: auto; }
 .toast-undo { margin-left: 18px; padding: 0; border: 0; background: none; color: var(--acc); font: inherit; font-weight: 500; }
@@ -13,8 +13,8 @@
 .menu-root.leaving { pointer-events: none; animation: fade-out var(--t-fast) var(--ease) forwards; }
 .menu-root.leaving * { transition: none; }
 /* Open. */
-.menu-scrim { transition: opacity 0.18s; }
-.menu-panel { transition: opacity 0.16s, scale 0.45s var(--ease); }
+.menu-scrim { transition: opacity var(--t-fast); }
+.menu-panel { transition: opacity var(--t-fast), scale var(--t-nav) var(--ease); }
 @starting-style {
   .menu-scrim { opacity: 0; }
   .menu-panel { opacity: 0; scale: 0.8; }
@@ -42,16 +42,16 @@ body[data-input="keys"] .confirm-acts .btn.sel { box-shadow: 0 0 0 3px var(--s3)
 .menu-item.sel { background: var(--acc); color: var(--on-acc); }
 
 /* Remote pointer: tonal disc, press halo, .idle fade (remote.js). */
-.vptr { position: fixed; z-index: var(--z-top); width: 32px; height: 32px; margin: -16px 0 0 -16px; pointer-events: none; transition: left 0.04s linear, top 0.04s linear, opacity 0.3s ease; }
+.vptr { position: fixed; z-index: var(--z-top); width: 32px; height: 32px; margin: -16px 0 0 -16px; pointer-events: none; transition: left 0.04s linear, top 0.04s linear, opacity var(--t-mid) ease; }
 .vptr.idle { opacity: 0; }
-.vptr-disc { position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--acc) 28%, #fff); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 8px rgba(0, 0, 0, 0.15); transition: transform 0.12s; }
+.vptr-disc { position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--acc) 28%, #fff); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 8px rgba(0, 0, 0, 0.15); transition: transform var(--t-fast); }
 .vptr-disc i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--acc) 70%, #000); }
-.vptr-halo { position: absolute; inset: 0; border-radius: 50%; background: color-mix(in srgb, var(--acc) 22%, transparent); opacity: 0; transform: scale(0.7); transition: opacity 0.12s, transform 0.12s; }
+.vptr-halo { position: absolute; inset: 0; border-radius: 50%; background: color-mix(in srgb, var(--acc) 22%, transparent); opacity: 0; transform: scale(0.7); transition: opacity var(--t-fast), transform var(--t-fast); }
 .vptr.press .vptr-disc { transform: scale(0.8); }
 .vptr.press .vptr-halo { opacity: 1; transform: scale(1); }
 
 /* Idle fade (remote.js wake()). */
-.keyhints { position: fixed; left: 50%; bottom: 18px; z-index: 3040; display: flex; align-items: center; gap: 18px; padding: 10px 22px; border-radius: 26px; background: var(--s2); color: var(--mute); font-size: 13px; white-space: nowrap; transform: translateX(-50%); transition: opacity 0.4s; }
+.keyhints { position: fixed; left: 50%; bottom: 18px; z-index: 3040; display: flex; align-items: center; gap: 18px; padding: 10px 22px; border-radius: 26px; background: var(--s2); color: var(--mute); font-size: 13px; white-space: nowrap; transform: translateX(-50%); transition: opacity var(--t-nav); }
 .keyhints.idle { opacity: 0; }
 /* Middle alignment (icon-font vs text baseline). */
 .keyhints .k { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; min-width: 26px; height: 26px; margin-right: 6px; padding: 0 6px; border-radius: 8px; background: var(--s3); color: var(--fg); font-size: 12px; font-weight: 500; }

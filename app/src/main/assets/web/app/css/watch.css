@@ -8,7 +8,7 @@
 body:not(.remote-fs) .stage:not(.mini) { clip-path: inset(0 round var(--stage-radius)); }
 .stage-player { position: absolute; inset: -1.125px -2px; }
 /* Requested video's stage thumbnail. */
-.stage-wait { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; background: #000; transition: opacity 0.3s var(--ease); }
+.stage-wait { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; background: #000; transition: opacity var(--t-mid) var(--ease); }
 .stage-wait.gone { opacity: 0; pointer-events: none; }
 .stage-wait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* Stage-owned backdrop, dropped under a card-filling frame (antialias fringe). */
@@ -34,7 +34,7 @@ body:not(.remote-fs) .stage.fills { background: transparent; }
 .stage.mini.dragging { cursor: grabbing; transition: none; }
 /* Mini controls: .mini-ctrl only (SKIN_STYLE hides skin controls via data-mini). */
 /* Shared mini-control chrome (close, expand, play; MINI_CTRL); subclass position and icon size; hover reveal. */
-.mini-ctrl { position: absolute; width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.65); color: #fff; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+.mini-ctrl { position: absolute; width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.65); color: #fff; opacity: 0; pointer-events: none; transition: opacity var(--t-fast); }
 .mini-ctrl .i { font-size: 20px; }
 .stage:not(.mini) .mini-ctrl { display: none; }
 .stage.mini:hover .mini-ctrl { opacity: 1; pointer-events: auto; }
@@ -52,7 +52,7 @@ body.remote-fs .stage { position: fixed; inset: 0; z-index: 2000; width: auto; h
 body.remote-fs .stage.mini { inset: 0; width: auto; aspect-ratio: auto; }
 
 /* Skip button: control-bar glass; segment-progress fill (dark-scheme accent). */
-.skip-btn { --fill: var(--acc-d); position: absolute; right: 12px; bottom: 12px; z-index: 12; display: inline-flex; align-items: center; gap: 9px; height: 40px; padding: 0 14px 0 18px; overflow: hidden; border: 0; border-radius: 20px; background: rgba(255, 255, 255, 0.1); -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.15); color: #fff; font-weight: 500; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); transition: bottom 0.2s var(--ease); }
+.skip-btn { --fill: var(--acc-d); position: absolute; right: 12px; bottom: 12px; z-index: 12; display: inline-flex; align-items: center; gap: 9px; height: 40px; padding: 0 14px 0 18px; overflow: hidden; border: 0; border-radius: 20px; background: rgba(255, 255, 255, 0.1); -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.15); color: #fff; font-weight: 500; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); transition: bottom var(--t-mid) var(--ease); }
 /* Control-bar offset. */
 [data-controls] .skip-btn { bottom: 64px; }
 [data-palette="device"] .skip-btn { --fill: var(--acc); }
@@ -175,7 +175,7 @@ body:has(.stage.mini:not([hidden])) .watch [data-f] { scroll-margin-bottom: calc
 body[data-input="keys"] .about.sel { background: var(--s2); box-shadow: 0 0 0 3px var(--acc2); }
 .about-hint { margin-top: 10px; display: flex; gap: 6px; align-items: center; color: var(--mute); font-size: 13px; }
 .about-hint[hidden] { display: none; }
-.about-hint .i { font-size: 18px; transition: transform 0.15s; }
+.about-hint .i { font-size: 18px; transition: transform var(--t-fast); }
 .about.open .about-hint .i { transform: rotate(180deg); }
 
 .comments { max-width: 980px; padding: 26px var(--pad-x) 0; }
@@ -212,7 +212,7 @@ body[data-input="keys"] .comment.sel { background: var(--s2); box-shadow: 0 0 0 
 @keyframes danmaku-scroll { from { transform: translateX(var(--from)); } to { transform: translateX(var(--to)); } }
 @keyframes danmaku-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 
-.who-link { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 18px 0 3px; box-sizing: border-box; border-radius: 28px; background: var(--s1); color: inherit; transition: background 0.15s; }
+.who-link { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 18px 0 3px; box-sizing: border-box; border-radius: 28px; background: var(--s1); color: inherit; transition: background var(--t-fast); }
 .who-link:hover { background: var(--s3); }
 .who-link .avatar { width: 34px; height: 34px; }
 body[data-input="keys"] .who-link.sel, body[data-input="keys"] .card.sel .thumb { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--acc2); }
@@ -240,8 +240,8 @@ body[data-input="keys"].player-mode .stage:not(.mini)::after { content: ''; posi
 .upnext-cancel .i { display: none; }
 .upnext-auto { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 2px 0 8px; border: 0; border-radius: 16px; background: none; color: #cfd5e3; font-size: 12px; font-weight: 500; cursor: pointer; }
 .upnext-auto:hover { color: #fff; }
-.upnext-switch { position: relative; flex: none; width: 32px; height: 18px; border-radius: 9px; background: rgba(255, 255, 255, 0.32); transition: background 0.15s; }
-.upnext-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.upnext-switch { position: relative; flex: none; width: 32px; height: 18px; border-radius: 9px; background: rgba(255, 255, 255, 0.32); transition: background var(--t-fast); }
+.upnext-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform var(--t-fast); }
 .upnext-auto.on .upnext-switch { background: var(--acc); }
 .upnext-auto.on .upnext-switch::after { transform: translateX(14px); }
 body[data-input="keys"] .upnext .sel { box-shadow: 0 0 0 3px rgba(14, 17, 24, 0.94), 0 0 0 6px var(--acc2); }

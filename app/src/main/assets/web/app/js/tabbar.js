@@ -9,9 +9,6 @@ export const TABS = [
     { name: 'settings', label: t('tab_settings'), icon: 'settings', match: ['settings'] },
 ];
 
-// Shared pill/screen-slide duration.
-export const NAV_MS = 400;
-
 // Lit-tab reselect: scroll top.
 const toTop = (/** @type {string} */ name) => (/** @type {Event} */ event) => {
     const here = location.hash === '#/' + name || (name === 'home' && (location.hash === '' || location.hash === '#/'));
@@ -32,7 +29,6 @@ links.forEach((link, i) => {
     for (const end of ['pointerup', 'pointerleave', 'pointercancel']) link.addEventListener(end, () => faces[i].classList.remove('press'));
 });
 const pill = h('div', { class: 'tabs-lit', 'aria-hidden': 'true' }, faces);
-pill.style.setProperty('--nav-time', NAV_MS + 'ms');
 export const tabs = h('nav', { class: 'tabs' }, links, pill);
 
 /** @type {HTMLElement | null} */

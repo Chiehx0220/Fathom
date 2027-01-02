@@ -3,6 +3,7 @@ import { api } from './api.js';
 import { player } from './player.js';
 import { screens } from './screens.js';
 import { motion } from './layout.js';
+import { PACE, ease } from './pace.js';
 import { menu } from './menu.js';
 import { focus } from './focus.js';
 import { loading, failure } from './ui.js';
@@ -10,7 +11,7 @@ import { away } from './offline.js';
 import { snapshot } from './handover.js';
 import { phone } from './phone.js';
 import { searchHash, store } from './store.js';
-import { NAV_MS, TABS, ownerTab } from './tabbar.js';
+import { TABS, ownerTab } from './tabbar.js';
 import { $ } from './util.js';
 import { renderTop } from './topbar.js';
 import { takeThumb } from './card-source.js';
@@ -101,6 +102,13 @@ const revive = (root, { nodes, at }) => {
     unpause(life, Date.now() - at);
 };
 
+// Single fade per arrival: nested entrances ended.
+const endFades = (covered) => $('#screen').getAnimations?.({ subtree: true }).forEach((a) => { if (a.animationName === 'fade-in' && covered(a)) a.finish(); });
+const undelayed = (a) => !a.effect.getTiming().delay;
+// Top-level section over its own cards.
+const withSection = (a) => undelayed(a) && a.effect.target.parentElement !== $('#screen')
+    && a.effect.target.closest('#screen > *').getAnimations().some((b) => b.animationName === 'fade-in');
+
 // Fresh screen: skeleton and content at the key's offset.
 const build = async (root) => {
     const { screen, params, key, life } = current;
@@ -113,6 +121,7 @@ const build = async (root) => {
     }
     if (!life.alive) return;
     current.done = true;
+    endFades(withSection);
     arrive(key);
     if (screen.ready) screen.ready(root, params);
 };
@@ -126,7 +135,7 @@ const visited = new Set();
 // Outgoing page of the running route change (early-failure hand-over).
 /** @type {(ReturnType<typeof snapshot> & { at: number }) | null} */
 let left = null;
-const outgoing = () => (left && performance.now() - left.at < NAV_MS ? left : snapshot($('#screen')));
+const outgoing = () => (left && performance.now() - left.at < PACE.nav ? left : snapshot($('#screen')));
 
 const swap = () => {
     const forced = fresh;
@@ -167,9 +176,6 @@ const swap = () => {
     return build(root);
 };
 
-// Easing token of the stylesheet.
-const ease = () => getComputedStyle(document.documentElement).getPropertyValue('--ease').trim() || 'ease';
-
 // Slide order: owner tab, listed sub-page, other page.
 const rank = (name, owner) => {
     const depth = name === owner ? 0 : TABS.some((tab) => tab.match.includes(name)) ? 0.5 : 0.75;
@@ -193,21 +199,22 @@ addEventListener('popstate', (event) => { swiped = !!event.hasUAVisualTransition
 // Route change: screen slide; card-to-player: View Transition.
 const show = () => {
     const { name } = parse();
-    const still = !current || fresh || swiped || !document.startViewTransition || motion.still() || sameScreen(name);
+    const still = !current || fresh || swiped || motion.still() || sameScreen(name);
     swiped = false;
     if (still) return swap();
     const step = rank(name, ownerTab(name, route.tab)) - rank(route.name, route.tab);
     document.documentElement.dataset.slide = step > 0 ? 'next' : step < 0 ? 'prev' : '';
     // Visible player: own morph instead.
     const thumb = takeThumb();
-    const from = name === 'watch' && thumb?.isConnected && $('.stage')?.hidden !== false ? thumb : null;
+    const from = 'startViewTransition' in document && name === 'watch' && thumb?.isConnected && $('.stage')?.hidden !== false ? thumb : null;
     if (!from) {
         const result = swap();
         const dir = Math.sign(step);
         $('#screen').animate([
             { opacity: 0, translate: `${dir * 72}px ${dir ? 0 : 16}px` },
             { opacity: 1, translate: '0 0' },
-        ], { duration: NAV_MS, easing: ease() });
+        ], { duration: PACE.nav, easing: ease() });
+        endFades(undelayed);
         return result;
     }
     from.style.viewTransitionName = 'morph';
@@ -222,7 +229,7 @@ const show = () => {
         slot = $('#stage:not([hidden])') || $('.watch-slot');
         if (slot) slot.style.viewTransitionName = 'morph';
         // Whole-screen fades superseded.
-        $('#screen').getAnimations({ subtree: true }).forEach((a) => { if (a.animationName === 'fade-in') a.finish(); });
+        endFades(() => true);
     });
     transition?.finished.finally(() => {
         delete document.documentElement.dataset.vt;
